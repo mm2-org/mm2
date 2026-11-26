@@ -29,7 +29,9 @@ import io
 import os
 import re
 import shutil
+import socket
 import stat
+import time
 import unittest
 
 from mmtest import env
@@ -642,3 +644,270 @@ class BinUpdateTest(CGIBase):
         self.assertEqual(recorded(), self.current_hex() + u'\n')
         sections.append(u'downgrade forced:\n' + text)
         self.golden('versions', u'\n'.join(sections))
+
+    # -- corners of dolist() and main() ------------------------------------
+
+    def hold_list_lock(self, listname):
+        """Make the lock of ``listname`` look held by another process of
+        this host (it expires in a day): the claim file holding its own
+        path, linked as the lock."""
+        lock = self.var('locks', listname + '.lock')
+        claim = '%s.%s.%d.0' % (lock, socket.gethostname(), os.getppid())
+        self.write(claim, claim)
+        os.link(claim, lock)
+        future = time.time() + 86400
+        os.utime(lock, (future, future))
+
+    def write_marshal(self, path, value):
+        """Write ``value`` (a repr) with Python 2's marshal."""
+        res = self.run_cmd(['-c', 'import marshal; marshal.dump(%s, '
+                            'open(%r, "wb"))' % (value, path)])
+        self.assert_ok(res)
+
+    def test_locked_list(self):
+        # A list whose lock cannot be had in half a second is skipped,
+        # also for the Usenet watermarks, and the version is not
+        # recorded, so that the next run tries again.
+        self.make_oldlist()
+        lmv = self.var('data', 'last_mailman_version')
+        with io.open(lmv) as f:
+            before = f.read()
+        self.write_marshal(self.var('data', 'gate_watermarks'),
+                           "{'oldlist': 7}")
+        self.hold_list_lock('oldlist')
+        self.allow_errors = True    # bin/update's stderr is logged
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 0, text)
+        self.assertEqual(res.err, u'WARNING: could not acquire lock for '
+                         u'list: oldlist\n' * 2)
+        self.assertIn(u'Updating mailing list: oldlist\n\n'
+                      u'Updating Usenet watermarks\n', text)
+        self.assertIn(u'\nERROR:\n\nThe locks for some lists could not be '
+                      u'acquired.', text)
+        self.assertIn(u're-run "make update" manually.', text)
+        with io.open(lmv) as f:
+            self.assertEqual(f.read(), before)
+        # The watermarks file is gone all the same.
+        self.assertFalse(os.path.exists(self.var('data', 'gate_watermarks')))
+
+    def test_gate_watermarks(self):
+        # data/gate_watermarks of 1.0 and 2.0 goes into the lists; 0
+        # (nothing gated yet) becomes None, and a list that is gone is
+        # skipped.
+        self.make_oldlist()
+        self.create_list('zero')
+        self.write_marshal(self.var('data', 'gate_watermarks'),
+                           "{'oldlist': 7, 'zero': 0, 'gone': 3}")
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertIn(u'Updating Usenet watermarks\n- usenet watermarks '
+                      u'updated and gate_watermarks removed\n', text)
+        self.assertFalse(os.path.exists(self.var('data', 'gate_watermarks')))
+        self.assertIn(u"'usenet_watermark': 7,", self.dump('oldlist'))
+        self.assertIn(u"'usenet_watermark': None,", self.dump('zero'))
+
+    def test_bybounce_without_bounce_info(self):
+        # Some 2.1 betas disabled members by bounce without keeping the
+        # bounce information: bin/update enables them again.
+        self.make_oldlist()
+        self.set_delivery_status('oldlist', MEMBERS[0], 'BYBOUNCE')
+        self.set_delivery_status('oldlist', MEMBERS[1], 'BYUSER')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertIn(u'Resetting 1 BYBOUNCEs disabled addrs with no bounce '
+                      u'info\n', text)
+        status = re.search(r"'delivery_status': \{(.*?)\}",
+                           self.dump('oldlist'), re.S).group(1)
+        self.assertNotIn(MEMBERS[0], status)
+        self.assertIn(MEMBERS[1], status)
+
+    def old_mbox(self, listname, where):
+        """An old archives/<where>/<list> mbox file in place of what
+        newlist made there."""
+        path = self.var('archives', where, listname)
+        if os.path.islink(path) or os.path.isfile(path):
+            os.remove(path)
+        elif os.path.isdir(path):
+            shutil.rmtree(path)
+        self.write(path, u'From old %s\n\n' % where)
+        return path
+
+    def test_public_and_private_mbox_of_a_public_list(self):
+        self.make_oldlist()
+        pri = self.old_mbox('oldlist', 'private')
+        self.old_mbox('oldlist', 'public')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        # C_() cannot interpolate this message (it has %s, not %(name)s)
+        # and leaves it alone; the % after it fills it in.
+        self.assertIn(u'oldlist has both public and private mbox archives.  '
+                      u'Since this list\ncurrently uses public archiving',
+                      text)
+        self.assertTrue(os.path.isfile(pri + '.preb6'))
+        mbox = self.var('archives', 'private', 'oldlist.mbox', 'oldlist')
+        with open(mbox) as f:
+            self.assertEqual(f.read(), 'From old public\n\n')
+
+    def test_public_and_private_mbox_of_a_private_list(self):
+        # See KNOWN-BUGS: "bin/update crashes on the two mboxes of a
+        # private list".
+        self.make_oldlist()
+        self.configure('oldlist', archive_private=1)
+        pri = self.old_mbox('oldlist', 'private')
+        pub = self.old_mbox('oldlist', 'public')
+        self.allow_errors = True
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 1, text)
+        self.assertIn(u'TypeError: not all arguments converted during '
+                      u'string formatting', res.err)
+        self.assertTrue(os.path.isfile(pri))
+        self.assertTrue(os.path.isfile(pub))
+
+    @unittest.expectedFailure
+    def test_public_and_private_mbox_of_a_private_list_updated(self):
+        # See KNOWN-BUGS: "bin/update crashes on the two mboxes of a
+        # private list".
+        self.make_oldlist()
+        self.configure('oldlist', archive_private=1)
+        self.old_mbox('oldlist', 'private')
+        pub = self.old_mbox('oldlist', 'public')
+        self.allow_errors = True
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 0, text)
+        self.assertTrue(os.path.isfile(pub + '.preb6'))
+
+    def test_odd_files_in_the_archives(self):
+        self.make_oldlist()
+        # The mbox directory is a file: it is moved aside.
+        mboxdir = self.var('archives', 'private', 'oldlist.mbox')
+        shutil.rmtree(mboxdir)
+        self.write(mboxdir, u'in the way\n')
+        # Where the old mboxes were, a FIFO (neither file nor directory)
+        # and a public mbox file.
+        pri = self.var('archives', 'private', 'oldlist')
+        shutil.rmtree(pri)
+        os.mkfifo(pri)
+        self.old_mbox('oldlist', 'public')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        # (text has the paths masked)
+        out = res.out
+        self.assertIn(u'For some reason, %s exists as a file.  This won\'t '
+                      u'work with\nb6, so I\'m renaming it to %s.tmp and '
+                      u'proceeding.' % (mboxdir, mboxdir), out)
+        self.assertTrue(os.path.isdir(mboxdir))
+        with open(mboxdir + '.tmp') as f:
+            self.assertEqual(f.read(), 'in the way\n')
+        away = pri + '.mm_install-dunno_what_this_was_but_its_in_the_way'
+        self.assertIn(u'    unknown file in the way, moving\n        %s\n'
+                      u'    to\n        %s\n' % (pri, away), out)
+        self.assertTrue(stat.S_ISFIFO(os.stat(away).st_mode))
+        with open(os.path.join(mboxdir, 'oldlist')) as f:
+            self.assertEqual(f.read(), 'From old public\n\n')
+
+    def test_odd_public_mbox(self):
+        self.make_oldlist()
+        pub = self.var('archives', 'public', 'oldlist')
+        os.remove(pub)
+        os.mkfifo(pub)
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        # (text has the paths masked)
+        out = res.out
+        away = pub + '.mm_install-dunno_what_this_was_but_its_in_the_way'
+        self.assertIn(u'    unknown file in the way, moving\n        %s\n'
+                      u'    to\n        %s\n' % (pub, away), out)
+
+    def test_b4_templates_left_alone(self):
+        # templates/<list>/ of <= 2.0b4: a template that the list has
+        # already, and a dangling symbolic link, stay where they are.
+        self.make_oldlist()
+        b4 = self.prefix('templates', 'oldlist')
+        self.remove_later(b4)
+        os.mkdir(b4)
+        self.write(os.path.join(b4, 'listinfo.html'), u'old\n')
+        self.write(self.var('lists', 'oldlist', 'listinfo.html'), u'new\n')
+        os.symlink('nowhere', os.path.join(b4, 'gone.txt'))
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        # (text has the paths masked)
+        out = res.out
+        self.assertIn(u'- This list looks like it might have <= b4 list '
+                      u'templates around\n', text)
+        self.assertIn(u'- both %s and %s exist, leaving untouched' % (
+            os.path.join(b4, 'listinfo.html'),
+            self.var('lists', 'oldlist', 'listinfo.html')), out)
+        self.assertIn(u"- %s doesn't exist, leaving untouched" %
+                      os.path.join(b4, 'gone.txt'), out)
+
+    def test_old_sources_that_cannot_be_removed(self):
+        # A file in a directory bin/update cannot write to, and a .pyc
+        # that is a directory: it says so and goes on.
+        self.make_oldlist()
+        scripts = self.prefix('scripts')
+        mailcmd = os.path.join(scripts, 'mailcmd')
+        self.remove_later(mailcmd)
+        self.write(mailcmd, u'# old\n')
+        cookie = self.prefix('Mailman', 'Cookie.py')
+        pyc = cookie + 'c'
+        self.remove_later(cookie)
+        self.remove_later(pyc)
+        self.write(cookie, u'# old\n')
+        os.mkdir(pyc)
+        old = stat.S_IMODE(os.stat(scripts).st_mode)
+        os.chmod(scripts, 0o555)
+        self.addCleanup(os.chmod, scripts, old)
+        res, text = self.update('-f')
+        os.chmod(scripts, old)
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        # (text has the paths masked)
+        out = res.out
+        self.assertIn(u"Warning: couldn't remove %s -- [Errno 13] "
+                      u"Permission denied: '%s'" % (mailcmd, mailcmd), out)
+        self.assertTrue(os.path.exists(mailcmd))
+        self.assertIn(u"couldn't remove old file %s -- [Errno 21] Is a "
+                      u"directory: '%s'" % (pyc, pyc), out)
+        self.assertFalse(os.path.exists(cookie))
+
+    def test_odd_queue_files(self):
+        # A file where a queue directory should be, and a .pck of 2.1.5
+        # or later with only the message in it (no metadata pickle).
+        self.make_oldlist()
+        stray = self.var('qfiles', 'stray')
+        self.write(stray, u'not a queue\n')
+        pck = self.var('qfiles', 'in', '1000000000.0+' + 'a' * 40 + '.pck')
+        self.write(pck, u'')
+        res = self.run_cmd(['-c', 'import cPickle; f = open(%r, "wb"); '
+                            'cPickle.dump("From: x@example.com\\n\\nhi\\n", '
+                            'f, 1)' % pck])
+        self.assert_ok(res)
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        # (text has the paths masked)
+        out = res.out
+        self.assertIn(u'Warning!  Not a directory: %s\n' % stray, out)
+        # The message is queued again, with empty metadata.
+        self.assertFalse(os.path.exists(pck))
+        self.assertEqual(len(self.queue_files().get('in', [])), 1)
+
+    def test_no_lists(self):
+        self.assert_ok(self.run_bin('rmlist', '-a', 'mailman'))
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertTrue(text.rstrip().endswith(
+            u'no lists == nothing to do, exiting'), text)
+
+    def test_arguments_and_missing_logs(self):
+        self.allow_errors = True
+        res, text = self.update('extra')
+        self.assertEqual(res.rc, 1)
+        self.assertEqual(res.err.splitlines()[-1],
+                         u"Unexpected arguments: ['extra']")
+        # Without last_mailman_version and without var/logs, the
+        # installation counts as fresh.
+        os.remove(self.var('data', 'last_mailman_version'))
+        shutil.rmtree(self.var('logs'))
+        res, text = self.update()
+        self.assertEqual(res.rc, 0, text)
+        self.assertNotIn(u'NOTE NOTE NOTE', text)
+        self.assertIn(u'Upgrading from version 0x0 to ', text)
