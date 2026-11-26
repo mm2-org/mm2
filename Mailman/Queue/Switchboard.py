@@ -72,7 +72,7 @@ class Switchboard:
         omask = os.umask(0)                       # rwxrws---
         try:
             try:
-                os.mkdir(self.__whichq, 0770)
+                os.mkdir(self.__whichq, 0o770)
             except OSError as e:
                 if e.errno != errno.EEXIST: raise
         finally:
@@ -125,7 +125,7 @@ class Switchboard:
         # object or not.
         data['_parsemsg'] = (protocol == 0)
         # Write to the pickle file the message object and metadata.
-        omask = os.umask(007)                     # -rw-rw----
+        omask = os.umask(0o07)                     # -rw-rw----
         try:
             fp = open(tmpfile, 'w')
             try:
@@ -169,7 +169,7 @@ class Switchboard:
                 omask = os.umask(0)                       # rwxrws---
                 try:
                     try:
-                        os.mkdir(mm_cfg.BADQUEUE_DIR, 0770)
+                        os.mkdir(mm_cfg.BADQUEUE_DIR, 0o770)
                     except OSError as e:
                         if e.errno != errno.EEXIST: raise
                 finally:

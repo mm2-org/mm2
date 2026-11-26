@@ -185,7 +185,7 @@ class DumbBTree:
             self.__sort(dirty=1)
 
     def close(self):
-        omask = os.umask(007)
+        omask = os.umask(0o07)
         try:
             fp = open(self.path, 'w')
         finally:
@@ -248,7 +248,7 @@ class HyperDatabase(pipermail.Database):
         omask = os.umask(0)
         try:
             try:
-                os.mkdir(arcdir, 02770)
+                os.mkdir(arcdir, 0o2770)
             except OSError as e:
                 if e.errno != errno.EEXIST: raise
         finally:

@@ -253,7 +253,7 @@ def _check_for_virtual_loopaddr(mlist, filename):
         sitebouncesaddr = '#' + sitebouncesaddr
         siterequestaddr = '#' + siterequestaddr
     infp = open(filename)
-    omask = os.umask(007)
+    omask = os.umask(0o07)
     try:
         outfp = open(filename + '.tmp', 'w')
     finally:
@@ -327,7 +327,7 @@ def _do_create(mlist, textfile, func):
         fp = open(textfile, 'r+')
     except IOError as e:
         if e.errno != errno.ENOENT: raise
-        omask = os.umask(007)
+        omask = os.umask(0o07)
         try:
             fp = open(textfile, 'w+')
         finally:
@@ -374,7 +374,7 @@ def _do_remove(mlist, textfile, virtualp):
         # Otherwise, there's no text file to filter so we're done.
         return
     try:
-        omask = os.umask(007)
+        omask = os.umask(0o07)
         try:
             outfp = open(textfile + '.tmp', 'w')
         finally:

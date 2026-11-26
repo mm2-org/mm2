@@ -95,7 +95,7 @@ def main():
         mlists.setdefault(mlist.host_name, []).append(mlist)
     # Make sure the files are created rw-rw-xxx; it should be okay to be world
     # readable.
-    omask = os.umask(002)
+    omask = os.umask(0o02)
     try:
         MTA.clear()
         if not mlists:

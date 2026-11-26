@@ -259,7 +259,7 @@ must have shell access to your Mailman server.
     omask = os.umask(0)
     try:
         try:
-            os.mkdir(langdir, 02775)
+            os.mkdir(langdir, 0o2775)
         except OSError as e:
             if e.errno != errno.EEXIST: raise
     finally:

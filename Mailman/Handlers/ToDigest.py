@@ -77,7 +77,7 @@ def process(mlist, msg, msgdata):
     if not mlist.digestable or msgdata.get('isdigest'):
         return
     mboxfile = os.path.join(mlist.fullpath(), 'digest.mbox')
-    omask = os.umask(007)
+    omask = os.umask(0o07)
     try:
         mboxfp = open(mboxfile, 'a+')
     finally:
