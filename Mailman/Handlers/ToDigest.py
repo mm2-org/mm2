@@ -102,7 +102,7 @@ def process(mlist, msg, msgdata):
             mboxfp.seek(0)
             send_digests(mlist, mboxfp)
             os.unlink(mboxfile)
-        except Exception, errmsg:
+        except Exception as errmsg:
             # Bare except is generally prohibited in Mailman, but we can't
             # forecast what exceptions can occur here.
             syslog('error', 'send_digests() failed: %s', errmsg)

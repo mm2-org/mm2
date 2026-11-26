@@ -187,7 +187,8 @@ def main():
     else:
         try:
             fp = open(filename)
-        except IOError, (code, msg):
+        except IOError as e:
+            code, msg = e.args
             usage(1, C_('Cannot read address file: %(filename)s: %(msg)s'))
         try:
             filemembers = fp.readlines()
@@ -218,7 +219,7 @@ def main():
     # get the locked list object
     try:
         mlist = MailList.MailList(listname)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         print C_('No such list: %(listname)s')
         sys.exit(1)
 
@@ -264,7 +265,7 @@ def main():
                 print C_('Added  : %(s)s')
             except Errors.MMAlreadyAMember:
                 pass
-            except Errors.MembershipIsBanned, pattern:
+            except Errors.MembershipIsBanned as pattern:
                 print ('%s:' % addr), C_(
                                       'Banned address (matched %(pattern)s)')
 

@@ -235,7 +235,7 @@ def decorate(mlist, template, what, extradict=None):
     try:
         text = re.sub(r'(?m)(?<!^--) +(?=\n)', '',
                       re.sub(r'\r\n', r'\n', template % d))
-    except (ValueError, TypeError), e:
+    except (ValueError, TypeError) as e:
         syslog('error', 'Exception while calculating %s:\n%s', what, e)
         text = template
     # Ensure text ends with new-line

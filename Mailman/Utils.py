@@ -403,7 +403,7 @@ def Secure_MakeRandomPassword(length):
                 if fd is None:
                     try:
                         fd = os.open('/dev/urandom', os.O_RDONLY)
-                    except OSError, e:
+                    except OSError as e:
                         if e.errno <> errno.ENOENT:
                             raise
                         # We have no available source of cryptographically
@@ -467,7 +467,7 @@ def get_global_password(siteadmin=True):
         fp = open(filename)
         challenge = fp.read()[:-1]                # strip off trailing nl
         fp.close()
-    except IOError, e:
+    except IOError as e:
         if e.errno <> errno.ENOENT: raise
         # It's okay not to have a site admin password, just return false
         return None
@@ -614,7 +614,7 @@ def findtext(templatefile, dict=None, raw=False, lang=None, mlist=None):
                 try:
                     fp = open(filename)
                     raise OuterExit
-                except IOError, e:
+                except IOError as e:
                     if e.errno <> errno.ENOENT: raise
                     # Okay, it doesn't exist, keep looping
                     fp = None
@@ -626,7 +626,7 @@ def findtext(templatefile, dict=None, raw=False, lang=None, mlist=None):
         try:
             filename = os.path.join(mm_cfg.TEMPLATE_DIR, 'en', templatefile)
             fp = open(filename)
-        except IOError, e:
+        except IOError as e:
             if e.errno <> errno.ENOENT: raise
             # We never found the template.  BAD!
             raise IOError(errno.ENOENT, 'No template file found', templatefile)
@@ -642,7 +642,7 @@ def findtext(templatefile, dict=None, raw=False, lang=None, mlist=None):
                 # Try again after coercing the template to unicode
                 utemplate = unicode(template, GetCharSet(lang), 'replace')
                 text = sdict.interpolate(utemplate)
-        except (TypeError, ValueError), e:
+        except (TypeError, ValueError) as e:
             # The template is really screwed up
             syslog('error', 'broken template: %s\n%s', filename, e)
             pass
@@ -745,7 +745,7 @@ def reap(kids, func=None, once=False):
             func()
         try:
             pid, status = os.waitpid(-1, os.WNOHANG)
-        except OSError, e:
+        except OSError as e:
             # If the child procs had a bug we might have no children
             if e.errno <> errno.ECHILD:
                 raise
@@ -1222,7 +1222,7 @@ def get_suffixes(url):
         return
     try:
         d = urllib2.urlopen(url)
-    except urllib2.URLError, e:
+    except urllib2.URLError as e:
         syslog('error',
                'Unable to retrieve data from %s: %s',
                url, e)
@@ -1324,7 +1324,7 @@ def _DMARCProhibited(mlist, email, dmarc_domain, org=False):
         # validating mailman server won't see the _dmarc RR.  We should
         # mitigate this email to be safe.
         return True
-    except DNSException, e:
+    except DNSException as e:
         syslog('error',
                'DNSException: Unable to query DMARC policy for %s (%s). %s',
                email, dmarc_domain, e.__doc__)

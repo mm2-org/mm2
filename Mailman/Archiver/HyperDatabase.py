@@ -176,7 +176,7 @@ class DumbBTree:
                 self.dict = marshal.load(fp)
             finally:
                 fp.close()
-        except IOError, e:
+        except IOError as e:
             if e.errno <> errno.ENOENT: raise
             pass
         except EOFError:
@@ -249,7 +249,7 @@ class HyperDatabase(pipermail.Database):
         try:
             try:
                 os.mkdir(arcdir, 02770)
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.EEXIST: raise
         finally:
             os.umask(omask)

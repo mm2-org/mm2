@@ -84,7 +84,7 @@ class Pending:
     def __load(self):
         try:
             fp = open(self.__pendfile)
-        except IOError, e:
+        except IOError as e:
             if e.errno <> errno.ENOENT: raise
             return {'evictions': {}}
         try:

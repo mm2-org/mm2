@@ -58,7 +58,7 @@ def usage(code, msg=''):
 def reset_pw(mlist, *args):
     try:
         opts, args = getopt.getopt(args, 'v', ['verbose'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     verbose = False

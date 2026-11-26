@@ -105,7 +105,7 @@ def main():
             sys.argv[1:], 'hl:omubaf',
             ['byadmin', 'byuser', 'unknown', 'notbybounce', 'all',
              'listname=', 'help', 'force'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     if args:

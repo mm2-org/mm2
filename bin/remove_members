@@ -101,7 +101,7 @@ def main():
         opts, args = getopt.getopt(
             sys.argv[1:], 'naf:hN',
             ['all', 'fromall', 'file=', 'help', 'nouserack', 'noadminack'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     filename = None

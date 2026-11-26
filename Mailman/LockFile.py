@@ -254,7 +254,7 @@ class LockFile:
                 self.__writelog('got the lock')
                 self.__touch()
                 break
-            except OSError, e:
+            except OSError as e:
                 # The link failed for some reason, possibly because someone
                 # else already has the lock (i.e. we got an EEXIST), or for
                 # some other bizarre reason.
@@ -319,12 +319,12 @@ class LockFile:
         if islocked:
             try:
                 os.unlink(self.__lockfile)
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.ENOENT: raise
         # Remove our tempfile
         try:
             os.unlink(self.__tmpfname)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT: raise
         self.__writelog('unlocked')
 
@@ -337,7 +337,7 @@ class LockFile:
         # Discourage breaking the lock for a while.
         try:
             self.__touch()
-        except OSError, e:
+        except OSError as e:
             if e.errno == errno.EPERM:
                 # We can't touch the file because we're not the owner.  I
                 # don't see how we can own the lock if we're not the owner.
@@ -425,7 +425,7 @@ class LockFile:
             filename = fp.read()
             fp.close()
             return filename
-        except EnvironmentError, e:
+        except EnvironmentError as e:
             if e.errno <> errno.ENOENT: raise
             return None
 
@@ -434,20 +434,20 @@ class LockFile:
         try:
             # TBD: We probably don't need to modify atime, but this is easier.
             os.utime(filename or self.__tmpfname, (t, t))
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT: raise
 
     def __releasetime(self):
         try:
             return os.stat(self.__lockfile)[ST_MTIME]
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT: raise
             return -1
 
     def __linkcount(self):
         try:
             return os.stat(self.__lockfile)[ST_NLINK]
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT: raise
             return -1
 
@@ -466,14 +466,14 @@ class LockFile:
         # think it's that big a problem.
         try:
             self.__touch(self.__lockfile)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.EPERM: raise
         # Get the name of the old winner's temp file.
         winner = self.__read()
         # Remove the global lockfile, which actually breaks the lock.
         try:
             os.unlink(self.__lockfile)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT: raise
         # Try to remove the old winner's temp file, since we're assuming the
         # winner process has hung or died.  Don't worry too much if we can't
@@ -482,7 +482,7 @@ class LockFile:
         try:
             if winner:
                 os.unlink(winner)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT: raise
 
     def __sleep(self):
@@ -537,7 +537,7 @@ def _seed():
         fp = open('/dev/random')
         d = fp.read(40)
         fp.close()
-    except EnvironmentError, e:
+    except EnvironmentError as e:
         if e.errno <> errno.ENOENT:
             raise
         from Mailman.Utils import sha_new

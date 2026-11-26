@@ -348,7 +348,7 @@ def check_po(file, quiet=0):
 def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'qh', ['quiet', 'help'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     quiet = 0

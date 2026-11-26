@@ -82,7 +82,7 @@ class ListAdmin:
                     self.__db = cPickle.load(fp)
                 finally:
                     fp.close()
-            except IOError, e:
+            except IOError as e:
                 if e.errno <> errno.ENOENT: raise
                 self.__db = {}
                 # put version number in new database
@@ -235,7 +235,7 @@ class ListAdmin:
             # Preserve the message as plain text, not as a pickle
             try:
                 fp = open(path)
-            except IOError, e:
+            except IOError as e:
                 if e.errno <> errno.ENOENT: raise
                 return LOST
             try:
@@ -271,7 +271,7 @@ class ListAdmin:
             # Approved.
             try:
                 msg = readMessage(path)
-            except IOError, e:
+            except IOError as e:
                 if e.errno <> errno.ENOENT: raise
                 return LOST
             msg = readMessage(path)
@@ -315,7 +315,7 @@ class ListAdmin:
             # normal delivery.
             try:
                 copy = readMessage(path)
-            except IOError, e:
+            except IOError as e:
                 if e.errno <> errno.ENOENT: raise
                 raise Errors.LostHeldMessage(path)
             # It's possible the addr is a comma separated list of addresses.
@@ -364,7 +364,7 @@ class ListAdmin:
         if status <> DEFER:
             try:
                 os.unlink(path)
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.ENOENT: raise
                 # We lost the message text file.  Clean up our housekeeping
                 # and inform of this status.
@@ -547,7 +547,7 @@ class ListAdmin:
             finally:
                 fp.close()
             os.unlink(filename)
-        except IOError, e:
+        except IOError as e:
             if e.errno <> errno.ENOENT: raise
             filename = os.path.join(self.fullpath(), 'request.pck')
             try:
@@ -556,7 +556,7 @@ class ListAdmin:
                     self.__db = cPickle.load(fp)
                 finally:
                     fp.close()
-            except IOError, e:
+            except IOError as e:
                 if e.errno <> errno.ENOENT: raise
                 self.__db = {}
         for id, x in self.__db.items():

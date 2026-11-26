@@ -103,7 +103,7 @@ def openlist(listname):
     if mlist is missing:
         try:
             mlist = MailList.MailList(listname, lock=0)
-        except Errors.MMListError, e:
+        except Errors.MMListError as e:
             usage(1, C_('No such list "%(listname)s"\n%(e)s'))
         _listcache[listname] = mlist
     return mlist
@@ -116,7 +116,7 @@ def main():
         opts, args = getopt.getopt(
             sys.argv[1:], 'ad:l:p:qh',
             ['all', 'domain=', 'listname=', 'password=', 'quiet', 'help'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     # defaults

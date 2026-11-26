@@ -58,7 +58,7 @@ def usage(code, msg=''):
 def fix_url(mlist, *args):
     try:
         opts, args = getopt.getopt(args, 'u:v', ['urlhost=', 'verbose'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     verbose = 0

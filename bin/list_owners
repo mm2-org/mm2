@@ -67,7 +67,7 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'wmh',
                                    ['with-listnames', 'moderators', 'help'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     withnames = moderators = False

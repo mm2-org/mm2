@@ -95,7 +95,7 @@ def open_newsgroup(mlist):
                                 readermode=True,
                                 user=mm_cfg.NNTP_USERNAME,
                                 password=mm_cfg.NNTP_PASSWORD)
-        except (socket.error, nntplib.NNTPError, IOError, EOFError), e:
+        except (socket.error, nntplib.NNTPError, IOError, EOFError) as e:
             syslog('fromusenet',
                    'error opening connection to nntp_host: %s\n%s',
                    mlist.nntp_host, e)
@@ -158,7 +158,7 @@ def poll_newsgroup(mlist, conn, first, last, glock):
                 p = Parser(Message.Message)
                 try:
                     msg = p.parsestr(NL.join(lines))
-                except email.Errors.MessageError, e:
+                except email.Errors.MessageError as e:
                     syslog('fromusenet',
                            'email package exception for %s:%d\n%s',
                            mlist.linked_newsgroup, num, e)
@@ -175,7 +175,7 @@ def poll_newsgroup(mlist, conn, first, last, glock):
                             fromusenet = 1)
                 syslog('fromusenet',
                        'posted to list %s: %7d' % (listname, num))
-        except nntplib.NNTPError, e:
+        except nntplib.NNTPError as e:
             syslog('fromusenet',
                    'NNTP error for list %s: %7d' % (listname, num))
             syslog('fromusenet', str(e))
@@ -206,7 +206,7 @@ def process_lists(glock):
         # Open the newsgroup, but let most exceptions percolate up.
         try:
             conn, first, last = open_newsgroup(mlist)
-        except (socket.error, nntplib.NNTPError, IOError, EOFError), e:
+        except (socket.error, nntplib.NNTPError, IOError, EOFError) as e:
             syslog('fromusenet',
                    "%s: couldn't open newsgroup %s: skipping\n%s",
                    listname, mlist.linked_newsgroup, e)
@@ -274,7 +274,7 @@ def main():
 if __name__ == '__main__':
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'h', ['help'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     if args:

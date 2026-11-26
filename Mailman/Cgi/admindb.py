@@ -113,7 +113,7 @@ def main():
     listname = parts[0].lower()
     try:
         mlist = MailList.MailList(listname, lock=0)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         # Avoid cross-site scripting attacks
         safelistname = Utils.websafe(listname)
         # Send this with a 404 status.
@@ -601,7 +601,7 @@ def show_helds_overview(mlist, form, ssort=SSENDER):
             # be close, but won't be exact.  Sigh, good enough.
             try:
                 size = os.path.getsize(os.path.join(mm_cfg.DATA_DIR, filename))
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.ENOENT: raise
                 # This message must have gotten lost, i.e. it's already been
                 # handled by the time we got here.
@@ -689,7 +689,7 @@ def show_post_requests(mlist, id, info, total, count, form):
     # just do raw reads on the file.
     try:
         msg = readMessage(os.path.join(mm_cfg.DATA_DIR, filename))
-    except IOError, e:
+    except IOError as e:
         if e.errno <> errno.ENOENT:
             raise
         form.AddItem(_('<em>Message with id #%(id)d was lost.'))
@@ -957,9 +957,9 @@ def process_form(mlist, doc, cgidata):
             # That's okay, it just means someone else has already updated the
             # database while we were staring at the page, so just ignore it
             continue
-        except Errors.MMAlreadyAMember, v:
+        except Errors.MMAlreadyAMember as v:
             erroraddrs.append(v)
-        except Errors.MembershipIsBanned, pattern:
+        except Errors.MembershipIsBanned as pattern:
             sender = mlist.GetRecord(request_id)[1]
             banaddrs.append((sender, pattern))
     # save the list and print the results

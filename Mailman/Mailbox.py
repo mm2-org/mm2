@@ -50,7 +50,7 @@ class Mailbox(mailbox.PortableUnixMailbox):
         # a newline (but not at the beginning of an empty file).
         try:
             self.fp.seek(-1, 2)
-        except IOError, e:
+        except IOError as e:
             # Assume the file is empty.  We can't portably test the error code
             # returned, since it differs per platform.
             pass

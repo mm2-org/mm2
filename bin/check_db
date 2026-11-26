@@ -95,7 +95,7 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'ahv',
                                    ['all', 'verbose', 'help'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     verbose = 0
@@ -131,11 +131,11 @@ def main():
             status = 0
             try:
                 testfile(file)
-            except IOError, e:
+            except IOError as e:
                 # Don't report ENOENT unless we're in verbose mode
                 if verbose or e.errno <> errno.ENOENT:
                     status = e
-            except Exception, e:
+            except Exception as e:
                 status = e
             # Report errors
             if status:

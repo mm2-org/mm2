@@ -52,7 +52,7 @@ def _update_maps():
         dbfile = file + '.db'
         try:
             stat = os.stat(dbfile)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT:
                 raise
             return
@@ -325,7 +325,7 @@ def _do_create(mlist, textfile, func):
     # Crack open the plain text file
     try:
         fp = open(textfile, 'r+')
-    except IOError, e:
+    except IOError as e:
         if e.errno <> errno.ENOENT: raise
         omask = os.umask(007)
         try:
@@ -369,7 +369,7 @@ def _do_remove(mlist, textfile, virtualp):
     outfp = None
     try:
         infp = open(textfile)
-    except IOError, e:
+    except IOError as e:
         if e.errno <> errno.ENOENT: raise
         # Otherwise, there's no text file to filter so we're done.
         return
@@ -437,7 +437,7 @@ def checkperms(state):
         stat = None
         try:
             stat = os.stat(file)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT:
                 raise
         if stat and (stat[ST_MODE] & targetmode) <> targetmode:
@@ -456,7 +456,7 @@ def checkperms(state):
         stat = None
         try:
             stat = os.stat(dbfile)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT:
                 raise
             continue

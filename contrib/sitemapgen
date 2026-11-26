@@ -90,7 +90,7 @@ def main():
     # get the locked list object
     try:
         mlist = MailList.MailList(listname, lock=0)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         print _('No such list: %(listname)s')
         sys.exit(1)
 

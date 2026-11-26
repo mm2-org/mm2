@@ -69,7 +69,7 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hv:a',
                                    ['help', 'all-vhost=', 'all'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     listnames = [x.lower() for x in args]
@@ -86,7 +86,7 @@ def main():
     for listname in listnames:
        try:
            mlist = MailList.MailList(listname, lock=0)
-       except Errors.MMListError, e:
+       except Errors.MMListError as e:
            print C_('No such list: %(listname)s')
            continue
 

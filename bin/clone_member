@@ -166,7 +166,7 @@ def main():
         opts, args = getopt.getopt(
             sys.argv[1:], 'arl:qnh',
             ['admin', 'remove', 'listname=', 'quiet', 'nomodify', 'help'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     options = Options()
@@ -211,7 +211,7 @@ def main():
     for listname in options.listnames:
         try:
             mlist = MailList.MailList(listname)
-        except Errors.MMListError, e:
+        except Errors.MMListError as e:
             print C_('Error opening list "%(listname)s", skipping.\n%(e)s')
             continue
         try:

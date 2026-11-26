@@ -73,7 +73,7 @@ class Switchboard:
         try:
             try:
                 os.mkdir(self.__whichq, 0770)
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.EEXIST: raise
         finally:
             os.umask(omask)
@@ -170,14 +170,14 @@ class Switchboard:
                 try:
                     try:
                         os.mkdir(mm_cfg.BADQUEUE_DIR, 0770)
-                    except OSError, e:
+                    except OSError as e:
                         if e.errno <> errno.EEXIST: raise
                 finally:
                     os.umask(omask)
                 os.rename(bakfile, psvfile)
             else:
                 os.unlink(bakfile)
-        except EnvironmentError, e:
+        except EnvironmentError as e:
             syslog('error', 'Failed to unlink/preserve backup file: %s\n%s',
                    bakfile, e)
 
@@ -221,7 +221,7 @@ class Switchboard:
                     msg = cPickle.load(fp)
                     data_pos = fp.tell()
                     data = cPickle.load(fp)
-                except Exception, s:
+                except Exception as s:
                     # If unpickling throws any exception, just log and
                     # preserve this entry
                     syslog('error', 'Unpickling .bak exception: %s\n'
