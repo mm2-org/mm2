@@ -1127,3 +1127,22 @@ error"; the outgoing runner logs the traceback and shunts the post.
 the recipients are retried as for the other connection errors.
 Asserted by the `expectedFailure` test
 `SMTPAuthTest.test_starttls_not_offered_is_retried`.
+
+## Sendmail.py cannot report a failed delivery
+
+Found by: `tests/e2e/test_sendmail.py`
+`SendmailTest.test_failure_shunts_the_post`.
+
+When the sendmail program exits with an error, `Handlers/Sendmail.py`
+logs the failure and then, for the same run, the success line as well
+(it has no `else`).  At the end it sets `msgdata['recips']` to the
+failed chunks (each a space-separated string of addresses, not a list
+of addresses) and raises `Errors.SomeRecipientsFailed` without the two
+lists of temporary and permanent failures that the class requires: the
+`TypeError` that results is caught by the outgoing runner, which logs a
+traceback and shunts the post.  The module is shipped disabled (its
+`process()` starts with `assert 0`), but a site that enables it as told
+never gets a failed delivery retried.  Expected: no success line for a
+failed run, and `SomeRecipientsFailed(addresses, [])` so that the
+recipients of the failed chunks are retried.  Asserted by the
+`expectedFailure` test `SendmailTest.test_failure_is_retried`.
