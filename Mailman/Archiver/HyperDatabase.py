@@ -26,7 +26,7 @@ import errno
 #
 # package/project modules
 #
-import pipermail
+from Mailman.Archiver import pipermail
 from Mailman import LockFile
 
 CACHESIZE = pipermail.CACHESIZE
