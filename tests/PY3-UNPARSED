@@ -14,9 +14,5 @@ Mailman/SecurityManager.py
 Mailman/Utils.py
 Mailman/htmlformat.py
 bin/update
-contrib/check_perms_grsecurity.py
-contrib/sitemapgen
-cron/bumpdigests
 cron/gate_news
-cron/nightly_gzip
 scripts/driver

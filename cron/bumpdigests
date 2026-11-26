@@ -29,6 +29,8 @@ The lists named on the command line are bumped.  If no list names are given,
 all lists are bumped.
 """
 
+from __future__ import print_function
+
 import sys
 import getopt
 
@@ -52,9 +54,9 @@ def usage(code, msg=''):
         fd = sys.stderr
     else:
         fd = sys.stdout
-    print >> fd, _(__doc__)
+    print(_(__doc__), file=fd)
     if msg:
-        print >> fd, msg
+        print(msg, file=fd)
     sys.exit(code)
 
 
@@ -75,7 +77,7 @@ def main():
         listnames = Utils.list_names()
 
     if not listnames:
-        print _('Nothing to do.')
+        print(_('Nothing to do.'))
         sys.exit(0)
 
     for listname in listnames:
