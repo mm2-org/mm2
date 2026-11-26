@@ -102,6 +102,18 @@ confirmation string").  Asserted by the `expectedFailure` test
 - The options page prints topic names unescaped in its topic table (a
   topic called `Bikes & more` shows a bare `&`), while the topic details
   page escapes them; the names are set by the list administrator.
+- `Handlers/CookHeaders.py` with a non-numbered prefix that has the new
+  style (`OLD_STYLE_PREFIXING = No`) and a non-ASCII prefix adds the
+  separating space twice (`[Lüftung]  hi`); a prefix with a lone `%` (as
+  in `[100%] `) is an invalid format and the subject is left without the
+  prefix, while `%%` is not unescaped (`[100%%] hi`).
+  `tests/unit/test_cookheaders.py` pins both.
+- The pipermail archiver turns every address in a message body into a
+  link to the list's information page (`u at example.org` becomes
+  `<A HREF=".../listinfo/u">`), and strips one pair of brackets from an
+  author name twice, so a name `"<i>x</i>"` is archived as `i>x</i`.
+- `Handlers/CookHeaders.py` munging of `From:` for `from_is_list` turns a
+  raw 8-bit real name (not RFC 2047 encoded) into U+FFFD.
 
 ## Sina bounce detector is not in the pipeline
 
@@ -562,3 +574,24 @@ string subjects are encoded correctly.  Callers pass byte strings today, but
 Expected: the subject is encoded in the charset of the language.  Asserted by
 the `expectedFailure` test
 `UserNotificationTest.test_text_subject_is_encoded_in_the_language_charset`.
+
+## Non-ASCII byte string subject prefix is never added with old style prefixing
+
+Found by: `tests/unit/test_cookheaders.py`
+`NonAsciiPrefixTest.test_prefix_is_not_added_with_old_style_prefixing`.
+
+`CookHeaders.prefix_subject()` builds the new subject with
+`h = uheader(mlist, recolon, ...)` followed by `h.append(prefix)`.  With
+`OLD_STYLE_PREFIXING` (the default) the header is created from the empty
+`recolon`, so its charset is us-ascii, and `append()` decodes a prefix that
+is a byte string holding non-ASCII bytes of the list's charset (`[Lüftung] `
+in ISO-8859-1, or EUC-JP) as ASCII.  The resulting `UnicodeError` is
+swallowed by `process()`, which treats it like an undecodable subject: no
+message to a list with such a `subject_prefix` gets a prefix at all, ASCII
+subjects included.  A byte-string value can get there, for instance, by
+being assigned to `mlist.subject_prefix` in `bin/withlist`.  A prefix held
+as a unicode object is added (with a doubled separator, as with the new
+style); the new style (`OLD_STYLE_PREFIXING = No`) also works with byte
+strings.  Expected: the prefix is added whatever the type of the value.
+Asserted by the `expectedFailure` test
+`NonAsciiPrefixTest.test_prefix_is_added_with_old_style_prefixing`.
