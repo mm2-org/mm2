@@ -2,4 +2,6 @@
 # This list may only shrink.  Regenerate it with
 #     python3 tests/tools/py3syntax.py --update
 # and read "git diff tests/PY3-UNPARSED": lines are only removed.
+# Keeps its print statements: Python 2 writes no space after
+# a printed value that ends in a tab or newline, no print() call does.
 scripts/driver

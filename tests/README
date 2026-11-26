@@ -213,6 +213,11 @@ and check that lines were only removed:
     python3 tests/tools/py3syntax.py --update
     git diff tests/PY3-UNPARSED
 
+A source that stays listed is a deliberate exception, and
+the "#" lines directly above its entry give the reason; --update keeps
+them.  Today that is scripts/driver, whose print statements cannot be
+written as print() calls with the same output on Python 2.
+
 The tool also takes --list-sources (print the sources, one per line) and
 --verbose (print every source that does not parse, with its error).
 
