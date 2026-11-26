@@ -1,9 +1,13 @@
+import base64
+import shutil
 import smtplib
 import socket
+import tempfile
 import threading
 import unittest
 
 from mmtest.smtpsink import SMTPSink
+from mmtest.tlscert import make_cert
 
 
 
@@ -129,6 +133,114 @@ class SMTPSinkTest(unittest.TestCase):
         self.assertEqual(s.noop()[0], 250)
         self.assertEqual(s.rset()[0], 250)
         self.assertEqual(s.docmd('QUIT')[0], 221)
+
+    def test_connections_are_counted(self):
+        for i in range(3):
+            s = self.connect()
+            s.noop()
+            s.quit()
+        self.assertEqual(self.sink.connections, 3)
+
+    def test_no_auth_by_default(self):
+        s = self.connect()
+        s.ehlo()
+        self.assertFalse(s.has_extn('auth'))
+        self.assertFalse(s.has_extn('starttls'))
+        self.assertEqual(s.docmd('AUTH PLAIN')[0], 500)
+
+    def test_auth_plain_and_login(self):
+        self.sink.require_auth('u', 'secret')
+        for mech in ('PLAIN', 'LOGIN'):
+            s = self.connect()
+            s.ehlo()
+            self.assertEqual(s.esmtp_features['auth'].split(),
+                             ['PLAIN', 'LOGIN'])
+            # smtplib picks the mechanism; ask for each one by hand.
+            s.esmtp_features['auth'] = mech
+            s.login('u', 'secret')
+            s.sendmail('a@example.com', ['b@example.com'], b'S: x\r\n\r\n')
+            s.quit()
+        self.assertEqual(self.sink.auths, [('PLAIN', 'u', 'secret'),
+                                           ('LOGIN', 'u', 'secret')])
+
+    def test_auth_plain_without_initial_response(self):
+        self.sink.require_auth('u', 'secret')
+        s = self.connect()
+        s.ehlo()
+        self.assertEqual(s.docmd('AUTH PLAIN')[0], 334)
+        self.assertEqual(s.docmd(base64.b64encode(
+            b'\0u\0secret').decode('ascii'))[0], 235)
+
+    def test_auth_login_without_initial_response(self):
+        self.sink.require_auth('u', 'secret')
+        s = self.connect()
+        s.ehlo()
+        code, prompt = s.docmd('AUTH LOGIN')
+        self.assertEqual((code, prompt), (334, b'VXNlcm5hbWU6'))
+        self.assertEqual(s.docmd('dQ==')[0], 334)
+        self.assertEqual(s.docmd('c2VjcmV0')[0], 235)
+
+    def test_auth_refused(self):
+        self.sink.require_auth('u', 'secret')
+        s = self.connect()
+        with self.assertRaises(smtplib.SMTPAuthenticationError) as cm:
+            s.login('u', 'wrong')
+        self.assertEqual(cm.exception.smtp_code, 535)
+        self.assertEqual(self.sink.auths, [])
+
+    def test_auth_mechanism_not_offered(self):
+        self.sink.require_auth('u', 'secret', mechanisms=('GSSAPI',))
+        s = self.connect()
+        with self.assertRaises(smtplib.SMTPException):
+            s.login('u', 'secret')
+        self.assertEqual(s.docmd('AUTH PLAIN AHUAc2VjcmV0')[0], 504)
+
+    def test_auth_without_mechanisms_has_no_extension(self):
+        self.sink.require_auth('u', 'secret', mechanisms=())
+        s = self.connect()
+        s.ehlo()
+        self.assertFalse(s.has_extn('auth'))
+
+    def test_refuse_helo(self):
+        self.sink.refuse_helo(554)
+        s = self.connect()
+        self.assertEqual(s.ehlo()[0], 554)
+        self.assertEqual(s.helo()[0], 554)
+
+    def tls_cert(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        cert = make_cert(d)
+        if cert is None:
+            self.skipTest('openssl is not available')
+        return cert
+
+    def test_starttls(self):
+        self.sink.offer_starttls(*self.tls_cert())
+        s = self.connect()
+        s.ehlo()
+        self.assertTrue(s.has_extn('starttls'))
+        self.assertEqual(s.starttls()[0], 220)
+        s.ehlo()
+        self.assertFalse(s.has_extn('starttls'))
+        s.sendmail('a@example.com', ['b@example.com'], b'S: x\r\n\r\nt\r\n')
+        s.quit()
+        self.assertEqual(self.sink.messages[0].data, b'S: x\n\nt\n')
+
+    def test_ehlo_refused_after_starttls(self):
+        self.sink.offer_starttls(*self.tls_cert(), ehlo_code=554)
+        s = self.connect()
+        s.ehlo()
+        s.starttls()
+        self.assertEqual(s.ehlo()[0], 554)
+
+    def test_connection_dropped_after_starttls(self):
+        self.sink.offer_starttls(*self.tls_cert(), ehlo_code='drop')
+        s = self.connect()
+        s.ehlo()
+        s.starttls()
+        with self.assertRaises(smtplib.SMTPServerDisconnected):
+            s.ehlo()
 
 
 if __name__ == '__main__':

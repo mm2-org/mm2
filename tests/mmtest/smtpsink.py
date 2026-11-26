@@ -1,13 +1,16 @@
 """A small fake SMTP server that captures the mail sent to it.
 
 It speaks enough SMTP for smtplib: HELO, EHLO (8BITMIME, SIZE), MAIL FROM,
-RCPT TO, DATA, RSET, NOOP, QUIT.  It serves every connection in its own
-daemon thread, supports several transactions per connection, and uses only
-plain ``socket`` and ``threading`` so it works on Python 2 and 3.
+RCPT TO, DATA, RSET, NOOP, QUIT, and on request AUTH (PLAIN and LOGIN)
+and STARTTLS.  It serves every connection in its own daemon thread,
+supports several transactions per connection, and uses only plain
+``socket``, ``ssl`` and ``threading`` so it works on Python 2 and 3.
 """
+import base64
 import collections
 import re
 import socket
+import ssl
 import threading
 import time
 
@@ -31,6 +34,12 @@ class SMTPSink(object):
         self._cond = threading.Condition()
         self._rcpt_rules = {}
         self._conn_code = None
+        self._helo_code = None
+        self._auth = None
+        self._tls = None
+        self._tls_ehlo_code = None
+        self.connections = 0
+        self.auths = []
         self._sock = None
         self._thread = None
         self._conns = set()
@@ -86,10 +95,34 @@ class SMTPSink(object):
         with self._cond:
             self._conn_code = code
 
+    def refuse_helo(self, code):
+        """Answer EHLO and HELO with ``code``."""
+        with self._cond:
+            self._helo_code = code
+
+    def require_auth(self, user, password, mechanisms=('PLAIN', 'LOGIN')):
+        """Offer AUTH with ``mechanisms`` (none: no AUTH extension) and
+        accept only ``user`` and ``password``.  Every successful login is
+        recorded in ``auths`` as (mechanism, user, password)."""
+        with self._cond:
+            self._auth = (user, password, tuple(mechanisms))
+
+    def offer_starttls(self, certfile, keyfile, ehlo_code=None):
+        """Offer STARTTLS with this certificate.  ``ehlo_code`` answers the
+        EHLO that follows the TLS handshake; 'drop' closes the connection
+        instead."""
+        with self._cond:
+            self._tls = (certfile, keyfile)
+            self._tls_ehlo_code = ehlo_code
+
     def reset_rules(self):
         with self._cond:
             self._rcpt_rules = {}
             self._conn_code = None
+            self._helo_code = None
+            self._auth = None
+            self._tls = None
+            self._tls_ehlo_code = None
 
     def wait_for_message(self, count=1, timeout=30.0):
         """Wait until at least `count` messages arrived; True if so."""
@@ -116,6 +149,7 @@ class SMTPSink(object):
                 break
             with self._cond:
                 self._conns.add(conn)
+                self.connections += 1
             t = threading.Thread(target=self._session, args=(conn,))
             t.daemon = True
             t.start()
@@ -144,6 +178,7 @@ class SMTPSink(object):
     def _dialog(self, conn, rfile):
         mailfrom = None
         rcpts = []
+        secure = False
         self._reply(conn, 220, 'mmtest SMTP sink ready')
         while True:
             line = rfile.readline()
@@ -152,11 +187,37 @@ class SMTPSink(object):
             line = line.rstrip(b'\r\n')
             verb, _, arg = line.partition(b' ')
             verb = verb.upper()
-            if verb == b'EHLO':
-                self._reply(conn, 250, 'mmtest', '8BITMIME',
-                            'SIZE 52428800')
+            with self._cond:
+                helo_code = self._helo_code
+                auth = self._auth
+                tls = self._tls
+                tls_ehlo_code = self._tls_ehlo_code
+            if verb in (b'EHLO', b'HELO') and secure and tls_ehlo_code:
+                if tls_ehlo_code == 'drop':
+                    return
+                self._reply(conn, tls_ehlo_code, 'EHLO refused after TLS')
+            elif verb in (b'EHLO', b'HELO') and helo_code:
+                self._reply(conn, helo_code, 'greeting refused by rule')
+            elif verb == b'EHLO':
+                features = ['mmtest', '8BITMIME', 'SIZE 52428800']
+                if auth and auth[2]:
+                    features.append('AUTH ' + ' '.join(auth[2]))
+                if tls and not secure:
+                    features.append('STARTTLS')
+                self._reply(conn, 250, *features)
             elif verb == b'HELO':
                 self._reply(conn, 250, 'mmtest')
+            elif verb == b'STARTTLS' and tls and not secure:
+                self._reply(conn, 220, 'go ahead')
+                ctx = ssl.SSLContext(getattr(ssl, 'PROTOCOL_TLS_SERVER',
+                                             ssl.PROTOCOL_SSLv23))
+                ctx.load_cert_chain(tls[0], tls[1])
+                conn = ctx.wrap_socket(conn, server_side=True)
+                rfile = conn.makefile('rb')
+                secure = True
+                mailfrom, rcpts = None, []
+            elif verb == b'AUTH' and auth and auth[2]:
+                self._auth_dialog(conn, rfile, arg, auth)
             elif verb == b'MAIL':
                 with self._cond:
                     code = self._conn_code
@@ -201,6 +262,41 @@ class SMTPSink(object):
                 return
             else:
                 self._reply(conn, 500, 'unrecognised command')
+
+    def _auth_dialog(self, conn, rfile, arg, auth):
+        mech, _, initial = arg.partition(b' ')
+        mech = mech.upper().decode('ascii', 'replace')
+        if mech not in auth[2]:
+            self._reply(conn, 504, 'mechanism not offered')
+            return
+
+        def ask(prompt):
+            self._reply(conn, 334, prompt)
+            return rfile.readline().strip()
+
+        try:
+            if mech == 'PLAIN':
+                if not initial:
+                    initial = ask('')
+                parts = base64.b64decode(initial).split(b'\0')
+                user, password = parts[1], parts[2]
+            else:
+                if initial:
+                    user = base64.b64decode(initial)
+                else:
+                    user = base64.b64decode(ask('VXNlcm5hbWU6'))
+                password = base64.b64decode(ask('UGFzc3dvcmQ6'))
+        except (TypeError, ValueError, IndexError):
+            self._reply(conn, 501, 'cannot decode the response')
+            return
+        user = user.decode('latin-1')
+        password = password.decode('latin-1')
+        if (user, password) == auth[:2]:
+            with self._cond:
+                self.auths.append((mech, user, password))
+            self._reply(conn, 235, 'authenticated')
+        else:
+            self._reply(conn, 535, 'authentication failed')
 
     def _read_data(self, rfile):
         lines = []
