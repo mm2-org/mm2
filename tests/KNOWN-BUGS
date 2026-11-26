@@ -18,6 +18,37 @@ A real MTA would reject that recipient.  Expected: no notice to the
 sender when there is no sender address.  The correct behaviour is asserted by the
 `expectedFailure` test `MalformedTest.test_no_from_no_notice_to_empty_recipient`.
 
+## Decorate loses a non-ASCII member name
+
+Found by: `tests/e2e/test_post_transform.py`
+`PersonalizedDeliveryTest.test_personalize_2_nonascii_name`
+(golden `transform_personalize_2_nonascii`).
+
+With `personalize` on, `Handlers/Decorate.py` fills `%(user_name)s` from
+`mlist.getMemberName()`, which returns a byte string in the list's charset.
+It then calls `username.encode(charset)` on that byte string; for a name
+with non-ASCII bytes this raises `UnicodeDecodeError`, which the
+surrounding `except (AttributeError, UnicodeError)` swallows, and the
+footer shows the member's address instead of the name (the `To:` header,
+built in `SMTPDirect`, does show the name).  Expected: the name, as it is
+in the `To:` header.  Asserted by the `expectedFailure` test
+`PersonalizedDeliveryTest.test_user_name_nonascii_in_footer`.
+
+## SpamDetect crashes on an invalid first header_filter_rules pattern
+
+Found by: `tests/e2e/test_post_transform.py`
+`HeaderFilterTest.test_invalid_first_pattern_shunts_message`.
+
+In `Handlers/SpamDetect.py` a pattern that fails to compile is logged
+("ignoring header_filter_rules invalid pattern") and then the code goes on
+to `if mo:`.  When that is the first pattern ever tried in this run, `mo` is
+unbound and the handler dies with `UnboundLocalError`; the runner logs an
+"Uncaught runner exception" and shunts the message, which is never
+delivered.  (After a pattern that did compile, `mo` is stale and the broken
+pattern is skipped, as intended.)  Expected: the broken pattern is skipped
+and the message is delivered.  Asserted by the `expectedFailure` test
+`HeaderFilterTest.test_invalid_first_pattern_is_ignored`.
+
 ## Observations (not bugs, pinned as today's behaviour)
 
 - A message without `Message-ID` is delivered without one; Mailman does

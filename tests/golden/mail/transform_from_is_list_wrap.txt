@@ -1,0 +1,35 @@
+mailfrom: wrap-bounces@localhost.localdomain
+rcpttos: a@example.com, b@example.com
+to: wrap@localhost.localdomain
+date: <VOLATILE>
+mime-version: 1.0
+message-id: <VOLATILE>
+list-id: <wrap.localhost.localdomain>
+list-post: <mailto:wrap@localhost.localdomain>
+from: b--- via Wrap <wrap@localhost.localdomain>
+precedence: list
+x-mailman-version: <VOLATILE>
+x-beenthere: wrap@localhost.localdomain
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/wrap>, <mailto:wrap-request@localhost.localdomain?subject=subscribe>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/wrap>, <mailto:wrap-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/wrap/>
+reply-to: b@example.com
+list-help: <mailto:wrap-request@localhost.localdomain?subject=help>
+subject: [Wrap] Hello
+content-type: multipart/mixed; boundary=<BOUNDARY>
+errors-to: wrap-bounces@localhost.localdomain
+sender: "Wrap" <wrap-bounces@localhost.localdomain>
+--- embedded message
+from: b@example.com
+to: wrap@localhost.localdomain
+subject: Hello
+message-id: <VOLATILE>
+date: <VOLATILE>
+--- part 1 text/plain -
+Body
+
+--- part 2 text/plain us-ascii
+--
+Wrap mailing list
+Wrap@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/wrap

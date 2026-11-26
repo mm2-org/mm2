@@ -15,3 +15,11 @@ def set_member_option(mlist, address, option, value):
     from Mailman import mm_cfg
     mlist.setMemberOption(address, getattr(mm_cfg, option), int(value))
     mlist.Save()
+
+
+
+def set_member_topics(mlist, address, topics):
+    """Set the member's topics of interest; ``topics`` is a comma separated
+    string of topic names."""
+    mlist.setMemberTopics(address, [t for t in topics.split(',') if t])
+    mlist.Save()

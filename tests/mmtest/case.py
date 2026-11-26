@@ -135,6 +135,12 @@ class MailmanTestCase(unittest.TestCase):
         self._withlist('set_member_option', listname, address, option,
                        str(int(value)))
 
+    def set_member_topics(self, listname, address, *topics):
+        """Set the topics a member is interested in (names of the list's
+        topics); no command line tool does this."""
+        self._withlist('set_member_topics', listname, address,
+                       ','.join(topics))
+
     def list_config(self, listname):
         res = self.run_bin('config_list', '-o', '-', listname)
         self.assert_ok(res)

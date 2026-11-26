@@ -1,0 +1,33 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: a@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Your message to Test awaits moderator approval
+from: test-owner@localhost.localdomain
+to: a@example.com
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your mail to 'Test' with the subject
+
+    Hello
+
+Is being held until the list moderator can review it for approval.
+
+The reason it is being held:
+
+    Header matched regexp: ^x-spam: yes
+
+Either the message will get posted to the list, or you will receive
+notification of the moderator's decision.  If you would like to cancel
+this posting, please visit the following URL:
+
+    http://localhost.localdomain/mailman/confirm/test/<CONFIRM>

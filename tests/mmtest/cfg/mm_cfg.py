@@ -6,3 +6,9 @@ SMTPHOST = '127.0.0.1'
 SMTPPORT = int(os.environ.get('MMTEST_SMTP_PORT', '9'))
 DMARC_ORGANIZATIONAL_DOMAIN_DATA_URL = None
 MTA = None
+# Per-test overrides of global settings, set through self.env.
+if os.environ.get('MMTEST_HTML2TEXT'):
+    HTML_TO_PLAIN_TEXT_COMMAND = os.environ['MMTEST_HTML2TEXT'] + \
+        ' %(filename)s'
+if os.environ.get('MMTEST_REMOVE_DKIM_HEADERS'):
+    REMOVE_DKIM_HEADERS = int(os.environ['MMTEST_REMOVE_DKIM_HEADERS'])

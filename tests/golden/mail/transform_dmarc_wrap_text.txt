@@ -1,0 +1,31 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: a@example.com, b@example.com
+to: test@localhost.localdomain
+date: <VOLATILE>
+mime-version: 1.0
+message-id: <VOLATILE>
+list-id: <test.localhost.localdomain>
+list-post: <mailto:test@localhost.localdomain>
+from: a--- via Test <test@localhost.localdomain>
+precedence: list
+x-mailman-version: <VOLATILE>
+x-beenthere: test@localhost.localdomain
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/test>, <mailto:test-request@localhost.localdomain?subject=subscribe>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/test>, <mailto:test-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/test/>
+reply-to: a@example.com
+list-help: <mailto:test-request@localhost.localdomain?subject=help>
+subject: [Test] Hello
+content-type: multipart/mixed; boundary=<BOUNDARY>
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+This was wrapped.
+--- embedded message
+from: a@example.com
+to: test@localhost.localdomain
+subject: Hello
+message-id: <VOLATILE>
+date: <VOLATILE>
+--- part 2 text/plain -
+Body

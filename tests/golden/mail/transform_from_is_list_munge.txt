@@ -1,0 +1,28 @@
+mailfrom: munge-bounces@localhost.localdomain
+rcpttos: a@example.com, b@example.com
+to: munge@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+subject: [Munge] Hello
+x-beenthere: munge@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <munge.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/munge>, <mailto:munge-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/munge/>
+list-post: <mailto:munge@localhost.localdomain>
+list-help: <mailto:munge-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/munge>, <mailto:munge-request@localhost.localdomain?subject=subscribe>
+from: b--- via Munge <munge@localhost.localdomain>
+reply-to: b@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+errors-to: munge-bounces@localhost.localdomain
+sender: "Munge" <munge-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Body
+--
+Munge mailing list
+Munge@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/munge

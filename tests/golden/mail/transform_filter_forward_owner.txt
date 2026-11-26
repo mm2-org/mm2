@@ -1,0 +1,33 @@
+mailfrom: mailman-bounces@localhost.localdomain
+rcpttos: owner@example.com
+subject: Content filtered message notification
+from: mailman-bounces@localhost.localdomain
+to: test-owner@localhost.localdomain
+precedence: list
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: mailman-bounces@localhost.localdomain
+sender: "Test" <mailman-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+The attached message matched the test mailing list's content filtering
+rules and was prevented from being forwarded on to the list
+membership.  You are receiving the only remaining copy of the
+discarded message.
+
+
+--- embedded message
+from: a@example.com
+to: test@localhost.localdomain
+subject: Hello
+message-id: <VOLATILE>
+date: <VOLATILE>
+mime-version: 1.0
+content-type: image/gif
+--- part 2 image/gif -
+<binary 7 bytes sha1=79b4696766c8dacbf1735472ecc38f35a99be261>

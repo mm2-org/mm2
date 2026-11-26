@@ -79,6 +79,32 @@ class MailFlowMixin(object):
             rcpt, [m.rcpttos for m in msgs]))
         return found[0]
 
+    def raw(self, body, sender='a@example.com', to='test@' + HOST,
+            subject='Hello', headers=(), ctype=None):
+        """Raw mail as bytes.  ``body`` and ``subject`` are text; the whole
+        thing is encoded as UTF-8 unless they are bytes already."""
+        lines = [u'From: %s' % sender, u'To: %s' % to,
+                 u'Subject: %s' % subject, u'Message-ID: ' + FIXED_MESSAGE_ID,
+                 u'Date: ' + FIXED_DATE]
+        if ctype is not None:
+            lines.append(u'MIME-Version: 1.0')
+            lines.append(u'Content-Type: ' + ctype)
+        for h in headers:
+            lines.append(to_text(h))
+        head = to_bytes(u'\n'.join(lines) + u'\n\n')
+        return head + to_bytes(body)
+
+    @staticmethod
+    def multipart(subtype, parts, boundary='BOUND', extra=u''):
+        """(ctype, body) of a multipart message from ``parts``: each is text
+        (encoded as UTF-8) or bytes, and starts with its own part headers."""
+        body = b''
+        for part in parts:
+            body += to_bytes(u'--%s\n' % boundary) + to_bytes(part) + b'\n'
+        body += to_bytes(u'--%s--\n' % boundary)
+        return u'multipart/%s; boundary="%s"%s' % (
+            subtype, boundary, extra), body
+
     def post(self, listname, raw, script='post'):
         return self.run_script(script, listname, stdin=raw)
 

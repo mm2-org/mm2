@@ -1,0 +1,27 @@
+mailfrom: ja-bounces@localhost.localdomain
+rcpttos: a@example.com, b@example.com
+from: a@example.com
+to: ja@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+mime-version: 1.0
+subject: [テスト] こんにちは
+x-beenthere: ja@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <ja.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/ja>, <mailto:ja-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/ja/>
+list-post: <mailto:ja@localhost.localdomain>
+list-help: <mailto:ja-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/ja>, <mailto:ja-request@localhost.localdomain?subject=subscribe>
+content-type: text/plain; charset="iso-2022-jp"
+content-transfer-encoding: 7bit
+errors-to: ja-bounces@localhost.localdomain
+sender: "Ja" <ja-bounces@localhost.localdomain>
+--- part 1 text/plain iso-2022-jp
+こんにちは
+--
+Ja mailing list
+Ja@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/ja

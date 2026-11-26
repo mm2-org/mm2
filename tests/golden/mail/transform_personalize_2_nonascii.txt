@@ -1,0 +1,27 @@
+mailfrom: de-bounces@localhost.localdomain
+rcpttos: c@example.com
+from: a@example.com
+message-id: <VOLATILE>
+date: <VOLATILE>
+subject: [De] Hello
+x-beenthere: de@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <de.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/de>, <mailto:de-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/de/>
+list-post: <mailto:de@localhost.localdomain>
+list-help: <mailto:de-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/de>, <mailto:de-request@localhost.localdomain?subject=subscribe>
+cc: de@localhost.localdomain
+mime-version: 1.0
+content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: quoted-printable
+to: Jörg Müller <c@example.com>
+errors-to: de-bounces@localhost.localdomain
+sender: "De" <de-bounces@localhost.localdomain>
+--- part 1 text/plain iso-8859-1
+Body
+--
+Sent to c@example.com (c@example.com)
+Options: http://localhost.localdomain/mailman/options/de/c%40example.com

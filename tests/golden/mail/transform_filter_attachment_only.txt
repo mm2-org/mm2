@@ -1,0 +1,24 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: a@example.com, b@example.com
+from: a@example.com
+to: test@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+mime-version: 1.0
+content-type: application/pdf
+content-disposition: attachment; filename="a.pdf"
+x-content-filtered-by: Mailman/MimeDel <VERSION>
+subject: [Test] Hello
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <test.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/test>, <mailto:test-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/test/>
+list-post: <mailto:test@localhost.localdomain>
+list-help: <mailto:test-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/test>, <mailto:test-request@localhost.localdomain?subject=subscribe>
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 application/pdf -
+<binary 5 bytes sha1=ff32d931dd852143621a2965d64e5bde2ddf454e>
