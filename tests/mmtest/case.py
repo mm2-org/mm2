@@ -1,0 +1,135 @@
+"""MailmanTestCase: base class for black-box tests of the installed Mailman.
+
+Everything goes through subprocesses and files on disk; Mailman itself is
+never imported here.
+"""
+from __future__ import print_function
+
+import collections
+import io
+import os
+import subprocess
+import tempfile
+import unittest
+
+from mmtest import env
+from mmtest.env import PYTHON
+from mmtest.compat import to_bytes, to_text
+from mmtest.smtpsink import SMTPSink
+
+Result = collections.namedtuple('Result', 'rc out err out_bytes')
+
+
+
+class MailmanTestCase(unittest.TestCase):
+    allow_errors = False
+
+    def setUp(self):
+        env.reset_var()
+        self.smtp = SMTPSink()
+        port = self.smtp.start()
+        self.addCleanup(self._stop_sink)
+        self.env = dict(os.environ)
+        self.env['MMTEST_SMTP_PORT'] = str(port)
+
+    def _stop_sink(self):
+        if self.smtp is not None:
+            self.smtp.stop()
+            self.smtp = None
+
+    def tearDown(self):
+        # The sink itself is stopped by a cleanup, which runs even when
+        # this method fails.
+        if not self.allow_errors:
+            content = self.log('error')
+            if content:
+                self.fail('var/logs/error is not empty:\n' + content)
+
+    # -- running commands -------------------------------------------------
+
+    def run_cmd(self, argv, stdin=None, env=None, cwd=None):
+        p = subprocess.Popen(
+            [PYTHON] +
+            list(argv),
+            stdin=subprocess.PIPE if stdin is not None else None,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env=self.env if env is None else env, cwd=cwd)
+        out, err = p.communicate(stdin)
+        return Result(p.returncode, to_text(out, errors='replace'),
+                      to_text(err, errors='replace'), out)
+
+    def run_bin(self, name, *args, **kw):
+        return self.run_cmd([env.bin_path(name)] + list(args), **kw)
+
+    def assert_ok(self, result):
+        if result.rc != 0:
+            self.fail('command failed with rc=%s\nstdout:\n%s\nstderr:\n%s' %
+                      (result.rc, result.out, result.err))
+
+    # -- list helpers -----------------------------------------------------
+
+    def create_list(self, name='test', owner='owner@example.com',
+                    password='adminpw', language='en', **attrs):
+        self.assert_ok(self.run_bin(
+            'newlist', '-q', '-l', language, name, owner, password))
+        if attrs:
+            self.configure(name, **attrs)
+        # newlist mails the owner; that is not what the test is about.
+        self.smtp.clear()
+        return name
+
+    def configure(self, listname, **attrs):
+        """Set list attributes (text values as unicode) with
+        bin/config_list -i."""
+        lines = [u'# -*- coding: utf-8 -*-']
+        for key in sorted(attrs):
+            lines.append(u'%s = %s' % (key, repr(attrs[key])))
+        fd, path = tempfile.mkstemp(suffix='.py')
+        try:
+            with os.fdopen(fd, 'wb') as f:
+                f.write(to_bytes(u'\n'.join(lines) + u'\n'))
+            self.assert_ok(self.run_bin('config_list', '-i', path, listname))
+        finally:
+            os.remove(path)
+
+    def subscribe(self, listname, *addresses, **kw):
+        digest = kw.pop('digest', False)
+        realnames = kw.pop('realnames', None) or {}
+        # add_members stores the names as the bytes it reads, so they must
+        # be in the list's charset to display properly.
+        charset = kw.pop('charset', 'utf-8')
+        assert not kw, 'unexpected arguments: %r' % (kw,)
+        lines = []
+        for addr in addresses:
+            if addr in realnames:
+                lines.append(u'%s <%s>' % (to_text(realnames[addr]), addr))
+            else:
+                lines.append(to_text(addr))
+        # add_members cannot read both files from stdin: one kind per call.
+        args = ['-d' if digest else '-r', '-']
+        args += ['-w', 'n', '-a', 'n', listname]
+        data = (u'\n'.join(lines) + u'\n').encode(charset)
+        self.assert_ok(self.run_bin('add_members', *args, stdin=data))
+
+    def list_config(self, listname):
+        res = self.run_bin('config_list', '-o', '-', listname)
+        self.assert_ok(res)
+        ns = {}
+        # Compile bytes so that a coding cookie in the output is honoured.
+        exec(compile(res.out_bytes, '<config_list %s>' % listname, 'exec'),
+             ns)
+        return dict((k, v) for k, v in ns.items() if not k.startswith('__'))
+
+    def members(self, listname, kind='all'):
+        args = {'all': [], 'regular': ['-r'], 'digest': ['-d']}[kind]
+        res = self.run_bin('list_members', *(args + [listname]))
+        self.assert_ok(res)
+        return sorted(l.strip().lower() for l in res.out.splitlines()
+                      if l.strip())
+
+    def log(self, name):
+        path = os.path.join(env.VAR, 'logs', name)
+        if not os.path.exists(path):
+            return u''
+        with io.open(path, encoding='utf-8', errors='replace') as f:
+            return f.read()
