@@ -29,7 +29,6 @@ from __future__ import nested_scopes
 
 import re
 import sys
-from types import StringType, UnicodeType
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -100,7 +99,7 @@ class Results:
                            Utils.GetCharSet(self.msgdata['lang']),
                            errors='replace')
         # text/plain parts better have string payloads
-        assert isinstance(body, StringType) or isinstance(body, UnicodeType)
+        assert isinstance(body, str) or isinstance(body, unicode)
         lines = body.splitlines()
         # Use no more lines than specified
         self.commands.extend(lines[:mm_cfg.DEFAULT_MAIL_COMMANDS_MAX_LINES])
@@ -201,7 +200,7 @@ To obtain instructions, send a message containing just the word "help".
         charset = Utils.GetCharSet(self.msgdata['lang'])
         encoded_resp = []
         for item in resp:
-            if isinstance(item, UnicodeType):
+            if isinstance(item, unicode):
                 item = item.encode(charset, 'replace')
             encoded_resp.append(item)
         results = MIMEText(NL.join(encoded_resp), _charset=charset)

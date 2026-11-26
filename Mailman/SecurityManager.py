@@ -56,7 +56,6 @@ import Cookie
 import marshal
 import binascii
 import urllib
-from types import StringType, TupleType
 from urlparse import urlparse
 
 try:
@@ -240,7 +239,7 @@ class SecurityManager:
 
     def MakeCookie(self, authcontext, user=None):
         key, secret = self.AuthContextInfo(authcontext, user)
-        if key is None or secret is None or not isinstance(secret, StringType):
+        if key is None or secret is None or not isinstance(secret, str):
             raise ValueError
         # Timestamp
         issued = int(time.time())
@@ -328,7 +327,7 @@ class SecurityManager:
             key, secret = self.AuthContextInfo(authcontext, user)
         except Errors.NotAMemberError:
             return False
-        if key not in c or not isinstance(secret, StringType):
+        if key not in c or not isinstance(secret, str):
             return False
         # Undo the encoding we performed in MakeCookie() above.  BAW: I
         # believe this is safe from exploit because marshal can't be forced to

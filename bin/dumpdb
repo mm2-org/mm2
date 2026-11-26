@@ -52,7 +52,6 @@ import getopt
 import pprint
 import cPickle
 import marshal
-from types import StringType
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
@@ -136,7 +135,7 @@ def main():
                 break
             if doprint:
                 print(C_('<----- start object %(cnt)s ----->'))
-                if isinstance(obj, StringType):
+                if isinstance(obj, str):
                     print(obj)
                 else:
                     pp.pprint(obj)

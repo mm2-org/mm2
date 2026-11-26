@@ -31,7 +31,6 @@ import time
 import socket
 import smtplib
 from base64 import b64encode
-from types import UnicodeType
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -354,7 +353,7 @@ def verpdeliver(mlist, msg, msgdata, envsender, failures, conn):
                     charset = 'iso-8859-1'
                 charset = Charset(charset)
                 codec = charset.input_codec or 'ascii'
-                if not isinstance(name, UnicodeType):
+                if not isinstance(name, unicode):
                     name = unicode(name, codec, 'replace')
                 name = Header(name, charset).encode()
                 msgcopy['To'] = formataddr((name, recip))
