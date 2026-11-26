@@ -15,3 +15,6 @@ if os.environ.get('MMTEST_REMOVE_DKIM_HEADERS'):
 # Seconds a pending confirmation lives (default: three days).
 if os.environ.get('MMTEST_PENDING_REQUEST_LIFE'):
     PENDING_REQUEST_LIFE = int(os.environ['MMTEST_PENDING_REQUEST_LIFE'])
+# Send VERP probes instead of disabling at the bounce threshold.
+if os.environ.get('MMTEST_VERP_PROBES'):
+    VERP_PROBES = int(os.environ['MMTEST_VERP_PROBES'])

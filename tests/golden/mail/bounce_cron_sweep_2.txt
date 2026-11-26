@@ -1,0 +1,33 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: test-owner@localhost.localdomain
+subject: Bounce action notification
+from: mailman@localhost.localdomain
+to: test-owner@localhost.localdomain
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: list
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+This is a Mailman mailing list bounce action notice:
+
+    List:       Test
+    Member:     member@example.com
+    Action:     Subscription disabled.
+    Reason:     Excessive or fatal bounces.
+
+
+
+The triggering bounce notice is attached below.
+
+Questions? Contact the Mailman site administrator at
+mailman@localhost.localdomain.
+
+--- part 2 text/plain us-ascii
+[disabled by periodic sweep and cull, no message available]

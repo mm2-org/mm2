@@ -1,0 +1,108 @@
+mailfrom: mailman-bounces@localhost.localdomain
+rcpttos: owner@example.com
+subject: Uncaught bounce notification
+from: mailman-bounces@localhost.localdomain
+to: test-owner@localhost.localdomain
+precedence: list
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: mailman-bounces@localhost.localdomain
+sender: "Test" <mailman-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+The attached message was received as a bounce, but either the bounce
+format was not recognized, or no member addresses could be extracted
+from it.  This mailing list has been configured to send all
+unrecognized bounce messages to the list administrator(s).
+
+For more information see:
+http://localhost.localdomain/mailman/admin/test/bounce
+
+
+--- embedded message
+return-path: <python-list-admin@python.org>
+received: <VOLATILE>
+received: <VOLATILE>
+received: <VOLATILE>
+delivered-to: mm+python-list-admin@python.org
+received: <VOLATILE>
+received: <VOLATILE>
+received: <VOLATILE>
+received: <VOLATILE>
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+errors-to: python-list-owner@python.org
+precedence: bulk
+list-help: <mailto:python-list-request@python.org?subject=help>
+list-post: <mailto:python-list@python.org>
+list-subscribe: <http://www.python.org/mailman/listinfo/python-list>, <mailto:python-list-request@python.org?subject=subscribe>
+list-id: General discussion list for the Python programming language <python-list.python.org>
+list-unsubscribe: <http://www.python.org/mailman/listinfo/python-list>, <mailto:python-list-request@python.org?subject=unsubscribe>
+list-archive: <http://www.python.org/pipermail/python-list/>
+from: inetgw1@microsoft.com
+sender: python-list-owner@python.org
+to: test-bounces@localhost.localdomain
+subject: Mail could not be delivered
+date: <VOLATILE>
+x-originalarrivaltime: <DATE>.0596 (UTC) FILETIME=[8852FF40:01C06F63]
+x-beenthere: python-list@python.org
+x-mailman-version: <VOLATILE>
+--- part 2 text/plain -
+****** Message from InterScan E-Mail VirusWall NT ******
+
+The following mail could not be delivered.
+Reason:  Exceeded Maximum Delivery Attempts.  Verify that the recipient address is correct.
+
+*****************     End of message     ***************
+
+--- embedded message
+received: <VOLATILE>
+received: <VOLATILE>
+path: news.baymountain.net!uunet!ash.uu.net!news.netins.net!news-spur1.maxwell.syr.edu!news.maxwell.syr.edu!howland.erols.net!panix!news.panix.com!panix2.panix.com!not-for-mail
+from: userx@example.com (Aahz Maruch)
+newsgroups: comp.lang.python
+subject: Season's greetings (was Re: Some Python 2.1 ideas)
+organization: The Cat & Dragon
+lines: 13
+message-id: <VOLATILE>
+references: <MSGID> <MSGID> <MSGID> <MSGID>
+nntp-posting-host: panix2.panix.com
+x-trace: news.panix.com 977762079 17648 166.84.0.227 (<DATE> GMT)
+x-complaints-to: abuse@panix.com
+nntp-posting-date: <DATE> GMT
+xref: news.baymountain.net comp.lang.python:81985
+to: python-list@python.org
+sender: python-list-admin@python.org
+errors-to: python-list-admin@python.org
+x-beenthere: python-list@python.org
+x-mailman-version: <VOLATILE>
+precedence: bulk
+list-help: <mailto:python-list-request@python.org?subject=help>
+list-post: <mailto:python-list@python.org>
+list-subscribe: <http://www.python.org/mailman/listinfo/python-list>, <mailto:python-list-request@python.org?subject=subscribe>
+list-id: General discussion list for the Python programming language <python-list.python.org>
+list-unsubscribe: <http://www.python.org/mailman/listinfo/python-list>, <mailto:python-list-request@python.org?subject=unsubscribe>
+list-archive: <http://www.python.org/pipermail/python-list/>
+date: <VOLATILE>
+--- part 3 text/plain -
+In article <MSGID>,
+Bob Alexander <bobalex@home.com> wrote:
+>
+>P.S. Merry Christmas!
+
+Bah, humbug.
+--
+                      --- Aahz (Copyright 2000 by aahz@pobox.com)
+
+Androgynous poly kinky vanilla queer het    <*>     http://www.rahul.net/aahz/
+Hugs and backrubs -- I break Rule 6
+
+'"Crisp" is a good quality for crackers; less so for pot roast.'  --pnh
+--
+http://www.python.org/mailman/listinfo/python-list

@@ -139,6 +139,21 @@ class MailmanTestCase(unittest.TestCase):
         self._withlist('set_member_option', listname, address, option,
                        str(int(value)))
 
+    def set_delivery_status(self, listname, address, status):
+        """Set a member's delivery status to ENABLED, BYUSER, BYADMIN,
+        BYBOUNCE or UNKNOWN through bin/withlist."""
+        self._withlist('set_delivery_status', listname, address, status)
+
+    def set_member_password(self, listname, address, password):
+        """Give a member a known password (add_members makes random ones)
+        through bin/withlist."""
+        self._withlist('set_member_password', listname, address, password)
+
+    def age_bounce_info(self, listname, address, days):
+        """Make the member's last recorded bounce ``days`` days old through
+        bin/withlist, instead of waiting for time to pass."""
+        self._withlist('age_bounce_info', listname, address, str(int(days)))
+
     def set_member_topics(self, listname, address, *topics):
         """Set the topics a member is interested in (names of the list's
         topics); no command line tool does this."""

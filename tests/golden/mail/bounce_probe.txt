@@ -1,0 +1,91 @@
+mailfrom: test-bounces+<HEX40>@localhost.localdomain
+rcpttos: member@example.com
+subject: Test mailing list probe message
+from: test-bounces+<HEX40>@localhost.localdomain
+to: member@example.com
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces+<HEX40>@localhost.localdomain
+sender: "Test" <test-bounces+<HEX40>@localhost.localdomain>
+--- part 1 text/plain us-ascii
+This is a probe message.  You can ignore this message.
+
+The Test mailing list has received a number of bounces from you,
+indicating that there may be a problem delivering messages to
+member@example.com. A bounce sample is attached below.  Please examine
+this message to make sure there are no problems with your email
+address.  You may want to check with your mail administrator for more
+help.
+
+If you are reading this, you don't need to do anything to remain an
+enabled member of the mailing list.  If this message had bounced, you
+would not be reading it, and your membership would have been disabled.
+Normally when you are disabled, you receive occasional messages asking
+you to re-enable your subscription.
+
+You can also visit your membership page at
+
+    http://localhost.localdomain/mailman/options/test/member%40example.com
+
+
+On your membership page, you can change various delivery options such
+as your email address and whether you get digests or not.
+
+If you have any questions or problems, you can contact the list owner
+at
+
+    test-owner@localhost.localdomain
+
+--- embedded message
+return-path: <mailman-developers-admin@python.org>
+delivered-to: zzzzz@mail.wooz.org
+received: <VOLATILE>
+received: <VOLATILE>
+received: <VOLATILE>
+delivered-to: mailman-developers-admin@python.org
+received: <VOLATILE>
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+errors-to: mailman-developers-owner@python.org
+precedence: bulk
+list-help: <mailto:mailman-developers-request@python.org?subject=help>
+list-post: <mailto:mailman-developers@python.org>
+list-subscribe: <http://www.python.org/mailman/listinfo/mailman-developers>, <mailto:mailman-developers-request@python.org?subject=subscribe>
+list-id: Mailman mailing list developers <mailman-developers.python.org>
+list-unsubscribe: <http://www.python.org/mailman/listinfo/mailman-developers>, <mailto:mailman-developers-request@python.org?subject=unsubscribe>
+list-archive: <http://www.python.org/pipermail/mailman-developers/>
+from: MAILER-DAEMON@python.org (Mail Delivery System)
+sender: mailman-developers-owner@python.org
+to: test-bounces@localhost.localdomain
+subject: Undelivered Mail Returned to Sender
+date: <VOLATILE>
+x-beenthere: mailman-developers@python.org
+x-mailman-version: <VOLATILE>
+--- part 2 text/plain -
+This is the Postfix program at host dinsdale.python.org.
+
+I'm sorry to have to inform you that the message returned
+below could not be delivered to one or more destinations.
+
+For further assistance, please contact <postmaster@python.org>
+
+If you do so, please include this problem report. You can
+delete your own text from the message returned below.
+
+			The Postfix program
+
+<member@example.com>: host mail.local.ie[195.7.46.14] said: 550 5.1.1
+    <member@example.com>... User unknown
+
+
+--- embedded message
+--- part 3 text/plain -
+Message removed

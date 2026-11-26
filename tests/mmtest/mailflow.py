@@ -147,6 +147,27 @@ class MailFlowMixin(object):
         self.fail('queues not empty after %d rounds: %s' %
                   (max_rounds, ', '.join(self._busy_queues())))
 
+    def dump(self, listname='test'):
+        path = os.path.join(env.VAR, 'lists', listname, 'config.pck')
+        res = self.run_bin('dumpdb', path)
+        self.assert_ok(res)
+        return res.out
+
+    def bounce_info(self, listname='test'):
+        """{member: (score, notices left, cookie set)} from config.pck."""
+        out = self.dump(listname)
+        found = {}
+        for mo in re.finditer(
+                r'<bounce info for member (\S+)\n'
+                r'\s+current score: (\S+)\n'
+                r'\s+last bounce date: .*\n'
+                r'\s+email notices left: (\d+)\n'
+                r'\s+last notice date: .*\n'
+                r'\s+confirmation cookie: (\S+)\n', out):
+            found[mo.group(1)] = (float(mo.group(2)), int(mo.group(3)),
+                                  mo.group(4) != 'None')
+        return found
+
     def delivered(self, to=None):
         msgs = list(self.smtp.messages)
         if to is None:
@@ -155,15 +176,21 @@ class MailFlowMixin(object):
         return [m for m in msgs
                 if to in [r.lower() for r in m.rcpttos]]
 
-    def assert_delivered_golden(self, name, captured):
-        """Compare what the sink captured with the golden ``name``."""
+    def assert_delivered_golden(self, name, captured, mask=None):
+        """Compare what the sink captured with the golden ``name``.  ``mask``
+        is a list of (regex, replacement) applied, in order, to the final
+        text (envelope lines included) for values the normaliser does not
+        mask; keep them narrow and say in the test what they hide."""
         rcpts = u', '.join(sorted(to_text(r) for r in captured.rcpttos))
         head = u'mailfrom: %s\nrcpttos:%s\n' % (
             to_text(captured.mailfrom), u' ' + rcpts if rcpts else u'')
-        assert_golden(self, 'mail/' + name,
-                      head + normalize_message(captured.data))
+        text = head + normalize_message(captured.data)
+        for regex, replacement in mask or ():
+            text = re.sub(regex, replacement, text)
+        assert_golden(self, 'mail/' + name, text)
 
-    def assert_each_delivered_golden(self, name, msgs, expect=None):
+    def assert_each_delivered_golden(self, name, msgs, expect=None,
+                                     mask=None):
         """A golden for every message in ``msgs`` (``name``, or
         ``name_<n>`` when there are several), after putting them in a
         stable order.  ``expect`` is the number of messages required."""
@@ -174,4 +201,4 @@ class MailFlowMixin(object):
             sorted(m.rcpttos), normalize_message(m.data)))
         for n, m in enumerate(msgs, 1):
             self.assert_delivered_golden(
-                name + ('_%d' % n if len(msgs) > 1 else ''), m)
+                name + ('_%d' % n if len(msgs) > 1 else ''), m, mask=mask)

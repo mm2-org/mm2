@@ -83,3 +83,17 @@ confirmation string").  Asserted by the `expectedFailure` test
   member dictionary (not sorted).  It is unspecified and deliberately not
   pinned: goldens show at most one member per section and
   `WhoTest.test_roster_order_is_not_pinned` compares sorted lists.
+
+## Sina bounce detector is not in the pipeline
+
+Found by: `tests/e2e/test_bounces.py` `SampleTest.test_sina_bounce_is_not_detected`
+(sample `tests/bounces/sina_01.txt`).
+
+`Mailman/Bouncers/Sina.py` exists, and the legacy `tests/test_bounces.py`
+tests it directly, but `BOUNCE_PIPELINE` in `Mailman/Bouncers/BouncerAPI.py`
+does not list `Sina`.  A real Sina bounce therefore finds no addresses and
+is forwarded to the list owner as an unrecognized bounce instead of scoring
+the member.  (The module also has stray debugging `print 'out 1'` statements,
+which would go to the bounce runner's stdout if it were ever called.)
+Expected: the bounce scores the member it names.  Asserted by the
+`expectedFailure` test `SampleTest.test_sina_bounce_is_scored`.
