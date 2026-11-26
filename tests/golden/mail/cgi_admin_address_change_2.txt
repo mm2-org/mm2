@@ -1,20 +1,20 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: new@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: test@localhost.localdomain address change notice.
-from: test-owner@localhost.localdomain
-to: new@example.com
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
+from: test-owner@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Test" <test-bounces@localhost.localdomain>
+subject: test@localhost.localdomain address change notice.
+to: new@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 The member address member@example.com on the
 test@localhost.localdomain list has been changed to new@example.com.

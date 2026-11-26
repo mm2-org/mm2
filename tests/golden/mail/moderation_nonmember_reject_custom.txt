@@ -1,31 +1,31 @@
 mailfrom: custom-bounces@localhost.localdomain
 rcpttos: stranger@example.org
-subject: Hello
-from: custom-owner@localhost.localdomain
-to: stranger@example.org
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: custom@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <custom.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: custom-bounces@localhost.localdomain
+from: custom-owner@localhost.localdomain
+list-id: <custom.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Custom" <custom-bounces@localhost.localdomain>
+subject: Hello
+to: stranger@example.org
+x-beenthere: custom@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Go away, please.
 
 
 --- embedded message
-content-type: text/plain; charset="us-ascii"
-mime-version: 1.0
 content-transfer-encoding: 7bit
-from: stranger@example.org
-to: custom@localhost.localdomain
-subject: Hello
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
+from: stranger@example.org
+message-id: <VOLATILE>
+mime-version: 1.0
+subject: Hello
+to: custom@localhost.localdomain
 --- part 2 text/plain us-ascii
 Body

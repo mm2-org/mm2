@@ -66,7 +66,14 @@ class ScrubberHelpersTest(ScrubberTestCase):
 
     @unittest.expectedFailure
     def test_guess_extension_prefers_bin_and_txt(self):
-        # See KNOWN-BUGS: "Scrubber never prefers .bin and .txt".
+        # See KNOWN-BUGS: "Scrubber never prefers .bin and .txt".  The
+        # guesses are fixed here: which extension mimetypes lists first
+        # follows the string hashes, and with some seeds it is .bin and
+        # .txt anyway.
+        guesses = {'application/octet-stream': ['.obj', '.bin'],
+                   'text/plain': ['.ksh', '.txt']}
+        self.patch(self.Scrubber, 'guess_all_extensions',
+                   lambda ctype, strict=True: guesses[ctype])
         self.assertEqual(('.bin', '.txt'), (
             self.Scrubber.guess_extension('application/octet-stream', ''),
             self.Scrubber.guess_extension('text/plain', '')))

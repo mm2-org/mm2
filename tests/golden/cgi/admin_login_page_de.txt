@@ -5,23 +5,23 @@ Content-type: text/html; charset=iso-8859-1
 <html> <head>
   <title>Anmeldung als De-Administrator</title>
 <script>function sf(){document.f.adminpw.focus();}</script> </head>
-<body bgcolor="#ffffff" onLoad="sf()"> <FORM METHOD=POST
-ACTION="/mailman/admin/de" name="f">
+<body bgcolor="#ffffff" onLoad="sf()"> <FORM ACTION="/mailman/admin/de"
+METHOD=POST name="f">
 
-  <TABLE WIDTH="100%" BORDER="0" CELLSPACING="4" CELLPADDING="5">
+  <TABLE BORDER="0" CELLPADDING="5" CELLSPACING="4" WIDTH="100%">
     <TR>
-      <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#99CCFF" ALIGN="CENTER">
+      <TD ALIGN="CENTER" BGCOLOR="#99CCFF" COLSPAN="2" WIDTH="100%">
 	<B><FONT COLOR="#000000" SIZE="+1">Anmeldung als De-Administrator
 	    </FONT></B>
       </TD>
     </TR>
     <tr>
       <TD><div ALIGN="Right">Administrator-Passwort:</div></TD>
-      <TD><INPUT TYPE="password" NAME="adminpw" SIZE="30"></TD>
+      <TD><INPUT NAME="adminpw" SIZE="30" TYPE="password"></TD>
     </tr>
     <tr>
-      <td colspan=2 align=middle><INPUT type="SUBMIT"
-                                        name="admlogin"
+      <td align=middle colspan=2><INPUT name="admlogin"
+                                        type="SUBMIT"
 					value="Sesam, &ouml;ffne dich...">
       </td>
     </tr>
@@ -46,11 +46,11 @@ sehen
 </FORM> </body> </html>
 
 <hr><address>Die Mailingliste <a href="../listinfo/de">De</a> wird betrieben von <a href="mailto:de-owner@localhost.localdomain">de-owner at localhost.localdomain</a><br><a href="../admin/de">De Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

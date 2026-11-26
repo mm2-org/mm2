@@ -1,20 +1,20 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: member@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-from: test-request@localhost.localdomain
-to: member@example.com
-subject: confirm <CONFIRM>
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-precedence: list
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
+from: test-request@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
 sender: "Test" <test-bounces@localhost.localdomain>
+subject: confirm <CONFIRM>
+to: member@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Your membership in the mailing list Test has been disabled by the list
 administrator.  You will not get any more messages from this list

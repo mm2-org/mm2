@@ -1,31 +1,31 @@
 mailfrom: mod1-bounces@localhost.localdomain
 rcpttos: a@example.com
-subject: Hello
-from: mod1-owner@localhost.localdomain
-to: a@example.com
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: mod1@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <mod1.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: mod1-bounces@localhost.localdomain
+from: mod1-owner@localhost.localdomain
+list-id: <mod1.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Mod1" <mod1-bounces@localhost.localdomain>
+subject: Hello
+to: a@example.com
+x-beenthere: mod1@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Your message was rejected
 
 
 --- embedded message
-content-type: text/plain; charset="us-ascii"
-mime-version: 1.0
 content-transfer-encoding: 7bit
-from: a@example.com
-to: mod1@localhost.localdomain
-subject: Hello
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
+from: a@example.com
+message-id: <VOLATILE>
+mime-version: 1.0
+subject: Hello
+to: mod1@localhost.localdomain
 --- part 2 text/plain us-ascii
 Body

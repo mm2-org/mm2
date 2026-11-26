@@ -5,8 +5,8 @@ Content-Type: text/html; charset=iso-8859-1
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=iso-8859-1" http-equiv="Content-Type">
 <TITLE>De Administrative Datenbank</TITLE>
 <style type="text/css">
     div.hidden
@@ -24,11 +24,11 @@ dir="ltr">
 <h2>Datenbank angeglichen...</h2><h2>De Administrative Datenbank</h2>Keine unbearbeiteten Anfragen. <a href="http://localhost.localdomain/mailman/admindb/de">Klicken Sie hier, um diese Seite neu zu laden.</a>
 <div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/de/logout"><b>Logout</b></a></font></div>
 <hr><address>Die Mailingliste <a href="../listinfo/de">De</a> wird betrieben von <a href="mailto:de-owner@localhost.localdomain">de-owner at localhost.localdomain</a><br><a href="../admin/de">De Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

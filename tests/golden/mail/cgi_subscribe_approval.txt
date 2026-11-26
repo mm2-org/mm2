@@ -1,20 +1,20 @@
 mailfrom: both-bounces@localhost.localdomain
 rcpttos: both-owner@localhost.localdomain
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: New subscription request to list Both from new@example.com
-from: both-owner@localhost.localdomain
-to: both-owner@localhost.localdomain
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: list
-x-beenthere: both@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <both.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: both-bounces@localhost.localdomain
+from: both-owner@localhost.localdomain
+list-id: <both.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
 sender: "Both" <both-bounces@localhost.localdomain>
+subject: New subscription request to list Both from new@example.com
+to: both-owner@localhost.localdomain
+x-beenthere: both@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Your authorization is required for a mailing list subscription request
 approval:

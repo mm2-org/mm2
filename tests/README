@@ -97,6 +97,17 @@ changed golden file in full ("git diff tests/golden") before committing
 it: it must show the intended change only, no traceback, and no value
 that is random or depends on the machine.
 
+Nothing a test compares may depend on the order of a dict or a set:
+Python 2 orders them by the string hashes, Python 3 dicts by insertion,
+so such a test would fail after the port without any change in
+behaviour.  The comparisons already ignore the order that Mailman takes
+from dicts (the attributes of HTML tags, the header lines of a message,
+the topic names in X-Topics:).  To check a new test, run it with a few
+hash seeds; the processes Mailman starts inherit the setting:
+
+    PYTHONHASHSEED=1 python3 tests/run.py --no-build -k Digest
+    PYTHONHASHSEED=2 python3 tests/run.py --no-build -k Digest
+
 
 Known bugs
 ----------

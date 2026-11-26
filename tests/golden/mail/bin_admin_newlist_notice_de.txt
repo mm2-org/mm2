@@ -1,20 +1,20 @@
 mailfrom: deutsch2-bounces@localhost.localdomain
 rcpttos: owner@example.com
-mime-version: 1.0
-content-type: text/plain; charset="iso-8859-1"
 content-transfer-encoding: quoted-printable
-subject: Ihre neue Mailingliste: deutsch2
-from: mailman-owner@localhost.localdomain
-to: owner@example.com
-message-id: <VOLATILE>
+content-type: text/plain; charset="iso-8859-1"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: deutsch2@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <deutsch2.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: deutsch2-bounces@localhost.localdomain
+from: mailman-owner@localhost.localdomain
+list-id: <deutsch2.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Deutsch2" <deutsch2-bounces@localhost.localdomain>
+subject: Ihre neue Mailingliste: deutsch2
+to: owner@example.com
+x-beenthere: deutsch2@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain iso-8859-1
 Die Mailingliste "deutsch2" wurde soeben für Sie angelegt. Hier nun
 ein paar grundlegende Informationen über Ihre neue Liste.

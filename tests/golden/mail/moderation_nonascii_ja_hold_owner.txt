@@ -1,19 +1,19 @@
 mailfrom: ja-bounces@localhost.localdomain
 rcpttos: ja-owner@localhost.localdomain
-subject: Ja への stranger@example.org の投稿は承認が必要です
-from: ja-owner@localhost.localdomain
-to: ja-owner@localhost.localdomain
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: list
-x-beenthere: ja@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <ja.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: ja-bounces@localhost.localdomain
+from: ja-owner@localhost.localdomain
+list-id: <ja.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
 sender: "Ja" <ja-bounces@localhost.localdomain>
+subject: Ja への stranger@example.org の投稿は承認が必要です
+to: ja-owner@localhost.localdomain
+x-beenthere: ja@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain iso-2022-jp
 以下のメーリングリストへの投稿は、リスト管理者の承認が必要です。
 
@@ -27,26 +27,26 @@ sender: "Ja" <ja-bounces@localhost.localdomain>
     http://localhost.localdomain/mailman/admindb/ja
 
 --- embedded message
-content-type: text/plain; charset="iso-2022-jp"
-mime-version: 1.0
 content-transfer-encoding: 7bit
-from: stranger@example.org
-to: ja@localhost.localdomain
-subject: 日本語の件名
-message-id: <VOLATILE>
+content-type: text/plain; charset="iso-2022-jp"
 date: <VOLATILE>
+from: stranger@example.org
+message-id: <VOLATILE>
+mime-version: 1.0
+subject: 日本語の件名
+to: ja@localhost.localdomain
 --- part 2 text/plain iso-2022-jp
 保留してください。
 
 --- embedded message
-mime-version: 1.0
-content-type: text/plain; charset="iso-2022-jp"
 content-transfer-encoding: 7bit
-subject: confirm <CONFIRM>
-sender: ja-request@localhost.localdomain
-from: ja-request@localhost.localdomain
+content-type: text/plain; charset="iso-2022-jp"
 date: <VOLATILE>
+from: ja-request@localhost.localdomain
 message-id: <VOLATILE>
+mime-version: 1.0
+sender: ja-request@localhost.localdomain
+subject: confirm <CONFIRM>
 --- part 3 text/plain iso-2022-jp
 保留されているメールを破棄するには、Subject: (件名) ヘッダに手を加え
 ずに返信してください。迷惑メールなら、破棄してください。リストへの配付

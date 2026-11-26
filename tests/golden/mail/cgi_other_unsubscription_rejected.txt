@@ -1,20 +1,20 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: member@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Request to mailing list Test rejected
-from: test-owner@localhost.localdomain
-to: member@example.com
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
+from: test-owner@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Test" <test-bounces@localhost.localdomain>
+subject: Request to mailing list Test rejected
+to: member@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Your request to the Test mailing list
 

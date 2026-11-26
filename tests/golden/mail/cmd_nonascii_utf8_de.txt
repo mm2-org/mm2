@@ -1,19 +1,19 @@
 mailfrom: de-bounces@localhost.localdomain
 rcpttos: new@example.com
-subject: Das Ergebnis Ihres E-Mail-Kommandos
-from: de-owner@localhost.localdomain
-to: new@example.com
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: de@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <de.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: de-bounces@localhost.localdomain
+from: de-owner@localhost.localdomain
+list-id: <de.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "De" <de-bounces@localhost.localdomain>
+subject: Das Ergebnis Ihres E-Mail-Kommandos
+to: new@example.com
+x-beenthere: de@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain iso-8859-1
 Das Ergebnis Ihres Kommandos ist unten aufgeführt. Angehängt ist Ihre
 ursprüngliche Nachricht.
@@ -25,13 +25,13 @@ ursprüngliche Nachricht.
 
 
 --- embedded message
-content-type: text/plain; charset="utf-8"
-mime-version: 1.0
 content-transfer-encoding: base64
-from: new@example.com
-to: de-request@localhost.localdomain
-subject:
-message-id: <VOLATILE>
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
+from: new@example.com
+message-id: <VOLATILE>
+mime-version: 1.0
+subject:
+to: de-request@localhost.localdomain
 --- part 2 text/plain utf-8
 echo Grüße €

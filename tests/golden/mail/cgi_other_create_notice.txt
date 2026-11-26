@@ -1,20 +1,20 @@
 mailfrom: newlist-bounces@localhost.localdomain
 rcpttos: newowner@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Your new mailing list: newlist
-from: mailman-owner@localhost.localdomain
-to: newowner@example.com
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: newlist@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <newlist.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: newlist-bounces@localhost.localdomain
+from: mailman-owner@localhost.localdomain
+list-id: <newlist.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Newlist" <newlist-bounces@localhost.localdomain>
+subject: Your new mailing list: newlist
+to: newowner@example.com
+x-beenthere: newlist@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 The mailing list `newlist' has just been created for you.  The
 following is some basic information about your mailing list.

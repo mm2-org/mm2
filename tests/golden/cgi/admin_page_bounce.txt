@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administration (Bounce processing)</TITLE>
 <style type="text/css">
     div.hidden
@@ -23,7 +23,7 @@ Content-Type: text/html; charset=us-ascii
 dir="ltr">
 <center><h2>Test mailing list administration<br>Bounce processing Section</h2></center><hr>
 <FORM action="../../admin/test/bounce" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 
   <table WIDTH="100%">
     <tr>
@@ -71,9 +71,9 @@ dir="ltr">
   </table>
 <hr>Make your changes in the following section, then submit them
         using the <em>Submit Your Changes</em> button below.<p>
-  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+  <table CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
     <tr>
-      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Bounce processing</h2></center></td>
+      <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>Bounce processing</h2></center></td>
     </tr>
     <tr>
       <td COLSPAN="2">These policies control the automatic bounce processing system
@@ -132,7 +132,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="bounce_processing" type="RADIO" value="0" >No</label></td>
-              <td><label><INPUT name="bounce_processing" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="bounce_processing" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
@@ -141,13 +141,13 @@ dir="ltr">
       <td BGCOLOR="#dddddd"><div align="right">The maximum member bounce score before the member's
              subscription is disabled.  This value can be a floating point
              number. <a href="../../admin/test/?VARHELP=bounce/bounce_score_threshold"><br>(Details for <b>bounce_score_threshold</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="bounce_score_threshold" type="TEXT" value="5.0" size="5" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="bounce_score_threshold" size="5" type="TEXT" value="5.0" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">The number of days after which a member's bounce information
              is discarded, if no new bounces have been received in the
              interim.  This value must be an integer. <a href="../../admin/test/?VARHELP=bounce/bounce_info_stale_after"><br>(Edit <b>bounce_info_stale_after</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="bounce_info_stale_after" type="TEXT" value="7" size="5" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="bounce_info_stale_after" size="5" type="TEXT" value="7" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">How many <em>Your Membership Is Disabled</em> warnings a
@@ -155,12 +155,12 @@ dir="ltr">
              the mailing list.  Set to 0 to immediately remove an address from
              the list once their bounce score exceeds the threshold.  This
              value must be an integer. <a href="../../admin/test/?VARHELP=bounce/bounce_you_are_disabled_warnings"><br>(Edit <b>bounce_you_are_disabled_warnings</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="bounce_you_are_disabled_warnings" type="TEXT" value="3" size="5" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="bounce_you_are_disabled_warnings" size="5" type="TEXT" value="3" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">The number of days between sending the <em>Your Membership
              Is Disabled</em> warnings.  This value must be an integer. <a href="../../admin/test/?VARHELP=bounce/bounce_you_are_disabled_warnings_interval"><br>(Edit <b>bounce_you_are_disabled_warnings_interval</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="bounce_you_are_disabled_warnings_interval" type="TEXT" value="7" size="5" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="bounce_you_are_disabled_warnings_interval" size="5" type="TEXT" value="7" ></td>
     </tr>
     <tr>
       <td COLSPAN="2"><center><em>Notifications</em></center></td>
@@ -173,7 +173,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="bounce_unrecognized_goes_to_list_owner" type="RADIO" value="0" >No</label></td>
-              <td><label><INPUT name="bounce_unrecognized_goes_to_list_owner" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="bounce_unrecognized_goes_to_list_owner" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
@@ -184,7 +184,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="bounce_notify_owner_on_bounce_increment" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="bounce_notify_owner_on_bounce_increment" type="RADIO" value="0" >No</label></td>
               <td><label><INPUT name="bounce_notify_owner_on_bounce_increment" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
@@ -197,7 +197,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="bounce_notify_owner_on_disable" type="RADIO" value="0" >No</label></td>
-              <td><label><INPUT name="bounce_notify_owner_on_disable" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="bounce_notify_owner_on_disable" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
@@ -209,7 +209,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="bounce_notify_owner_on_removal" type="RADIO" value="0" >No</label></td>
-              <td><label><INPUT name="bounce_notify_owner_on_removal" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="bounce_notify_owner_on_removal" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
@@ -219,7 +219,7 @@ dir="ltr">
     </tr>
   </table>
 <center>
-  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+  <table BORDER="0" CELLPADDING="2" CELLSPACING="0">
     <tr>
       <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
     </tr>
@@ -227,11 +227,11 @@ dir="ltr">
 </center>
 </FORM>
 <hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

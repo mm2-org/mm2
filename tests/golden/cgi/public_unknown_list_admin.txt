@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>localhost.localdomain mailing lists - Admin Links</TITLE>
 <style type="text/css">
     div.hidden
@@ -22,9 +22,9 @@ Content-Type: text/html; charset=us-ascii
 <BODY bgcolor="white"
 dir="ltr">
 
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>localhost.localdomain mailing lists - Admin Links</h2></center></td>
+    <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>localhost.localdomain mailing lists - Admin Links</h2></center></td>
   </tr>
   <tr>
     <td COLSPAN="2"><font color="ff5060" size="+1">No such list <em>nosuch</em></font><p>Below is the collection of publicly-advertised
@@ -54,11 +54,11 @@ dir="ltr">
   </tr>
 </table>
 <hr>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 

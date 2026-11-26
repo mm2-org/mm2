@@ -1,19 +1,19 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: test-owner@localhost.localdomain
-subject: Test post from a@example.com requires approval
-from: test-owner@localhost.localdomain
-to: test-owner@localhost.localdomain
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: list
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
+from: test-owner@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
 sender: "Test" <test-bounces@localhost.localdomain>
+subject: Test post from a@example.com requires approval
+to: test-owner@localhost.localdomain
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 As list administrator, your authorization is requested for the
 following mailing list posting:
@@ -30,24 +30,24 @@ At your convenience, visit:
 to approve or deny the request.
 
 --- embedded message
-from: a@example.com
-to: test@localhost.localdomain
-subject: Hello
-message-id: <VOLATILE>
 date: <VOLATILE>
+from: a@example.com
+message-id: <VOLATILE>
+subject: Hello
+to: test@localhost.localdomain
 x-spam: yes
 --- part 2 text/plain -
 Body
 
 --- embedded message
-content-type: text/plain; charset="us-ascii"
-mime-version: 1.0
 content-transfer-encoding: 7bit
-subject: confirm <CONFIRM>
-sender: test-request@localhost.localdomain
-from: test-request@localhost.localdomain
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
+from: test-request@localhost.localdomain
 message-id: <VOLATILE>
+mime-version: 1.0
+sender: test-request@localhost.localdomain
+subject: confirm <CONFIRM>
 --- part 3 text/plain us-ascii
 If you reply to this message, keeping the Subject: header intact,
 Mailman will discard the held message.  Do this if the message is

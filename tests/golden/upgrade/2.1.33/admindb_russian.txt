@@ -5,8 +5,8 @@ Content-Type: text/html; charset=utf-8
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=utf-8">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=utf-8" http-equiv="Content-Type">
 <style type="text/css">
     div.hidden
         {position:absolute;
@@ -32,9 +32,9 @@ dir="ltr">
 обо всех ожидающих запросах.
 
 <FORM action="http://localhost.localdomain/mailman/admindb/russian" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 <center><INPUT name="submit" type="SUBMIT" value="Выполнить" ></center><hr><center><h2>Сообщение задержано для обработки модератором</h2></center>
-  <table CELLPADDING="0" WIDTH="100%" CELLSPACING="0">
+  <table CELLPADDING="0" CELLSPACING="0" WIDTH="100%">
     <tr>
       <td ALIGN="right"><strong>От:</strong></td>
       <td>chuzhoi@example.net</td>
@@ -62,7 +62,7 @@ dir="ltr">
               <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Удалить&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
             </tr>
             <tr>
-              <td><center><INPUT name="1" type="RADIO" value="0" CHECKED ><div class=hidden>Отложить</div></center></td>
+              <td><center><INPUT CHECKED name="1" type="RADIO" value="0" ><div class=hidden>Отложить</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="1" ><div class=hidden>Одобрить</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="2" ><div class=hidden>Отклонить</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="3" ><div class=hidden>Удалить</div></center></td>
@@ -76,17 +76,17 @@ dir="ltr">
     </tr>
     <tr>
       <td>&nbsp;</td>
-      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;Также отправить сообщение по этим адресам: </label><INPUT name="forward-addr-1" type="TEXT" value="russian-owner@localhost.localdomain" size="47" ></td>
+      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;Также отправить сообщение по этим адресам: </label><INPUT name="forward-addr-1" size="47" type="TEXT" value="russian-owner@localhost.localdomain" ></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Если вы не разрешаете публикацию этого сообщения,<br>пожалуйста, поясните почему (необязательно):</strong></td>
-      <td><TEXTAREA NAME=comment-1 ROWS=4 COLS=76 WRAP=soft>В этот список рассылки запрещено
+      <td><TEXTAREA COLS=76 NAME=comment-1 ROWS=4 WRAP=soft>В этот список рассылки запрещено
 доставлять сообщения с посторонних
 адресов.</TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Заголовки сообщения:</strong></td>
-      <td><TEXTAREA NAME=headers-1 ROWS=10 COLS=76 WRAP=soft READONLY>From: =?koi8-r?b?/tXWz8o=?= &lt;chuzhoi@example.net&gt;
+      <td><TEXTAREA COLS=76 NAME=headers-1 READONLY ROWS=10 WRAP=soft>From: =?koi8-r?b?/tXWz8o=?= &lt;chuzhoi@example.net&gt;
 To: russian@localhost.localdomain
 Subject: =?koi8-r?b?7c/Wzs8g18/Q0s/TPw==?=
 Date: <DATE>
@@ -97,7 +97,7 @@ Content-Transfer-Encoding: 8bit</TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Выдержка из сообщения:</strong></td>
-      <td><TEXTAREA NAME=fulltext-1 ROWS=10 COLS=76 WRAP=soft READONLY>Я не подписан, но хочу спросить.
+      <td><TEXTAREA COLS=76 NAME=fulltext-1 READONLY ROWS=10 WRAP=soft>Я не подписан, но хочу спросить.
 </TEXTAREA></td>
     </tr>
   </table>
@@ -106,11 +106,11 @@ Content-Transfer-Encoding: 8bit</TEXTAREA></td>
 
 <div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/russian/logout"><b>Завершить работу</b></a></font></div>
 <hr><address>администраторы списка рассылки <a href="../listinfo/russian">Russian</a>: <a href="mailto:russian-owner@localhost.localdomain">russian-owner at localhost.localdomain</a><br><a href="../admin/russian">интерфейс администратора для Russian</a> (требует аутентификации)<br><a href="../listinfo">Списки рассылки, расположенные на localhost.localdomain</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

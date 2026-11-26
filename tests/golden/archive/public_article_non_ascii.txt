@@ -3,17 +3,17 @@
  <HEAD>
    <TITLE> [Test] Gr&#252;&#223;e aus M&#252;nchen
    </TITLE>
-   <LINK REL="Index" HREF="index.html" >
-   <LINK REL="made" HREF="mailto:test%40localhost.localdomain?Subject=Re%3A%20%5BTest%5D%20%3D%3Futf-8%3Fb%3FR3LDvMOfZSBhdXMgTcO8bmNoZW4%3D%3F%3D&In-Reply-To=%3Cm3%40example.com%3E">
-   <META NAME="robots" CONTENT="index,nofollow">
+   <LINK HREF="index.html" REL="Index" >
+   <LINK HREF="mailto:test%40localhost.localdomain?Subject=Re%3A%20%5BTest%5D%20%3D%3Futf-8%3Fb%3FR3LDvMOfZSBhdXMgTcO8bmNoZW4%3D%3F%3D&In-Reply-To=%3Cm3%40example.com%3E" REL="made">
+   <META CONTENT="index,nofollow" NAME="robots">
    <style type="text/css">
        pre {
            white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
            }
    </style>
-   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
-   <LINK REL="Previous"  HREF="000001.html">
-   <LINK REL="Next"  HREF="000003.html">
+   <META content="text/html; charset=us-ascii" http-equiv="Content-Type">
+   <LINK HREF="000001.html"  REL="Previous">
+   <LINK HREF="000003.html"  REL="Next">
  </HEAD>
  <BODY BGCOLOR="#ffffff">
    <H1>[Test] Gr&#252;&#223;e aus M&#252;nchen</H1>

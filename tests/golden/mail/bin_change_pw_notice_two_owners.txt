@@ -1,20 +1,20 @@
 mailfrom: other-bounces@localhost.localdomain
 rcpttos: o2@example.com, o3@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Your new other list password
-from: mailman@localhost.localdomain
-to: o2@example.com, o3@example.com
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: other@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <other.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: other-bounces@localhost.localdomain
+from: mailman@localhost.localdomain
+list-id: <other.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Other" <other-bounces@localhost.localdomain>
+subject: Your new other list password
+to: o2@example.com, o3@example.com
+x-beenthere: other@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 The site administrator at localhost.localdomain has changed the password for your
 mailing list other.  It is now

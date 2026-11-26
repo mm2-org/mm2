@@ -122,9 +122,58 @@ class NormalizeTest(unittest.TestCase):
                b'--XX--\n')
         out = normalize_message(raw)
         self.assertIn(u'--- embedded message\nfrom: Bob '
-                      u'<user100@example.com>\nsubject: INNER\n'
-                      u'message-id: <VOLATILE>\nin-reply-to: <MSGID>', out)
+                      u'<user100@example.com>\nin-reply-to: <MSGID>\n'
+                      u'message-id: <VOLATILE>\nsubject: INNER', out)
         self.assertIn(u'inner body', out)
+
+    def test_header_order_is_not_compared(self):
+        # Mailman adds some headers by walking a dict; their order is not
+        # behaviour.  Headers of the same name keep their order.
+        a = (b'List-Post: <mailto:l@h>\nReceived: one\nList-Help: <h>\n'
+             b'Comment: first\nFrom: a@example.com\nComment: second\n\nx\n')
+        b = (b'From: a@example.com\nComment: first\nList-Help: <h>\n'
+             b'Received: two\nList-Post: <mailto:l@h>\nComment: second\n\nx\n')
+        self.assertEqual(normalize_message(a), normalize_message(b))
+        self.assertTrue(normalize_message(a).startswith(
+            u'comment: first\ncomment: second\nfrom: a@example.com\n'
+            u'list-help: <h>\nlist-post: <mailto:l@h>\nreceived: <VOLATILE>'))
+        swapped = b.replace(b'first', b'third').replace(b'second', b'first')
+        self.assertNotEqual(normalize_message(a), normalize_message(swapped))
+
+    def test_x_topics_names_sorted(self):
+        a = b'X-Topics: bugs\n\tads and spam\n\nx\n'
+        b = b'X-Topics: ads and spam\n\tbugs\n\nx\n'
+        self.assertEqual(normalize_message(a), normalize_message(b))
+        self.assertIn(u'x-topics: ads and spam bugs\n', normalize_message(a))
+
+    def test_html_attributes_sorted(self):
+        self.assertEqual(
+            normalize_html(
+                u'<table CELLPADDING="2" CELLSPACING="0" BORDER="0">'),
+            normalize_html(
+                u'<table BORDER="0" CELLPADDING="2" CELLSPACING="0">'))
+        self.assertEqual(
+            normalize_html(u'<font size="+1"\ncolor="#ff0000">x</font>'),
+            u'<font color="#ff0000"\nsize="+1">x</font>')
+        # bare, unquoted and single-quoted attributes, and a closing slash
+        self.assertEqual(
+            normalize_html(
+                u"<INPUT value='v' type=checkbox CHECKED name=\"n\" />"),
+            u"<INPUT CHECKED name=\"n\" type=checkbox value='v' />")
+        # the masks see Mailman's order: the csrf token is masked first
+        self.assertEqual(
+            normalize_html(u'<input type="hidden" name="csrf_token" '
+                           u'value="2802abc">'),
+            u'<input name="csrf_token" type="hidden" value="<TOKEN>">')
+        self.assertEqual(
+            normalize_html(u'<p b="1" a="2">', sort=False), u'<p b="1" a="2">')
+        # a quoted value may hold a '>'
+        self.assertEqual(normalize_html(u'<a href="x>y" b="c">'),
+                         u'<a b="c" href="x>y">')
+        # what the pattern cannot read is left alone
+        for text in (u'<a href="x" b="c>', u'<p>', u'<a href="x">',
+                     u'<a b="1" c="2" <d>'):
+            self.assertEqual(normalize_html(text), text)
 
     def test_non_text_charset_never_raises(self):
         for cs in ('bz2', 'base64', 'hex', 'zlib', 'rot13', 'nope',

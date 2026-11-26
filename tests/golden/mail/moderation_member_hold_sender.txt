@@ -1,20 +1,20 @@
 mailfrom: mod0-bounces@localhost.localdomain
 rcpttos: a@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Your message to Mod0 awaits moderator approval
-from: mod0-owner@localhost.localdomain
-to: a@example.com
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: mod0@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <mod0.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: mod0-bounces@localhost.localdomain
+from: mod0-owner@localhost.localdomain
+list-id: <mod0.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Mod0" <mod0-bounces@localhost.localdomain>
+subject: Your message to Mod0 awaits moderator approval
+to: a@example.com
+x-beenthere: mod0@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Your mail to 'Mod0' with the subject
 

@@ -5,24 +5,24 @@ Content-Type: text/html; charset=iso-8859-1
 <!-- $Revision: 6820 $ -->
 <html>
 <head>
-    <link rel="SHORTCUT ICON" href="/icons/mm-icon.png">
+    <link href="/icons/mm-icon.png" rel="SHORTCUT ICON">
     <title>Pers&ouml;nliche Einstellungen f&uuml;r member at example.com, Jürgen Müller und die Liste Listde
     </title>
 </head>
 <BODY BGCOLOR="#ffffff">
-    <TABLE WIDTH="100%" BORDER="0" CELLSPACING="0" CELLPADDING="5">
-    <TR><TD WIDTH="100%" BGCOLOR="#99CCFF"><B>
+    <TABLE BORDER="0" CELLPADDING="5" CELLSPACING="0" WIDTH="100%">
+    <TR><TD BGCOLOR="#99CCFF" WIDTH="100%"><B>
         <FONT COLOR="#000000" SIZE=+1>
         Pers&ouml;nliche Einstellungen von member at example.com, Jürgen Müller f&uuml;r die Liste Listde
 	</FONT></B></TD></TR>
     </TABLE>
 <p>
-<table width="100%" border="0" cellspacing="5" cellpadding="5">
+<table border="0" cellpadding="5" cellspacing="5" width="100%">
     <tr><td>
         <b>Abonnement-Status von member at example.com, Jürgen Müller</b>, Passwort und
         pers&ouml;nliche Einstellungen f&uuml;r die Liste Listde.
-        </td><td><form method="POST" action="../../options/listde/member@example.com">
-<input type="hidden" name="csrf_token" value="<TOKEN>"><INPUT type="Submit" name="logout" value="Logout"></FORM></td>
+        </td><td><form action="../../options/listde/member@example.com" method="POST">
+<input name="csrf_token" type="hidden" value="<TOKEN>"><INPUT name="logout" type="Submit" value="Logout"></FORM></td>
     </tr><tr>
         <td colspan="2">
 
@@ -31,11 +31,11 @@ Content-Type: text/html; charset=iso-8859-1
     </tr>
 </table>
 
-<form method="POST" action="../../options/listde/member@example.com">
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<form action="../../options/listde/member@example.com" method="POST">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 <p>
-<TABLE WIDTH="100%" BORDER="0" CELLSPACING="0" CELLPADDING="5">
-    <TR><TD WIDTH="100%" BGCOLOR="#FFF0D0" colspan="2">
+<TABLE BORDER="0" CELLPADDING="5" CELLSPACING="0" WIDTH="100%">
+    <TR><TD BGCOLOR="#FFF0D0" colspan="2" WIDTH="100%">
         <FONT COLOR="#000000">
         <B>&Auml;nderung der Abonnementsinformation f&uuml;r die Liste Listde</B>
 	</FONT></TD></TR>
@@ -53,34 +53,34 @@ Content-Type: text/html; charset=iso-8859-1
 
         </td></tr>
     <tr><td><center>
-        <table border="0" cellspacing="2" cellpadding="2" width="80%" cols="2">
+        <table border="0" cellpadding="2" cellspacing="2" cols="2" width="80%">
         <tr><td bgcolor="#dddddd"><div align="right">Neue Adresse:</div></td>
-            <td><INPUT type="Text" name="new-address" size="20" value=""></td>
+            <td><INPUT name="new-address" size="20" type="Text" value=""></td>
             </tr>
         <tr><td bgcolor="#dddddd"><div align="right">Zur Best&auml;tigung nochmal:</div></td>
-            <td><INPUT type="Text" name="confirm-address" size="20" value=""></td>
+            <td><INPUT name="confirm-address" size="20" type="Text" value=""></td>
             </tr>
         </tr></table></center>
         </td>
         <td><center>
-        <table border="0" cellspacing="2" cellpadding="2" width="80%" cols="2">
+        <table border="0" cellpadding="2" cellspacing="2" cols="2" width="80%">
             <tr><td bgcolor="#dddddd"><div align="right">Ihr Name (optional):</div></td>
-            <td><INPUT type="Text" name="fullname" size="20" value="Jürgen Müller"></td>
+            <td><INPUT name="fullname" size="20" type="Text" value="Jürgen Müller"></td>
             </tr>
         </table></center>
         </td>
         </tr>
-    <tr><td colspan="2"><center><INPUT type="Submit" name="change-of-address" value="Meine E-Mail-Adresse und Namen ändern ">
+    <tr><td colspan="2"><center><INPUT name="change-of-address" type="Submit" value="Meine E-Mail-Adresse und Namen ändern ">
         <p><INPUT name="changeaddr-globally" type="CHECKBOX" value="1" >Global &auml;ndern</center></td>
     </tr>
 </table>
 
 <p>
-<TABLE WIDTH="100%" BORDER="0" CELLSPACING="5" CELLPADDING="5">
-    <TR><TD WIDTH="50%" BGCOLOR="#FFF0D0"><FONT COLOR="#000000">
+<TABLE BORDER="0" CELLPADDING="5" CELLSPACING="5" WIDTH="100%">
+    <TR><TD BGCOLOR="#FFF0D0" WIDTH="50%"><FONT COLOR="#000000">
         <B>Abbestellen von Listde</B></td>
 
-	<TD WIDTH="50%" BGCOLOR="#FFF0D0"><FONT COLOR="#000000">
+	<TD BGCOLOR="#FFF0D0" WIDTH="50%"><FONT COLOR="#000000">
         <B>Ihre anderen Abonnements bei localhost.localdomain</B>
 	</FONT></TD></TR>
 
@@ -90,19 +90,19 @@ Content-Type: text/html; charset=iso-8859-1
         <strong>Warnung:</strong>
         Diese Aktion wird sofort aktiv!
         <p>
-        <center><INPUT type="Submit" name="unsub" value="Kündigung des Abos"><br><INPUT name="unsubconfirm" type="CHECKBOX" value="1" ><em>Ja, Ich möchte das Abo wirklich kündigen</em></center></td>
+        <center><INPUT name="unsub" type="Submit" value="Kündigung des Abos"><br><INPUT name="unsubconfirm" type="CHECKBOX" value="1" ><em>Ja, Ich möchte das Abo wirklich kündigen</em></center></td>
     <td>
         Sie k&ouml;nnen sich eine Liste aller Ihrer Abonnements auf localhost.localdomain
         anzeigen lassen. Benutzen Sie dies, falls Sie dieselben &Auml;nderungen
         auch f&uuml;r die anderen Listen gelten lassen wollen.
 
         <p>
-        <center><INPUT type="Submit" name="othersubs" value="Meine anderen Abonnements auflisten"></center>
+        <center><INPUT name="othersubs" type="Submit" value="Meine anderen Abonnements auflisten"></center>
 	</TD></TR>
 </table>
 
-<TABLE WIDTH="100%" BORDER="0" CELLSPACING="0" CELLPADDING="5">
-    <TR><TD COLSPAN=2 WIDTH="100%" BGCOLOR="#FFF0D0"><FONT COLOR="#000000">
+<TABLE BORDER="0" CELLPADDING="5" CELLSPACING="0" WIDTH="100%">
+    <TR><TD BGCOLOR="#FFF0D0" COLSPAN=2 WIDTH="100%"><FONT COLOR="#000000">
         <B>Ihr Passwort f&uuml;r die Liste Listde</B>
 	</FONT></TD></TR>
 
@@ -115,7 +115,7 @@ Content-Type: text/html; charset=iso-8859-1
         Adresse zugeschickt.
         <p>
         <center>
-        <INPUT type="Submit" name="emailpw" value="Mein Passwort per E-Mail an mich senden">
+        <INPUT name="emailpw" type="Submit" value="Mein Passwort per E-Mail an mich senden">
         </center>
         </td>
 
@@ -123,25 +123,25 @@ Content-Type: text/html; charset=iso-8859-1
         <a name=changepw>
         <center>
         <h3>&Auml;nderung des Passworts</h3>
-        <TABLE BORDER="0" CELLSPACING="2" CELLPADDING="2" WIDTH="70%" COLS=2>
+        <TABLE BORDER="0" CELLPADDING="2" CELLSPACING="2" COLS=2 WIDTH="70%">
             <TR><TD BGCOLOR="#dddddd"><div align="right">Neues
                 Passwort:</div></TD>
-                <TD><INPUT type="Password" name="newpw" size="15"></TD>
+                <TD><INPUT name="newpw" size="15" type="Password"></TD>
                 </TR>
             <TR>
                 <TD BGCOLOR="#dddddd"><div align="right">Nochmal zur Best&auml;tigung:</div></TD>
-                <TD><INPUT type="Password" name="confpw" size="15"></TD>
+                <TD><INPUT name="confpw" size="15" type="Password"></TD>
             </TR>
         </table>
 
-        <INPUT type="Submit" name="changepw" value="Mein Passwort ändern">
+        <INPUT name="changepw" type="Submit" value="Mein Passwort ändern">
         <p><center><INPUT name="pw-globally" type="CHECKBOX" value="1" >Global &auml;ndern
         </center>
 </TABLE>
 
 <p>
-<TABLE WIDTH="100%" BORDER="0" CELLSPACING="0" CELLPADDING="5">
-    <TR><TD WIDTH="100%" BGCOLOR="#FFF0D0"><FONT COLOR="#000000">
+<TABLE BORDER="0" CELLPADDING="5" CELLSPACING="0" WIDTH="100%">
+    <TR><TD BGCOLOR="#FFF0D0" WIDTH="100%"><FONT COLOR="#000000">
         <B>Ihre pers&ouml;nlichen Einstellungen f&uuml;r Listde</B>
 	</FONT></TD></TR>
 </table>
@@ -155,7 +155,7 @@ jede von Ihnen abonnierte Mailingliste auf localhost.localdomain vorgenommen wer
 Klicken Sie auf <em>Andere Abonnements auflisten</em>, um zu sehen, welche
 weitern Abonnement Sie haben.
 <p>
-<TABLE BORDER="0" CELLSPACING="3" CELLPADDING="4" WIDTH="100%">
+<TABLE BORDER="0" CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
     <tr><TD BGCOLOR="#cccccc">
         <a name="disable">
         <strong>Mailzustellung</strong></a><p>
@@ -166,8 +166,8 @@ weitern Abonnement Sie haben.
 	Wenn Sie die Mailzustellung ausstellen, vergessen Sie nicht, diese
         nach Ihrem Urlaub wieder anzustellen!
         </td><td bgcolor="#cccccc">
-        <input type=radio name="disablemail" value="0" CHECKED>An<br>
-        <input type=radio name="disablemail" value="1">Aus<p>
+        <input CHECKED name="disablemail" type=radio value="0">An<br>
+        <input name="disablemail" type=radio value="1">Aus<p>
         <INPUT name="deliver-globally" type="CHECKBOX" value="1" ><i>Global &auml;ndern</i>
         </td></tr>
 
@@ -179,8 +179,8 @@ weitern Abonnement Sie haben.
         Wenn der Zusammenfassungsmodus von "An" auf "Aus" gewechselt wird,
         erhalten Sie noch eine letzte Zusammenfassung.
         </td><td bgcolor="#cccccc">
-        <input type=radio name="digest" value="0" CHECKED>Aus<br>
-        <input type=radio name="digest" value="1">An
+        <input CHECKED name="digest" type=radio value="0">Aus<br>
+        <input name="digest" type=radio value="1">An
         </td></tr>
 
     <tr><TD BGCOLOR="#cccccc">
@@ -189,8 +189,8 @@ weitern Abonnement Sie haben.
         falls Sie ein Problem damit haben, diese zu lesen, k&ouml;nnen Sie hier
         auf Klartext-Zusammenfassungen umsteigen.
         </td><td bgcolor="#cccccc">
-        <input type=radio name="mime" value="0">MIME<br>
-        <input type=radio name="mime" value="1" CHECKED>Klartext<p>
+        <input name="mime" type=radio value="0">MIME<br>
+        <input CHECKED name="mime" type=radio value="1">Klartext<p>
         <INPUT name="mime-globally" type="CHECKBOX" value="1" ><i>Global &auml;ndern</i>
         </td></tr>
 <!--End-Digests-Delete-->
@@ -200,15 +200,15 @@ weitern Abonnement Sie haben.
         Normalerweise erhalten Sie JEDE E-Mail. Wenn Sie Ihre eigenen E-Mails
         nicht nochmal sehen m&ouml;chten, setzen Sie diese Option auf <em>Nein</em>.
         </td><td bgcolor="#cccccc">
-        <input type=radio name="dontreceive" value="1">Nein<br>
-        <input type=radio name="dontreceive" value="0" CHECKED>Ja
+        <input name="dontreceive" type=radio value="1">Nein<br>
+        <input CHECKED name="dontreceive" type=radio value="0">Ja
         </td></tr>
 
     <tr><TD BGCOLOR="#cccccc">
         <strong>Best&auml;tigungsmail, wenn Sie E-Mail an die Liste schicken?</strong><p>
         </td><td bgcolor="#cccccc">
-        <input type=radio name="ackposts" value="0" CHECKED>Nein<br>
-        <input type=radio name="ackposts" value="1">Ja
+        <input CHECKED name="ackposts" type=radio value="0">Nein<br>
+        <input name="ackposts" type=radio value="1">Ja
         </td></tr>
 
     <tr><td bgcolor="#cccccc">
@@ -219,8 +219,8 @@ weitern Abonnement Sie haben.
         <em>Nein</em> bzw. <em>Ja</em> w&auml;hlen. Wenn Sie die Erinnerungsmail f&uuml;r alle Ihre
         Abonnements abstellen, erhalten Sie keinerlei Erinnerungsmails mehr.
         </td><td bgcolor="#cccccc">
-        <input type=radio name="remind" value="1">Nein<br>
-        <input type=radio name="remind" value="0" CHECKED>Ja<p>
+        <input name="remind" type=radio value="1">Nein<br>
+        <input CHECKED name="remind" type=radio value="0">Ja<p>
         <INPUT name="remind-globally" type="CHECKBOX" value="1" ><i>Global &auml;ndern</i>
         </td></tr>
 
@@ -232,8 +232,8 @@ weitern Abonnement Sie haben.
         Wenn Sie w&uuml;nschen, dass Ihre Adresse nicht gezeigt wird, w&auml;hlen Sie
         hier bitte <em>Ja</em>.
         </td><td bgcolor="#cccccc">
-        <input type=radio name="conceal" value="0" CHECKED>Nein<br>
-        <input type=radio name="conceal" value="1">Ja
+        <input CHECKED name="conceal" type=radio value="0">Nein<br>
+        <input name="conceal" type=radio value="1">Ja
         </td></tr>
 
     <tr><TD BGCOLOR="#cccccc">
@@ -241,7 +241,7 @@ weitern Abonnement Sie haben.
         </td><td bgcolor="#cccccc">
 
 <Select name="language">
- <option value="de" Selected> Deutsch </option>
+ <option Selected value="de"> Deutsch </option>
  <option value="en"> Englisch (USA) </option>
 </Select>
         </td></tr>
@@ -278,8 +278,8 @@ weitern Abonnement Sie haben.
                 <p>Wenn Sie gar keine Themen angegeben haben, erhalten Sie
                 selbstverst&auml;ndlich alle Nachrichten an die Mailingliste!
         </td><td bgcolor="#cccccc">
-        <input type=radio name="rcvtopic" value="0" CHECKED>Nein<br>
-        <input type=radio name="rcvtopic" value="1">Ja
+        <input CHECKED name="rcvtopic" type=radio value="0">Nein<br>
+        <input name="rcvtopic" type=radio value="1">Ja
         </td></tr>
 
     <tr><td bgcolor="#cccccc">
@@ -300,13 +300,13 @@ weitern Abonnement Sie haben.
 		<tt>X-Mailman-Copy: yes</tt> im Header hinzugef&uuml;gt.
 
         </td><td bgcolor="#cccccc">
-        <input type=radio name="nodupes" value="0">Nein<br>
-        <input type=radio name="nodupes" value="1" CHECKED>Ja<p>
+        <input name="nodupes" type=radio value="0">Nein<br>
+        <input CHECKED name="nodupes" type=radio value="1">Ja<p>
         <INPUT name="nodupes-globally" type="CHECKBOX" value="1" ><i>Global &auml;ndern</i>
         </td></tr>
 
     <tr><TD colspan="2">
-        <center><INPUT type="Submit" name="options-submit" value="Meine Änderungen übermitteln"></center>
+        <center><INPUT name="options-submit" type="Submit" value="Meine Änderungen übermitteln"></center>
         </td></tr>
 
 </table>
@@ -315,11 +315,11 @@ weitern Abonnement Sie haben.
 </FORM>
 
 <hr><address>Die Mailingliste <a href="../../listinfo/listde">Listde</a> wird betrieben von <a href="mailto:listde-owner@localhost.localdomain">listde-owner at localhost.localdomain</a><br><a href="../../admin/listde">Listde Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

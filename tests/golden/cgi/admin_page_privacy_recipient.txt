@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administration (Privacy options...)</TITLE>
 <style type="text/css">
     div.hidden
@@ -23,7 +23,7 @@ Content-Type: text/html; charset=us-ascii
 dir="ltr">
 <center><h2>Test mailing list administration<br>Privacy options... Section</h2></center><hr>
 <FORM action="../../../admin/test/privacy/recipient" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 
   <table WIDTH="100%">
     <tr>
@@ -78,9 +78,9 @@ dir="ltr">
   </table>
 <hr>Make your changes in the following section, then submit them
         using the <em>Submit Your Changes</em> button below.<p>
-  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+  <table CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
     <tr>
-      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Privacy options...</h2></center></td>
+      <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>Privacy options...</h2></center></td>
     </tr>
     <tr>
       <td COLSPAN="2">This section allows you to configure various filters based on
@@ -100,7 +100,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="require_explicit_destination" type="RADIO" value="0" >No</label></td>
-              <td><label><INPUT name="require_explicit_destination" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="require_explicit_destination" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
@@ -108,19 +108,19 @@ dir="ltr">
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Alias names (regexps) which qualify as explicit to or cc
              destination names for this list. <a href="../../../admin/test/?VARHELP=privacy/recipient/acceptable_aliases"><br>(Details for <b>acceptable_aliases</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=acceptable_aliases ROWS=4 COLS=40 WRAP=soft>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=acceptable_aliases ROWS=4 WRAP=soft>
 </TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Ceiling on acceptable number of recipients for a posting. <a href="../../../admin/test/?VARHELP=privacy/recipient/max_num_recipients"><br>(Details for <b>max_num_recipients</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="max_num_recipients" type="TEXT" value="10" size="5" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="max_num_recipients" size="5" type="TEXT" value="10" ></td>
     </tr>
     <tr>
       <td COLSPAN="2"><br></td>
     </tr>
   </table>
 <center>
-  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+  <table BORDER="0" CELLPADDING="2" CELLSPACING="0">
     <tr>
       <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
     </tr>
@@ -128,11 +128,11 @@ dir="ltr">
 </center>
 </FORM>
 <hr><address><a href="../../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

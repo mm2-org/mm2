@@ -1,22 +1,22 @@
 mailfrom: mailman-bounces@localhost.localdomain
 rcpttos: solo@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
-content-transfer-encoding: 7bit
-subject: localhost.localdomain mailing list memberships reminder
-from: mailman-owner@localhost.localdomain
-to: solo@example.com
-x-no-archive: yes
 auto-submitted: auto-generated
-message-id: <VOLATILE>
+content-transfer-encoding: 7bit
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: mailman@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <mailman.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: mailman-bounces@localhost.localdomain
+from: mailman-owner@localhost.localdomain
+list-id: <mailman.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Mailman" <mailman-bounces@localhost.localdomain>
+subject: localhost.localdomain mailing list memberships reminder
+to: solo@example.com
+x-beenthere: mailman@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
+x-no-archive: yes
 --- part 1 text/plain us-ascii
 This is a reminder, sent out once a month, about your
 localhost.localdomain mailing list memberships.  It includes your

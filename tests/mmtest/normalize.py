@@ -30,6 +30,14 @@ headers are replaced by <VOLATILE>:
     received date resent-date message-id x-message-id-hash
     x-mailman-version x-mailman-copy
 
+The header lines are sorted by name; headers of the same name keep their
+order.  Mailman adds several headers (the List-* ones, and From:,
+Reply-To: and others when it rewrites them) by walking a dict, so on
+Python 2 their order follows the string hashes and on Python 3 the
+insertion order: neither is behaviour a golden should pin.  For the same
+reason the topic names of X-Topics:, which Tagger joins from a dict with
+newline-tab, are sorted.
+
 MIME boundary values become <BOUNDARY>.  Every non-multipart part follows as
 "--- part N type charset" and its decoded payload; a message/rfc822 part is
 preceded by "--- embedded message" and the inner message's headers, rendered
@@ -47,6 +55,14 @@ written, in a format normalize_text does not know) and the size in the
 index's download link, "[ Text 899 bytes ]" / "[ Text 1 KB ]" /
 "[ Text 2 MB ]" -> "[ Text <SIZE> ]" (also "[ Gzip'd Text ... ]"; the mbox
 text holds arrival times).
+
+normalize_html sorts the attributes of every tag, after its masks, keeping
+the white space between them where it was (sort_attributes(s) does only
+that, for callers that apply masks of their own first): htmlformat.py
+writes a tag's attributes from a dict, so their order is that of the dict
+(see the header order above).
+A tag whose attributes are not all of the forms name, name=value,
+name="value" and name='value' is left alone.
 
 Every normalised text (normalize_text, hence also normalize_message) has C0
 control characters other than newline and tab, and DEL, written as \\xNN
@@ -136,13 +152,40 @@ def normalize_text(s):
     return _CONTROL.sub(lambda m: u'\\x%02x' % ord(m.group(0)), s)
 
 
+_TAG = re.compile(r'<([A-Za-z][\w:-]*)((?:\s+[^\s<>=/"\']+'
+                  r'(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'<>]+))?)+)'
+                  r'(\s*/?)>')
+_ATTR = re.compile(r'(\s+)([^\s<>=/"\']+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|'
+                   r'[^\s"\'<>]+))?)')
+
+
 
-def normalize_html(s):
+def _sort_attributes(m):
+    attrs = m.group(2)
+    pairs = _ATTR.findall(attrs)
+    if len(pairs) < 2 or ''.join(a + b for a, b in pairs) != attrs:
+        return m.group(0)
+    names = sorted((b for a, b in pairs), key=lambda b: b.lower())
+    return u'<%s%s%s>' % (m.group(1), u''.join(
+        a + b for (a, _), b in zip(pairs, names)), m.group(3))
+
+
+
+def sort_attributes(s):
+    """The attributes of every tag in s sorted (see the module docstring).
+    It comes after every mask, which may expect the order Mailman writes:
+    normalize_html(s, sort=False) leaves it to the caller."""
+    return _TAG.sub(_sort_attributes, s)
+
+
+
+def normalize_html(s, sort=True):
     s = normalize_text(s)
     s = re.sub(r'(?i)(set-cookie:\s*[^=\s;]+=)[^;\s]*', r'\1<TOKEN>', s)
     s = re.sub(r'(?i)(csrf_token\W{1,6}(?:value\W{1,6})?)[^"\'\s<>&;]+',
                r'\1<TOKEN>', s)
-    return re.sub(r'\n{3,}', '\n\n', s)
+    s = re.sub(r'\n{3,}', '\n\n', s)
+    return sort_attributes(s) if sort else s
 
 
 _ARCHIVED_ON = re.compile(r'(<b>Archived on:</b> <i>)[^<]*')
@@ -253,11 +296,15 @@ def _header_lines(msg):
             value = _header_text(value).replace('\r', '\n')
             value = re.sub(r'(?i)(boundary\s*=\s*)("[^"]*"|[^\s;]+)',
                            r'\1<BOUNDARY>', value)
+            if name == 'x-topics':
+                value = u'\n'.join(sorted(
+                    t.strip() for t in value.split('\n')))
             value = ' '.join(decode_rfc2047(value).split())
             if name in ('in-reply-to', 'references'):
                 value = _ANY_ID.sub('<MSGID>', value)
-        lines.append(u'%s: %s' % (name, value))
-    return lines
+        lines.append((name, u'%s: %s' % (name, value)))
+    # sorted() is stable: headers of the same name keep their order.
+    return [line for name, line in sorted(lines, key=lambda nl: nl[0])]
 
 
 

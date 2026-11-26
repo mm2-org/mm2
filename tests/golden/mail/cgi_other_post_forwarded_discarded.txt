@@ -1,24 +1,24 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: forward@example.com
-subject: Forward of moderated message
-from: test-bounces@localhost.localdomain
-to: forward@example.com
-mime-version: 1.0
 content-type: message/rfc822
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
-sender: "Test" <test-bounces@localhost.localdomain>
---- embedded message
-from: stranger@example.org
-to: test@localhost.localdomain
-subject: Discard me
+from: test-bounces@localhost.localdomain
+list-id: <test.localhost.localdomain>
 message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
+sender: "Test" <test-bounces@localhost.localdomain>
+subject: Forward of moderated message
+to: forward@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
+--- embedded message
 date: <VOLATILE>
+from: stranger@example.org
+message-id: <VOLATILE>
+subject: Discard me
+to: test@localhost.localdomain
 --- part 1 text/plain -
 Discarded text

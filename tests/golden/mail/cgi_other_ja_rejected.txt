@@ -1,20 +1,20 @@
 mailfrom: ja-bounces@localhost.localdomain
 rcpttos: stranger@example.org
-mime-version: 1.0
-content-type: text/plain; charset="iso-2022-jp"
 content-transfer-encoding: 7bit
-subject: Ja メーリングリストへの申請は却下されました
-from: ja-owner@localhost.localdomain
-to: stranger@example.org
-message-id: <VOLATILE>
+content-type: text/plain; charset="iso-2022-jp"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: ja@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <ja.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: ja-bounces@localhost.localdomain
+from: ja-owner@localhost.localdomain
+list-id: <ja.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Ja" <ja-bounces@localhost.localdomain>
+subject: Ja メーリングリストへの申請は却下されました
+to: stranger@example.org
+x-beenthere: ja@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain iso-2022-jp
 Ja メーリングリストに送られた以下の申請は、
 リスト司会者により拒否されました。

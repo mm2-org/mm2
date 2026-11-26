@@ -1,20 +1,20 @@
 mailfrom: notified-bounces@localhost.localdomain
 rcpttos: owner@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Your new mailing list: notified
-from: mailman-owner@localhost.localdomain
-to: owner@example.com
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: notified@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <notified.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: notified-bounces@localhost.localdomain
+from: mailman-owner@localhost.localdomain
+list-id: <notified.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Notified" <notified-bounces@localhost.localdomain>
+subject: Your new mailing list: notified
+to: owner@example.com
+x-beenthere: notified@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 The mailing list `notified' has just been created for you.  The
 following is some basic information about your mailing list.

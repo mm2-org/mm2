@@ -5,8 +5,8 @@ Content-Type: text/html; charset=iso-8859-1
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=iso-8859-1" http-equiv="Content-Type">
 <TITLE>Test -- html für Allgemeine Informationsseite der Liste bearbeiten</TITLE>
 <style type="text/css">
     div.hidden
@@ -23,25 +23,25 @@ Content-Type: text/html; charset=iso-8859-1
 dir="ltr">
 <h3>HTML erfolgreich aktualisiert</h3><hr><h1>Test:</h1><h1>Allgemeine Informationsseite der Liste</h1><hr><font size="+1"><a href="../../admin/test">Ansehen oder bearbeiten der Listenkonfiguration.</a></font><br><font size="+1"><a href="../../edithtml/test">Texte und öffentliche HTML-Seiten anpassen</a></font><p><hr>
 <FORM action="../../edithtml/test/listinfo.html" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
-<INPUT type="Submit" name="editlang-button" value="Editiere die Schablone für">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
+<INPUT name="editlang-button" type="Submit" value="Editiere die Schablone für">
   <Select name="language">
    <option value="en"> Englisch (USA) </option>
-   <option value="de" Selected> Deutsch </option>
+   <option Selected value="de"> Deutsch </option>
   </Select><INPUT name="langform" type="HIDDEN" value="True" >
 </FORM>
 <hr>
 <FORM action="../../edithtml/test/listinfo.html" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
-<TEXTAREA NAME=html_code ROWS=40 COLS=75 WRAP=soft>&lt;html&gt;Deutsch &lt;MM-List-Name&gt;&lt;/html&gt;
+<input name="csrf_token" type="hidden" value="<TOKEN>">
+<TEXTAREA COLS=75 NAME=html_code ROWS=40 WRAP=soft>&lt;html&gt;Deutsch &lt;MM-List-Name&gt;&lt;/html&gt;
 </TEXTAREA><p>Wenn Sie mit den Änderungen fertig sind...<INPUT name="language" type="HIDDEN" value="de" ><INPUT name="submit" type="SUBMIT" value="Änderungen übermitteln" >
 </FORM>
 <hr><address>Die Mailingliste <a href="../../listinfo/test">Test</a> wird betrieben von <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

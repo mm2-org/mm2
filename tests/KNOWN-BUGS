@@ -1183,3 +1183,27 @@ volume.  Expected: the quarter as `(month - 1) // 3`, and a new volume
 when the year has grown.  Asserted by the `expectedFailure` tests
 `DigestVolumeTest.test_quarterly_follows_the_quarters` and
 `test_weekly_across_the_new_year`.
+
+## Scrubber picks the extension of a nameless attachment by dict order
+
+Found by: running the suite with `PYTHONHASHSEED` set;
+`tests/unit/test_scrubber_decorate.py`
+`ScrubberExtensionOrderTest.test_extension_follows_the_string_hashes`.
+
+When an attachment's file name gives no usable extension,
+`guess_extension()` in `Handlers/Scrubber.py` stores it under the first
+extension `mimetypes.guess_all_extensions()` lists for its type.  On
+Python 2 mimetypes keeps its tables in dicts, so that first extension
+follows the string hashes: with different `PYTHONHASHSEED` values a
+`text/html` part is stored as `attachment.htm` or `attachment.html`,
+and an embedded message as `.eml`, `.mht`, `.mhtml` or `.nws`.
+Without hash randomization (the default on Python 2) the choice is
+stable for one interpreter and system, but it differs between
+interpreter builds, between systems (mimetypes also reads the system's
+`mime.types` files) and, after the port, from Python 3, which keeps
+insertion order.  The URLs of archived attachments change with it.
+Expected: the same extension whatever the hashes, for instance the one
+`mimetypes.guess_extension()` prefers on Python 3.  Asserted by the
+`expectedFailure` test
+`ScrubberExtensionOrderTest.test_extension_is_the_same_whatever_the_hashes`.
+Related: "Scrubber never prefers .bin and .txt".

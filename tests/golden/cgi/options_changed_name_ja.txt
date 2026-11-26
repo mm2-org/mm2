@@ -5,24 +5,24 @@ Content-Type: text/html; charset=euc-jp
 <!-- $Revision: 6837 $ -->
 <html>
 <head>
-    <link rel="SHORTCUT ICON" href="/icons/mm-icon.png">
+    <link href="/icons/mm-icon.png" rel="SHORTCUT ICON">
 <title>Listja メーリングリストでの member at example.com, 山田 太郎-山 の設定</title>
 
 </head>
 <BODY BGCOLOR="#ffffff">
-    <TABLE WIDTH="100%" BORDER="0" CELLSPACING="0" CELLPADDING="5">
-    <TR><TD WIDTH="100%" BGCOLOR="#99CCFF"><B>
+    <TABLE BORDER="0" CELLPADDING="5" CELLSPACING="0" WIDTH="100%">
+    <TR><TD BGCOLOR="#99CCFF" WIDTH="100%"><B>
 	<FONT COLOR="#000000" SIZE=+1>
         Listja メーリングリストでの member at example.com, 山田 太郎-山 の設定
 	</FONT></B></TD></TR>
     </TABLE>
 <p>
-<table width="100%" border="0" cellspacing="5" cellpadding="5">
+<table border="0" cellpadding="5" cellspacing="5" width="100%">
     <tr><td>
         <b>Listja メーリングリストでのmember at example.com, 山田 太郎-山</b> さんの
         会員設定状況、パスワード、オプションの設定状況。
-        </td><td><form method="POST" action="../../options/listja/member@example.com">
-<input type="hidden" name="csrf_token" value="<TOKEN>"><INPUT type="Submit" name="logout" value="ログアウト"></FORM></td>
+        </td><td><form action="../../options/listja/member@example.com" method="POST">
+<input name="csrf_token" type="hidden" value="<TOKEN>"><INPUT name="logout" type="Submit" value="ログアウト"></FORM></td>
     </tr><tr>
         <td colspan="2">
 
@@ -31,11 +31,11 @@ Content-Type: text/html; charset=euc-jp
     </tr>
 </table>
 
-<form method="POST" action="../../options/listja/member@example.com">
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<form action="../../options/listja/member@example.com" method="POST">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 <p>
-<table width="100%" border="0" cellspacing="0" cellpadding="5">
-    <tr><td width="100%" bgcolor="#fff0d0" colspan="2">
+<table border="0" cellpadding="5" cellspacing="0" width="100%">
+    <tr><td bgcolor="#fff0d0" colspan="2" width="100%">
         <font color="#000000">
         <b>Listja 会員アドレスの変更</b>
         </font></td></tr>
@@ -54,37 +54,37 @@ Content-Type: text/html; charset=euc-jp
         <em>全部変更</em>ボックスをチェックしてください。
         </td></tr>
     <tr><td><center>
-        <table border="0" cellspacing="2" cellpadding="2" width="80%" cols="2">
+        <table border="0" cellpadding="2" cellspacing="2" cols="2" width="80%">
         <tr><td bgcolor="#dddddd"><div align="right">新アドレス:</div></td>
-            <td><INPUT type="Text" name="new-address" size="20" value=""></td>
+            <td><INPUT name="new-address" size="20" type="Text" value=""></td>
             </tr>
         <tr><td bgcolor="#dddddd"><div align="right">
             確認用再入力:</div></td>
-            <td><INPUT type="Text" name="confirm-address" size="20" value=""></td>
+            <td><INPUT name="confirm-address" size="20" type="Text" value=""></td>
             </tr>
         </tr></table></center>
         </td>
         <td><center>
-        <table border="0" cellspacing="2" cellpadding="2" width="80%" cols="2">
+        <table border="0" cellpadding="2" cellspacing="2" cols="2" width="80%">
             <tr><td bgcolor="#dddddd"><div align="right">名前
             (省略可):</div></td>
-            <td><INPUT type="Text" name="fullname" size="20" value="山田 太郎-山"></td>
+            <td><INPUT name="fullname" size="20" type="Text" value="山田 太郎-山"></td>
             </tr>
         </table></center>
         </td>
         </tr>
-    <tr><td colspan="2"><center><INPUT type="Submit" name="change-of-address" value="アドレスと名前を変更">
+    <tr><td colspan="2"><center><INPUT name="change-of-address" type="Submit" value="アドレスと名前を変更">
             <p><INPUT name="changeaddr-globally" type="CHECKBOX" value="1" >全部変更
             </center></td>
     </tr>
 </table>
 
 <p>
-<TABLE WIDTH="100%" BORDER="0" CELLSPACING="5" CELLPADDING="5">
-    <TR><TD WIDTH="50%" BGCOLOR="#FFF0D0"><FONT COLOR="#000000">
+<TABLE BORDER="0" CELLPADDING="5" CELLSPACING="5" WIDTH="100%">
+    <TR><TD BGCOLOR="#FFF0D0" WIDTH="50%"><FONT COLOR="#000000">
         <B>Listja を退会する</B></td>
 
-        <TD WIDTH="50%" BGCOLOR="#FFF0D0"><FONT COLOR="#000000">
+        <TD BGCOLOR="#FFF0D0" WIDTH="50%"><FONT COLOR="#000000">
         <B>あなたの他の localhost.localdomain での入会状況</B>
         </FONT></TD></TR>
 
@@ -93,19 +93,19 @@ Content-Type: text/html; charset=euc-jp
         ボタンをクリックしてください。<strong>警告:</strong>
         これは直ちに退会手続きを完了します。
         <p>
-        <center><INPUT type="Submit" name="unsub" value="退会"><br><INPUT name="unsubconfirm" type="CHECKBOX" value="1" ><em>はい、本当に退会します</em></center></td>
+        <center><INPUT name="unsub" type="Submit" value="退会"><br><INPUT name="unsubconfirm" type="CHECKBOX" value="1" ><em>はい、本当に退会します</em></center></td>
     <td>
         localhost.localdomainで入会している全てのメーリングリスト
         のリストを見ることができます。他の会員オプションも
         変更するのであればこれを利用してください。
 
         <p>
-        <center><INPUT type="Submit" name="othersubs" value="他のリストへの入会状況"></center>
+        <center><INPUT name="othersubs" type="Submit" value="他のリストへの入会状況"></center>
 	</TD></TR>
 </table>
 
-<TABLE WIDTH="100%" BORDER="0" CELLSPACING="0" CELLPADDING="5">
-    <TR><TD COLSPAN=2 WIDTH="100%" BGCOLOR="#FFF0D0"><FONT COLOR="#000000">
+<TABLE BORDER="0" CELLPADDING="5" CELLSPACING="0" WIDTH="100%">
+    <TR><TD BGCOLOR="#FFF0D0" COLSPAN=2 WIDTH="100%"><FONT COLOR="#000000">
         <B>Listja のパスワード</B>
 	</FONT></TD></TR>
     <tr valign="TOP"><td WIDTH="50%">
@@ -116,7 +116,7 @@ Content-Type: text/html; charset=euc-jp
         このボタンをクリックすると、メールでパスワードを送信します。
         <p>
         <center>
-        <INPUT type="Submit" name="emailpw" value="パスワードをメールで送ってください">
+        <INPUT name="emailpw" type="Submit" value="パスワードをメールで送ってください">
         </center>
         </td>
 
@@ -124,25 +124,25 @@ Content-Type: text/html; charset=euc-jp
         <a name=changepw>
         <center>
         <h3>パスワード変更</h3>
-        <TABLE BORDER="0" CELLSPACING="2" CELLPADDING="2" WIDTH="70%" COLS=2>
+        <TABLE BORDER="0" CELLPADDING="2" CELLSPACING="2" COLS=2 WIDTH="70%">
             <TR><TD BGCOLOR="#dddddd"><div align="right">
                 新パスワード:</div></TD>
-	        <TD><INPUT type="Password" name="newpw" size="15"></TD>
+	        <TD><INPUT name="newpw" size="15" type="Password"></TD>
                 </TR>
             <TR>
 	        <TD BGCOLOR="#dddddd"><div align="right">
                 確認用再入力:</div></TD>
-	        <TD><INPUT type="Password" name="confpw" size="15"></TD>
+	        <TD><INPUT name="confpw" size="15" type="Password"></TD>
             </TR>
         </table>
-        <INPUT type="Submit" name="changepw" value="パスワード変更">
+        <INPUT name="changepw" type="Submit" value="パスワード変更">
         <p><center><INPUT name="pw-globally" type="CHECKBOX" value="1" >全部変更
         </center>
 </TABLE>
 
 <p>
-<TABLE WIDTH="100%" BORDER="0" CELLSPACING="0" CELLPADDING="5">
-    <TR><TD WIDTH="100%" BGCOLOR="#FFF0D0"><FONT COLOR="#000000">
+<TABLE BORDER="0" CELLPADDING="5" CELLSPACING="0" WIDTH="100%">
+    <TR><TD BGCOLOR="#FFF0D0" WIDTH="100%"><FONT COLOR="#000000">
         <B>Listja の会員オプション</B>
 	</FONT></TD></TR>
 </table>
@@ -154,7 +154,7 @@ Content-Type: text/html; charset=euc-jp
 上の<em>他のメーリングリストへの入会状況</em>で、
 自分が入会しているメーリングリストを調べることができます。
 <p>
-<TABLE BORDER="0" CELLSPACING="2" CELLPADDING="3" WIDTH="100%">
+<TABLE BORDER="0" CELLPADDING="3" CELLSPACING="2" WIDTH="100%">
     <tr><TD BGCOLOR="#cccccc">
         <a name="disable">
         <strong> メール配送 </strong> <br>
@@ -164,8 +164,8 @@ Content-Type: text/html; charset=euc-jp
         (例えば短期間の休暇中など)。配送を停止したときは、
         休暇が終わったら有効に設定し直すことをお忘れなく。
         </td><td bgcolor="#cccccc">
-        <input type=radio name="disablemail" value="0" CHECKED> 有効<br>
-        <input type=radio name="disablemail" value="1"> 停止<p>
+        <input CHECKED name="disablemail" type=radio value="0"> 有効<br>
+        <input name="disablemail" type=radio value="1"> 停止<p>
         <INPUT name="deliver-globally" type="CHECKBOX" value="1" ><i>全部設定</i>
         </td></tr>
 
@@ -176,8 +176,8 @@ Content-Type: text/html; charset=euc-jp
 	毎日1通にまとめてメールが届きます。まとめ読みモードの設定を
         有効 から 無効 に変更すると、最後に1通のまとめメールが送られます。
         </td><td bgcolor="#cccccc">
-        <input type=radio name="digest" value="0" CHECKED> 無効<br>
-        <input type=radio name="digest" value="1"> 有効
+        <input CHECKED name="digest" type=radio value="0"> 無効<br>
+        <input name="digest" type=radio value="1"> 有効
         </td></tr>
 
     <tr><TD BGCOLOR="#cccccc">
@@ -187,8 +187,8 @@ Content-Type: text/html; charset=euc-jp
         ものもあります。一般的にはMIME形式の方が便利ですが、
         MIME形式のメールが読めない場合は平文を選んでください。
         </td><td bgcolor="#cccccc">
-        <input type=radio name="mime" value="0"> MIME <br>
-        <input type=radio name="mime" value="1" CHECKED> 平文 <p>
+        <input name="mime" type=radio value="0"> MIME <br>
+        <input CHECKED name="mime" type=radio value="1"> 平文 <p>
         <INPUT name="mime-globally" type="CHECKBOX" value="1" ><i>全部設定</i>
         </td></tr>
 <!--End-Digests-Delete-->
@@ -199,15 +199,15 @@ Content-Type: text/html; charset=euc-jp
         自分が投稿したメールのコピーを受け取りたくなければ、
         このオプションを<em>いいえ</em>に設定してください。
         </td><td bgcolor="#cccccc">
-        <input type=radio name="dontreceive" value="1"> いいえ <br>
-        <input type=radio name="dontreceive" value="0" CHECKED> はい
+        <input name="dontreceive" type=radio value="1"> いいえ <br>
+        <input CHECKED name="dontreceive" type=radio value="0"> はい
         </td></tr>
 
     <tr><TD BGCOLOR="#cccccc">
         <strong> リストへの投稿に対する確認通知が必要ですか?</strong><p>
         </td><td bgcolor="#cccccc">
-        <input type=radio name="ackposts" value="0" CHECKED> いいえ<br>
-        <input type=radio name="ackposts" value="1"> はい
+        <input CHECKED name="ackposts" type=radio value="0"> いいえ<br>
+        <input name="ackposts" type=radio value="1"> はい
         </td></tr>
 
     <tr><td bgcolor="#cccccc">
@@ -218,8 +218,8 @@ Content-Type: text/html; charset=euc-jp
         の送信を止めることができます。全部設定をチェックして
 	<em>いいえ</em>を設定すると、備忘通知メールは完全に送られなくなります。
         </td><td bgcolor="#cccccc">
-        <input type=radio name="remind" value="1">いいえ<br>
-        <input type=radio name="remind" value="0" CHECKED>はい<p>
+        <input name="remind" type=radio value="1">いいえ<br>
+        <input CHECKED name="remind" type=radio value="0">はい<p>
         <INPUT name="remind-globally" type="CHECKBOX" value="1" ><i>全部設定</i>
         </td></tr>
 
@@ -230,8 +230,8 @@ Content-Type: text/html; charset=euc-jp
         会員名簿に自分のメールアドレスを表示させたくない場合は、
         <em>隠してください</em>を選びます。
         </td><td bgcolor="#cccccc">
-        <input type=radio name="conceal" value="0" CHECKED> 表示します <br>
-        <input type=radio name="conceal" value="1"> 隠してください
+        <input CHECKED name="conceal" type=radio value="0"> 表示します <br>
+        <input name="conceal" type=radio value="1"> 隠してください
         </td></tr>
 
     <tr><TD BGCOLOR="#cccccc">
@@ -239,7 +239,7 @@ Content-Type: text/html; charset=euc-jp
         </td><td bgcolor="#cccccc">
 
 <Select name="language">
- <option value="ja" Selected> 日本語 </option>
+ <option Selected value="ja"> 日本語 </option>
  <option value="en"> 英語 (米国) </option>
 </Select>
         </td></tr>
@@ -268,8 +268,8 @@ Content-Type: text/html; charset=euc-jp
 	このオプションでの設定にかかわらず、
 	すべてのメールを配送します。
         </td><td bgcolor="#cccccc">
-        <input type=radio name="rcvtopic" value="0" CHECKED>いいえ<br>
-        <input type=radio name="rcvtopic" value="1">はい
+        <input CHECKED name="rcvtopic" type=radio value="0">いいえ<br>
+        <input name="rcvtopic" type=radio value="1">はい
         </td></tr>
 
     <tr><td bgcolor="#cccccc">
@@ -286,13 +286,13 @@ Content-Type: text/html; charset=euc-jp
             ヘッダが付くようになります。
 
         </td><td bgcolor="#cccccc">
-        <input type=radio name="nodupes" value="0">いいえ<br>
-        <input type=radio name="nodupes" value="1" CHECKED>はい<br>
+        <input name="nodupes" type=radio value="0">いいえ<br>
+        <input CHECKED name="nodupes" type=radio value="1">はい<br>
         <INPUT name="nodupes-globally" type="CHECKBOX" value="1" ><i>全部設定</i>
         </td></tr>
 
     <tr><TD colspan="2">
-        <center><INPUT type="Submit" name="options-submit" value="変更を送信"></center>
+        <center><INPUT name="options-submit" type="Submit" value="変更を送信"></center>
         </td></tr>
 
 </table>
@@ -302,11 +302,11 @@ Content-Type: text/html; charset=euc-jp
 </FORM>
 
 <hr><address><a href="../../listinfo/listja">Listja</a> リスト管理人 <a href="mailto:listja-owner@localhost.localdomain">listja-owner at localhost.localdomain</a><br><a href="../../admin/listja">Listja 管理用ページ</a> (パスワードが必要です)<br><a href="../../listinfo">localhost.localdomain の全メーリングリスト一覧</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

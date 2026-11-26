@@ -1,21 +1,21 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: new@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-from: test-request@localhost.localdomain
-to: new@example.com
-subject: confirm <CONFIRM>
-reply-to: test-request@localhost.localdomain
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
+from: test-request@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
+reply-to: test-request@localhost.localdomain
 sender: "Test" <test-bounces@localhost.localdomain>
+subject: confirm <CONFIRM>
+to: new@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Mailing list subscription confirmation notice for mailing list Test
 

@@ -1,19 +1,19 @@
 mailfrom: mailman-bounces@localhost.localdomain
 rcpttos: owner@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Test unsubscribe notification
-from: mailman-bounces@localhost.localdomain
-to: test-owner@localhost.localdomain
-precedence: list
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: mailman-bounces@localhost.localdomain
+from: mailman-bounces@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
 sender: "Test" <mailman-bounces@localhost.localdomain>
+subject: Test unsubscribe notification
+to: test-owner@localhost.localdomain
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 member@example.com has been removed from Test. (disabled address)

@@ -13,6 +13,8 @@ from __future__ import print_function
 
 import hashlib
 import os
+import subprocess
+import sys
 import unittest
 
 from unit.mailfix import (
@@ -65,6 +67,17 @@ class ScrubberTestCase(MessageTestCase):
                     found.append((os.path.relpath(path, self.attachments),
                                   fp.read()))
         return sorted(found)
+
+    def first_guess(self, name, ctype):
+        """name with its extension replaced by the one Scrubber picks for
+        ctype when the part has no file name: the first that mimetypes
+        knows for the type.  Which one that is follows the order of a
+        dict (.htm or .html, .eml or .nws, ...), so the tests compare with
+        the rule instead of a fixed extension.  See KNOWN-BUGS: "Scrubber
+        picks the extension of a nameless attachment by dict order"."""
+        import mimetypes
+        return os.path.splitext(name)[0] + mimetypes.guess_all_extensions(
+            ctype, strict=False)[0]
 
     def body(self, msg):
         """The decoded payload of the (single part) message."""
@@ -366,7 +379,7 @@ class ScrubberAttachmentTest(ScrubberTestCase):
                       b'From: in@example.com\n', payload)
         self.assertIn(b'Date: Mon, 16 Jan 2023 10:00:00 +0000\n', payload)
         [(name, content)] = self.stored()
-        self.assertTrue(name.endswith('attachment.eml'), name)
+        self.assertEqual(name, self.first_guess(name, 'message/rfc822'))
         self.assertIn(b'inner body', content)
 
     def test_empty_part_is_skipped(self):
@@ -410,7 +423,7 @@ class ScrubberHtmlTest(ScrubberTestCase):
         self.assertIn(b'An HTML attachment was scrubbed...\nURL: <',
                       self.body(msg))
         [(name, content)] = self.stored()
-        self.assertTrue(name.endswith('attachment.htm'), name)
+        self.assertEqual(name, self.first_guess(name, 'text/html'))
         self.assertEqual(
             content,
             b'<tt>\n&lt;b&gt;Hi&lt;/b&gt;&nbsp;&nbsp;&nbsp;'
@@ -441,7 +454,7 @@ class ScrubberHtmlTest(ScrubberTestCase):
         self.patch(self.mm_cfg, 'ARCHIVE_HTML_SANITIZER', 3)
         msg, res = self.scrub(self.html_message())
         [(name, content)] = self.stored()
-        self.assertTrue(name.endswith('attachment.htm'), name)
+        self.assertEqual(name, self.first_guess(name, 'text/html'))
         self.assertEqual(content, self.HTML)
         self.assertIn(b'An HTML attachment was scrubbed...', self.body(msg))
 
@@ -463,6 +476,40 @@ class ScrubberHtmlTest(ScrubberTestCase):
         self.assertEqual(content, b'')
         self.assertIn('HTML sanitizer exited with non-zero status',
                       self.error_log())
+
+
+
+class ScrubberExtensionOrderTest(ScrubberTestCase):
+    """Which extension a nameless attachment gets, asked of Scrubber in
+    processes with different string hashes."""
+
+    SEEDS = range(10)
+    TYPES = ('text/html', 'message/rfc822')
+
+    def guesses(self):
+        code = ('from Mailman.Handlers import Scrubber\n'
+                'print(" ".join(Scrubber.guess_extension(t, "") '
+                'for t in %r))' % (self.TYPES,))
+        found = set()
+        for seed in self.SEEDS:
+            env = dict(os.environ, PYTHONHASHSEED=str(seed),
+                       PYTHONPATH=os.pathsep.join(sys.path))
+            out = subprocess.check_output([sys.executable, '-c', code],
+                                          env=env)
+            found.add(out.decode('ascii').strip())
+        return found
+
+    def test_extension_follows_the_string_hashes(self):
+        # On Python 2 mimetypes' tables are dicts, so the first extension
+        # for a type follows the hash seed.  See KNOWN-BUGS: "Scrubber
+        # picks the extension of a nameless attachment by dict order".
+        self.assertGreater(len(self.guesses()), 1)
+
+    @unittest.expectedFailure
+    def test_extension_is_the_same_whatever_the_hashes(self):
+        # See KNOWN-BUGS: "Scrubber picks the extension of a nameless
+        # attachment by dict order".
+        self.assertEqual(len(self.guesses()), 1)
 
 
 

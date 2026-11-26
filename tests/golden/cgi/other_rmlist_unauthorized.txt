@@ -4,8 +4,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Permanently remove mailing list Test</TITLE>
 <style type="text/css">
     div.hidden
@@ -21,7 +21,7 @@ Content-Type: text/html; charset=us-ascii
 <BODY bgcolor="white"
 dir="ltr">
 
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
     <td BGCOLOR="#99ccff"><center><strong><font size="+1">Permanently remove mailing list <em>Test</em></font></strong></center></td>
   </tr>
@@ -50,17 +50,17 @@ dir="ltr">
     <td>
         <FORM action="../rmlist/test" method="POST" >
 
-          <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3" BORDER="0">
+          <table BORDER="0" CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
             <tr>
               <td BGCOLOR="#dddddd"><div align="right">List password:</div></td>
-              <td BGCOLOR="#dddddd"><INPUT name="password" type="PASSWORD" value="" size="40" ></td>
+              <td BGCOLOR="#dddddd"><INPUT name="password" size="40" type="PASSWORD" value="" ></td>
             </tr>
             <tr>
               <td BGCOLOR="#dddddd"><div align="right">Also delete archives?</div></td>
               <td BGCOLOR="#dddddd">
                   <table CELLSPACING="5">
                     <tr>
-                      <td><label><INPUT name="delarchives" type="RADIO" value="0" CHECKED >No</label></td>
+                      <td><label><INPUT CHECKED name="delarchives" type="RADIO" value="0" >No</label></td>
                       <td><label><INPUT name="delarchives" type="RADIO" value="1" >Yes</label></td>
                     </tr>
                   </table>

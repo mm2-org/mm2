@@ -1,20 +1,20 @@
 mailfrom: newlist-bounces@localhost.localdomain
 rcpttos: mailman-owner@localhost.localdomain
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Mailing list creation request for list newlist
-from: mailman-owner@localhost.localdomain
-to: mailman-owner@localhost.localdomain
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: newlist@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <newlist.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: newlist-bounces@localhost.localdomain
+from: mailman-owner@localhost.localdomain
+list-id: <newlist.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Newlist" <newlist-bounces@localhost.localdomain>
+subject: Mailing list creation request for list newlist
+to: mailman-owner@localhost.localdomain
+x-beenthere: newlist@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 The mailing list `newlist' has been created via the through-the-web
 interface.  In order to complete the activation of this mailing list, the
