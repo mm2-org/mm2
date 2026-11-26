@@ -401,11 +401,13 @@ class JoinLeaveScriptTest(CommandBase):
         super(JoinLeaveScriptTest, self).setUp()
         self.create_list('test')
 
-    def test_join_and_leave_scripts(self):
+    def join_and_leave(self, join, leave):
+        # The scripts do not look at To:, which the goldens quote; the
+        # same mail is fed to every script pair.
         # Any mail to <list>-join asks to join, whatever it says.
         raw = self.raw(u'please let me in\n', sender=SENDER,
                        to='test-join@' + HOST, subject=u'hi')
-        msgs = self.flow('test', raw, script='join')
+        msgs = self.flow('test', raw, script=join)
         conf = self.only(msgs, SENDER)
         self.golden_each('join_script', msgs, 1)
         self.command('test', u'confirm ' + self.confirm_cookie(conf))
@@ -413,7 +415,7 @@ class JoinLeaveScriptTest(CommandBase):
         # And <list>-leave asks to leave, with a confirmation again.
         raw = self.raw(u'bye\n', sender=SENDER, to='test-leave@' + HOST,
                        subject=u'bye')
-        msgs = self.flow('test', raw, script='leave')
+        msgs = self.flow('test', raw, script=leave)
         conf = self.only(msgs, SENDER)
         self.assertEqual(self.members('test'), [SENDER])
         self.golden_each('leave_script', msgs, 1)
@@ -421,22 +423,34 @@ class JoinLeaveScriptTest(CommandBase):
         self.assertEqual(self.members('test'), [])
         self.golden_each('leave_script_goodbye', msgs, 1)
 
+    def test_join_and_leave_scripts(self):
+        self.join_and_leave('join', 'leave')
+
+    def test_subscribe_and_unsubscribe_scripts(self):
+        # scripts/subscribe and scripts/unsubscribe are installed copies
+        # of join and leave (the -subscribe and -unsubscribe aliases):
+        # the very same mail comes out of them.
+        self.join_and_leave('subscribe', 'unsubscribe')
+
     def test_leave_script_by_non_member(self):
-        raw = self.raw(u'bye\n', sender=SENDER, to='test-leave@' + HOST,
-                       subject=u'bye')
-        msgs = self.flow('test', raw, script='leave')
-        self.golden_each('leave_script_non_member', msgs, 1)
+        for script in ('leave', 'unsubscribe'):
+            raw = self.raw(u'bye\n', sender=SENDER,
+                           to='test-leave@' + HOST, subject=u'bye')
+            msgs = self.flow('test', raw, script=script)
+            self.golden_each('leave_script_non_member', msgs, 1)
 
     def test_scripts_with_unknown_list(self):
-        for script in ('join', 'leave', 'owner', 'request', 'confirm'):
+        for script in ('join', 'leave', 'owner', 'request', 'confirm',
+                       'subscribe', 'unsubscribe', 'bounces', 'admin'):
             res = self.post('nosuch', self.raw(u'x\n'), script=script)
             self.assertNotEqual(res.rc, 0, script)
             self.assertIn('not found', res.err)
         # the scripts log to var/logs/error
         self.allow_errors = True
-        res = self.run_script('join')
-        self.assertNotEqual(res.rc, 0)
-        self.assertIn('no listname', res.err)
+        for script in ('join', 'subscribe', 'unsubscribe', 'admin'):
+            res = self.run_script(script)
+            self.assertNotEqual(res.rc, 0, script)
+            self.assertIn('no listname', res.err)
 
 
 

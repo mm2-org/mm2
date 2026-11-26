@@ -225,14 +225,23 @@ class VerpTest(BounceBase):
 
 
 class ThresholdTest(BounceBase):
-    def post_bounce(self, member=MEMBER):
-        return self.bounce(rewrite(sample_bytes('postfix_01.txt'), BOUNCES,
-                                   'xxxxx@local.ie', member))
+    def post_bounce(self, member=MEMBER, script='bounces'):
+        return self.flow('test', rewrite(sample_bytes('postfix_01.txt'),
+                                         BOUNCES, 'xxxxx@local.ie', member),
+                         script=script)
 
     def test_threshold_disables_member(self):
+        self.threshold_disables_member('bounces')
+
+    def test_admin_script_is_the_bounces_script(self):
+        # scripts/admin is an installed copy of scripts/bounces, kept for
+        # the -admin aliases of old installations.
+        self.threshold_disables_member('admin')
+
+    def threshold_disables_member(self, script):
         self.configure('test', bounce_score_threshold=1.0)
         self.add_members(MEMBER, 'other@example.com')
-        msgs = self.post_bounce()
+        msgs = self.post_bounce(script=script)
         self.assertEqual({MEMBER: BYBOUNCE}, self.delivery_status())
         # One notice to the member (with the re-enable cookie), one to the
         # owner (with the bounce attached).
