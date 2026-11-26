@@ -1,6 +1,7 @@
 #! /usr/bin/env python
 
 from __future__ import nested_scopes
+from __future__ import print_function
 
 import mailbox
 import os
@@ -395,10 +396,10 @@ class T:
                 try:
                     key, tempid = \
                          self.subjectIndex.set_location(article.subject)
-                    print key, tempid
+                    print(key, tempid)
                     self.subjectIndex.next()
                     [subject, date] = key.split('\0')
-                    print article.subject, subject, date
+                    print(article.subject, subject, date)
                     if subject == article.subject and tempid not in children:
                         parentID = tempid
                 except KeyError:

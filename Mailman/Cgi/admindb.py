@@ -17,6 +17,8 @@
 
 """Produce and process the pending-approval items for a list."""
 
+from __future__ import print_function
+
 import sys
 import os
 import cgi
@@ -117,7 +119,7 @@ def main():
         # Avoid cross-site scripting attacks
         safelistname = Utils.websafe(listname)
         # Send this with a 404 status.
-        print 'Status: 404 Not Found'
+        print('Status: 404 Not Found')
         handle_no_list(_('No such list <em>%(safelistname)s</em>'))
         syslog('error', 'admindb: No such list "%s": %s\n', listname, e)
         return
@@ -136,8 +138,8 @@ def main():
         doc.AddItem(Header(2, _("Error")))
         doc.AddItem(Bold(_('Invalid options to CGI script.')))
         # Send this with a 400 status.
-        print 'Status: 400 Bad Request'
-        print doc.Format()
+        print('Status: 400 Bad Request')
+        print(doc.Format())
         return
 
     # CSRF check
@@ -178,10 +180,10 @@ def main():
     # See if this is a logout request
     if len(parts) >= 2 and parts[1] == 'logout':
         if mlist.AuthContextInfo(mm_cfg.AuthSiteAdmin)[0] == 'site':
-            print mlist.ZapCookie(mm_cfg.AuthSiteAdmin)
+            print(mlist.ZapCookie(mm_cfg.AuthSiteAdmin))
         if mlist.AuthContextInfo(mm_cfg.AuthListModerator)[0]:
-            print mlist.ZapCookie(mm_cfg.AuthListModerator)
-        print mlist.ZapCookie(mm_cfg.AuthListAdmin)
+            print(mlist.ZapCookie(mm_cfg.AuthListModerator))
+        print(mlist.ZapCookie(mm_cfg.AuthListAdmin))
         Auth.loginpage(mlist, 'admindb', frontpage=1)
         return
 
@@ -259,7 +261,7 @@ def main():
                 '<b>%s</b>' % _('Logout')))
             doc.AddItem('</font></div>\n')
             doc.AddItem(mlist.GetMailmanFooter())
-            print doc.Format()
+            print(doc.Format())
             mlist.Save()
             return
 
@@ -341,7 +343,7 @@ def main():
             '<b>%s</b>' % _('Logout')))
         doc.AddItem('</font></div>\n')
         doc.AddItem(mlist.GetMailmanFooter())
-        print doc.Format()
+        print(doc.Format())
         # Commit all changes
         mlist.Save()
     finally:
@@ -363,7 +365,7 @@ def handle_no_list(msg=''):
     doc.AddItem(_('You must specify a list name.  Here is the %(link)s'))
     doc.AddItem('<hr>')
     doc.AddItem(MailmanLogo())
-    print doc.Format()
+    print(doc.Format())
 
 
 

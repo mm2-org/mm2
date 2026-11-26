@@ -17,6 +17,8 @@
 
 """Creation/deletion hooks for manual /etc/aliases files."""
 
+from __future__ import print_function
+
 import sys
 import email.Utils
 from cStringIO import StringIO
@@ -57,32 +59,32 @@ def create(mlist, cgi=False, nolock=False, quiet=False):
         # be installed.
         sfp = StringIO()
         if not quiet:
-            print >> sfp, _("""\
+            print(_("""\
 The mailing list `%(listname)s' has been created via the through-the-web
 interface.  In order to complete the activation of this mailing list, the
 proper /etc/aliases (or equivalent) file must be updated.  The program
 `newaliases' may also have to be run.
 
 Here are the entries for the /etc/aliases file:
-""")
+"""), file=sfp)
         outfp = sfp
     else:
         if not quiet:
-            print C_("""\
+            print(C_("""\
 To finish creating your mailing list, you must edit your /etc/aliases (or
 equivalent) file by adding the following lines, and possibly running the
 `newaliases' program:
-""")
-        print C_("""\
-## %(listname)s mailing list""")
+"""))
+        print(C_("""\
+## %(listname)s mailing list"""))
         outfp = sys.stdout
     # Common path
     for k, v in makealiases(listname):
-        print >> outfp, k + ':', ((fieldsz - len(k)) * ' '), v
+        print(k + ':', ((fieldsz - len(k)) * ' '), v, file=outfp)
     # If we're using the command line interface, we're done.  For ttw, we need
     # to actually send the message to mailman-owner now.
     if not cgi:
-        print >> outfp
+        print(file=outfp)
         return
     # Send the message to the site -owner so someone can do something about
     # this request.
@@ -104,30 +106,30 @@ def remove(mlist, cgi=False):
         # an email message to mailman-owner requesting that the appropriate
         # aliases be deleted.
         sfp = StringIO()
-        print >> sfp, _("""\
+        print(_("""\
 The mailing list `%(listname)s' has been removed via the through-the-web
 interface.  In order to complete the de-activation of this mailing list, the
 appropriate /etc/aliases (or equivalent) file must be updated.  The program
 `newaliases' may also have to be run.
 
 Here are the entries in the /etc/aliases file that should be removed:
-""")
+"""), file=sfp)
         outfp = sfp
     else:
-        print C_("""
+        print(C_("""
 To finish removing your mailing list, you must edit your /etc/aliases (or
 equivalent) file by removing the following lines, and possibly running the
 `newaliases' program:
 
-## %(listname)s mailing list""")
+## %(listname)s mailing list"""))
         outfp = sys.stdout
     # Common path
     for k, v in makealiases(listname):
-        print >> outfp, k + ':', ((fieldsz - len(k)) * ' '), v
+        print(k + ':', ((fieldsz - len(k)) * ' '), v, file=outfp)
     # If we're using the command line interface, we're done.  For ttw, we need
     # to actually send the message to mailman-owner now.
     if not cgi:
-        print >> outfp
+        print(file=outfp)
         return
     siteowner = Utils.get_site_email(extra='owner')
     # Should this be sent in the site list's preferred language?
