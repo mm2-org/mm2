@@ -1,0 +1,4 @@
+Ignore  :
+Ignore  :                     # a comment
+Added  : New N <new@example.com>
+Removed: Bob B <b@example.com>

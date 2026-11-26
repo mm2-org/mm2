@@ -86,3 +86,35 @@ def member_info(mlist, address):
         if not isinstance(name, bytes):
             name = name.encode('utf-8')
         print('name_hex=' + binascii.hexlify(name).decode('ascii'))
+
+
+
+def add_raw_member(mlist, address, digest, text):
+    """Put an address into the membership dictionaries as it is, without
+    the checks of the subscription code, so that a list can hold what
+    old databases held: an invalid address (``text`` '0') or one stored as a
+    text (unicode) object (``text`` '1'; ``address`` is UTF-8).  ``digest``
+    is '1' for a digest member."""
+    if int(text) and isinstance(address, bytes):
+        address = address.decode('utf-8')
+    key = address.lower()
+    members = mlist.digest_members if int(digest) else mlist.members
+    members[key] = 0
+    mlist.passwords[key] = 'secret'
+    mlist.Save()
+
+
+
+def member_passwords(mlist):
+    """Print ``address=password`` for every member, sorted by address."""
+    for member in sorted(mlist.getMembers()):
+        print('%s=%s' % (member, mlist.getMemberPassword(member)))
+
+
+
+def check_list_password(mlist, password):
+    """Print 1 when ``password`` is the list administrator password of the
+    list, 0 when it is not."""
+    from Mailman import mm_cfg
+    ok = mlist.Authenticate([mm_cfg.AuthListAdmin], password)
+    print(int(bool(ok)))

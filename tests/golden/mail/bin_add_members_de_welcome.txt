@@ -1,0 +1,62 @@
+mailfrom: de-bounces@localhost.localdomain
+rcpttos: zoe+tag@example.com
+mime-version: 1.0
+content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: quoted-printable
+subject: Willkommen bei der "De" Mailingliste
+from: de-request@localhost.localdomain
+to: zoe+tag@example.com
+x-no-archive: yes
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: de@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <de.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: de-bounces@localhost.localdomain
+sender: "De" <de-bounces@localhost.localdomain>
+--- part 1 text/plain iso-8859-1
+Willkommen auf der Mailingliste De@localhost.localdomain!
+
+
+
+Nachrichten an diese Liste schicken Sie bitte an die folgende
+E-Mail-Adresse:
+
+    de@localhost.localdomain
+
+Allgemeine Informationen über die Mailingliste finden Sie unter:
+
+    http://localhost.localdomain/mailman/listinfo/de
+
+Falls Sie Ihr Abonnement ändern wollen, besuchen Sie bitte Ihre
+persönliche Einstellungsseite:
+
+    http://localhost.localdomain/mailman/options/de/zoe%2Btag%40example.com
+
+
+
+Um Mißbrauch vorzubeugen, benötigen Sie ein Passwort um den Bezug der
+Mailingliste zu kündigen oder andere Änderungen vorzunehmen. Es
+lautet:
+
+    <PASSWORD>
+
+Auf der persönlichen Einstellungsseite können Sie sich über eine
+Schaltfläche Ihr Passwort erneut schicken lassen.
+
+Normalerweise erhalten Sie von Mailman jeden Monat eine E-Mail, die
+Ihre Abonnements auf localhost.localdomain und die Passwörter
+auflistet. Diese Erinnerungsmail enthält auch Informationen darüber,
+wie Sie Ihr Abonnement kündigen oder Ihre Abonnements-Einstellungen
+ändern können.
+
+Für E-Mail-Profis: Sie können Änderungen auch via E-Mail vornehmen,
+indem Sie eine E-Mail an die folgende Adresse schicken, die das Wort
+"help" (ohne Anführungszeichen) in der Betreffzeile oder im Text der
+E-Mail enthält:
+
+    De-request@localhost.localdomain
+
+Sie erhalten dann eine Nachricht mit Instruktionen zurück.

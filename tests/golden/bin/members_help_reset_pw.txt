@@ -1,0 +1,13 @@
+Reset the passwords for members of a mailing list.
+
+This script resets all the passwords of a mailing list's members.  It can also
+be used to reset the lists of all members of all mailing lists, but it is your
+responsibility to let the users know that their passwords have been changed.
+
+This script is intended to be run as a bin/withlist script, i.e.
+
+% bin/withlist -l -r reset_pw listname [options]
+
+Options:
+    -v / --verbose
+        Print what the script is doing.

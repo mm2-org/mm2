@@ -1,0 +1,66 @@
+$ list_lists
+4 matching mailing lists found:
+         De - [no description available]
+    Mailman - [no description available]
+      Other - The other list, kept private
+       Test - A test list
+
+$ list_lists -a
+3 matching mailing lists found:
+         De - [no description available]
+    Mailman - [no description available]
+       Test - A test list
+
+$ list_lists --advertised
+3 matching mailing lists found:
+         De - [no description available]
+    Mailman - [no description available]
+       Test - A test list
+
+$ list_lists -b
+de
+mailman
+other
+test
+
+$ list_lists --bare -a
+de
+mailman
+test
+
+$ list_lists -p
+3 matching mailing lists found:
+         De - [no description available]
+    Mailman - [no description available]
+       Test - A test list
+
+$ list_lists --public-archive -b
+de
+mailman
+test
+
+$ list_lists -a -p
+3 matching mailing lists found:
+         De - [no description available]
+    Mailman - [no description available]
+       Test - A test list
+
+$ list_lists -V lists.other.example
+1 matching mailing lists found:
+    Other - The other list, kept private
+
+$ list_lists --virtual-host-overview=localhost.localdomain
+3 matching mailing lists found:
+         De - [no description available]
+    Mailman - [no description available]
+       Test - A test list
+
+$ list_lists -b -V lists.other.example
+other
+
+$ list_lists -V nowhere.example
+No matching mailing lists found
+
+$ list_lists -b -V nowhere.example
+
+$ list_lists -b -p -V lists.other.example

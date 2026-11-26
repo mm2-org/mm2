@@ -1,0 +1,20 @@
+List the owners of a mailing list, or all mailing lists.
+
+Usage: <PREFIX>/bin/list_owners [options] [listname ...]
+Options:
+
+    -w / --with-listnames
+        Group the owners by list names and include the list names in the
+        output.  Otherwise, the owners will be sorted and uniquified based on
+        the email address.
+
+    -m / --moderators
+        Include the list moderators in the output.
+
+    -h / --help
+        Print this help message and exit.
+
+    listname
+        Print the owners of the specified lists.  More than one can appear
+        after the options.  If there are no listnames provided, the owners of
+        all the lists will be displayed.

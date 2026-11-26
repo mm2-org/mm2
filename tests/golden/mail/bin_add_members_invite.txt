@@ -1,0 +1,41 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: a@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+from: test-request@localhost.localdomain
+to: a@example.com
+subject: confirm <CONFIRM>
+auto-submitted: auto-generated
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+You are invited, really.
+Your address "a@example.com" has been invited to join the Test mailing
+list at localhost.localdomain by the Test mailing list owner. You may
+accept the invitation by simply replying to this message, keeping the
+Subject: header intact.
+
+You can also visit this web page:
+
+    http://localhost.localdomain/mailman/confirm/test/<CONFIRM>
+
+
+Or you should include the following line -- and only the following
+line -- in a message to test-request@localhost.localdomain:
+
+    confirm <CONFIRM>
+
+Note that simply sending a `reply' to this message should work from
+most mail readers.
+
+If you want to decline this invitation, please simply disregard this
+message.  If you have any questions, please send them to
+test-owner@localhost.localdomain.

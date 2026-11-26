@@ -1,0 +1,23 @@
+List all mailing lists.
+
+Usage: <PREFIX>/bin/list_lists [options]
+
+Where:
+
+    -a / --advertised
+        List only those mailing lists that are publically advertised
+
+    -p / --public-archive
+        List only those lists with public archives.
+
+    --virtual-host-overview=domain
+    -V domain
+        List only those mailing lists that are homed to the given virtual
+        domain.  This only works if the VIRTUAL_HOST_OVERVIEW variable is
+        set.
+
+    -b / --bare
+        Displays only the list name, with no description.
+
+    -h / --help
+        Print this text and exit.

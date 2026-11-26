@@ -1,0 +1,5 @@
+processing mailing list: other
+    clone address added: a2@example.com
+processing mailing list: test
+    clone address added: a2@example.com
+Error opening list "nolist", skipping.

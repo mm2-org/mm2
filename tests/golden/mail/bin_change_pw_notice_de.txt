@@ -1,0 +1,28 @@
+mailfrom: de-bounces@localhost.localdomain
+rcpttos: owner@example.com
+mime-version: 1.0
+content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: quoted-printable
+subject: Ihr neues Passwort für die Mailingliste de
+from: mailman@localhost.localdomain
+to: owner@example.com
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: de@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <de.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: de-bounces@localhost.localdomain
+sender: "De" <de-bounces@localhost.localdomain>
+--- part 1 text/plain iso-8859-1
+Der Masteradministrator auf localhost.localdomain hat das Passwort Ihrer Mailing-
+liste de geändert. Es lautet nun:
+ pw
+
+Bitte benutzen Sie dieses Passwort für alle Administrationstätigkeiten an
+Ihrer Mailingliste. Sie können sich nun anmelden und dieses Passwort durch
+eines ersetzen, das Ihnen besser gefällt.
+
+Schauen Sie doch auch einmal auf Ihre Administrationsseite unter:
+ http://localhost.localdomain/mailman/admin/de

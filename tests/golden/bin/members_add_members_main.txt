@@ -1,0 +1,4 @@
+Subscribed: a@example.com
+Subscribed: Bob B <b@example.com>
+Subscribed: c@example.com
+Subscribed: d@example.com

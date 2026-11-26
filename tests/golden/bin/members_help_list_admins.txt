@@ -1,0 +1,20 @@
+List all the owners of a mailing list.
+
+Usage: <PREFIX>/bin/list_admins [options] listname ...
+
+Where:
+
+    --all-vhost=vhost
+    -v=vhost
+        List the owners of all the mailing lists for the given virtual host.
+
+    --all
+    -a
+        List the owners of all the mailing lists on this system.
+
+    --help
+    -h
+        Print this help message and exit.
+
+`listname' is the name of the mailing list to print the owners of.  You can
+have more than one named list on the command line.

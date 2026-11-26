@@ -1,0 +1,40 @@
+Remove members from a list.
+
+Usage:
+    remove_members [options] [listname] [addr1 ...]
+
+Options:
+
+    --file=file
+    -f file
+        Remove member addresses found in the given file.  If file is
+        `-', read stdin.
+
+    --all
+    -a
+        Remove all members of the mailing list.
+        (mutually exclusive with --fromall)
+
+    --fromall
+        Removes the given addresses from all the lists on this system
+        regardless of virtual domains if you have any.  This option cannot be
+        used -a/--all.  Also, you should not specify a listname when using
+        this option.
+
+    --nouserack
+    -n
+        Don't send the user acknowledgements.  If not specified, the list
+        default value is used.
+
+    --noadminack
+    -N
+        Don't send the admin acknowledgements.  If not specified, the list
+        default value is used.
+
+    --help
+    -h
+        Print this help message and exit.
+
+    listname is the name of the mailing list to use.
+
+    addr1 ... are additional addresses to remove.

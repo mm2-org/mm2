@@ -1,0 +1,163 @@
+$ list_members test
+alice@example.com
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+frank@example.com
+dig1@example.com
+dig2@example.com
+
+$ list_members -r test
+alice@example.com
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+frank@example.com
+
+$ list_members --regular test
+alice@example.com
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+frank@example.com
+
+$ list_members -d test
+dig1@example.com
+dig2@example.com
+
+$ list_members --digest test
+dig1@example.com
+dig2@example.com
+
+$ list_members -d mime test
+dig1@example.com
+
+$ list_members --digest=mime test
+dig1@example.com
+
+$ list_members -d plain test
+dig2@example.com
+
+$ list_members --digest=plain test
+dig2@example.com
+
+$ list_members -n test
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+dig2@example.com
+
+$ list_members --nomail test
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+dig2@example.com
+
+$ list_members -n byuser test
+bob@example.com
+dig2@example.com
+
+$ list_members --nomail=byadmin test
+carol@example.com
+
+$ list_members -n bybounce test
+dave@example.com
+
+$ list_members --nomail=unknown test
+erin@example.com
+
+$ list_members -n enabled test
+alice@example.com
+frank@example.com
+dig1@example.com
+
+$ list_members --nomail=enabled -r test
+alice@example.com
+frank@example.com
+
+$ list_members -r -n test
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+
+$ list_members -d -n test
+dig2@example.com
+
+$ list_members -d plain -n byuser test
+dig2@example.com
+
+$ list_members -f test
+Alice A <alice@example.com>
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+frank@example.com
+dig1@example.com
+Digest Two <dig2@example.com>
+
+$ list_members --fullnames -d test
+dig1@example.com
+Digest Two <dig2@example.com>
+
+$ list_members -p test
+Frank@example.com
+alice@example.com
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+dig1@example.com
+dig2@example.com
+
+$ list_members --preserve -f test
+Frank@example.com
+Alice A <alice@example.com>
+bob@example.com
+carol@example.com
+dave@example.com
+erin@example.com
+dig1@example.com
+Digest Two <dig2@example.com>
+
+$ list_members -m test
+alice@example.com
+dig2@example.com
+
+$ list_members --moderated -f test
+Alice A <alice@example.com>
+Digest Two <dig2@example.com>
+
+$ list_members -M test
+bob@example.com
+carol@example.com
+dave@example.com
+dig1@example.com
+erin@example.com
+frank@example.com
+
+$ list_members --non-moderated -p test
+Frank@example.com
+bob@example.com
+carol@example.com
+dave@example.com
+dig1@example.com
+erin@example.com
+
+$ list_members -m -r -n test
+alice@example.com
+dig2@example.com
+
+$ list_members -i test
+
+$ list_members --invalid test
+
+$ list_members -u test
+
+$ list_members --unicode test

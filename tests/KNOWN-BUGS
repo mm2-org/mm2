@@ -386,3 +386,102 @@ longer list on the site the same URL works
 (`PrivateTest.test_private_mbox`).  Expected: the mbox is served for every
 list.  Asserted by the `expectedFailure` test
 `PrivateTest.test_private_mbox_of_the_longest_list_name_is_served`.
+
+## add_members shows a traceback for a file that cannot be read
+
+Found by: `tests/e2e/test_bin_members.py`
+`AddMembersTest.test_add_members_missing_file_crashes`.
+
+`bin/add_members -r /nonexistent/file test` (and `-d`, and `-i -m
+/nonexistent/msg`) opens the file with no check, so it ends in an `IOError`
+traceback with exit code 1.  `remove_members -f` and `sync_members -f` report
+the same mistake with a message ("Could not open file for reading", "Cannot
+read address file").  Expected: a message like theirs.  Asserted by the
+`expectedFailure` test `AddMembersTest.test_add_members_missing_file_is_reported`.
+
+## remove_members crashes on an address with a space
+
+Found by: `tests/e2e/test_bin_members.py`
+`RemoveMembersTest.test_remove_members_invalid_address_crashes`.
+
+A member whose address cannot be parsed (an old database can hold one, here
+`not an address`) cannot be removed with `bin/remove_members test 'not an
+address'`: `ApprovedDeleteMember` raises `NotAMemberError` for `not` (the part
+`parseaddr` makes of it) and the script ends in a traceback with exit code 1;
+the member stays.  `sync_members` has a fallback (`mlist.removeMember`) for
+exactly this case.  Expected: the member is removed.  Asserted by the
+`expectedFailure` test
+`RemoveMembersTest.test_remove_members_invalid_address_is_removed`.
+
+## find_member shows a traceback for a bad regular expression
+
+Found by: `tests/e2e/test_bin_members.py`
+`FindMemberTest.test_find_member_bad_regex_crashes`.
+
+`bin/find_member '['` compiles the pattern without a check and ends in an
+`sre_constants.error` traceback with exit code 1.  Expected: a usage-style
+message.  Asserted by the `expectedFailure` test
+`FindMemberTest.test_find_member_bad_regex_is_reported`.
+
+## list_owners shows a traceback for an unknown list
+
+Found by: `tests/e2e/test_bin_members.py`
+`OwnersAdminsListsTest.test_list_owners_unknown_list_crashes`.
+
+`bin/list_owners nolist` ends in a `MMUnknownListError` traceback with exit
+code 1, and prints nothing for the lists named before it.  `list_admins` and
+`find_member` say "No such list: nolist" and go on.  Expected: the same
+message.  Asserted by the `expectedFailure` test
+`OwnersAdminsListsTest.test_list_owners_unknown_list_is_reported`.
+
+## list_members crashes on a member address stored as text with non-ASCII characters
+
+Found by: `tests/e2e/test_bin_members.py`
+`ListMembersTest.test_list_members_non_ascii_unicode_address_crashes`.
+
+An address stored as a `unicode` object (the case `list_members -u` exists
+for) with a character outside ASCII, such as `j\xfc@example.com`, makes the
+`print >> fp, formataddr(...)` of `list_members` raise `UnicodeEncodeError`:
+exit code 1 and a traceback, after the addresses that sort before it have been
+printed.  `-i`, `-u`, `-M` and the plain listing are all affected (`-d` is not,
+when the address is a regular member).  Expected: the
+address is printed in some encoding, as names are.  Asserted by the
+`expectedFailure` test
+`ListMembersTest.test_list_members_non_ascii_unicode_address_is_listed`.
+
+## clone_member --quiet still prints the removal
+
+Found by: `tests/e2e/test_bin_members.py`
+`CloneMemberTest.test_clone_member_remove`.
+
+`bin/clone_member -q -r -l list old new` prints `    original address removed:
+old` although `--quiet` is documented as "Do the modifications quietly"; the
+other lines (processing, added, not found) respect it, and the removal line is
+printed with no check of `options.quiet` (and also with `--nomodify`, where
+nothing is removed).  Expected: nothing on stdout.  Asserted by the
+`expectedFailure` test `CloneMemberTest.test_clone_member_quiet_remove_is_quiet`.
+
+## clone_member keeps the case of the new address's domain
+
+Found by: `tests/e2e/test_bin_members.py`
+`AddressFormsTest.test_address_case_handling`.
+
+`add_members` stores `Member@Example.COM` as `Member@example.com` (the domain
+is folded to lower case), but `clone_member old Clone+x@Example.COM` stores the
+new member's case-preserved address as `Clone+x@Example.COM`, so
+`list_members -p` shows the domain in two styles.  The member is recognised
+the same way in every case (the key is the lower-case address), so this is
+cosmetic.  Pinned in `test_address_case_handling`; asserted by the
+`expectedFailure` test `CloneDomainCaseTest.test_clone_member_domain_case_is_folded`.
+
+## list_lists crashes on a description stored as text
+
+Found by: `tests/e2e/test_bin_members.py`
+`OwnersAdminsListsTest.test_list_lists_unicode_description_crashes`.
+
+A description that is a `unicode` object with characters outside ASCII (as
+`config_list -i` stores a unicode literal; the web interface stores bytes) ends
+`bin/list_lists` in a `UnicodeEncodeError` traceback with exit code 1, after
+`N matching mailing lists found:` and before any list is printed.  `-b` is not
+affected.  Expected: the listing is printed.  Asserted by the `expectedFailure`
+test `OwnersAdminsListsTest.test_list_lists_unicode_description_is_listed`.

@@ -1,0 +1,3 @@
+List: test,\x20	Owners: owner@example.com
+List: other,\x20	Owners: o2@example.com, owner@example.com
+List: de,\x20	Owners: o1@example.com

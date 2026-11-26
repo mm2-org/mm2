@@ -1,0 +1,5 @@
+Already a member: a@example.com
+Subscribed: e@example.com
+Bad/Invalid email address: bad address
+banned@example.com: Banned address (matched banned@example.com)
+Hostile address (illegal characters): f@exa_mple.com

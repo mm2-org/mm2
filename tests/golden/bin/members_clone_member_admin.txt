@@ -1,0 +1,5 @@
+processing mailing list: test
+    scanning list owners: o3@example.com owner@example.com
+
+    new list owners: newowner@example.com o3@example.com owner@example.com
+    address not found: owner@example.com

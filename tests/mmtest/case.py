@@ -144,6 +144,14 @@ class MailmanTestCase(unittest.TestCase):
         BYBOUNCE or UNKNOWN through bin/withlist."""
         self._withlist('set_delivery_status', listname, address, status)
 
+    def add_raw_member(self, listname, address, digest=False, text=False):
+        """Put an address into the member dictionaries without the checks
+        of the subscription code: an invalid address, or (``text``) one
+        stored as a unicode object (``address`` is encoded as UTF-8 on the
+        way to the withlist subprocess)."""
+        self._withlist('add_raw_member', listname, to_bytes(address),
+                       str(int(digest)), str(int(text)))
+
     def set_member_password(self, listname, address, password):
         """Give a member a known password (add_members makes random ones)
         through bin/withlist."""

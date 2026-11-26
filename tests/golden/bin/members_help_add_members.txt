@@ -1,0 +1,56 @@
+Add members to a list from the command line.
+
+Usage:
+    add_members [options] listname
+
+Options:
+
+    --regular-members-file=file
+    -r file
+        A file containing addresses of the members to be added, one
+        address per line.  This list of people become non-digest
+        members.  If file is `-', read addresses from stdin.
+
+    --digest-members-file=file
+    -d file
+        Similar to above, but these people become digest members.
+
+    --invite
+    -i
+        Specify this if you only want to invite the users to a list
+        instead of subscribing them.
+
+    --invite-msg-file=file
+    -m file
+        This will prepend the message in the file to the invite email that
+        gets generated when --invite is set.
+
+    --welcome-msg=<y|n>
+    -w <y|n>
+        Set whether or not to send the list members a welcome message,
+        overriding whatever the list's `send_welcome_msg' setting is.  This
+        is ignored and the list's setting at the time of acceptance is used
+        if --invite is set.
+
+    --admin-notify=<y|n>
+    -a <y|n>
+        Set whether or not to send the list administrators a notification on
+        the success/failure of these subscriptions, overriding whatever the
+        list's `admin_notify_mchanges' setting is.  This is ignored and the
+        list's setting at the time of acceptance is used if --invite is set.
+
+    --nomail
+    -n
+        Set the newly added members mail delivery to disabled by admin.  This
+        is ignored if --invite is set.
+
+    --help
+    -h
+        Print this help message and exit.
+
+    listname
+        The name of the Mailman list you are adding members to.  It must
+        already exist.
+
+You must supply at least one of -r and -d options.  At most one of the
+files can be `-'.

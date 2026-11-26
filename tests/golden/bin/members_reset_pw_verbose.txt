@@ -1,0 +1,4 @@
+Changing passwords for list: test
+New password for member                            a@example.com: <PASSWORD>
+New password for member                            b@example.com: <PASSWORD>
+New password for member                            d@example.com: <PASSWORD>

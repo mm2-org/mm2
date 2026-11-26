@@ -1,0 +1,44 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: a@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+from: test-request@localhost.localdomain
+to: a@example.com
+subject: confirm <CONFIRM>
+message-id: <VOLATILE>
+date: <VOLATILE>
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your membership in the mailing list Test has been disabled due to
+excessive bounces The last bounce received from you was dated
+<DATE>.  You will not get any more messages from this list until
+you re-enable your membership.  You will receive 3 more reminders like
+this before your membership in the list is deleted.
+
+To re-enable your membership, you can simply respond to this message
+(leaving the Subject: line intact), or visit the confirmation page at
+
+    http://localhost.localdomain/mailman/confirm/test/<CONFIRM>
+
+
+You can also visit your membership page at
+
+    http://localhost.localdomain/mailman/options/test/a%40example.com
+
+On your membership page, you can change various delivery options such
+as your email address and whether you get digests or not.  As a
+reminder, your membership password is
+
+    <PASSWORD>
+
+If you have any questions or problems, you can contact the list owner
+at
+
+    test-owner@localhost.localdomain
