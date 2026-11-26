@@ -40,7 +40,6 @@ import htmlentitydefs
 import email.Header
 import email.Iterators
 from email.Errors import HeaderParseError
-from types import UnicodeType
 from string import whitespace, digits
 try:
     # Python 2.2
@@ -939,7 +938,7 @@ def uncanonstr(s, lang=None):
     # set.  If so, return it unchanged, except for coercing it to a byte
     # string.
     try:
-        if isinstance(s, UnicodeType):
+        if isinstance(s, unicode):
             return s.encode(charset)
         else:
             u = unicode(s, charset)

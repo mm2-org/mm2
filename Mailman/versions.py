@@ -35,7 +35,6 @@ run again until another version change is detected.
 
 import email
 
-from types import ListType, StringType
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -348,12 +347,12 @@ def UpdateOldVars(l, stored_state):
     # transfer the list data type for holding members and digest members
     # to the dict data type starting file format version 11
     #
-    if type(l.members) is ListType:
+    if type(l.members) is list:
         members = {}
         for m in l.members:
             members[m] = 1
         l.members = members
-    if type(l.digest_members) is ListType:
+    if type(l.digest_members) is list:
         dmembers = {}
         for dm in l.digest_members:
             dmembers[dm] = 1
@@ -373,7 +372,7 @@ def UpdateOldVars(l, stored_state):
         if k.lower() != k:
             l.members[k.lower()] = Utils.LCDomain(k)
             del l.members[k]
-        elif type(l.members[k]) == StringType and k == l.members[k].lower():
+        elif type(l.members[k]) == str and k == l.members[k].lower():
             # already converted
             pass
         else:
@@ -382,7 +381,7 @@ def UpdateOldVars(l, stored_state):
         if k.lower() != k:
             l.digest_members[k.lower()] = Utils.LCDomain(k)
             del l.digest_members[k]
-        elif type(l.digest_members[k]) == StringType and \
+        elif type(l.digest_members[k]) == str and \
                  k == l.digest_members[k].lower():
             # already converted
             pass
