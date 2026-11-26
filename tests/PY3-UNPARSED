@@ -9,7 +9,6 @@ Mailman/Archiver/pipermail.py
 Mailman/Bouncer.py
 Mailman/Bouncers/AOL.py
 Mailman/Bouncers/Caiwireless.py
-Mailman/Bouncers/DSN.py
 Mailman/Bouncers/GroupWise.py
 Mailman/Bouncers/Microsoft.py
 Mailman/Bouncers/Sina.py
@@ -32,8 +31,6 @@ Mailman/Commands/cmd_lists.py
 Mailman/Commands/cmd_set.py
 Mailman/Commands/cmd_unsubscribe.py
 Mailman/Commands/cmd_who.py
-Mailman/Defaults.py.in
-Mailman/Deliverer.py
 Mailman/Digester.py
 Mailman/Gui/Archive.py
 Mailman/Gui/Autoresponse.py
@@ -49,10 +46,8 @@ Mailman/Gui/Topics.py
 Mailman/Gui/Usenet.py
 Mailman/HTMLFormatter.py
 Mailman/Handlers/Approve.py
-Mailman/Handlers/AvoidDuplicates.py
 Mailman/Handlers/CalcRecips.py
 Mailman/Handlers/CookHeaders.py
-Mailman/Handlers/Decorate.py
 Mailman/Handlers/FileRecips.py
 Mailman/Handlers/Hold.py
 Mailman/Handlers/MimeDel.py
@@ -76,10 +71,7 @@ Mailman/Queue/BounceRunner.py
 Mailman/Queue/CommandRunner.py
 Mailman/Queue/IncomingRunner.py
 Mailman/Queue/MaildirRunner.py
-Mailman/Queue/NewsRunner.py
 Mailman/Queue/OutgoingRunner.py
-Mailman/Queue/RetryRunner.py
-Mailman/Queue/Runner.py
 Mailman/Queue/Switchboard.py
 Mailman/SafeDict.py
 Mailman/SecurityManager.py

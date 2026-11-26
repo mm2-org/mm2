@@ -68,12 +68,6 @@ from Mailman import Errors
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import md5_new, sha_new
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 class SecurityManager:

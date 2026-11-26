@@ -27,12 +27,6 @@ from cStringIO import StringIO
 
 from Mailman.Bouncers.BouncerAPI import Stop
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 def process(msg):

@@ -39,13 +39,6 @@ CONTINUATION = ',\n '
 COMMASPACE = ', '
 MAXLINELEN = 78
 
-# True/False
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 def _isunicode(s):

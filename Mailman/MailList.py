@@ -78,12 +78,6 @@ def D_(s):
 EMPTYSTRING = ''
 OR = '|'
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 # Use mixins here just to avoid having any one chunk be too large.

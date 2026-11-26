@@ -88,12 +88,6 @@ if sys.platform == 'darwin':
         resource.setrlimit(resource.RLIMIT_STACK, (newsoft, hard))
 
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 def html_quote(s, lang=None):

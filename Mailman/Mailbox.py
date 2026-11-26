@@ -29,12 +29,6 @@ from Mailman import mm_cfg
 from Mailman.Message import Generator
 from Mailman.Message import Message
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 def _safeparser(fp):

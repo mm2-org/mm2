@@ -46,12 +46,6 @@ mcre = re.compile(r"""
     """, re.VERBOSE)
 
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 class NewsRunner(Runner):

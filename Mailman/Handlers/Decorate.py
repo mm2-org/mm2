@@ -30,12 +30,6 @@ from Mailman.i18n import _
 from Mailman.SafeDict import SafeDict
 from Mailman.Logging.Syslog import syslog
 
-try:
-    True, False
-except:
-    True = 1
-    False = 0
-
 
 
 def process(mlist, msg, msgdata):

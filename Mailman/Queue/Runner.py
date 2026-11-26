@@ -33,12 +33,6 @@ from Mailman.Queue.Switchboard import Switchboard
 
 import email.Errors
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 class Runner:
