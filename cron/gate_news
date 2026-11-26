@@ -126,7 +126,7 @@ def poll_newsgroup(mlist, conn, first, last, glock):
     for num in range(first, last):
         glock.refresh()
         try:
-            headers = conn.head(`num`)[3]
+            headers = conn.head(repr(num))[3]
             # I don't know how this happens, but skip an empty message.
             if not headers:
                 raise _ContinueLoop
@@ -143,7 +143,7 @@ def poll_newsgroup(mlist, conn, first, last, glock):
                     beenthere = 1
                     break
             if not beenthere:
-                body = conn.body(`num`)[3]
+                body = conn.body(repr(num))[3]
                 # Usenet originated messages will not have a Unix envelope
                 # (i.e. "From " header).  This breaks Pipermail archiving, so
                 # we will synthesize one.  Be sure to use the format searched
