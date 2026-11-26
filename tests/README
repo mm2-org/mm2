@@ -30,9 +30,10 @@ Running
     python3 tests/run.py --suite e2e        # one suite
     python3 tests/run.py --suite e2e -k Digest
 
-The suites are selftest (tests of the test helpers, no install needed),
-legacy (tests/testall.py), e2e and unit.  --suite all, the default, runs
-those whose directory exists.  -k runs only the tests whose id
+The suites are py3syntax (see "Python 3 syntax check" below), selftest
+(tests of the test helpers, no install needed), legacy (tests/testall.py),
+e2e and unit.  --suite all, the default, runs py3syntax and those of the
+others whose directory exists.  -k runs only the tests whose id
 (module.Class.test) contains the given string; it does not apply to the
 legacy suite.
 
@@ -132,7 +133,9 @@ Layout
                     commands, scripts, CGIs and the files it writes
     unit/           in-process tests of Mailman's modules
     golden/         golden files
-    tools/          covreport.py, the coverage report
+    tools/          covreport.py, the coverage report; py3syntax.py and
+                    py2astdiff.py, the syntax checks
+    PY3-UNPARSED    the sources that do not parse under Python 3 yet
     KNOWN-BUGS      bugs found by the tests
     testall.py, test_*.py, TestBase.py, EmailBase.py
                     the legacy tests
@@ -188,3 +191,43 @@ tests/tools/mkoldfmt.py (Python 2 only) describes each file and
 writes them:
 
     python2 tests/tools/mkoldfmt.py tests/fixtures/oldfmt
+
+
+Python 3 syntax check
+---------------------
+
+The port to Python 3 is done in steps that keep Mailman working on
+Python 2.7.  The py3syntax suite runs inside run.py's own interpreter,
+needs no build, and compiles every Python source of the tree under
+Python 3: the *.py and *.py.in files under Mailman, bin, cron, scripts,
+misc and contrib, and the other files there that start with a Python
+shebang or a "-*- python -*-" line.  The .in templates are compiled as
+they are, with their @VAR@ left in place.
+
+tests/PY3-UNPARSED lists the sources that do not parse yet, one path per
+line.  The list may only shrink: the suite fails for a source that does
+not parse and is not listed, and for a listed source that parses or no
+longer exists.  After a change that makes sources parse, regenerate it
+and check that lines were only removed:
+
+    python3 tests/tools/py3syntax.py --update
+    git diff tests/PY3-UNPARSED
+
+The tool also takes --list-sources (print the sources, one per line) and
+--verbose (print every source that does not parse, with its error).
+
+To see what a change did to code that no test runs, compare the Python 2
+syntax trees of the sources with those of a revision:
+
+    python2 tests/tools/py2astdiff.py HEAD
+
+prints the sources whose tree differs between HEAD and the working tree,
+so a rewrite that must not change the meaning (<> to !=, for instance)
+prints nothing.  A source that was deleted or renamed is printed too, and
+so is a file whose first line stops matching the shebang rule: such a
+file drops out of the syntax check, and only this command reports it.
+With --strings it compares the string literals instead and prints the
+sources where one of them changed, which catches a rewrite that landed
+inside a string or a docstring.  Its selftest is
+
+    python3 tests/run.py --suite selftest --python python3 -k py3syntax

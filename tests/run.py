@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the working tree into a scratch prefix and run the test suites.
 
-Usage: python3 tests/run.py [--suite selftest|legacy|e2e|unit|all] ...
+Usage: python3 tests/run.py
+[--suite py3syntax|selftest|legacy|e2e|unit|all] ...
 """
 from __future__ import print_function
 
@@ -17,10 +18,13 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mmtest.partition import partition  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                'tools'))
+import py3syntax  # noqa: E402
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(TESTS)
-SUITES = ['selftest', 'legacy', 'e2e', 'unit']
+SUITES = ['py3syntax', 'selftest', 'legacy', 'e2e', 'unit']
 PARALLEL_SUITES = ['e2e', 'unit']
 MAX_AUTO_JOBS = 32
 
@@ -533,11 +537,11 @@ def main(argv=None):
     env = make_env(args)
     if args.suite == 'all':
         # Only `all` skips suites whose directory does not exist yet.
-        names = [n for n in SUITES if os.path.exists(
+        names = [n for n in SUITES if n == 'py3syntax' or os.path.exists(
             os.path.join(TESTS, 'testall.py' if n == 'legacy' else n))]
     else:
         names = [args.suite]
-    needs_build = any(n != 'selftest' for n in names)
+    needs_build = any(n not in ('py3syntax', 'selftest') for n in names)
     lock = None
     if needs_build:
         error = check_python(args)
@@ -562,7 +566,11 @@ def main(argv=None):
         shutil.rmtree(covdir)
     ok = True
     for n in names:
-        if args.jobs > 1 and n in PARALLEL_SUITES:
+        if n == 'py3syntax':
+            print('==> suite %s' % n)
+            sys.stdout.flush()
+            ok = py3syntax.main([]) == 0 and ok
+        elif args.jobs > 1 and n in PARALLEL_SUITES:
             ok = run_parallel(args, n) and ok
         else:
             ok = run_serial(args, env, n) and ok
