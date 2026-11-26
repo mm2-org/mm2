@@ -1,0 +1,57 @@
+Mailman tests
+=============
+
+tests/run.py builds the working tree into a scratch prefix and runs the
+test suites against that install.  Nothing is installed elsewhere: no
+root, network, MTA or web server is needed.  Outgoing mail goes to an
+SMTP server that the tests run on 127.0.0.1, and DNS queries are
+answered by a stub.
+
+
+Requirements
+------------
+
+- autoconf and make: run.py runs autoreconf -fi, configure, make,
+  make install and, as the installation instructions say,
+  bin/check_perms -f;
+- Python 3 to run run.py itself;
+- Python 2.7 with distutils for Mailman (--python, default
+  /usr/bin/python2);
+- the json module and dnspython older than 2.0 for that Python (run.py
+  checks for them, and for distutils, before it builds);
+- the C.UTF-8 locale, for the tests of the command-line tools.
+
+
+Running
+-------
+
+    python3 tests/run.py                    # all suites
+    python3 tests/run.py --suite e2e        # one suite
+    python3 tests/run.py --suite e2e -k Digest
+
+The suites are selftest (tests of the test helpers, no install needed),
+legacy (tests/testall.py), e2e and unit.  --suite all, the default, runs
+those whose directory exists.  -k runs only the tests whose id
+(module.Class.test) contains the given string; it does not apply to the
+legacy suite.
+
+The first run builds Mailman in --build-dir (default
+$TMPDIR/mailman-tests/<basename of --python>, called $BUILD here); the
+logs of the build steps are in $BUILD/logs.  --no-build reuses that
+install and only refreshes the test mm_cfg.py and the site hooks, which
+is enough after a change under tests/.  Run without it after a change to
+Mailman itself.  "python3 tests/run.py --help" lists all options.
+
+
+Layout
+------
+
+    run.py          the runner
+    mmtest/         the helpers of the tests (importable as mmtest)
+    mmtest/cfg/     the mm_cfg.py installed over the generated one
+    mmtest/site/    sitecustomize.py: the DNS stub
+    e2e/            end-to-end tests: Mailman is used only through its
+                    commands, scripts, CGIs and the files it writes
+    testall.py, test_*.py, TestBase.py, EmailBase.py
+                    the legacy tests
+    bounces/, msgs/ sample bounces and messages
