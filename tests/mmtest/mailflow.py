@@ -16,6 +16,7 @@ from mmtest.normalize import normalize_message
 
 FIXED_MESSAGE_ID = '<mmtest-0001@example.com>'
 FIXED_DATE = 'Mon, 01 Jan 2024 12:00:00 +0000'
+HOST = 'localhost.localdomain'
 
 # Queues that never count as "not drained".
 _IGNORED_QUEUES = ('shunt', 'bad')
@@ -59,6 +60,24 @@ class MailFlowMixin(object):
         if PY2:
             return to_bytes(msg.as_string())
         return msg.as_bytes()
+
+    def flow(self, listname, raw, script='post'):
+        """Post raw mail, run the queues, return what was sent."""
+        self.smtp.clear()
+        self.assert_ok(self.post(listname, raw, script=script))
+        self.drain()
+        return list(self.smtp.messages)
+
+    def sent_to(self, msgs, rcpt):
+        """Messages whose envelope has exactly the one recipient rcpt."""
+        return [m for m in msgs if [r.lower() for r in m.rcpttos] ==
+                [rcpt.lower()]]
+
+    def only(self, msgs, rcpt):
+        found = self.sent_to(msgs, rcpt)
+        self.assertEqual(len(found), 1, 'messages for %s: %r' % (
+            rcpt, [m.rcpttos for m in msgs]))
+        return found[0]
 
     def post(self, listname, raw, script='post'):
         return self.run_script(script, listname, stdin=raw)

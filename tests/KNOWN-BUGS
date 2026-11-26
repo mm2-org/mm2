@@ -1,0 +1,27 @@
+# Known bugs found by the test suite
+
+Bugs in Mailman found by the tests in this directory.  None of them is
+fixed here: the tests pin today's behaviour, and where a test can show a
+bug, an `expectedFailure` test asserts the correct behaviour and refers
+to the entry here by its title.
+
+## Held-message notice sent to an empty envelope recipient
+
+Found by: `tests/e2e/test_post_moderation.py` `MalformedTest.test_no_from`,
+`test_no_headers_at_all` (goldens `moderation_malformed_no_from_*`).
+
+A post without any usable sender (no `From:`, and no envelope sender when
+fed to `scripts/post`) is held as a non-member post.  `Handlers/Hold.py`
+then sends the "awaits moderator approval" notice to `sender`, which is the
+empty string: the notice goes out with `To:` empty and SMTP `RCPT TO:<>`.
+A real MTA would reject that recipient.  Expected: no notice to the
+sender when there is no sender address.  The correct behaviour is asserted by the
+`expectedFailure` test `MalformedTest.test_no_from_no_notice_to_empty_recipient`.
+
+## Observations (not bugs, pinned as today's behaviour)
+
+- A message without `Message-ID` is delivered without one; Mailman does
+  not supply it.
+- A raw 8-bit `Subject:` is delivered unchanged and without the `[Test]`
+  prefix.
+- A UTF-8 post to a Japanese list is re-encoded as ISO-2022-JP.

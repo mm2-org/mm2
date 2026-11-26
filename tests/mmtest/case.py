@@ -114,6 +114,27 @@ class MailmanTestCase(unittest.TestCase):
         data = (u'\n'.join(lines) + u'\n').encode(charset)
         self.assert_ok(self.run_bin('add_members', *args, stdin=data))
 
+    def _withlist(self, func, listname, *args):
+        """Run mmtest.wltools.<func> inside bin/withlist."""
+        env = dict(self.env)
+        tests_dir = os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__)))
+        env['PYTHONPATH'] = os.pathsep.join(
+            [tests_dir] + ([env['PYTHONPATH']] if env.get('PYTHONPATH')
+                           else []))
+        res = self.run_bin(
+            'withlist', '-l', '-q', '-r', 'mmtest.wltools.' + func,
+            listname, *args, env=env)
+        self.assert_ok(res)
+        return res
+
+    def set_member_option(self, listname, address, option, value=1):
+        """Set a per-member flag ('Moderate', 'AcknowledgePosts',
+        'DontReceiveOwnPosts', ...) through bin/withlist; no command line
+        tool does this.  The helper runs in the withlist subprocess."""
+        self._withlist('set_member_option', listname, address, option,
+                       str(int(value)))
+
     def list_config(self, listname):
         res = self.run_bin('config_list', '-o', '-', listname)
         self.assert_ok(res)

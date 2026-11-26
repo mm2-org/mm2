@@ -97,6 +97,17 @@ it: it must show the intended change only, no traceback, and no value
 that is random or depends on the machine.
 
 
+Known bugs
+----------
+
+The tests describe Mailman as it is.  When a test finds a bug, the bug
+is described in tests/KNOWN-BUGS, the test pins today's behaviour, and a
+separate test marked unittest.expectedFailure asserts the correct
+behaviour; the entry names both tests and the tests refer to the entry
+by its title.  When the bug is fixed, the expected failure becomes an
+unexpected success: drop the pinning test, the decorator and the entry.
+
+
 Layout
 ------
 
@@ -109,6 +120,7 @@ Layout
                     commands, scripts, CGIs and the files it writes
     golden/         golden files
     tools/          covreport.py, the coverage report
+    KNOWN-BUGS      bugs found by the tests
     testall.py, test_*.py, TestBase.py, EmailBase.py
                     the legacy tests
     bounces/, msgs/ sample bounces and messages

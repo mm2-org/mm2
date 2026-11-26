@@ -1,0 +1,26 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: a@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Test post acknowledgement
+from: test-bounces@localhost.localdomain
+to: a@example.com
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your message entitled
+
+    Ack me
+
+was successfully received by the Test mailing list.
+
+List info page: http://localhost.localdomain/mailman/listinfo/test
+Your preferences: http://localhost.localdomain/mailman/options/test/a%40example.com

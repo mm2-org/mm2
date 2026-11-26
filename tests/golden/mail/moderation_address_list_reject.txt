@@ -1,0 +1,35 @@
+mailfrom: pat-bounces@localhost.localdomain
+rcpttos: badguy@example.org
+subject: Hello
+from: pat-owner@localhost.localdomain
+to: badguy@example.org
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: pat@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <pat.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: pat-bounces@localhost.localdomain
+sender: "Pat" <pat-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your message has been rejected, probably because you are not
+subscribed to the mailing list and the list's policy is to prohibit
+non-members from posting to it.  If you think that your messages are
+being rejected in error, contact the mailing list owner at
+pat-owner@localhost.localdomain.
+
+
+--- embedded message
+content-type: text/plain; charset="us-ascii"
+mime-version: 1.0
+content-transfer-encoding: 7bit
+from: badguy@example.org
+to: pat@localhost.localdomain
+subject: Hello
+message-id: <VOLATILE>
+date: <VOLATILE>
+--- part 2 text/plain us-ascii
+Body

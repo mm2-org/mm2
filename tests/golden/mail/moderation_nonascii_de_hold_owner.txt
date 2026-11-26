@@ -1,0 +1,63 @@
+mailfrom: de-bounces@localhost.localdomain
+rcpttos: de-owner@localhost.localdomain
+subject: De Veröffentlichung von stranger@example.org erfordert Bestätigung
+from: de-owner@localhost.localdomain
+to: de-owner@localhost.localdomain
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: list
+x-beenthere: de@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <de.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: de-bounces@localhost.localdomain
+sender: "De" <de-bounces@localhost.localdomain>
+--- part 1 text/plain iso-8859-1
+Eine E-Mail an eine Mailingliste wurde nicht verteilt und benötigt
+eine Freigabe durch Sie als Listenmoderator:
+
+    Liste:   De@localhost.localdomain
+    Von:     stranger@example.org
+    Betreff: Grüße von außen
+    Grund:   Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber nur für Mitglieder erlaubt!
+
+Bitte besuchen Sie bei Gelegenheit
+
+    http://localhost.localdomain/mailman/admindb/de
+
+um die E-Mail zu genehmigen oder abzulehnen.
+
+--- embedded message
+content-type: text/plain; charset="iso-8859-1"
+mime-version: 1.0
+content-transfer-encoding: quoted-printable
+from: stranger@example.org
+to: de@localhost.localdomain
+subject: Grüße von außen
+message-id: <VOLATILE>
+date: <VOLATILE>
+--- part 2 text/plain iso-8859-1
+Bitte freischalten: äöü
+
+--- embedded message
+content-type: text/plain; charset="iso-8859-1"
+mime-version: 1.0
+content-transfer-encoding: quoted-printable
+subject: confirm <CONFIRM>
+sender: de-request@localhost.localdomain
+from: de-request@localhost.localdomain
+date: <VOLATILE>
+message-id: <VOLATILE>
+--- part 3 text/plain iso-8859-1
+Wenn Sie auf diese Nachricht anworten und die Betreffzeile unberührt
+lassen, wird Mailman die zurückgehaltene Nachricht LÖSCHEN. Machen Sie
+davon bei unerwünschten Nachrichten Gebrauch. Mailprofis können beim
+Beanworten dieser Nachricht auch einen 'Approved:'-Header einfügen,
+der das Passwort der Mailingliste enthält. Dann wird die Nachricht zur
+Veröffentlichung auf der Liste freigeschaltet. Die 'Approved:'-Zeile
+darf auch als erste Zeile des Nachrichtentextes erscheinen. Wer mit
+'Approved'-Headern nichts anfangen kann, dem wird empfohlen
+stattdessen die Nachricht einfach über den oben genannten Weblink
+freizuschalten!
