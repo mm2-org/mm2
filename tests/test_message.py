@@ -17,6 +17,8 @@
 """Unit tests for the various Message class methods.
 """
 
+from __future__ import print_function
+
 import sys
 import unittest
 import email
@@ -36,7 +38,7 @@ from EmailBase import EmailBase
 class TestSentMessage1(EmailBase):
     def test_user_notification(self):
         eq = self.assertEqual
-        unless = self.failUnless
+        unless = self.assertTrue
         msg = Message.UserNotification(
             'aperson@dom.ain',
             '_xtest@dom.ain',
@@ -69,7 +71,7 @@ class TestSentMessage1(EmailBase):
 class TestSentMessage2(EmailBase):
     def test_bounce_message(self):
         eq = self.assertEqual
-        unless = self.failUnless
+        unless = self.assertTrue
         msg = email.message_from_string("""\
 To: _xtest@dom.ain
 From: nobody@dom.ain
@@ -113,8 +115,10 @@ if __name__ == '__main__':
     else:
         x = sys.argv[1]
     if x not in ('1', '2'):
-        print >> sys.stderr, (
-            'usage: python test_message.py [n] where n = 1, 2 is the sub-test to run.')
+        print(
+            'usage: python test_message.py [n] where n = 1, 2 is the '
+            'sub-test to run.',
+            file=sys.stderr)
         sys.exit(1)
     unittest.TextTestRunner(verbosity=2).run(suite(x)) 
 
