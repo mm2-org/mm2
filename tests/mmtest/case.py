@@ -8,6 +8,7 @@ from __future__ import print_function
 import collections
 import io
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -60,6 +61,9 @@ class MailmanTestCase(unittest.TestCase):
 
     def run_bin(self, name, *args, **kw):
         return self.run_cmd([env.bin_path(name)] + list(args), **kw)
+
+    def run_cron(self, name, *args, **kw):
+        return self.run_cmd([env.cron_path(name)] + list(args), **kw)
 
     def run_script(self, name, *args, **kw):
         return self.run_cmd([env.script_path(name)] + list(args), **kw)
@@ -149,6 +153,21 @@ class MailmanTestCase(unittest.TestCase):
         exec(compile(res.out_bytes, '<config_list %s>' % listname, 'exec'),
              ns)
         return dict((k, v) for k, v in ns.items() if not k.startswith('__'))
+
+    def list_state(self, listname, *keys):
+        """Integer attributes of a list that config_list does not export
+        (``volume``, ``next_digest_number``, ...), read from config.pck with
+        bin/dumpdb.  Returns a tuple in the order of ``keys``."""
+        path = os.path.join(env.VAR, 'lists', listname, 'config.pck')
+        res = self.run_bin('dumpdb', path)
+        self.assert_ok(res)
+        values = []
+        for key in keys:
+            found = re.findall(r"^\s*'%s': (-?\d+),?$" % re.escape(key),
+                               res.out, re.M)
+            self.assertEqual(len(found), 1, '%s in %s' % (key, path))
+            values.append(int(found[0]))
+        return tuple(values)
 
     def members(self, listname, kind='all'):
         args = {'all': [], 'regular': ['-r'], 'digest': ['-d']}[kind]

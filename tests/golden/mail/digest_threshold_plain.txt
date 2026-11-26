@@ -1,0 +1,81 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: plain@example.com
+from: test-request@localhost.localdomain
+subject: Test Digest, Vol 1, Issue 1
+to: test@localhost.localdomain
+reply-to: test@localhost.localdomain
+date: <VOLATILE>
+message-id: <VOLATILE>
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <test.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/test>, <mailto:test-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/test/>
+list-post: <mailto:test@localhost.localdomain>
+list-help: <mailto:test-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/test>, <mailto:test-request@localhost.localdomain?subject=subscribe>
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Send Test mailing list submissions to
+	test@localhost.localdomain
+
+To subscribe or unsubscribe via the World Wide Web, visit
+	http://localhost.localdomain/mailman/listinfo/test
+or, via email, send a message with subject or body 'help' to
+	test-request@localhost.localdomain
+
+You can reach the person managing the list at
+	test-owner@localhost.localdomain
+
+When replying, please edit your Subject line so it is more specific
+than "Re: Contents of Test digest..."
+
+
+Today's Topics:
+
+   1. Small (a@example.com)
+   2. Big (a@example.com)
+
+
+----------------------------------------------------------------------
+
+Message: 1
+Date: <DATE>
+From: a@example.com
+To: test@localhost.localdomain
+Subject: [Test] Small
+Message-ID: <mmtest-0001@example.com>
+
+short
+
+
+------------------------------
+
+Message: 2
+Date: <DATE>
+From: a@example.com
+To: test@localhost.localdomain
+Subject: [Test] Big
+Message-ID: <mmtest-0001@example.com>
+
+012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+
+
+------------------------------
+
+Subject: Digest Footer
+
+Test mailing list
+Test@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/test
+
+
+------------------------------
+
+End of Test Digest, Vol 1, Issue 1
+**********************************
