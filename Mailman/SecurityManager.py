@@ -18,6 +18,8 @@
 
 """Handle passwords and sanitize approved messages."""
 
+from __future__ import print_function
+
 # There are current 5 roles defined in Mailman, as codified in Defaults.py:
 # user, list-creator, list-moderator, list-admin, site-admin.
 #
@@ -232,7 +234,7 @@ class SecurityManager:
         # Check passwords
         ac = self.Authenticate(authcontexts, response, user)
         if ac:
-            print self.MakeCookie(ac, user)
+            print(self.MakeCookie(ac, user))
             return True
         return False
 
@@ -356,7 +358,7 @@ class SecurityManager:
             return False
         # Authenticated!
         # Refresh the cookie
-        print self.MakeCookie(authcontext, user)
+        print(self.MakeCookie(authcontext, user))
         return True
 
 

@@ -2,27 +2,12 @@
 # This list may only shrink.  Regenerate it with
 #     python3 tests/tools/py3syntax.py --update
 # and read "git diff tests/PY3-UNPARSED": lines are only removed.
-Mailman/Archiver/HyperArch.py
-Mailman/Archiver/pipermail.py
-Mailman/Bouncers/Sina.py
 Mailman/CSRFcheck.py
-Mailman/Cgi/Auth.py
-Mailman/Cgi/admin.py
 Mailman/Cgi/admindb.py
-Mailman/Cgi/confirm.py
-Mailman/Cgi/create.py
-Mailman/Cgi/edithtml.py
-Mailman/Cgi/listinfo.py
-Mailman/Cgi/options.py
-Mailman/Cgi/private.py
-Mailman/Cgi/rmlist.py
-Mailman/Cgi/roster.py
-Mailman/Cgi/subscribe.py
 Mailman/HTMLFormatter.py
 Mailman/Handlers/ToDigest.py
 Mailman/LockFile.py
 Mailman/Logging/Logger.py
-Mailman/MTA/Manual.py
 Mailman/MTA/Postfix.py
 Mailman/Queue/Switchboard.py
 Mailman/SafeDict.py

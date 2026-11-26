@@ -17,6 +17,8 @@
 
 """Add the message to the list's current digest and possibly send it."""
 
+from __future__ import print_function
+
 # Messages are accumulated to a Unix mailbox compatible file containing all
 # the messages destined for the digest.  This file must be parsable by the
 # mailbox.UnixMailbox class (i.e. it must be ^From_ quoted).
@@ -206,8 +208,8 @@ def send_i18n_digests(mlist, mboxfp):
     masthead['Content-Description'] = digestid
     mimemsg.attach(masthead)
     # RFC 1153
-    print >> plainmsg, mastheadtxt
-    print >> plainmsg
+    print(mastheadtxt, file=plainmsg)
+    print(file=plainmsg)
     # Now add the optional digest header but only if more than whitespace.
     if re.sub('\s', '', mlist.digest_header):
         headertxt = decorate(mlist, mlist.digest_header, _('digest header'))
@@ -216,8 +218,8 @@ def send_i18n_digests(mlist, mboxfp):
         header['Content-Description'] = _('Digest Header')
         mimemsg.attach(header)
         # RFC 1153
-        print >> plainmsg, headertxt
-        print >> plainmsg
+        print(headertxt, file=plainmsg)
+        print(file=plainmsg)
     # Now we have to cruise through all the messages accumulated in the
     # mailbox file.  We can't add these messages to the plainmsg and mimemsg
     # yet, because we first have to calculate the table of contents
@@ -226,7 +228,7 @@ def send_i18n_digests(mlist, mboxfp):
     #
     # Meanwhile prepare things for the table of contents
     toc = StringIO()
-    print >> toc, _("Today's Topics:\n")
+    print(_("Today's Topics:\n"), file=toc)
     # Now cruise through all the messages in the mailbox of digest messages,
     # building the MIME payload and core of the RFC 1153 digest.  We'll also
     # accumulate Subject: headers and authors for the table-of-contents.
@@ -269,10 +271,10 @@ def send_i18n_digests(mlist, mboxfp):
         first = True
         for line in slines:
             if first:
-                print >> toc, ' ', line
+                print(' ', line, file=toc)
                 first = False
             else:
-                print >> toc, '     ', line.lstrip()
+                print('     ', line.lstrip(), file=toc)
         # We do not want all the headers of the original message to leak
         # through in the digest messages.  For this phase, we'll leave the
         # same set of headers in both digests, i.e. those required in RFC 1153
@@ -309,11 +311,11 @@ def send_i18n_digests(mlist, mboxfp):
     tocpart['Content-Description']= _("Today's Topics (%(msgcount)d messages)")
     mimemsg.attach(tocpart)
     # RFC 1153
-    print >> plainmsg, toctext
-    print >> plainmsg
+    print(toctext, file=plainmsg)
+    print(file=plainmsg)
     # For RFC 1153 digests, we now need the standard separator
-    print >> plainmsg, separator70
-    print >> plainmsg
+    print(separator70, file=plainmsg)
+    print(file=plainmsg)
     # Now go through and add each message
     mimedigest = MIMEBase('multipart', 'digest')
     mimemsg.attach(mimedigest)
@@ -326,21 +328,21 @@ def send_i18n_digests(mlist, mboxfp):
         if first:
             first = False
         else:
-            print >> plainmsg, separator30
-            print >> plainmsg
+            print(separator30, file=plainmsg)
+            print(file=plainmsg)
         # Use Mailman.Handlers.Scrubber.process() to get plain text
         try:
             msg = scrubber(mlist, msg)
         except Errors.DiscardMessage:
-            print >> plainmsg, _('[Message discarded by content filter]')
+            print(_('[Message discarded by content filter]'), file=plainmsg)
             continue
         # Honor the default setting
         for h in mm_cfg.PLAIN_DIGEST_KEEP_HEADERS:
             if msg[h]:
                 uh = Utils.wrap('%s: %s' % (h, Utils.oneline(msg[h], lcset)))
                 uh = '\n\t'.join(uh.split('\n'))
-                print >> plainmsg, uh
-        print >> plainmsg
+                print(uh, file=plainmsg)
+        print(file=plainmsg)
         # If decoded payload is empty, this may be multipart message.
         # -- just stringfy it.
         payload = msg.get_payload(decode=True) \
@@ -355,9 +357,9 @@ def send_i18n_digests(mlist, mboxfp):
                 #     _out means charset in 'outer world'.
                 payload = unicode(payload, lcset_out, 'replace'
                           ).encode(lcset, 'replace')
-        print >> plainmsg, payload
+        print(payload, file=plainmsg)
         if not payload.endswith('\n'):
-            print >> plainmsg
+            print(file=plainmsg)
     # Now add the footer but only if more than whitespace.
     if re.sub('\s', '', mlist.digest_footer):
         footertxt = decorate(mlist, mlist.digest_footer, _('digest footer'))
@@ -369,14 +371,14 @@ def send_i18n_digests(mlist, mboxfp):
         # MAS: There is no real place for the digest_footer in an RFC 1153
         # compliant digest, so add it as an additional message with
         # Subject: Digest Footer
-        print >> plainmsg, separator30
-        print >> plainmsg
-        print >> plainmsg, 'Subject: ' + _('Digest Footer')
-        print >> plainmsg
-        print >> plainmsg, footertxt
-        print >> plainmsg
-        print >> plainmsg, separator30
-        print >> plainmsg
+        print(separator30, file=plainmsg)
+        print(file=plainmsg)
+        print('Subject: ' + _('Digest Footer'), file=plainmsg)
+        print(file=plainmsg)
+        print(footertxt, file=plainmsg)
+        print(file=plainmsg)
+        print(separator30, file=plainmsg)
+        print(file=plainmsg)
     # Do the last bit of stuff for each digest type
     signoff = _('End of ') + digestid
     # MIME
@@ -387,8 +389,8 @@ def send_i18n_digests(mlist, mboxfp):
     # included for (marginally useful) backwards compatibility.
     mimemsg.postamble = signoff
     # rfc1153
-    print >> plainmsg, signoff
-    print >> plainmsg, '*' * len(signoff)
+    print(signoff, file=plainmsg)
+    print('*' * len(signoff), file=plainmsg)
     # Do our final bit of housekeeping, and then send each message to the
     # outgoing queue for delivery.
     mlist.next_digest_number += 1

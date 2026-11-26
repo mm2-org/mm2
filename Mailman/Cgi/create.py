@@ -17,6 +17,8 @@
 
 """Create mailing lists through the web."""
 
+from __future__ import print_function
+
 import sys
 import os
 import signal
@@ -50,8 +52,8 @@ def main():
         doc.AddItem(Header(2, _("Error")))
         doc.AddItem(Bold(_('Invalid options to CGI script.')))
         # Send this with a 400 status.
-        print 'Status: 400 Bad Request'
-        print doc.Format()
+        print('Status: 400 Bad Request')
+        print(doc.Format())
         return
 
     parts = Utils.GetPathPieces()
@@ -79,7 +81,7 @@ def main():
                 Link(Utils.ScriptURL('admin'),
                      _('administrative list overview')).Format())
     doc.AddItem(MailmanLogo())
-    print doc.Format()
+    print(doc.Format())
 
 
 

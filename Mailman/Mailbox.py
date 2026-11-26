@@ -18,6 +18,8 @@
 """Extend mailbox.UnixMailbox.
 """
 
+from __future__ import print_function
+
 import sys
 import mailbox
 
@@ -64,7 +66,7 @@ class Mailbox(mailbox.PortableUnixMailbox):
         g.flatten(msg, unixfrom=True)
         # Add one more trailing newline for separation with the next message
         # to be appended to the mbox.
-        print >> self.fp
+        print(file=self.fp)
 
 
 
