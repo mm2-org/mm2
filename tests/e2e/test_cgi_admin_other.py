@@ -2081,3 +2081,180 @@ class PrivateTest(CreateBase):
         res = self.fetch(params=[('login-remind', 'Remind')])
         self.assertIn('Please enter your email address', self.squashed(res))
         self.assertEqual(self.sent(), [])
+
+
+
+class AdminDBMoreTest(AdminDBBase):
+    def summary(self, cookies):
+        res = self.admindb(cookies)
+        self.assertEqual(res.status, 200)
+        return res
+
+    def senders_in_order(self, res):
+        return re.findall(r'<strong>From:</strong>([^<]+)<', res.text)
+
+    def hold_three(self):
+        """Posts held in this order: STRANGER, OTHER_STRANGER, STRANGER."""
+        self.hold_post(sender=STRANGER, subject=u'First')
+        time.sleep(0.01)
+        self.hold_post(sender=OTHER_STRANGER, subject=u'Second')
+        time.sleep(0.01)
+        self.hold_post(sender=STRANGER, subject=u'Third')
+
+    def test_summary_without_sort_buttons(self):
+        cookies = self.make_list()
+        self.hold_three()
+        res = self.summary(cookies)
+        self.assert_no_text('Show this list grouped/sorted by', res)
+        # Grouped by sender, the senders sorted.
+        self.assertEqual(self.senders_in_order(res),
+                         [OTHER_STRANGER, STRANGER])
+
+    def test_summary_sort_buttons(self):
+        orders = {
+            # 1: grouped by sender, sorted by sender
+            '1': [OTHER_STRANGER, STRANGER],
+            # 2: grouped by sender, sorted by the time of the first post
+            '2': [STRANGER, OTHER_STRANGER],
+            # 3: not grouped, sorted by time
+            '3': [STRANGER, OTHER_STRANGER, STRANGER],
+        }
+        cookies = self.make_list()
+        self.hold_three()
+        for default in sorted(orders):
+            self.env['MMTEST_DISPLAY_HELD_SUMMARY_SORT_BUTTONS'] = default
+            res = self.summary(cookies)
+            self.assert_text('Show this list grouped/sorted by', res)
+            self.assertEqual(self.form(res)['fields']['summary_sort'],
+                             default)
+            self.assertEqual(self.senders_in_order(res), orders[default],
+                             default)
+        self.assert_page_golden('other_admindb_sorted_by_time', res,
+                                mask=[(r'(?<=<td>)\w{3} \w{3} [ \d]\d '
+                                       r'\d\d:\d\d:\d\d \d{4}(?=</td>)',
+                                       '<DATE>')])
+        # The choice made on the page is kept for the page that answers
+        # the form.
+        self.env['MMTEST_DISPLAY_HELD_SUMMARY_SORT_BUTTONS'] = '1'
+        res = self.send_form(self.summary(cookies), {'summary_sort': '2'},
+                             cookies)
+        self.assertEqual(self.senders_in_order(res),
+                         [STRANGER, OTHER_STRANGER])
+        self.assertEqual(len(self.held_files()), 3)
+
+    def test_sender_action_skips_posts_held_after_the_page(self):
+        cookies = self.make_list()
+        self.hold_post(subject=u'Seen')
+        page = self.summary(cookies)
+        self.hold_post(subject=u'Not seen')
+        self.send_form(page, {sender_field('senderaction', STRANGER): '1'},
+                       cookies)
+        msgs = self.sent()
+        self.assertEqual([m.rcpttos for m in msgs], [[MEMBER]])
+        self.assertIn(b'Subject: [Test] Seen', msgs[0].data)
+        res = self.summary(cookies)
+        self.assert_text('Not seen', res)
+        self.assertEqual(len(self.held_files()), 1)
+
+    def test_bogus_sender_action_defers(self):
+        cookies = self.make_list()
+        self.hold_post()
+        res = self.send_form(self.summary(cookies),
+                             {sender_field('senderaction', STRANGER): 'x'},
+                             cookies)
+        self.assert_text('Database Updated...', res)
+        self.assertEqual(len(self.held_files()), 1)
+        self.assertEqual(self.sent(), [])
+
+    def test_sender_filters_refuse_an_invalid_sender(self):
+        # A post from an address Mailman's own check refuses can be held;
+        # adding it to a filter or banning it is refused, once for each
+        # box.
+        cookies = self.make_list()
+        sender = 'joe@localhost'
+        self.hold_post(sender=sender)
+        res = self.send_form(self.summary(cookies), {
+            sender_field('senderfilterp', sender): '1',
+            sender_field('senderfilter', sender): '6',
+            sender_field('senderbanp', sender): '1'}, cookies)
+        self.assertEqual(
+            res.text.count("'joe@localhost': Bad/Invalid email address"), 2)
+        self.assert_page_golden('other_admindb_invalid_sender', res)
+        config = self.list_config('test')
+        self.assertEqual(config['accept_these_nonmembers'], [])
+        self.assertEqual(config['ban_list'], [])
+
+    def test_clear_moderation_of_a_non_member(self):
+        cookies = self.make_list()
+        self.hold_post()
+        res = self.send_form(self.summary(cookies), {
+            sender_field('senderclearmodp', STRANGER): '1'}, cookies)
+        self.assert_text('Database Updated...', res)
+        self.assertEqual(self.members('test'), [MEMBER])
+
+    def test_post_handled_elsewhere_after_the_page(self):
+        cookies = self.make_list()
+        self.hold_post()
+        page = self.admindb(cookies, 'details=all')
+        self.assertIn('1', self.form(page)['fields'])
+        held = os.path.join(env.VAR, 'data', self.held_files()[0])
+        self.assert_ok(self.run_bin('discard', '-q', held))
+        res = self.send_form(page, {'1': '1'}, cookies)
+        self.assert_text('Database Updated...', res)
+        self.assertEqual(self.sent(), [])
+
+    def test_details_of_non_text_and_unknown_charset_posts(self):
+        cookies = self.make_list()
+        self.hold_post(subject=u'Binary', body=b'\x00\x01\x02\n',
+                       ctype=u'application/octet-stream')
+        self.hold_post(sender=OTHER_STRANGER, subject=u'Unknown charset',
+                       body=b'caf\xe9\n',
+                       ctype=u'text/plain; charset="x-unknown"')
+        res = self.admindb(cookies, 'details=all')
+        self.assertEqual(res.status, 200)
+        self.assert_text('Binary', res)
+        self.assert_text('Unknown charset', res)
+        # The body that cannot be decoded is shown as it is.
+        self.assertIn(b'caf\xe9', res.body)
+        self.assertEqual(self.error_lines(), [])
+
+    def test_repeated_unsubscription_requests_shown_once(self):
+        cookies = self.make_list()
+        self.request_unsubscription()
+        self.request_unsubscription()
+        self.assertEqual(self.requests().count(MEMBER), 2)
+        res = self.summary(cookies)
+        self.assertEqual(res.text.count('<td>%s<br>' % MEMBER), 1)
+        # Showing the page dropped the second request.
+        self.assertEqual(self.requests().count(MEMBER), 1)
+
+
+
+class CreateMoreTest(CreateBase):
+    def test_numbers_that_are_not_numbers(self):
+        # autogen, notify and moderate fall back to their defaults: no
+        # generated password, no notice, the site's moderation default.
+        res = self.create(autogen=u'x', notify=u'x', moderate=u'x')
+        self.assertIsNone(self.error_of(res))
+        self.assertEqual(self.lists(), ['mailman', 'newlist'])
+        self.assertEqual(self.sent(), [])
+        self.assertEqual(
+            self.list_config('newlist')['default_member_moderation'], 0)
+        # The form shown again after an error does the same.
+        res = self.create(listname=u'other', confirm=u'wrong', autogen=u'x',
+                          notify=u'x', moderate=u'x')
+        self.assertEqual(self.error_of(res),
+                         u'Initial list passwords do not match')
+        fields = self.form(res)['fields']
+        self.assertEqual((fields['autogen'], fields['notify'],
+                          fields['moderate']), ('0', '1', '0'))
+
+    def test_unknown_virtual_host(self):
+        res = self.request('create', method='POST',
+                           params=self.form_params(),
+                           extra_env={'HTTP_HOST': 'unknown.example.org',
+                                      'SERVER_NAME': 'unknown.example.org'})
+        self.assertEqual(self.error_of(res),
+                         u'Unknown virtual host: unknown.example.org')
+        self.assert_page_golden('other_create_unknown_host', res)
+        self.assertEqual(self.lists(), ['mailman'])

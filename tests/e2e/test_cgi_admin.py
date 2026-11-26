@@ -1995,3 +1995,147 @@ class LanguageTest(AdminBase):
         # another charset than it declares'.
         self.make_list('ja', language='ja')
         self.config_header('ja').decode('euc-jp')
+
+
+
+class OverviewTest(AdminBase):
+    def test_overview_without_advertised_lists(self):
+        self.configure('mailman', advertised=0)
+        self.create_list('hidden', advertised=0)
+        res = self.request('admin')
+        self.assertIn('There currently are no publicly-advertised',
+                      self.squashed(res))
+        self.assert_page_golden('admin_overview_none', res)
+
+    def test_overview_skips_lists_of_other_virtual_hosts(self):
+        self.create_list('here', description=u'Here')
+        self.create_list('there', description=u'There',
+                         web_page_url=u'http://lists.example.org/mailman/',
+                         host_name=u'lists.example.org')
+        res = self.request('admin')
+        self.assertIn('admin/here', res.text)
+        self.assertNotIn('admin/there', res.text)
+        res = self.request('admin',
+                           extra_env={'SERVER_NAME': 'lists.example.org',
+                                      'HTTP_HOST': 'lists.example.org'})
+        self.assertIn('admin/there', res.text)
+        self.assertNotIn('admin/here', res.text)
+
+
+
+class DigestWarningsTest(AdminBase):
+    """After every change the admin page warns about members who cannot
+    get mail the way they asked for."""
+
+    def warnings(self, res):
+        return [t for t in self.error_texts(res)]
+
+    def test_digest_members_without_digests(self):
+        cookies = self.make_list()
+        self.subscribe('test', MEMBER)
+        self.subscribe('test', OTHER, digest=True)
+        res = self.change('digest', {'digestable': '0'}, cookies)
+        self.assertIn("You have digest members, but digests are turned "
+                      "off. Those people will not receive mail. Affected "
+                      "member(s) ['other@example.com'].",
+                      self.warnings(res))
+        self.assert_page_golden('admin_warning_digest_members', res)
+
+    def test_regular_members_without_regular_delivery(self):
+        cookies = self.make_list()
+        self.subscribe('test', MEMBER)
+        res = self.change('nondigest', {'nondigestable': '0'}, cookies)
+        self.assertIn("You have regular list members but non-digestified "
+                      "mail is turned off. They will receive "
+                      "non-digestified mail until you fix this problem. "
+                      "Affected member(s) ['member@example.com'].",
+                      self.warnings(res))
+
+    def test_no_delivery_at_all(self):
+        cookies = self.make_list(nondigestable=0)
+        res = self.change('digest', {'digestable': '0'}, cookies)
+        self.assertIn('You have turned off delivery of both digest and '
+                      'non-digest messages. This is an incompatible state '
+                      'of affairs. You must turn on either digest delivery '
+                      'or non-digest delivery or your mailing list will '
+                      'basically be unusable.', self.warnings(res))
+
+
+
+class MassMembershipMoreTest(AdminBase):
+    def test_mass_subscribe_blank_address_and_forced_regular_delivery(self):
+        cookies = self.make_list(digestable=0, digest_is_default=1)
+        res = self.change('members/add', {
+            'subscribees': u'No Address <>\r\nnew@example.com',
+            'send_welcome_msg_to_this_batch': '0',
+            'send_notifications_to_list_owner': '0'}, cookies)
+        self.assertIn('&lt;blank line&gt; -- Bad/Invalid email address',
+                      res.text)
+        self.assertEqual(self.members('test'), [NEW])
+        self.assertEqual(self.members('test', 'digest'), [])
+
+    def sync(self, cookies, lines):
+        return self.change('members/sync',
+                           {'memberlist': u'\r\n'.join(lines)}, cookies)
+
+    def test_sync_errors(self):
+        cookies = self.make_list(ban_list=[u'^banned@'])
+        self.subscribe('test', MEMBER)
+        res = self.sync(cookies, [MEMBER, u'bad|guy@example.com',
+                                  u'banned@example.com', u'No Address <>'])
+        text = self.squashed(res)
+        self.assertIn('bad|guy@example.com -- Hostile address (illegal '
+                      'characters)', text)
+        self.assertIn('banned@example.com -- Banned address (matched '
+                      '^banned@)', text)
+        self.assertIn('&lt;blank line&gt; -- Bad/Invalid email address',
+                      text)
+        self.assert_page_golden('admin_sync_errors', res)
+        self.assertEqual(self.members('test'), [MEMBER])
+
+    def test_sync_decodes_numeric_character_references(self):
+        # A browser sends characters the page's charset lacks as &#NNN;.
+        cookies = self.make_list()
+        self.sync(cookies, [u'J&#252;rgen &#8364; <new@example.com>'])
+        self.assertEqual(self.members('test'), [NEW])
+        info = self.member_info('test', NEW)
+        self.assertEqual(
+            binascii.unhexlify(info['name_hex']).decode(
+                'utf-8' if info['name_type'] == 'unicode' else 'us-ascii',
+                'replace'),
+            u'J\xfcrgen €')
+
+    def test_sync_removes_an_invalid_address_kept_from_old_data(self):
+        # An address that the normal removal cannot find (old databases
+        # could hold such) is removed at a lower level.
+        cookies = self.make_list()
+        self.subscribe('test', MEMBER)
+        self.add_raw_member('test', 'not an address')
+        self.assertEqual(self.members('test'), [MEMBER, 'not an address'])
+        res = self.sync(cookies, [MEMBER])
+        self.assertEqual(self.members('test'), [MEMBER])
+        self.assertNotIn('not an address', res.text)
+        self.assertEqual(self.sent(), [])
+
+
+
+class FindMemberChunksTest(AdminBase):
+    def test_letter_links_keep_the_search(self):
+        cookies = self.make_list(admin_member_chunksize=1)
+        self.subscribe('test', 'a1@example.com', 'b1@example.com',
+                       'c1@example.com')
+        res = self.get('members/list', cookies,
+                       params=[('findmember', '1@')])
+        self.assertIn('/members?letter=b&findmember=1%40', res.text)
+        self.assertIn('/members?letter=c&findmember=1%40', res.text)
+
+    def test_varhelp_in_the_query_string_of_a_post(self):
+        # A POST's query string is not in the form data; admin reads
+        # VARHELP from it all the same.
+        cookies = self.make_list()
+        res = self.request('admin', 'test/general', method='POST',
+                           params=[], cookies=cookies,
+                           extra_env={'QUERY_STRING':
+                                      'VARHELP=general/description'})
+        self.assertIn('Configuration Help', res.text)
+        self.assertIn('description', res.text)

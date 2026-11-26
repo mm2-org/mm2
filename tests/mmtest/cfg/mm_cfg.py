@@ -79,6 +79,11 @@ if os.environ.get('MMTEST_CAPTCHAS'):
 # No).
 if os.environ.get('MMTEST_REFUSE_SECOND_PENDING'):
     REFUSE_SECOND_PENDING = int(os.environ['MMTEST_REFUSE_SECOND_PENDING'])
+# The sort buttons of admindb's summary and their default (1: by sender,
+# 2: by sender and time, 3: by time; default: No, no buttons).
+if os.environ.get('MMTEST_DISPLAY_HELD_SUMMARY_SORT_BUTTONS'):
+    DISPLAY_HELD_SUMMARY_SORT_BUTTONS = int(
+        os.environ['MMTEST_DISPLAY_HELD_SUMMARY_SORT_BUTTONS'])
 # The reCAPTCHA keys (default: none, no reCAPTCHA).
 if os.environ.get('MMTEST_RECAPTCHA_SITE_KEY'):
     RECAPTCHA_SITE_KEY = os.environ['MMTEST_RECAPTCHA_SITE_KEY']
