@@ -45,6 +45,8 @@ Python pickle.  In either case, if you want to override the default assumption
 -- or if the file ends in neither suffix -- use the -p or -m flags.
 """
 
+from __future__ import print_function
+
 import sys
 import getopt
 import pprint
@@ -66,9 +68,9 @@ def usage(code, msg=''):
         fd = sys.stderr
     else:
         fd = sys.stdout
-    print >> fd, C_(__doc__) % globals()
+    print(C_(__doc__) % globals(), file=fd)
     if msg:
-        print >> fd, msg
+        print(msg, file=fd)
     sys.exit(code)
 
 
@@ -124,18 +126,18 @@ def main():
     try:
         cnt = 1
         if doprint:
-            print C_('[----- start %(typename)s file -----]')
+            print(C_('[----- start %(typename)s file -----]'))
         while True:
             try:
                 obj = load(fp)
             except EOFError:
                 if doprint:
-                    print C_('[----- end %(typename)s file -----]')
+                    print(C_('[----- end %(typename)s file -----]'))
                 break
             if doprint:
-                print C_('<----- start object %(cnt)s ----->')
+                print(C_('<----- start object %(cnt)s ----->'))
                 if isinstance(obj, StringType):
-                    print obj
+                    print(obj)
                 else:
                     pp.pprint(obj)
             cnt += 1

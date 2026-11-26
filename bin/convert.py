@@ -23,6 +23,8 @@ This script is intended to be run as a bin/withlist script, i.e.
 % bin/withlist -l -r convert <mylist>
 """
 
+from __future__ import print_function
+
 import paths
 from Mailman import Utils
 from Mailman.i18n import C_
@@ -35,10 +37,10 @@ def convert(mlist):
         t = Utils.to_dollar(s)
         setattr(mlist, attr, t)
     mlist.use_dollar_strings = 1
-    print C_('Saving list')
+    print(C_('Saving list'))
     mlist.Save()
 
 
 
 if __name__ == '__main__':
-    print C_(__doc__.replace('%', '%%'))
+    print(C_(__doc__.replace('%', '%%')))
