@@ -1,0 +1,68 @@
+Status: 200
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Re-enable mailing list membership</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+
+<FORM action="http://localhost.localdomain/mailman/confirm/test" method="POST" >
+
+  <table WIDTH="100%" BORDER="0">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><strong><font size="+1">Re-enable mailing list membership</font></strong></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">Your membership in the Test mailing list is
+    currently disabled due to excessive bounces.  Your confirmation is
+    required in order to re-enable delivery to your address.  We have the
+    following information on file:
+
+    <ul><li><b>Member address:</b> member@example.com
+        <li><b>Member name:</b> <em>not available</em>
+        <li><b>Last bounce received on:</b> <DATE>
+        <li><b>Approximate number of days before you are permanently removed
+               from this list:</b> 14
+    </ul>
+
+    Hit the <em>Re-enable membership</em> button to resume receiving postings
+    from the mailing list.  Or hit the <em>Cancel</em> button to defer
+    re-enabling your membership.
+    </td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><INPUT name="cookie" type="HIDDEN" value="<HEX40>" ></td>
+    </tr>
+    <tr>
+      <td><INPUT name="submit" type="SUBMIT" value="Re-enable membership" ></td>
+      <td><INPUT name="cancel" type="SUBMIT" value="Cancel" ></td>
+    </tr>
+  </table>
+
+</FORM>
+<hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

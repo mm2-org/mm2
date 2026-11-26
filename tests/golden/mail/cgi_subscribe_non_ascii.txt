@@ -1,0 +1,50 @@
+mailfrom: de-bounces@localhost.localdomain
+rcpttos: new@example.com
+mime-version: 1.0
+content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: quoted-printable
+from: de-request@localhost.localdomain
+to: new@example.com
+subject: confirm <CONFIRM>
+reply-to: de-request@localhost.localdomain
+auto-submitted: auto-generated
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: de@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <de.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: de-bounces@localhost.localdomain
+sender: "De" <de-bounces@localhost.localdomain>
+--- part 1 text/plain iso-8859-1
+Abonnementsbestätigung für die Mailingliste De
+
+Wir haben einen Auftrag  von 127.0.0.1 zur Aufnahme Ihrer
+E-Mail-Adresse "new@example.com" in die Mailingliste
+de@localhost.localdomain erhalten.
+
+Um sicherzustellen, dass Sie diese Mailingliste tatsächlich abonnieren
+möchten, antworten Sie bitte einfach auf diese E-Mail und achten Sie
+bitte darauf, dass der Betreff intakt bleibt.
+
+Alternativ können Sie auch die folgende Webseite besuchen:
+
+    http://localhost.localdomain/mailman/confirm/de/<CONFIRM>
+
+
+Eine weitere Möglichkeit ist, die folgende Zeile -- und NUR die
+folgende Zeile! -- in einer E-Mail an de-request@localhost.localdomain
+zu schicken:
+
+    confirm <CONFIRM>
+
+Normalerweise reicht eine einfache Antwort auf diese E-Mail völlig
+aus, da das Generieren einer Antwort das "Subject:" bzw. "Betreff:"
+nicht verändert (das zusätzliche "Re:" im "Subject:" bzw. "Betreff:"
+ist kein Problem).
+
+Wenn Sie diese Liste nicht abonnieren möchten, ignorieren Sie diese
+Nachricht einfach. Wenn Sie meinen, ungefragterweise auf diese Liste
+geraten zu sein oder andere Fragen haben, schicken Sie diese bitte an
+de-owner@localhost.localdomain.

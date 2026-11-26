@@ -1,0 +1,169 @@
+Status: 200
+Content-Type: text/html; charset=euc-jp
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<!-- $Revision: 6837 $ -->
+<HTML>
+  <HEAD>
+    <TITLE>Ja 案内ページ</TITLE>
+
+  </HEAD>
+  <BODY BGCOLOR="#ffffff">
+
+    <P>
+      <TABLE BORDER="0" CELLSPACING="4" CELLPADDING="5">
+	<TR>
+	  <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#99CCFF" ALIGN="CENTER">
+	    <B><FONT COLOR="#000000" SIZE="+1">Ja --
+	日本語のリスト</FONT></B>
+	  </TD>
+	</TR>
+	<tr>
+	    <td colspan="2">
+	      <p>&nbsp;
+	    </td>
+	  </tr>
+	  <tr>
+	    <TD COLSPAN="1" WIDTH="70%" BGCOLOR="#FFF0D0">
+	      <B><FONT COLOR="#000000">Jaについて</FONT></B>
+	    </TD>
+            <TD COLSPAN="1" WIDTH="30%" BGCOLOR="#FFF0D0">
+              <FORM Method=POST ACTION="../listinfo/ja"> <INPUT type="Submit" name="displang-button" value="表示言語">
+<Select name="language">
+ <option value="ja" Selected> 日本語 </option>
+ <option value="en"> 英語 (米国) </option>
+</Select>
+              </FORM>
+            </TD>
+
+	  </TR>
+	    <tr>
+	      <td colspan="2">
+		<P><!----><!----></P>
+	  <p> このメーリングリストに投稿された過去のメールは、
+	      <a href="http://localhost.localdomain/pipermail/ja/">Ja
+		  保存書庫</a>をご覧下さい。
+
+	  </p>
+	</TD>
+      </TR>
+      <TR>
+	<TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	  <B><FONT COLOR="#000000">Ja の利用法</FONT></B>
+	</TD>
+      </TR>
+      <tr>
+	<td colspan="2">
+	  メーリングリストの全会員に送るメールは、
+	  <A HREF="mailto:ja@localhost.localdomain">ja@localhost.localdomain</A>
+          のアドレス宛に送信してください。
+
+	  <p>メーリングリストの入会や現在の会員オプションの変更は、
+          以下のフォームをご利用ください。
+	</td>
+      </tr>
+      <TR>
+	<TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	  <B><FONT COLOR="#000000">Ja の購読</FONT></B>
+	</TD>
+      </TR>
+      <tr>
+	<td colspan="2">
+	  <P>
+	    Ja への入会は、
+            以下のフォームに必要事項を記入してください。
+	  他人がおせっかいで入会手続きをすることを防ぐために、
+確認要求のメールを会員のアドレス宛に送ります。 このメーリングリストは  限定公開リストです。
+非会員に対しては会員名簿を公開していません。
+	  <ul>
+    <FORM Method=POST ACTION="../subscribe/ja">
+	      <TABLE BORDER="0" CELLSPACING="2" CELLPADDING="2"
+		WIDTH="70%">
+		<TR>
+		  <TD BGCOLOR="#dddddd" WIDTH="55%">メールアドレス:</TD>
+		  <TD WIDTH="33%"><INPUT type="Text" name="email" size="30" value="">
+	</TD>
+	<TD WIDTH="12%">&nbsp;</TD></TR>
+      <TR>
+        <td bgcolor="#dddddd" width="55%">名前 (省略可):</td>
+        <td width="33%"><INPUT type="Text" name="fullname" size="30" value=""></td>
+	<TD WIDTH="12%">&nbsp;</TD></TR>
+      <TR>
+	<TD COLSPAN="3"><FONT SIZE=-1>情報の保護に使うパスワードを
+	指定することもできます。高度なセキュリティではありませんが、
+	他人に会員情報を変更されることを防ぐことはできるはずです。
+	このパスワードは、暗号化せずにメールで送信される場合があります
+	ので、システムパスワードなどの <b>重要なパスワードを指定しない
+	</b>ようにしてください。
+	<br>
+	パスワードが指定されなかった場合、パスワードを自動的に生成して
+	入会確認後にメールで送付します。
+	いつでもこのパスワードをメールで取り寄せることができます。
+	    毎月1回メールでパスワードの備忘通知を送ります。
+	    </font>
+	</TD>
+      </TR>
+      <TR>
+	<TD BGCOLOR="#dddddd">パスワードを入力してください:</TD>
+	<TD><INPUT type="Password" name="pw" size="15"></TD>
+	<TD>&nbsp;</TD></TR>
+      <TR>
+	<TD BGCOLOR="#dddddd">確認のため同じパスワードを再入力:</TD>
+	<TD><INPUT type="Password" name="pw-conf" size="15"></TD>
+	<TD>&nbsp; </TD></TR>
+      <tr>
+        <TD BGCOLOR="#dddddd">表示に使う言語を選んでください</TD>
+        <TD>
+<Select name="language">
+ <option value="ja" Selected> 日本語 </option>
+ <option value="en"> 英語 (米国) </option>
+</Select></TD>
+        <TD>&nbsp; </TD></TR>
+
+      <tr>
+	<td>リストのメールを毎日1本にまとめて送りますか?
+	  </td>
+	<td><input type=radio name="digest" value="0" CHECKED> いいえ
+	    <input type=radio name="digest" value="1">  はい
+	</TD>
+      </tr>
+
+      <tr>
+	<td colspan="3">
+	  <center><INPUT type="Submit" name="email-button" value="入会を申し込む"></center>
+    </td>
+    </tr>
+    </TABLE>
+    </FORM>
+    </ul>
+    <TR>
+      <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	<a name="subscribers">
+        <B><FONT COLOR="#000000">Ja 会員の方へ</FONT></B></a>
+      </TD>
+    </TR>
+    <tr>
+      <TD COLSPAN="2" WIDTH="100%">
+	<FORM Method=POST ACTION="../roster/ja">
+	<INPUT name="language" type="HIDDEN" value="ja" >(<i>会員名簿 はメーリングリスト会員だけが利用できます。</i>) <p>あなたのアドレスとパスワードを入力して会員名簿へ進んでください: <p><center> アドレス: <INPUT type="Text" name="roster-email" size="20" value="">パスワード: <INPUT type="Password" name="roster-pw" size="15">&nbsp;&nbsp;<INPUT name="SubscriberRoster" type="SUBMIT" value="会員名簿のページへ" ></center>
+	    </FORM>
+	  <p>
+        <FORM Method=POST ACTION="../options/ja">
+	Ja からの退会、パスワード備忘通知の入手、
+会員オプションの変更には、登録したメールアドレスを入力:
+<p><center> <INPUT name="email" type="TEXT" value="" size="30" >  <INPUT name="UserOptions" type="SUBMIT" value="退会またはオプションの変更" ><INPUT name="language" type="HIDDEN" value="ja" ></center>未記入の場合、次の画面でメールアドレスを入力します。
+		</FORM>
+      </td>
+    </tr>
+  </table>
+<hr><address><a href="../listinfo/ja">Ja</a> リスト管理人 <a href="mailto:ja-owner@localhost.localdomain">ja-owner at localhost.localdomain</a><br><a href="../admin/ja">Ja 管理用ページ</a> (パスワードが必要です)<br><a href="../listinfo">localhost.localdomain の全メーリングリスト一覧</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

@@ -1,0 +1,30 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: member@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Mailman privacy alert
+from: test-bounces@localhost.localdomain
+to: member@example.com
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+An attempt was made to subscribe your address to the mailing list
+test@localhost.localdomain.  You are already subscribed to this mailing list.
+
+Note that the list membership is not public, so it is possible that a bad
+person was trying to probe the list for its membership.  This would be a
+privacy violation if we let them do this, but we didn't.
+
+If you submitted the subscription request and forgot that you were already
+subscribed to the list, then you can ignore this message.  If you suspect that
+an attempt is being made to covertly discover whether you are a member of this
+list, and you are worried about your privacy, then feel free to send a message
+to the list administrator at test-owner@localhost.localdomain.

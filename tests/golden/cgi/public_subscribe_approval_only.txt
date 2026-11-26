@@ -1,0 +1,22 @@
+Status: 200
+Content-Type: text/html; charset=us-ascii
+
+<!-- $Revision: 3550 $ -->
+<html>
+<head><title>Moderated Subscription results</title></head>
+<body bgcolor="white">
+<h1>Moderated Subscription results</h1>
+Your subscription request was deferred because subscriptions to Moderated require moderator approval.  Your request has been
+forwarded to the list moderator.  You will receive email informing you of the
+moderator's decision when they get to your request.
+<hr><address><a href="../listinfo/moderated">Moderated</a> list run by <a href="mailto:moderated-owner@localhost.localdomain">moderated-owner at localhost.localdomain</a><br><a href="../admin/moderated">Moderated administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</body>
+</html>

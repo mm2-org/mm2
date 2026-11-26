@@ -1,0 +1,64 @@
+Status: 200
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Cancel held message posting</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+
+<FORM action="http://localhost.localdomain/mailman/confirm/test" method="POST" >
+
+  <table WIDTH="100%" BORDER="0">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><strong><font size="+1">Cancel held message posting</font></strong></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">Your confirmation is required in order to cancel the
+    posting of your message to the mailing list <em>Test</em>:
+
+    <ul><li><b>Sender:</b> stranger@example.org
+        <li><b>Subject:</b> Let me in
+        <li><b>Reason:</b> Post by non-member to a members-only list
+    </ul>
+
+    Hit the <em>Cancel posting</em> button to discard the posting.
+
+    <p>Or hit the <em>Continue awaiting approval</em> button to continue to
+    allow the list moderator to approve or reject the message.<p><hr></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><INPUT name="cookie" type="HIDDEN" value="<HEX40>" ></td>
+    </tr>
+    <tr>
+      <td><INPUT name="submit" type="SUBMIT" value="Cancel posting" ></td>
+      <td><INPUT name="cancel" type="SUBMIT" value="Continue awaiting approval" ></td>
+    </tr>
+  </table>
+
+</FORM>
+<hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

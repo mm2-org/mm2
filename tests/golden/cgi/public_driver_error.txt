@@ -1,0 +1,11 @@
+Status: 200
+Content-type: text/html
+
+<head><title>Bug in Mailman version <VERSION></title></head>
+<body bgcolor=#ffffff><h2>Bug in Mailman version <VERSION></h2>
+<p><h3>We're sorry, we hit a bug!</h3>
+
+<p>Please inform the webmaster for this site of this
+problem.  Printing of traceback and other system information has been
+explicitly inhibited, but the webmaster can find this information in the
+Mailman error logs or the web server logs.

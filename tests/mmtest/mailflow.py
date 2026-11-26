@@ -69,6 +69,13 @@ class MailFlowMixin(object):
         self.drain()
         return list(self.smtp.messages)
 
+    def sent(self):
+        """Run the queues; return (and forget) what was mailed."""
+        self.drain()
+        msgs = list(self.smtp.messages)
+        self.smtp.clear()
+        return msgs
+
     def sent_to(self, msgs, rcpt):
         """Messages whose envelope has exactly the one recipient rcpt."""
         return [m for m in msgs if [r.lower() for r in m.rcpttos] ==

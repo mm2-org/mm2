@@ -1,0 +1,23 @@
+Status: 200
+Content-Type: text/html; charset=iso-8859-1
+
+<!-- $Revision: 4107 $ -->
+<html>
+<head><title>De Resultate des Abonnierens</title></head>
+<body bgcolor="white">
+<h1>De Resultate des Abonnierens</h1>
+Eine Bestätigung von Ihrer E-Mail-Adresse aus ist erforderlich, damit Sie
+nicht irgend jemand ohne Ihre Erlaubnis eintragen kann. Eine Anleitung wird
+an new@example.com geschickt. Bitte beachten Sie, dass das Abonnement erst nach
+erfolgter Bestätigung beginnt.
+<hr><address>Die Mailingliste <a href="../listinfo/de">De</a> wird betrieben von <a href="mailto:de-owner@localhost.localdomain">de-owner at localhost.localdomain</a><br><a href="../admin/de">De Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</body>
+</html>

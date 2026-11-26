@@ -1,0 +1,29 @@
+mailfrom: moderated-bounces@localhost.localdomain
+rcpttos: moderated-owner@localhost.localdomain
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: New subscription request to list Moderated from new@example.com
+from: moderated-owner@localhost.localdomain
+to: moderated-owner@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: list
+x-beenthere: moderated@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <moderated.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: moderated-bounces@localhost.localdomain
+sender: "Moderated" <moderated-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your authorization is required for a mailing list subscription request
+approval:
+
+    For:  new@example.com
+    List: moderated@localhost.localdomain
+
+At your convenience, visit:
+
+    http://localhost.localdomain/mailman/admindb/moderated
+
+to process the request.

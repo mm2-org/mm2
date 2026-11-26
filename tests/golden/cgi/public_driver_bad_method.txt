@@ -1,0 +1,5 @@
+Status: 405
+Status: 405 Method not allowed
+Content-type: text/plain
+
+PUT method is not allowed

@@ -1,0 +1,29 @@
+mailfrom: both-bounces@localhost.localdomain
+rcpttos: both-owner@localhost.localdomain
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: New subscription request to list Both from new@example.com
+from: both-owner@localhost.localdomain
+to: both-owner@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: list
+x-beenthere: both@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <both.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: both-bounces@localhost.localdomain
+sender: "Both" <both-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your authorization is required for a mailing list subscription request
+approval:
+
+    For:  new@example.com
+    List: both@localhost.localdomain
+
+At your convenience, visit:
+
+    http://localhost.localdomain/mailman/admindb/both
+
+to process the request.

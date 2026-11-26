@@ -112,3 +112,19 @@ pages, the attachments and the file set are identical.  Expected: the same
 files and contents as before the rebuild.  `test_bin_arch_rebuild` pins
 today's behaviour (the extra lines); the `expectedFailure` test
 `TestRebuild.test_rebuild_is_identical` asserts the correct one.
+
+## Re-enable prompt crashes for a removed member
+
+Found by: `tests/e2e/test_cgi_public.py`
+`ConfirmOtherRequestsTest.test_reenable_prompt_after_member_was_removed`.
+
+A member disabled by bounces is sent a confirmation URL to re-enable the
+subscription.  If the member is removed before the page is opened,
+`Cgi/confirm.py` `reenable_prompt()` calls `mlist.getBounceInfo(member)`,
+which raises `NotAMemberError` for a non-member.  Unlike the other request
+types, `main()` does not catch it for `Pending.RE_ENABLE`, so the visitor
+gets the generic "We're sorry, we hit a bug!" page and a traceback in
+`var/logs/error`.  The code right after the call (`if not info:` ... "you
+have already been unsubscribed from this mailing list") shows the intended
+behaviour.  Expected: that message.  Asserted by the `expectedFailure` test
+`ConfirmOtherRequestsTest.test_reenable_prompt_after_member_was_removed_says_so`.
