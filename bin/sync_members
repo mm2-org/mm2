@@ -237,10 +237,10 @@ def main():
             # Any address found in the file that is also in the list can be
             # ignored.  If not found in the list, it must be added later.
             laddr = addr.lower()
-            if addrs.has_key(laddr):
+            if laddr in addrs:
                 del addrs[laddr]
                 matches[laddr] = 1
-            elif not matches.has_key(laddr):
+            elif laddr not in matches:
                 needsadding[laddr] = (name, addr)
 
         if not needsadding and not addrs:

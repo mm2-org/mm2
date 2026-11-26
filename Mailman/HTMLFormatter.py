@@ -368,7 +368,7 @@ class HTMLFormatter:
         i = 1
         while i < len(parts):
             tag = parts[i].lower()
-            if replacements.has_key(tag):
+            if tag in replacements:
                 repl = replacements[tag]
                 if isinstance(repl, type(u'')):
                     repl = repl.encode(charset, 'replace')

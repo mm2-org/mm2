@@ -102,7 +102,7 @@ def main():
         syslog('mischief', 'Attempt to sneakily delete a list: %s', listname)
         return
 
-    if cgidata.has_key('doit'):
+    if 'doit' in cgidata:
         process_request(doc, cgidata, mlist)
         print(doc.Format())
         return

@@ -71,7 +71,7 @@ class Pending:
             cookie = sha_new(repr(x)).hexdigest()
             # We'll never get a duplicate, but we'll be anal about checking
             # anyway.
-            if not db.has_key(cookie):
+            if cookie not in db:
                 break
         # Store the content, plus the time in the future when this entry will
         # be evicted from the database, due to staleness.
@@ -105,7 +105,7 @@ class Pending:
                 del evictions[cookie]
         # Clean out any bogus eviction entries.
         for cookie in evictions.keys():
-            if not db.has_key(cookie):
+            if cookie not in db:
                 del evictions[cookie]
         db['version'] = mm_cfg.PENDING_FILE_SCHEMA_VERSION
         tmpfile = '%s.tmp.%d.%d' % (self.__pendfile, os.getpid(), now)
@@ -156,7 +156,7 @@ class Pending:
 def _update(olddb):
     db = {}
     # We don't need this entry anymore
-    if olddb.has_key('lastculltime'):
+    if 'lastculltime' in olddb:
         del olddb['lastculltime']
     evictions = db.setdefault('evictions', {})
     for cookie, data in olddb.items():

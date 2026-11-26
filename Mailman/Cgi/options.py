@@ -174,7 +174,7 @@ def main():
         if mlist.private_roster == 0:
             doc.addError(_('No such member: %(safeuser)s.'))
             user = None
-        elif cgidata.has_key('login-unsub'):
+        elif 'login-unsub' in cgidata:
             syslog('mischief',
                    'Unsub attempt of non-member w/ private rosters: %s',
                    user)
@@ -183,7 +183,7 @@ def main():
             else:
                 doc.addError(msgc, tag='')
             user = None
-        elif cgidata.has_key('login-remind'):
+        elif 'login-remind' in cgidata:
             syslog('mischief',
                    'Reminder attempt of non-member w/ private rosters: %s',
                    user)
@@ -227,7 +227,7 @@ def main():
     i18n.set_language(userlang)
 
     # Are we processing an unsubscription request from the login screen?
-    if cgidata.has_key('login-unsub'):
+    if 'login-unsub' in cgidata:
         # Because they can't supply a password for unsubscribing, we'll need
         # to do the confirmation dance.
         if mlist.isMember(user):
@@ -259,7 +259,7 @@ def main():
         return
 
     # Are we processing a password reminder from the login screen?
-    if cgidata.has_key('login-remind'):
+    if 'login-remind' in cgidata:
         if mlist.isMember(user):
             mlist.MailUserPassword(user)
             doc.addError(msgd, tag='')
@@ -292,7 +292,7 @@ def main():
         # Not authenticated, so throw up the login page again.  If they tried
         # to authenticate via cgi (instead of cookie), then print an error
         # message.
-        if cgidata.has_key('password'):
+        if 'password' in cgidata:
             if mlist.private_roster == 0:
                 # Only add error with public rosters lp: #2015416
                 doc.addError(_('Authentication failed.'))
@@ -341,7 +341,7 @@ def main():
 
     # See if this is VARHELP on topics.
     varhelp = None
-    if cgidata.has_key('VARHELP'):
+    if 'VARHELP' in cgidata:
         varhelp = cgidata['VARHELP'].value
     elif os.environ.get('QUERY_STRING'):
         # POST methods, even if their actions have a query string, don't get
@@ -357,13 +357,13 @@ def main():
         topic_details(mlist, doc, user, cpuser, userlang, varhelp)
         return
 
-    if cgidata.has_key('logout'):
+    if 'logout' in cgidata:
         print(mlist.ZapCookie(mm_cfg.AuthUser, user))
         loginpage(mlist, doc, user, language)
         print(doc.Format())
         return
 
-    if cgidata.has_key('emailpw'):
+    if 'emailpw' in cgidata:
         mlist.MailUserPassword(user)
         options_page(
             mlist, doc, user, cpuser, userlang,
@@ -371,7 +371,7 @@ def main():
         print(doc.Format())
         return
 
-    if cgidata.has_key('othersubs'):
+    if 'othersubs' in cgidata:
         # Only the user or site administrator can view all subscriptions.
         if not is_user_or_siteadmin:
             doc.addError(_("""The list administrator may not view the other
@@ -405,7 +405,7 @@ def main():
         print(doc.Format())
         return
 
-    if cgidata.has_key('change-of-address'):
+    if 'change-of-address' in cgidata:
         # We could be changing the user's full name, email address, or both.
         # Watch out for non-ASCII characters in the member's name.
         membername = cgidata.getfirst('fullname')
@@ -523,7 +523,7 @@ address.  Upon confirmation, any other mailing list containing the address
         print(doc.Format())
         return
 
-    if cgidata.has_key('changepw'):
+    if 'changepw' in cgidata:
         # Is this list admin and is list admin allowed to change passwords.
         if not (is_user_or_siteadmin
                 or mm_cfg.OWNERS_CAN_CHANGE_MEMBER_PASSWORDS):
@@ -570,7 +570,7 @@ address.  Upon confirmation, any other mailing list containing the address
         print(doc.Format())
         return
 
-    if cgidata.has_key('unsub'):
+    if 'unsub' in cgidata:
         # Was the confirming check box turned on?
         if not cgidata.getfirst('unsubconfirm'):
             options_page(
@@ -634,7 +634,7 @@ address.  Upon confirmation, any other mailing list containing the address
         print(doc.Format())
         return
 
-    if cgidata.has_key('options-submit'):
+    if 'options-submit' in cgidata:
         # Digest action flags
         digestwarn = 0
         cantdigest = 0

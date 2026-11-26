@@ -96,16 +96,16 @@ class Table:
 
     def AddCellInfo(self, row, col, **kws):
         kws = CaseInsensitiveKeyedDict(kws)
-        if not self.cell_info.has_key(row):
+        if row not in self.cell_info:
             self.cell_info[row] = { col : kws }
-        elif self.cell_info[row].has_key(col):
+        elif col in self.cell_info[row]:
             DictMerge(self.cell_info[row], kws)
         else:
             self.cell_info[row][col] = kws
 
     def AddRowInfo(self, row, **kws):
         kws = CaseInsensitiveKeyedDict(kws)
-        if not self.row_info.has_key(row):
+        if row not in self.row_info:
             self.row_info[row] = kws
         else:
             DictMerge(self.row_info[row], kws)

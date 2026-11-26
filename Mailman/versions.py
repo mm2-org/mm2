@@ -87,7 +87,7 @@ def UpdateOldVars(l, stored_state):
 
         """
         if hasattr(l, oldname):
-            if not state.has_key(newname):
+            if newname not in state:
                 setattr(l, newname, getattr(l, oldname))
             delattr(l, oldname)
         if not hasattr(l, newname) and newdefault is not uniqueval:
@@ -392,7 +392,7 @@ def UpdateOldVars(l, stored_state):
     # Convert pre 2.2 topics regexps which were compiled in verbose mode
     # to a non-verbose equivalent.
     #
-    if stored_state['data_version'] < 106 and stored_state.has_key('topics'):
+    if stored_state['data_version'] < 106 and 'topics' in stored_state:
         l.topics = []
         for name, pattern, description, emptyflag in stored_state['topics']:
             pattern = Utils.strip_verbose_pattern(pattern)
@@ -574,7 +574,7 @@ def CanonicalizeUserOptions(l):
             continue
         lcuser = k.lower()
         flags = 0
-        if options.has_key(lcuser):
+        if lcuser in options:
             flags = options[lcuser]
         flags |= v
         options[lcuser] = flags

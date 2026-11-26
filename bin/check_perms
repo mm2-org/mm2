@@ -97,7 +97,7 @@ def getgrgid(gid):
 
 def checkwalk(arg, dirname, names):
     # Short-circuit duplicates
-    if seen.has_key(dirname):
+    if dirname in seen:
         return
     seen[dirname] = True
     for name in names:

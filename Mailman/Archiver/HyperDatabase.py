@@ -136,7 +136,7 @@ class DumbBTree:
         return key, self.dict[key]
 
     def has_key(self, key):
-        return self.dict.has_key(key)
+        return key in self.dict
 
     def set_location(self, loc):
         index = 0
@@ -285,7 +285,7 @@ class HyperDatabase(pipermail.Database):
 
     def getArticle(self, archive, msgid):
         self.__openIndices(archive)
-        if not self.__cache.has_key(msgid):
+        if msgid not in self.__cache:
             # get the pickled object out of the DumbBTree
             buf = self.articleIndex[msgid]
             article = self.__cache[msgid] = pickle.loads(buf)

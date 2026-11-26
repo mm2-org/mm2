@@ -353,7 +353,7 @@ class Article(pipermail.Article):
         d = self.__dict__.copy()
         # We definitely don't want to pickle the MailList instance, so just
         # pickle a reference to it.
-        if d.has_key('_mlist'):
+        if '_mlist' in d:
             mlist = d['_mlist']
             del d['_mlist']
         else:
@@ -364,7 +364,7 @@ class Article(pipermail.Article):
             d['__listname'] = None
         # Delete a few other things we don't want in the pickle
         for attr in ('prev', 'next', 'body'):
-            if d.has_key(attr):
+            if attr in d:
                 del d[attr]
         d['body'] = []
         return d
@@ -378,14 +378,14 @@ class Article(pipermail.Article):
         if listname:
             del d['__listname']
             d['_mlist'] = self._open_list(listname)
-        if not d.has_key('_lang'):
+        if '_lang' not in d:
             if hasattr(self, '_mlist'):
                 self._lang = self._mlist.preferred_language
             else:
                 self._lang = mm_cfg.DEFAULT_SERVER_LANGUAGE
-        if not d.has_key('cenc'):
+        if 'cenc' not in d:
             self.cenc = None
-        if not d.has_key('decoded'):
+        if 'decoded' not in d:
             self.decoded = {}
 
     def setListIfUnset(self, mlist):
@@ -552,7 +552,7 @@ class Article(pipermail.Article):
                          ('email', 'email_html'),
                          ('subject', 'subject_html'),
                          ('subject', 'title')):
-            if self.decoded.has_key(src):
+            if src in self.decoded:
                 d[dst] = self.quote(self.decoded[src])
 
     def as_text(self):

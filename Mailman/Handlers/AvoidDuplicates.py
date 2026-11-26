@@ -67,7 +67,7 @@ def process(mlist, msg, msgdata):
     newrecips = []
     for r in recips:
         # If this recipient is explicitly addressed...
-        if explicit_recips.has_key(r.lower()):
+        if r.lower() in explicit_recips:
             send_duplicate = True
             # If the member wants to receive duplicates, or if the recipient
             # is not a member at all, just flag the X-Mailman-Duplicate: yes
@@ -81,7 +81,7 @@ def process(mlist, msg, msgdata):
             if send_duplicate:
                 msgdata.setdefault('add-dup-header', {})[r] = True
                 newrecips.append(r)
-            elif ccaddrs.has_key(r.lower()):
+            elif r.lower() in ccaddrs:
                 del ccaddrs[r.lower()]
                 munge_cc = True
         else:
