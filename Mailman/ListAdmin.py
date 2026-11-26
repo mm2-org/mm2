@@ -31,9 +31,9 @@ import marshal
 from cStringIO import StringIO
 
 import email
-from email.MIMEMessage import MIMEMessage
-from email.Generator import Generator
-from email.Utils import getaddresses
+from email.mime.message import MIMEMessage
+from email.generator import Generator
+from email.utils import getaddresses
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -287,7 +287,7 @@ class ListAdmin:
             # Queue the file for delivery by qrunner.  Trying to deliver the
             # message directly here can lead to a huge delay in web
             # turnaround.  Log the moderation and add a header.
-            msg['X-Mailman-Approved-At'] = email.Utils.formatdate(localtime=1)
+            msg['X-Mailman-Approved-At'] = email.utils.formatdate(localtime=1)
             syslog('vette', '%s: held message approved, message-id: %s',
                    self.internal_name(),
                    msg.get('message-id', 'n/a'))

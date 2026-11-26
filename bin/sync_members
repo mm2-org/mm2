@@ -82,7 +82,7 @@ import sys
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
-import email.Utils
+import email.utils
 
 from Mailman import MailList
 from Mailman import Errors
@@ -206,7 +206,7 @@ def main():
             print(C_('Ignore  :  %(addr)30s'))
 
     # first filter out any invalid addresses
-    filemembers = email.Utils.getaddresses(filemembers)
+    filemembers = email.utils.getaddresses(filemembers)
     invalid = 0
     for name, addr in filemembers:
         try:
@@ -263,7 +263,7 @@ def main():
                 if isinstance(name, str):
                     name = unicode(name, errors='replace')
                 name = name.encode(enc, 'replace')
-                s = email.Utils.formataddr((name, addr)).encode(enc, 'replace')
+                s = email.utils.formataddr((name, addr)).encode(enc, 'replace')
                 print(C_('Added  : %(s)s'))
             except Errors.MMAlreadyAMember:
                 pass
@@ -280,7 +280,7 @@ def main():
                                                userack=goodbye)
                 except Errors.NotAMemberError:
                     # This can happen if the address is illegal (i.e. can't be
-                    # parsed by email.Utils.parseaddr()) but for legacy
+                    # parsed by email.utils.parseaddr()) but for legacy
                     # reasons is in the database.  Use a lower level remove to
                     # get rid of this member's entry
                     mlist.removeMember(addr)
@@ -288,7 +288,7 @@ def main():
             if isinstance(name, str):
                 name = unicode(name, errors='replace')
             name = name.encode(enc, 'replace')
-            s = email.Utils.formataddr((name, addr)).encode(enc, 'replace')
+            s = email.utils.formataddr((name, addr)).encode(enc, 'replace')
             print(C_('Removed: %(s)s'))
 
         mlist.Save()

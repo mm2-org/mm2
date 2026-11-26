@@ -19,7 +19,7 @@
 
 import re
 
-from email.MIMEText import MIMEText
+from email.mime.text import MIMEText
 
 from Mailman import mm_cfg
 from Mailman import Utils

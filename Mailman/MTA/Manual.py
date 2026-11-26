@@ -20,7 +20,7 @@
 from __future__ import print_function
 
 import sys
-import email.Utils
+import email.utils
 from cStringIO import StringIO
 
 from Mailman import mm_cfg
@@ -137,6 +137,6 @@ equivalent) file by removing the following lines, and possibly running the
         siteowner, siteowner,
         _('Mailing list removal request for list %(listname)s'),
         sfp.getvalue(), mm_cfg.DEFAULT_SERVER_LANGUAGE)
-    msg['Date'] = email.Utils.formatdate(localtime=1)
+    msg['Date'] = email.utils.formatdate(localtime=1)
     outq = get_switchboard(mm_cfg.OUTQUEUE_DIR)
     outq.enqueue(msg, recips=[siteowner], nodecorate=1)

@@ -40,9 +40,9 @@ import pipermail
 import weakref
 import binascii
 
-from email.Header import decode_header, make_header
-from email.Errors import HeaderParseError
-from email.Charset import Charset
+from email.header import decode_header, make_header
+from email.errors import HeaderParseError
+from email.charset import Charset
 
 from Mailman import mm_cfg
 from Mailman import Utils
