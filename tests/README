@@ -164,3 +164,15 @@ Regenerated snapshots differ in times and cookies, so tests must not
 depend on those.  The selftests of the tool are run with
 
     python3 tests/run.py --suite selftest --python python3 -k mkoldinst
+
+tests/fixtures/oldfmt/ holds what no buildable release writes: the
+marshal config.db and request.db of Mailman 2.0, the broken held
+requests left by 2.1.1-2.1.11, a corrupt config.pck with its good
+.last, and the queue files and pending databases of 2.0 and 2.1.4 that
+tests/e2e/test_bin_update.py hands to bin/update, listed in its
+MANIFEST.txt.  They are bytes written by Python 2, so that the tests
+read Python 2 data whichever Python runs them.
+tests/tools/mkoldfmt.py (Python 2 only) describes each file and
+writes them:
+
+    python2 tests/tools/mkoldfmt.py tests/fixtures/oldfmt

@@ -1,0 +1,34 @@
+Upgrading from version <HEX_VERSION> to <HEX_VERSION>
+getting rid of old source files
+removing <PREFIX>/Mailman/Archiver.py
+removing <PREFIX>/Mailman/HyperArch.py
+removing <PREFIX>/Mailman/HyperDatabase.py
+removing <PREFIX>/Mailman/pipermail.py
+removing <PREFIX>/Mailman/smtplib.py
+removing <PREFIX>/Mailman/Cookie.py
+removing <PREFIX>/bin/update_to_10b6
+removing <PREFIX>/scripts/mailcmd
+removing <PREFIX>/scripts/mailowner
+removing <PREFIX>/mail/wrapper
+removing directory <PREFIX>/Mailman/pythonlib and everything underneath
+removing <PREFIX>/cgi-bin/archives
+Updating mailing list: mailman
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: mailman
+
+Updating mailing list: oldlist
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: oldlist
+
+Updating Usenet watermarks
+- nothing to update here
+Nothing to do.
+updating old qfiles

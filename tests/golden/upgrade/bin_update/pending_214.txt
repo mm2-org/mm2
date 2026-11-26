@@ -1,0 +1,48 @@
+update:
+Upgrading from version <HEX_VERSION> to <HEX_VERSION>
+getting rid of old source files
+Updating mailing list: mailman
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: mailman
+
+Updating mailing list: oldlist
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: oldlist
+
+Updating mailing list: other
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: other
+
+Updating Usenet watermarks
+- nothing to update here
+Updating Mailman 2.1.4 pending.pck database
+Ignoring bad pended data: <HEX40>: ()
+WARNING: Ignoring duplicate pending ID: 1.
+updating old qfiles
+
+pending:
+mailman:
+  <CONFIRM> S (UserDesc(address=alice@example.com, fullname=Alice Old, digest=1, language=en))
+  <CONFIRM> S (UserDesc(address=victor@example.com, fullname=Victor Old, digest=0, language=en))
+oldlist:
+  <CONFIRM> C (alice@example.com, alice@example.net, 0)
+  <CONFIRM> E (oldlist, bob@example.com)
+  <CONFIRM> S (UserDesc(address=victor@example.com, fullname=Victor Old, digest=0, language=en))
+  <CONFIRM> U (alice@example.com)
+other:
+  <CONFIRM> H (1)
+  <CONFIRM> H (1)
+  <CONFIRM> S (UserDesc(address=alice@example.com, fullname=Alice Old, digest=1, language=en))
+  <CONFIRM> S (UserDesc(address=victor@example.com, fullname=Victor Old, digest=0, language=en))

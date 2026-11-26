@@ -1,0 +1,137 @@
+update:
+Upgrading from version <HEX_VERSION> to <HEX_VERSION>
+getting rid of old source files
+Updating mailing list: mailman
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: mailman
+
+Updating mailing list: oldlist
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: oldlist
+
+Updating Usenet watermarks
+- nothing to update here
+Nothing to do.
+updating old qfiles
+Warning!  Deleting empty .pck file: <PREFIX>/var/qfiles/in/<QFILE>.pck
+
+queues:
+bad/<QFILE>.psv
+(not dumped)
+
+out/<QFILE>.pck
+[----- start pickle file -----]
+<----- start object 1 ----->
+From nobody <DATE>
+From: alice@example.com
+To: oldlist@localhost.localdomain
+Message-ID: <q214-out@example.com>
+Date: <DATE>
+Subject: [Oldlist] Queued by Mailman 2.1.4
+X-BeenThere: oldlist@localhost.localdomain
+X-Mailman-Version: 2.1.4
+Precedence: list
+List-Id: <oldlist.localhost.localdomain>
+List-Unsubscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>,
+ <mailto:oldlist-request@localhost.localdomain?subject=unsubscribe>
+List-Archive: <http://localhost.localdomain/pipermail/oldlist>
+List-Post: <mailto:oldlist@localhost.localdomain>
+List-Help: <mailto:oldlist-request@localhost.localdomain?subject=help>
+List-Subscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>,
+ <mailto:oldlist-request@localhost.localdomain?subject=subscribe>
+
+A post that Mailman 2.1.4 queued for delivery.
+
+<----- start object 2 ----->
+{   '_parsemsg': False,
+    'listname': 'oldlist',
+    'original_sender': 'alice@example.com',
+    'origsubj': 'Queued by Mailman 2.1.4',
+    'received_time': 1075000000.25,
+    'recips': ['alice@example.com', 'bob@example.com'],
+    'tolist': 1,
+    'version': 3}
+[----- end pickle file -----]
+
+virgin/<QFILE>.pck
+[----- start pickle file -----]
+<----- start object 1 ----->
+From nobody <DATE>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+Subject: Welcome to the "Oldlist" mailing list
+From: oldlist-request@localhost.localdomain
+To: bob@example.com
+Message-ID: <MSGID>
+Date: <DATE>
+Precedence: bulk
+
+Welcome to the Oldlist@localhost.localdomain mailing list!
+
+<----- start object 2 ----->
+{   '_parsemsg': False,
+    'listname': 'oldlist',
+    'nodecorate': 1,
+    'received_time': 1075000100.25,
+    'recips': ['bob@example.com'],
+    'reduced_list_headers': 1,
+    'version': 3}
+[----- end pickle file -----]
+
+delivered:
+mailfrom: oldlist-bounces@localhost.localdomain
+rcpttos: alice@example.com, bob@example.com
+from: alice@example.com
+to: oldlist@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+subject: [Oldlist] Queued by Mailman 2.1.4
+x-beenthere: oldlist@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <oldlist.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>, <mailto:oldlist-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/oldlist>
+list-post: <mailto:oldlist@localhost.localdomain>
+list-help: <mailto:oldlist-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>, <mailto:oldlist-request@localhost.localdomain?subject=subscribe>
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+errors-to: oldlist-bounces@localhost.localdomain
+sender: "Oldlist" <oldlist-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+A post that Mailman 2.1.4 queued for delivery.
+--
+Oldlist mailing list
+Oldlist@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/oldlist
+
+mailfrom: oldlist-bounces@localhost.localdomain
+rcpttos: bob@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Welcome to the "Oldlist" mailing list
+from: oldlist-request@localhost.localdomain
+to: bob@example.com
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: oldlist@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <oldlist.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: oldlist-bounces@localhost.localdomain
+sender: "Oldlist" <oldlist-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Welcome to the Oldlist@localhost.localdomain mailing list!

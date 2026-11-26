@@ -1,0 +1,37 @@
+update:
+Upgrading from version <HEX_VERSION> to <HEX_VERSION>
+getting rid of old source files
+fixing all the perms on your old html archives to work with b6
+If your archives are big, this could take a minute or two...
+done
+Updating mailing list: mailman
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: mailman
+
+Updating mailing list: oldlist
+Updating the held requests database.
+- updating old private mbox file
+- updating old public mbox file
+Fixing language templates: oldlist
+
+Updating Usenet watermarks
+- nothing to update here
+Nothing to do.
+updating old qfiles
+
+files:
+d 0700 public_html/archives
+d 2775 public_html/archives/stale
+f 0664 public_html/archives/stale/index.html
+d 2770 var/archives/private/oldlist/database
+d 2775 var/archives/private/oldlist
+d 2775 var/archives/private/oldlist/2002-January
+f 0664 var/archives/private/oldlist/2002-January/000001.html
+f 0664 var/archives/private/oldlist/database/2002-January-date
+f 0664 var/archives/private/oldlist/index.html
+d 2775 var/archives/private/oldlist.mbox
+f 0600 var/archives/private/oldlist.mbox/oldlist

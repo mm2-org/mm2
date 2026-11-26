@@ -1,0 +1,203 @@
+update:
+Upgrading from version <HEX_VERSION> to <HEX_VERSION>
+getting rid of old source files
+Updating mailing list: mailman
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: mailman
+
+Updating mailing list: oldlist
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: oldlist
+
+Updating Usenet watermarks
+- nothing to update here
+Nothing to do.
+updating old qfiles
+Warning!  Not a directory: <PREFIX>/var/qfiles/<HEX40>.msg.tmp
+
+queues:
+./<HEX40>.msg.tmp
+(not dumped)
+
+in/<QFILE>.pck
+[----- start pickle file -----]
+<----- start object 1 ----->
+From alice@example.com  <DATE>
+Return-Path: <alice@example.com>
+From: alice@example.com
+To: oldlist@localhost.localdomain
+Subject: Queued by Mailman 2.0
+Message-ID: <q20-post@example.com>
+Date: <DATE>
+
+A post that Mailman 2.0 queued.
+
+<----- start object 2 ----->
+{   '_parsemsg': False,
+    'listname': 'oldlist',
+    'received_time': <TIME>,
+    'tolist': 1,
+    'version': 3}
+[----- end pickle file -----]
+
+in/<QFILE>.pck
+[----- start pickle file -----]
+<----- start object 1 ----->
+From nobody <DATE>
+From: alice@example.com
+To: oldlist@localhost.localdomain
+Message-ID: <q20-retry@example.com>
+Date: <DATE>
+Subject: [Oldlist] Retried by Mailman 2.0
+Sender: oldlist-admin@localhost.localdomain
+Errors-To: oldlist-admin@localhost.localdomain
+X-BeenThere: oldlist@localhost.localdomain
+X-Mailman-Version: 2.0.13
+Precedence: bulk
+List-Help: <mailto:oldlist-request@localhost.localdomain?subject=help>
+List-Post: <mailto:oldlist@localhost.localdomain>
+List-Subscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>,
+ <mailto:oldlist-request@localhost.localdomain?subject=subscribe>
+List-Id: <oldlist.localhost.localdomain>
+List-Unsubscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>,
+ <mailto:oldlist-request@localhost.localdomain?subject=unsubscribe>
+List-Archive: <http://localhost.localdomain/pipermail/oldlist/>
+
+A post whose delivery Mailman 2.0 retried.
+_______________________________________________
+Oldlist mailing list
+oldlist@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/oldlist
+
+<----- start object 2 ----->
+{   '_parsemsg': False,
+    'deliver_until': 1012471200.0,
+    'last_recip_count': 1,
+    'listname': 'oldlist',
+    'original_sender': 'alice@example.com',
+    'pipeline': ['SMTPDirect', 'AfterDelivery', 'Acknowledge'],
+    'received_time': <TIME>,
+    'recips': ['bob@example.com'],
+    'tolist': 1,
+    'version': 3}
+[----- end pickle file -----]
+
+in/<QFILE>.pck
+[----- start pickle file -----]
+<----- start object 1 ----->
+From nobody <DATE>
+From: outsider@example.org
+To: oldlist@localhost.localdomain
+Subject: Approved by Mailman 2.0
+Message-ID: <q20-approved@example.com>
+Date: <DATE>
+
+A non-member post that Mailman 2.0 held and the owner approved.
+
+<----- start object 2 ----->
+{   '_parsemsg': False,
+    'approved': 1,
+    'listname': 'oldlist',
+    'received_time': <TIME>,
+    'rejection_notice': 'Non-members are not allowed to post messages to this list.',
+    'tolist': 1,
+    'version': 3}
+[----- end pickle file -----]
+
+delivered:
+mailfrom: oldlist-bounces@localhost.localdomain
+rcpttos: alice@example.com, bob@example.com
+from: outsider@example.org
+to: oldlist@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+subject: [Oldlist] Approved by Mailman 2.0
+x-beenthere: oldlist@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <oldlist.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/oldlist>, <mailto:oldlist-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/oldlist/>
+list-post: <mailto:oldlist@localhost.localdomain>
+list-help: <mailto:oldlist-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>, <mailto:oldlist-request@localhost.localdomain?subject=subscribe>
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+errors-to: oldlist-bounces@localhost.localdomain
+sender: "Oldlist" <oldlist-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+A non-member post that Mailman 2.0 held and the owner approved.
+--
+Oldlist mailing list
+Oldlist@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/oldlist
+
+mailfrom: oldlist-bounces@localhost.localdomain
+rcpttos: alice@example.com, bob@example.com
+return-path: <alice@example.com>
+from: alice@example.com
+to: oldlist@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+subject: [Oldlist] Queued by Mailman 2.0
+x-beenthere: oldlist@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <oldlist.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/oldlist>, <mailto:oldlist-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/oldlist/>
+list-post: <mailto:oldlist@localhost.localdomain>
+list-help: <mailto:oldlist-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>, <mailto:oldlist-request@localhost.localdomain?subject=subscribe>
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+errors-to: oldlist-bounces@localhost.localdomain
+sender: "Oldlist" <oldlist-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+A post that Mailman 2.0 queued.
+--
+Oldlist mailing list
+Oldlist@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/oldlist
+
+mailfrom: oldlist-bounces@localhost.localdomain
+rcpttos: bob@example.com
+from: alice@example.com
+to: oldlist@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+subject: [Oldlist] Retried by Mailman 2.0
+x-beenthere: oldlist@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: bulk
+list-help: <mailto:oldlist-request@localhost.localdomain?subject=help>
+list-post: <mailto:oldlist@localhost.localdomain>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>, <mailto:oldlist-request@localhost.localdomain?subject=subscribe>
+list-id: <oldlist.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>, <mailto:oldlist-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/oldlist/>
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+errors-to: oldlist-bounces@localhost.localdomain
+sender: "Oldlist" <oldlist-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+A post whose delivery Mailman 2.0 retried.
+_______________________________________________
+Oldlist mailing list
+oldlist@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/oldlist
+--
+Oldlist mailing list
+Oldlist@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/oldlist

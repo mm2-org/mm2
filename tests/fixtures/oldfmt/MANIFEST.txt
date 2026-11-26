@@ -1,0 +1,30 @@
+Old-format list data, written by tests/tools/mkoldfmt.py under Python 2.7.18
+(marshal version 0, cPickle protocol 1 unless noted).  The descriptions in
+that tool are the source of truth; tests/unit/test_upgrade_records.py
+copies these files into list directories, tests/e2e/test_bin_update.py
+the pending databases into data/ and the qfiles-* trees into qfiles/
+(2.0: qfiles/ itself).  Python 2.7's marshal stands in for the
+older interpreters that 2.0 ran on: version 0 is their format (floats as
+text, no interning); only the order of dict entries may differ.
+
+file size: what it holds; which code wrote that format
+config.db 3195: list "Oldlist", data_version 21: members alice, Bob.Smith (case kept in the value), digest member carol, clear-text passwords, 2.0 bounce lists, the list password as 2.0 stored it with crypt() (Python 3.13 has no crypt module), member_posting_only with posters and forbidden_posters, ISO-8859-1 description; Mailman 2.0.13 MailList.Save() (marshal)
+request.db 599: held requests 3-7: subscriptions of 4, 5 and 6 items, held messages of 5 and 6 items, no version entry; Mailman 2.0.13 ListAdmin.__closedb() (marshal); 5/6-item subscriptions: 2.1a2-2.1.4
+request-buggy.pck 511: request.db converted with the 2.1.1-2.1.11 bug: 3, 4 and 6 are bare 6-tuples, 5 and 7 (op, info), version entry; Mailman 2.1.5-2.1.11 ListAdmin._UpdateRecords() and __closedb() (cPickle protocol 1)
+request-new.pck 311: held requests 5, 7 and the unsubscription 8 in today's format, version entry; Mailman 2.1.12 and later ListAdmin.__closedb() (cPickle protocol 1)
+config-good.pck.last 733: list "Rescued", data_version 96, members alice, Bob.Smith, digest member carol (attributes trimmed); Mailman 2.1.9 MailList.__save() (cPickle protocol 1)
+config-corrupt.pck 366: the first half of config-good.pck.last: a truncated pickle; a crash during MailList.__save()
+pending_subscriptions.db 134: pending subscriptions 123456 (victor) and 234567 (alice, digest), lastculltime; Mailman 2.0.13 Pending.Pending (marshal)
+pending.pck 1517: site-wide pending confirmations: subscriptions of victor and alice (UserDesc instances), unsubscription and change of address of alice, re-enable of bob on oldlist, held messages 1 (twice) and 99, an empty record; Mailman 2.1.4 Pending._save() (cPickle protocol 0)
+qfiles-2.0/48150b250e678ea7fffb9a53287d8aed95541744.msg 277: qfiles of 2.0: Queued by Mailman 2.0, tolist (text); Mailman 2.0.13 Message.Enqueue()
+qfiles-2.0/48150b250e678ea7fffb9a53287d8aed95541744.db 118: qfiles of 2.0: Queued by Mailman 2.0, tolist (metadata); Mailman 2.0.13 Message.Enqueue() (marshal)
+qfiles-2.0/5b455ed1e5201291dd25d0ac92f5a6eeb040945e.msg 236: qfiles of 2.0: Approved by Mailman 2.0, approved, rejection-notice, tolist (text); Mailman 2.0.13 Message.Enqueue()
+qfiles-2.0/5b455ed1e5201291dd25d0ac92f5a6eeb040945e.db 220: qfiles of 2.0: Approved by Mailman 2.0, approved, rejection-notice, tolist (metadata); Mailman 2.0.13 Message.Enqueue() (marshal)
+qfiles-2.0/7870203e400325db87a5d83f4c04f578d9e59351.msg 1056: qfiles of 2.0: [Oldlist] Retried by Mailman 2.0, deliver_until, last_recip_count, original_sender, pipeline, recips, tolist (text); Mailman 2.0.13 Message.Enqueue()
+qfiles-2.0/7870203e400325db87a5d83f4c04f578d9e59351.db 319: qfiles of 2.0: [Oldlist] Retried by Mailman 2.0, deliver_until, last_recip_count, original_sender, pipeline, recips, tolist (metadata); Mailman 2.0.13 Message.Enqueue() (marshal)
+qfiles-2.0/48150b250e678ea7fffb9a53287d8aed95541744.msg.tmp 120: half a message text; a crash in Mailman 2.0.13 Message.Enqueue()
+qfiles-2.1/out/1075000000.25+d94c8027d9c2606f2383b6e15b5abf37aaca0b8d.pck 1422: a post after the incoming pipeline, Subject a Header (message object); Mailman 2.1.4 Switchboard.enqueue() (cPickle protocol 1, email 2.5.4 classes)
+qfiles-2.1/out/1075000000.25+d94c8027d9c2606f2383b6e15b5abf37aaca0b8d.db 237: a post after the incoming pipeline, Subject a Header (metadata); Mailman 2.1.4 MarshalSwitchboard (marshal)
+qfiles-2.1/virgin/1075000100.25+362865f04b8b6f833a3e0252d32548571a87bb25.pck 990: a UserNotification (welcome), Subject a Header (message object); Mailman 2.1.4 Switchboard.enqueue() (cPickle protocol 1, email 2.5.4 classes)
+qfiles-2.1/virgin/1075000100.25+362865f04b8b6f833a3e0252d32548571a87bb25.db 166: a UserNotification (welcome), Subject a Header (metadata); Mailman 2.1.4 MarshalSwitchboard (marshal)
+qfiles-2.1/out/1170000000.5+079fa55b870cad637d01d1580d4837ffc29c9bab.bak 212: a backup file left behind; Mailman 2.1.9 Switchboard.dequeue() (cPickle protocol 1)

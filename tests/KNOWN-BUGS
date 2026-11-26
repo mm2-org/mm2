@@ -114,6 +114,28 @@ confirmation string").  Asserted by the `expectedFailure` test
   author name twice, so a name `"<i>x</i>"` is archived as `i>x</i`.
 - `Handlers/CookHeaders.py` munging of `From:` for `from_is_list` turns a
   raw 8-bit real name (not RFC 2047 encoded) into U+FFFD.
+- `versions.Update()` runs `ZapOldVars()` before `UpdateOldVars()`, so the
+  1.0b5 names it renames to 2.0 bounce settings stay on the list unused
+  until the next upgrade: `automatically_remove` becomes
+  `automatic_bounce_action`, and `mimimum_post_count_before_removal` (sic)
+  becomes `mimimum_post_count_before_bounce_action` (sic), which nothing
+  removes (`tests/unit/test_versions.py` `test_bounce_settings`,
+  `test_automatically_remove`).  A 1.0b5 list's `posters` and
+  `member_posting_only` stay too when it has no `moderated`
+  (`test_posters_data_version_10`).
+- The note `bin/update` prints when it cannot tell the old version
+  (`last_mailman_version` missing, `var/logs` not empty) still tells 1.0b9
+  users to copy `templates/options.html`, which 2.1 keeps in
+  `templates/en/` (`tests/e2e/test_bin_update.py`
+  `test_notfresh_and_downgrade`, golden `upgrade/bin_update/versions`).
+- When a list has both a 1.0b4 template in `templates/<list>/` and a
+  copy of the old global template in `lists/<list>/` with the same name,
+  `bin/update` leaves the 1.0b4 file where it is ("both ... exist, leaving
+  untouched") and then deletes the `lists/<list>/` copy as identical to the
+  global file: the list's own 1.0b4 template stays only in
+  `templates/<list>/`, which nothing reads or removes.  2.1 reads neither
+  place, so the pages do not change (`tests/e2e/test_bin_update.py`
+  `test_language_templates_moved`, golden `upgrade/bin_update/templates`).
 - When `bin/update` splits the site-wide `data/pending.pck` of 2.1.4 and
   older, it gives each held-message confirmation (`H`) to the first list,
   in directory order, that holds a request with its id, and drops a
@@ -661,3 +683,98 @@ recoded with the attributes and the page reads as Russian.  Asserted by the
 `Koi8RussianTests.test_russian_listinfo_template_is_recoded` (in the same
 four classes).  The snapshots from 2.1.20 on store the template in UTF-8,
 and their page reads correctly (`Utf8RussianTests`).
+
+## versions.py fails on old lists that have posters
+
+Found by: `tests/unit/test_versions.py`
+`UpdateOldVarsTest.test_posters_with_moderated_fails`.
+
+`UpdateOldVars()` converts the 2.0 posting settings (`moderated`,
+`member_posting_only`, `posters`, added in 2.1b3) first and deletes
+`posters`; the 1.0 conversions after it still read `l.posters`: for a list
+with `posters_includes_members` (1.0 betas) that stores `moderated`, and
+for a list with `data_version` 10 or lower that stores `moderated`.
+Mailman 1.0 (data_version 15) stores `moderated` and `posters` for every
+list in `InitVars()`; the code of the releases before 1.0b6, which wrote
+data_version 10 and lower, is not available, so whether all of their
+lists stored `moderated` is not known (a list without it loads, see
+`test_posters_data_version_10`).  Such a list makes `versions.Update()`
+raise `AttributeError: posters` and the list cannot be loaded.  Expected:
+the list is upgraded and the addresses on `posters` may post
+(`accept_these_nonmembers`).  Asserted by the `expectedFailure` test
+`UpdateOldVarsTest.test_posters_with_moderated`.
+
+## versions.py compares 2.0 posters with members case-sensitively
+
+Found by: `tests/unit/test_versions.py`
+`UpdateOldVarsTest.test_posters_case_differs_from_member`.
+
+For a list with `moderated` and `member_posting_only` off and a
+non-empty `posters` (only those addresses may post), Mailman 2.0
+lowercased `posters` before comparing them with the sender
+(`Handlers/Hold.py` of 2.0.13, `map(string.lower, mlist.posters)`).  The
+2.1 conversion of that case sets a member's Moderate flag when
+`member not in l.posters`, comparing the lowercased member key with the
+addresses as written: a member listed as `Bob@Example.com` could post
+under 2.0 and is moderated after the upgrade.  (For a moderated list 2.0
+did not lowercase `posters`, so such a member was held there too, and the
+conversion keeps that.)  Expected: in the "only posters may post" case the
+comparison ignores case, as 2.0's did; moderated lists stay as they are.
+Asserted by the `expectedFailure` test
+`UpdateOldVarsTest.test_posters_case_differs_from_member_not_moderated`.
+
+## versions.py does not hold the bad_posters of a 1.0b5 list
+
+Found by: `tests/unit/test_versions.py`
+`UpdateOldVarsTest.test_bad_posters`.
+
+`UpdateOldVars()` renames the 1.0b5 attribute `bad_posters` to
+`forbidden_posters` only after it has converted `forbidden_posters` into
+moderated members and `hold_these_nonmembers`.  The addresses end up in a
+`forbidden_posters` attribute that nothing reads, and their posts are no
+longer held.  Expected: they are converted like a 2.0 list's
+`forbidden_posters`.  Asserted by the `expectedFailure` test
+`UpdateOldVarsTest.test_bad_posters_are_held`.
+
+## bin/update moves an old mbox where nothing reads it
+
+Found by: `tests/e2e/test_bin_update.py`
+`BinUpdateTest.test_archive_path_fixer` (golden
+`upgrade/bin_update/archive_path_fixer`).
+
+For a list from before 1.0b6, whose mbox was the file
+`archives/private/<list>`, `dolist()` moves that file to
+`archives/private/<list>.mbox/<list>`.  The archiver appends to, and
+`bin/arch` rebuilds from, `<list>.mbox/<list>.mbox` (2.0 used that name
+too), so the old posts are left out of every rebuilt archive.  Expected:
+the old mbox ends up in `<list>.mbox/<list>.mbox`.  Asserted by the
+`expectedFailure` test `BinUpdateTest.test_old_mbox_is_archived`.
+
+## bin/update does not remove 2.0's MailCommandHandler.py
+
+Found by: `tests/e2e/test_bin_update.py`
+`BinUpdateTest.test_old_sources_removed` (golden
+`upgrade/bin_update/old_sources`).
+
+`main()` removes the modules of older releases with
+`remove_old_sources()`, which adds the `c` of the byte-compiled file only
+to names ending in `.py`.  Its list names `Mailman/MailCommandHandler`
+without `.py`, a name that never existed; Mailman 2.0's
+`Mailman/MailCommandHandler.py` (replaced by `Mailman/Commands/` in 2.1)
+and its `.pyc` are left in an upgraded installation.  Expected: both are
+removed.  Asserted by the `expectedFailure` test
+`BinUpdateTest.test_old_mail_command_handler_removed`.
+
+## A 2.0 message queued for a retry gets a second footer
+
+Found by: `tests/e2e/test_bin_update.py`
+`BinUpdateTest.test_qfiles_20_retry_decorated_twice` (golden
+`upgrade/bin_update/qfiles_20`).
+
+Mailman 2.0 queued a message whose delivery failed with the rest of its
+pipeline (`SMTPDirect`, `AfterDelivery`, `Acknowledge`), after its
+`Decorate` handler had added the footer.  `bin/update` queues it again in
+`qfiles/in` with that pipeline, and today's `SMTPDirect` decorates the
+message itself (2.1 has no `Decorate` step), so the recipients get the
+footer twice.  Expected: the footer once.  Asserted by the
+`expectedFailure` test `BinUpdateTest.test_qfiles_20_retry_decorated_once`.

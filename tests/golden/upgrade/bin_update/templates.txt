@@ -1,0 +1,33 @@
+update:
+Upgrading from version <HEX_VERSION> to <HEX_VERSION>
+getting rid of old source files
+Updating mailing list: mailman
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: mailman
+
+Updating mailing list: oldlist
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+- This list looks like it might have <= b4 list templates around
+- moved <PREFIX>/templates/oldlist/roster.html to <PREFIX>/var/lists/oldlist/roster.html
+- both <PREFIX>/templates/oldlist/listinfo.html and <PREFIX>/var/lists/oldlist/listinfo.html exist, leaving untouched
+Fixing language templates: oldlist
+
+Updating Usenet watermarks
+- nothing to update here
+Nothing to do.
+updating old qfiles
+
+files:
+templates/oldlist/listinfo.html: <html>listinfo of oldlist, Mailman 1.0b4</html>
+templates/options.html.prev: old options
+var/lists/oldlist/en/options.html: (a copy of templates/en/options.html)
+var/lists/oldlist/roster.html: <html>roster of oldlist, Mailman 1.0b4</html>
+var/lists/oldlist/subscribe.html: <html>subscribe of oldlist</html>
