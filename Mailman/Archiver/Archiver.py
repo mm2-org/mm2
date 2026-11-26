@@ -205,7 +205,7 @@ class Archiver:
         else:
             # use the internal archiver
             f = StringIO(txt)
-            import HyperArch
+            from Mailman.Archiver import HyperArch
             h = HyperArch.HyperArchive(self)
             h.processUnixMailbox(f)
             h.close()

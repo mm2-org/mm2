@@ -773,7 +773,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         if not waslocked:
             self.Lock()
         try:
-            from versions import Update
+            from Mailman.versions import Update
             Update(self, stored_state)
             self.data_version = mm_cfg.DATA_FILE_VERSION
             self.Save()
