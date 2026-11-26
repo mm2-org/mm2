@@ -72,8 +72,7 @@ def process(res, args):
             modhelps[cmdname] = help
     # Now sort the command helps
     helptext = []
-    keys = modhelps.keys()
-    keys.sort()
+    keys = sorted(modhelps.keys())
     for cmd in keys:
         helptext.append(modhelps[cmd])
     commands = EMPTYSTRING.join(helptext)

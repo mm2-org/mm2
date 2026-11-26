@@ -70,8 +70,7 @@ class DumbBTree:
 
     def __sort(self, dirty=None):
         if self.__dirty == 1 or dirty:
-            self.sorted = self.dict.keys()
-            self.sorted.sort()
+            self.sorted = sorted(self.dict.keys())
             self.__dirty = 0
 
     def lock(self):

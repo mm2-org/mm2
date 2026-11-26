@@ -91,7 +91,7 @@ def ReadFile(filename):
     else:
         fp = open(filename)
         closep = True
-    lines = filter(None, [line.strip() for line in fp.readlines()])
+    lines = list(filter(None, [line.strip() for line in fp.readlines()]))
     if closep:
         fp.close()
     return lines

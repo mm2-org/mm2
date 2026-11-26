@@ -728,7 +728,7 @@ def get_item_gui_value(mlist, category, kind, varname, params, extra):
            values, legend, selected = params
         else:
            values = mlist.GetAvailableLanguages()
-           legend = map(_, map(Utils.GetLanguageDescr, values))
+           legend = list(map(_, map(Utils.GetLanguageDescr, values)))
            selected = values.index(mlist.preferred_language)
         return SelectOptions(varname, values, legend, selected)
     elif kind == mm_cfg.Topics:
@@ -978,8 +978,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
         if qsenviron:
             qs = cgi.parse_qs(qsenviron)
             bucket = qs.get('letter', '0')[0].lower()
-        keys = buckets.keys()
-        keys.sort()
+        keys = sorted(buckets.keys())
         if not bucket or bucket not in buckets:
             bucket = keys[0]
         members = buckets[bucket]
@@ -1049,7 +1048,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
     # Find the longest name in the list
     longest = 0
     if members:
-        names = filter(None, [mlist.getMemberName(s) for s in members])
+        names = list(filter(None, [mlist.getMemberName(s) for s in members]))
         # Make the name field at least as long as the longest email address
         longest = max([len(s) for s in names + members])
     # Abbreviations for delivery status details
@@ -1662,8 +1661,8 @@ def change_options(mlist, category, subcat, cgidata, doc):
             # Strip leading/trailing whitespace and convert numeric HTML
             # entities.
             return re.sub(r'&#(\d+);', i_to_c, x.strip())
-        entries = filter(None,
-                         [clean_input(n) for n in memberlist.splitlines()])
+        entries = list(filter(None,
+                         [clean_input(n) for n in memberlist.splitlines()]))
         lc_addresses = [parseaddr(x)[1].lower() for x in entries
                         if parseaddr(x)[1]]
         subscribe_errors = []

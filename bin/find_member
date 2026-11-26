@@ -167,8 +167,7 @@ def main():
         return
 
     matches = scanlists(options)
-    addrs = matches.keys()
-    addrs.sort()
+    addrs = sorted(matches.keys())
     for k in addrs:
         hits = matches[k]
         lists = hits.keys()

@@ -79,7 +79,7 @@ def helds_by_skey(mlist, ssort=SSENDER):
             skey = (ptime, sender)
         byskey.setdefault(skey, []).append((ptime, id))
     # Sort groups by time
-    for k, v in byskey.items():
+    for k, v in list(byskey.items()):
         if len(v) > 1:
             v.sort()
             byskey[k] = v
@@ -387,8 +387,7 @@ def show_pending_subs(mlist, form):
     for id in pendingsubs:
         addr = mlist.GetRecord(id)[1]
         byaddrs.setdefault(addr, []).append(id)
-    addrs = byaddrs.items()
-    addrs.sort()
+    addrs = sorted(byaddrs.items())
     num = 0
     for addr, ids in addrs:
         # Eliminate duplicates.
@@ -444,8 +443,7 @@ def show_pending_unsubs(mlist, form):
     for id in pendingunsubs:
         addr = mlist.GetRecord(id)
         byaddrs.setdefault(addr, []).append(id)
-    addrs = byaddrs.items()
-    addrs.sort()
+    addrs = sorted(byaddrs.items())
     num = 0
     for addr, ids in addrs:
         # Eliminate duplicates
@@ -501,8 +499,7 @@ def show_helds_overview(mlist, form, ssort=SSENDER):
     admindburl = mlist.GetScriptURL('admindb', absolute=1)
     table = Table(border=0)
     form.AddItem(table)
-    skeys = byskey.keys()
-    skeys.sort()
+    skeys = sorted(byskey.keys())
     for skey in skeys:
         sender = skey[1]
         qsender = quote_plus(sender)

@@ -96,8 +96,7 @@ def main():
             unique = {}
             for addr in bylist[listname]:
                 unique[addr] = 1
-            keys = unique.keys()
-            keys.sort()
+            keys = sorted(unique.keys())
             print(listname)
             for k in keys:
                 print('\t', k, sep='')
@@ -106,8 +105,7 @@ def main():
         for listname in listnames:
             for addr in bylist[listname]:
                 unique[addr] = 1
-        keys = unique.keys()
-        keys.sort()
+        keys = sorted(unique.keys())
         for k in keys:
             print(k)
 

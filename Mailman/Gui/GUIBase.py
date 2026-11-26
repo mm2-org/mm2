@@ -197,8 +197,7 @@ class GUIBase:
                 del ids[allowed]
         if ids:
             # What's left are not allowed
-            badkeys = ids.keys()
-            badkeys.sort()
+            badkeys = sorted(ids.keys())
             bad = BADJOINER.join(badkeys)
             doc.addError(_(
                 """The following illegal substitution variables were
