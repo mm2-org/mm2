@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mailman xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="ssi-1.0.xsd">
+    <list name="test">
+        <configuration>
+            <option name="preferred_language" type="string">en</option>
+            <option name="password" type="string"><HEX40></option>
+            <option name="real_name" type="string">Test</option>
+            <option name="owner" type="email_list">
+                <value>owner@example.com</value>
+            </option>
+            <option name="moderator" type="email_list"/>
+            <option name="description" type="string">Resume &amp; &lt;tags&gt;</option>
+            <option name="info" type="text">line one
+line two
+</option>
+            <option name="subject_prefix" type="string">[Test] </option>
+            <option name="from_is_list" type="radio">0</option>
+            <option name="anonymous_list" type="radio">False</option>
+            <option name="first_strip_reply_to" type="radio">False</option>
+            <option name="reply_goes_to_list" type="radio">0</option>
+            <option name="reply_to_address" type="email"></option>
+            <option name="umbrella_list" type="radio">False</option>
+            <option name="umbrella_member_suffix" type="string">-owner</option>
+            <option name="send_reminders" type="radio">True</option>
+            <option name="welcome_msg" type="text"></option>
+            <option name="send_welcome_msg" type="radio">True</option>
+            <option name="goodbye_msg" type="text"></option>
+            <option name="send_goodbye_msg" type="radio">True</option>
+            <option name="admin_immed_notify" type="radio">True</option>
+            <option name="admin_notify_mchanges" type="radio">False</option>
+            <option name="respond_to_post_requests" type="radio">True</option>
+            <option name="emergency" type="bool">0</option>
+            <option name="new_member_options" type="checkbox">256</option>
+            <option name="administrivia" type="radio">True</option>
+            <option name="max_message_size" type="number">40</option>
+            <option name="admin_member_chunksize" type="number">30</option>
+            <option name="host_name" type="host">localhost.localdomain</option>
+            <option name="include_rfc2369_headers" type="radio">1</option>
+            <option name="include_list_post_header" type="radio">1</option>
+            <option name="include_sender_header" type="radio">1</option>
+            <option name="drop_cc" type="radio">True</option>
+            <option name="max_days_to_hold" type="number">0</option>
+            <option name="preferred_language" type="select">en</option>
+            <option name="available_languages" type="checkbox">
+                <value>en</value>
+            </option>
+            <option name="encode_ascii_prefixes" type="radio">0</option>
+            <option name="nondigestable" type="bool">True</option>
+            <option name="msg_header" type="text"></option>
+            <option name="msg_footer" type="text">--
+$real_name mailing list
+$real_name@$host_name
+${web_page_url}listinfo$cgiext/$_internal_name
+</option>
+            <option name="scrub_nondigest" type="bool">False</option>
+            <option name="regular_exclude_lists" type="email_list"/>
+            <option name="regular_exclude_ignore" type="bool">True</option>
+            <option name="regular_include_lists" type="email_list"/>
+            <option name="digestable" type="bool">True</option>
+            <option name="digest_is_default" type="radio">False</option>
+            <option name="mime_is_default_digest" type="radio">False</option>
+            <option name="digest_size_threshhold" type="number">30</option>
+            <option name="digest_send_periodic" type="radio">True</option>
+            <option name="digest_header" type="text"></option>
+            <option name="digest_footer" type="text">$real_name mailing list
+$real_name@$host_name
+${web_page_url}listinfo$cgiext/$_internal_name
+</option>
+            <option name="digest_volume_frequency" type="radio">1</option>
+            <option name="advertised" type="radio">True</option>
+            <option name="subscribe_policy" type="radio">1</option>
+            <option name="subscribe_auto_approval" type="email_list_ex"/>
+            <option name="unsubscribe_policy" type="radio">0</option>
+            <option name="ban_list" type="email_list_ex"/>
+            <option name="private_roster" type="radio">1</option>
+            <option name="obscure_addresses" type="radio">True</option>
+            <option name="default_member_moderation" type="radio">False</option>
+            <option name="member_verbosity_threshold" type="number">0</option>
+            <option name="member_verbosity_interval" type="number">300</option>
+            <option name="member_moderation_action" type="radio">0</option>
+            <option name="member_moderation_notice" type="text"></option>
+            <option name="dmarc_moderation_action" type="radio">0</option>
+            <option name="dmarc_quarantine_moderation_action" type="radio">True</option>
+            <option name="dmarc_none_moderation_action" type="radio">False</option>
+            <option name="dmarc_moderation_notice" type="text"></option>
+            <option name="dmarc_moderation_addresses" type="email_list_ex"/>
+            <option name="dmarc_wrapped_message_text" type="text"></option>
+            <option name="equivalent_domains" type="text"></option>
+            <option name="accept_these_nonmembers" type="email_list_ex"/>
+            <option name="hold_these_nonmembers" type="email_list_ex"/>
+            <option name="reject_these_nonmembers" type="email_list_ex"/>
+            <option name="discard_these_nonmembers" type="email_list_ex"/>
+            <option name="generic_nonmember_action" type="radio">1</option>
+            <option name="forward_auto_discards" type="radio">True</option>
+            <option name="nonmember_rejection_notice" type="text"></option>
+            <option name="require_explicit_destination" type="radio">True</option>
+            <option name="acceptable_aliases" type="text">
+</option>
+            <option name="max_num_recipients" type="number">10</option>
+            <option name="header_filter_rules" type="header_filter"/>
+            <option name="bounce_matching_headers" type="text">
+# Lines that *start* with a '#' are comments.
+to: friend@public.com
+message-id: relay.comanche.denmark.eu
+from: list@listme.com
+from: .*@uplinkpro.com
+</option>
+            <option name="bounce_processing" type="bool">True</option>
+            <option name="bounce_score_threshold" type="number">5.0</option>
+            <option name="bounce_info_stale_after" type="number">7</option>
+            <option name="bounce_you_are_disabled_warnings" type="number">3</option>
+            <option name="bounce_you_are_disabled_warnings_interval" type="number">7</option>
+            <option name="bounce_unrecognized_goes_to_list_owner" type="bool">True</option>
+            <option name="bounce_notify_owner_on_bounce_increment" type="bool">False</option>
+            <option name="bounce_notify_owner_on_disable" type="bool">True</option>
+            <option name="bounce_notify_owner_on_removal" type="bool">True</option>
+            <option name="archive" type="bool">True</option>
+            <option name="archive_private" type="radio">0</option>
+            <option name="archive_volume_frequency" type="radio">1</option>
+            <option name="nntp_host" type="string"></option>
+            <option name="linked_newsgroup" type="string"></option>
+            <option name="gateway_to_news" type="bool">0</option>
+            <option name="gateway_to_mail" type="bool">0</option>
+            <option name="news_moderation" type="radio">0</option>
+            <option name="news_prefix_subject_too" type="bool">1</option>
+            <option name="autorespond_postings" type="bool">0</option>
+            <option name="autoresponse_postings_text" type="upload"></option>
+            <option name="autorespond_admin" type="bool">0</option>
+            <option name="autoresponse_admin_text" type="upload"></option>
+            <option name="autorespond_requests" type="radio">0</option>
+            <option name="autoresponse_request_text" type="upload"></option>
+            <option name="autoresponse_graceperiod" type="number">90</option>
+            <option name="filter_content" type="radio">False</option>
+            <option name="filter_mime_types" type="text"></option>
+            <option name="pass_mime_types" type="text">multipart
+message/rfc822
+application/pgp-signature
+text/plain</option>
+            <option name="filter_filename_extensions" type="text">exe
+bat
+cmd
+com
+pif
+scr
+vbs
+cpl</option>
+            <option name="pass_filename_extensions" type="text"></option>
+            <option name="collapse_alternatives" type="radio">True</option>
+            <option name="convert_html_to_plaintext" type="radio">True</option>
+            <option name="filter_action" type="radio">0</option>
+            <option name="topics_enabled" type="radio">0</option>
+            <option name="topics_bodylines_limit" type="number">5</option>
+            <option name="topics" type="topics"/>
+        </configuration>
+        <roster>
+            <member id="a@example.com">
+                <realname>Andrew A</realname>
+                <password>{NONE}</password>
+                <language>en</language>
+                <delivery delivery="regular" status="enabled"/>
+                <ack>False</ack>
+                <hide>False</hide>
+                <mod>False</mod>
+                <nmtopics>False</nmtopics>
+                <nodupes>True</nodupes>
+                <nomail>False</nomail>
+                <noremind>False</noremind>
+                <notmetoo>False</notmetoo>
+                <topics/>
+            </member>
+            <member id="b@example.com">
+                <realname/>
+                <password>{NONE}</password>
+                <language>en</language>
+                <delivery delivery="plain" status="enabled"/>
+                <ack>False</ack>
+                <hide>False</hide>
+                <mod>False</mod>
+                <nmtopics>False</nmtopics>
+                <nodupes>True</nodupes>
+                <nomail>False</nomail>
+                <noremind>False</noremind>
+                <notmetoo>False</notmetoo>
+                <topics/>
+            </member>
+            <member id="c@example.com">
+                <realname/>
+                <password>{NONE}</password>
+                <language>en</language>
+                <delivery changed="<DATE>" delivery="mime" reason="byadmin" status="disabled"/>
+                <ack>False</ack>
+                <hide>False</hide>
+                <mod>False</mod>
+                <nmtopics>False</nmtopics>
+                <nodupes>True</nodupes>
+                <nomail>False</nomail>
+                <noremind>False</noremind>
+                <notmetoo>False</notmetoo>
+                <topics/>
+            </member>
+        </roster>
+    </list>
+</mailman>

@@ -1,0 +1,56 @@
+mailfrom: deutsch2-bounces@localhost.localdomain
+rcpttos: owner@example.com
+mime-version: 1.0
+content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: quoted-printable
+subject: Ihre neue Mailingliste: deutsch2
+from: mailman-owner@localhost.localdomain
+to: owner@example.com
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: deutsch2@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <deutsch2.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: deutsch2-bounces@localhost.localdomain
+sender: "Deutsch2" <deutsch2-bounces@localhost.localdomain>
+--- part 1 text/plain iso-8859-1
+Die Mailingliste "deutsch2" wurde soeben für Sie angelegt. Hier nun
+ein paar grundlegende Informationen über Ihre neue Liste.
+
+Ihr Mailinglisten-Passwort lautet:
+
+    pw3
+
+Sie benötigen dieses Passwort um die Liste zu konfigurieren.
+Darüberhinaus wird es zur Bearbeitung von administrativen Anfragen
+(z.B. Genehmigung von E-Mails an die Liste) benötigt.
+
+Sie können Ihre Mailingliste unter der folgenden Adresse
+administrieren:
+
+    http://localhost.localdomain/mailman/admin/deutsch2
+
+Die Webseite für Benutzer Ihrer Mailingliste ist:
+
+    http://localhost.localdomain/mailman/listinfo/deutsch2
+
+Sie können sogar diese Webseiten individuell gestalten. Allerdings
+müssen sie über entsprechende HTML-Kenntnisse verfügen.
+
+Es gibt eine e-mail-basierte Schnittstelle zu Mailman; Informationen
+darüber erhalten Sie, indem Sie einem E-Mail mit dem Wort "help" in
+der Betreffzeile oder im Text an die folgende Adresse senden:
+
+    deutsch2-request@localhost.localdomain
+
+Um einem Abonnenten zu kündigen, klicken Sie auf der
+Informationswebseite der Liste (siehe oben) auf die E-Mail-Adresse des
+Abonnenten (oder geben Sie die Adresse ein) als ob Sie dieser Abonnent
+wären.
+
+Anstelle des Passworts des Abonnenten geben Sie allerdings Ihr
+Admin-Passwort ein.
+
+Bitte richten Sie alle Fragen an mailman-owner@localhost.localdomain.

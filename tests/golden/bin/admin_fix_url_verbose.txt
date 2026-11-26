@@ -1,0 +1,3 @@
+Setting web_page_url to: http://localhost.localdomain/mailman/
+Setting host_name to: localhost.localdomain
+Saving list

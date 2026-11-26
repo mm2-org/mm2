@@ -1,0 +1,5 @@
+No such list: test.  Removing its residual archives.
+Removing private archives
+Removing private archives
+Removing public archives
+test public archives not found as <PREFIX>/var/archives/public/test.mbox

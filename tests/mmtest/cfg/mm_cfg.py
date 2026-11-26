@@ -5,7 +5,7 @@ import os
 SMTPHOST = '127.0.0.1'
 SMTPPORT = int(os.environ.get('MMTEST_SMTP_PORT', '9'))
 DMARC_ORGANIZATIONAL_DOMAIN_DATA_URL = None
-MTA = None
+MTA = os.environ.get('MMTEST_MTA') or None
 # Per-test overrides of global settings, set through self.env.
 if os.environ.get('MMTEST_HTML2TEXT'):
     HTML_TO_PLAIN_TEXT_COMMAND = os.environ['MMTEST_HTML2TEXT'] + \
@@ -46,3 +46,9 @@ if os.environ.get('MMTEST_FORM_LIFETIME'):
 if os.environ.get('MMTEST_OWNERS_CAN_DELETE_THEIR_OWN_LISTS'):
     OWNERS_CAN_DELETE_THEIR_OWN_LISTS = int(
         os.environ['MMTEST_OWNERS_CAN_DELETE_THEIR_OWN_LISTS'])
+# Commands run for MTA = 'Postfix' (default: /usr/sbin/postalias and
+# /usr/sbin/postmap); the tests use mmtest/fakepostfix.py.
+if os.environ.get('MMTEST_POSTFIX_ALIAS_CMD'):
+    POSTFIX_ALIAS_CMD = os.environ['MMTEST_POSTFIX_ALIAS_CMD']
+if os.environ.get('MMTEST_POSTFIX_MAP_CMD'):
+    POSTFIX_MAP_CMD = os.environ['MMTEST_POSTFIX_MAP_CMD']

@@ -1,0 +1,2 @@
+    <PREFIX>/var/lists/two/config.pck.last: arbage
+    <PREFIX>/var/lists/two/config.db: bad marshal data (unknown type code)

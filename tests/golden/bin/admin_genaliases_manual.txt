@@ -1,0 +1,27 @@
+To finish creating your mailing list, you must edit your /etc/aliases (or
+equivalent) file by adding the following lines, and possibly running the
+`newaliases' program:
+
+## mailman mailing list
+mailman:              "|<PREFIX>/mail/mailman post mailman"
+mailman-admin:        "|<PREFIX>/mail/mailman admin mailman"
+mailman-bounces:      "|<PREFIX>/mail/mailman bounces mailman"
+mailman-confirm:      "|<PREFIX>/mail/mailman confirm mailman"
+mailman-join:         "|<PREFIX>/mail/mailman join mailman"
+mailman-leave:        "|<PREFIX>/mail/mailman leave mailman"
+mailman-owner:        "|<PREFIX>/mail/mailman owner mailman"
+mailman-request:      "|<PREFIX>/mail/mailman request mailman"
+mailman-subscribe:    "|<PREFIX>/mail/mailman subscribe mailman"
+mailman-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe mailman"
+
+## test mailing list
+test:              "|<PREFIX>/mail/mailman post test"
+test-admin:        "|<PREFIX>/mail/mailman admin test"
+test-bounces:      "|<PREFIX>/mail/mailman bounces test"
+test-confirm:      "|<PREFIX>/mail/mailman confirm test"
+test-join:         "|<PREFIX>/mail/mailman join test"
+test-leave:        "|<PREFIX>/mail/mailman leave test"
+test-owner:        "|<PREFIX>/mail/mailman owner test"
+test-request:      "|<PREFIX>/mail/mailman request test"
+test-subscribe:    "|<PREFIX>/mail/mailman subscribe test"
+test-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe test"

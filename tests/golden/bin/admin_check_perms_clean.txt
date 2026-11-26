@@ -1,0 +1,7 @@
+directory permissions must be 02775: <PREFIX>/var.pristine/archives/private
+Warning: Private archive directory is other-executable (o+x).
+         This could allow other users on your system to read private archives.
+         If you're on a shared multiuser system, you should consult the
+         installation manual on how to fix this.
+Problems found: 1
+Re-run as <USER> (or root) with -f flag to fix

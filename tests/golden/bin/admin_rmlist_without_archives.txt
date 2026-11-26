@@ -1,0 +1,2 @@
+Not removing archives.  Reinvoke with -a to remove them.
+Removing list info

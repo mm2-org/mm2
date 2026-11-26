@@ -1,0 +1,13 @@
+Configuration and build information for Mailman
+
+Mailman version: <VER>
+Build Date:      <DATE>
+
+prefix:          <PREFIX>
+var_prefix:      <PREFIX>/var
+mailman_user:    <NAME>
+mailman_group:   <NAME>
+mail_group:      <NAME>
+cgi_group:       <NAME>
+
+configure_opts: "--prefix=<PREFIX> --with-var-prefix=<PREFIX>/var --with-python=<PYTHON> --with-username=<NAME> --with-groupname=<NAME> --with-mailhost=localhost.localdomain --with-urlhost=localhost.localdomain --without-permcheck"

@@ -1,0 +1,5 @@
+List: one
+   <PREFIX>/var/lists/one/config.pck: okay
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/one/config.pck.last'
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/one/config.db'
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/one/config.db.last'

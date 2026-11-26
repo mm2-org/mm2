@@ -1,0 +1,14 @@
+Upgrading from version <VERSION> to <VERSION>
+getting rid of old source files
+Updating mailing list: mailman
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: mailman
+
+Updating Usenet watermarks
+- nothing to update here
+Nothing to do.
+updating old qfiles

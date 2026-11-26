@@ -485,3 +485,31 @@ A description that is a `unicode` object with characters outside ASCII (as
 `N matching mailing lists found:` and before any list is printed.  `-b` is not
 affected.  Expected: the listing is printed.  Asserted by the `expectedFailure`
 test `OwnersAdminsListsTest.test_list_lists_unicode_description_is_listed`.
+
+## export.py fails on non-ASCII values
+
+Found by: `tests/e2e/test_bin_admin.py`
+`DbToolsTest.test_export_xml_charset_mismatches`.
+
+`bin/export.py` converts every value with `unicode(value)` and writes it either
+to `sys.stdout` (no encoding when stdout is a pipe) or, with `-o`, through
+`codecs.open(..., 'utf-8')`.  A non-ASCII byte string (such as the description a
+web form stores, or the real name `add_members` stores) ends in
+`UnicodeDecodeError` in both modes, and a non-ASCII text value (as
+`config_list -i` stores a unicode literal) ends in `UnicodeEncodeError` on stdout;
+only text values with `-o` work.  Exit code 1 and a traceback, nothing useful
+exported.  Expected: the XML is written.  Asserted by the `expectedFailure` tests
+`DbToolsTest.test_export_xml_writes_text_to_stdout` and
+`DbToolsTest.test_export_xml_writes_bytes`.
+
+## transcheck crashes on an unknown language
+
+Found by: `tests/e2e/test_bin_admin.py`
+`InfoToolsTest.test_transcheck`.
+
+`bin/transcheck xx`, for a language without a `templates/xx/` directory (or run
+from outside the installation directory, as the paths are relative), prints
+`can't open templates/xx/` and then dies with `UnboundLocalError: local variable
+'files' referenced before assignment`, exit code 1.  Expected: the message and a
+clean exit with a non-zero code.  Asserted by the `expectedFailure` test
+`InfoToolsTest.test_transcheck_unknown_language_is_reported`.

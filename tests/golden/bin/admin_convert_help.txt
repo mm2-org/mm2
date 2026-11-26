@@ -1,0 +1,5 @@
+Convert a list's interpolation strings from %-strings to $-strings.
+
+This script is intended to be run as a bin/withlist script, i.e.
+
+% bin/withlist -l -r convert <mylist>

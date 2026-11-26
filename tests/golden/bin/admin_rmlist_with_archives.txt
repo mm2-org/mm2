@@ -1,0 +1,5 @@
+Removing list info
+Removing private archives
+Removing private archives
+Removing public archives
+other public archives not found as <PREFIX>/var/archives/public/other.mbox

@@ -1,0 +1,11 @@
+====================> <PREFIX>/var/qfiles/in/<QFILE>.pck
+Content-Type: text/plain; charset="us-ascii"
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+From: a@example.com
+To: test@localhost.localdomain
+Subject: Hello
+Message-ID: <mmtest-0001@example.com>
+Date: <DATE>
+
+Body

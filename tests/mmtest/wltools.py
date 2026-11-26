@@ -118,3 +118,20 @@ def check_list_password(mlist, password):
     from Mailman import mm_cfg
     ok = mlist.Authenticate([mm_cfg.AuthListAdmin], password)
     print(int(bool(ok)))
+
+
+
+def check_site_password(mlist, password):
+    """Print 1 when ``password`` is accepted as the site administrator
+    password of the list, 0 when it is not."""
+    from Mailman import mm_cfg
+    ok = mlist.Authenticate([mm_cfg.AuthSiteAdmin], password)
+    print(int(bool(ok)))
+
+
+
+def check_creator_password(mlist, password):
+    """Print 1 when ``password`` is the list creator password of the site,
+    0 when it is not."""
+    from Mailman import Utils
+    print(int(bool(Utils.check_global_password(password, siteadmin=0))))

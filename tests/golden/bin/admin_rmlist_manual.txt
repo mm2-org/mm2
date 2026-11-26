@@ -1,0 +1,19 @@
+Not removing archives.  Reinvoke with -a to remove them.
+
+To finish removing your mailing list, you must edit your /etc/aliases (or
+equivalent) file by removing the following lines, and possibly running the
+`newaliases' program:
+
+## test mailing list
+test:              "|<PREFIX>/mail/mailman post test"
+test-admin:        "|<PREFIX>/mail/mailman admin test"
+test-bounces:      "|<PREFIX>/mail/mailman bounces test"
+test-confirm:      "|<PREFIX>/mail/mailman confirm test"
+test-join:         "|<PREFIX>/mail/mailman join test"
+test-leave:        "|<PREFIX>/mail/mailman leave test"
+test-owner:        "|<PREFIX>/mail/mailman owner test"
+test-request:      "|<PREFIX>/mail/mailman request test"
+test-subscribe:    "|<PREFIX>/mail/mailman subscribe test"
+test-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe test"
+
+Removing list info
