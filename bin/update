@@ -413,7 +413,7 @@ def remove_old_sources(module):
 
 def update_qfiles():
     print(C_('updating old qfiles'))
-    prefix = `time.time()` + '+'
+    prefix = repr(time.time()) + '+'
     # Be sure the qfiles/in directory exists (we don't really need the
     # switchboard object, but it's convenient for creating the directory).
     sb = Switchboard(mm_cfg.INQUEUE_DIR)

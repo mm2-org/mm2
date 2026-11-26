@@ -2,17 +2,6 @@
 # This list may only shrink.  Regenerate it with
 #     python3 tests/tools/py3syntax.py --update
 # and read "git diff tests/PY3-UNPARSED": lines are only removed.
-Mailman/CSRFcheck.py
-Mailman/Cgi/admindb.py
-Mailman/HTMLFormatter.py
-Mailman/Handlers/ToDigest.py
-Mailman/LockFile.py
-Mailman/Logging/Logger.py
 Mailman/Queue/Switchboard.py
-Mailman/SafeDict.py
-Mailman/SecurityManager.py
 Mailman/Utils.py
-Mailman/htmlformat.py
-bin/update
-cron/gate_news
 scripts/driver

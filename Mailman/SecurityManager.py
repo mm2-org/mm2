@@ -244,7 +244,7 @@ class SecurityManager:
         # Timestamp
         issued = int(time.time())
         # Get a digest of the secret, plus other information.
-        mac = sha_new(secret + `issued`).hexdigest()
+        mac = sha_new(secret + repr(issued)).hexdigest()
         # Create the cookie object.
         c = Cookie.SimpleCookie()
         c[key] = binascii.hexlify(marshal.dumps((issued, mac)))
@@ -352,7 +352,7 @@ class SecurityManager:
             return False
         # Calculate what the mac ought to be based on the cookie's timestamp
         # and the shared secret.
-        mac = sha_new(secret + `issued`).hexdigest()
+        mac = sha_new(secret + repr(issued)).hexdigest()
         if mac != received_mac:
             return False
         # Authenticated!
