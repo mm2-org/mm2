@@ -846,3 +846,19 @@ return True: the message is queued again and retried by every pass of
 the runner, for ever.  Expected: a temporary failure keeps the post for
 a later try.  Asserted by the `expectedFailure` test
 `NewsRunnerFailureTest.test_temporary_failure_keeps_the_message`.
+
+## Deliverer.ForwardMessage puts the default subject into the text
+
+Found by: `tests/unit/test_maillist.py`
+`DelivererTest.test_forward_message_without_text_and_subject`.
+
+`Deliverer.ForwardMessage(msg, text=None, subject=None)` wraps a message
+for the list owners.  For a missing subject it assigns the default,
+`(no subject)`, to `text` instead of `subject`, so the explanation given
+by the caller (or the default `No reason given`) is replaced by
+`(no subject)`; the notice then gets `(no subject)` as its subject from
+`Message.OwnerNotification`.  No caller in Mailman leaves out the subject
+today (`BounceRunner` and `MimeDel` pass both), so nothing user-visible is
+affected yet.  Expected: the text is kept and only the subject defaults.
+Asserted by the `expectedFailure` test
+`DelivererTest.test_forward_message_without_subject_keeps_the_text`.
