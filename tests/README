@@ -43,6 +43,26 @@ is enough after a change under tests/.  Run without it after a change to
 Mailman itself.  "python3 tests/run.py --help" lists all options.
 
 
+Parallel runs
+-------------
+
+    python3 tests/run.py --jobs auto
+
+-j/--jobs N runs the e2e and unit suites in N workers ("auto": the CPU
+count, at most 32), each with its own install $BUILD/inst-<n>; the
+selftest and legacy suites stay serial.  The test classes are spread
+over the workers by their durations, which every run records in
+$BUILD/timings.txt.  Each worker logs to
+$BUILD/logs/worker-<suite>-<n>.log; run.py prints one merged summary
+and the failures.
+
+An install counts as built only once its build has finished, so
+--no-build rebuilds one whose build was interrupted.  Only one run.py
+at a time can use a build directory: it holds a lock on $BUILD/.lock,
+and a second run stops with a message.  Use another --build-dir to run
+two at once.
+
+
 Layout
 ------
 
@@ -50,6 +70,7 @@ Layout
     mmtest/         the helpers of the tests (importable as mmtest)
     mmtest/cfg/     the mm_cfg.py installed over the generated one
     mmtest/site/    sitecustomize.py: the DNS stub
+    selftest/       tests of mmtest itself
     e2e/            end-to-end tests: Mailman is used only through its
                     commands, scripts, CGIs and the files it writes
     testall.py, test_*.py, TestBase.py, EmailBase.py
