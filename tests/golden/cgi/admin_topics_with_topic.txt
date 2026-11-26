@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administration (Topics)</TITLE>
 <style type="text/css">
     div.hidden
@@ -23,7 +23,7 @@ Content-Type: text/html; charset=us-ascii
 dir="ltr">
 <center><h2>Test mailing list administration<br>Topics Section</h2></center><hr>
 <FORM action="../../admin/test/topics" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 
   <table WIDTH="100%">
     <tr>
@@ -71,9 +71,9 @@ dir="ltr">
   </table>
 <hr>Make your changes in the following section, then submit them
         using the <em>Submit Your Changes</em> button below.<p>
-  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+  <table CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
     <tr>
-      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Topics</h2></center></td>
+      <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>Topics</h2></center></td>
     </tr>
     <tr>
       <td COLSPAN="2">List topic keywords</td>
@@ -87,7 +87,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="topics_enabled" type="RADIO" value="0" CHECKED >Disabled</label></td>
+              <td><label><INPUT CHECKED name="topics_enabled" type="RADIO" value="0" >Disabled</label></td>
               <td><label><INPUT name="topics_enabled" type="RADIO" value="1" >Enabled</label></td>
             </tr>
           </table>
@@ -95,7 +95,7 @@ dir="ltr">
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">How many body lines should the topic matcher scan? <a href="../../admin/test/?VARHELP=topics/topics_bodylines_limit"><br>(Details for <b>topics_bodylines_limit</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="topics_bodylines_limit" type="TEXT" value="5" size="5" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="topics_bodylines_limit" size="5" type="TEXT" value="5" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Topic keywords, one per line, to match against each message. <a href="../../admin/test/?VARHELP=topics/topics"><br>(Details for <b>topics</b>)</a></div></td>
@@ -107,22 +107,22 @@ dir="ltr">
             </tr>
             <tr>
               <td><div align="right">Topic name:</div></td>
-              <td><INPUT name="topic_box_01" type="TEXT" value="Cheese" size="30" ></td>
+              <td><INPUT name="topic_box_01" size="30" type="TEXT" value="Cheese" ></td>
             </tr>
             <tr>
               <td><div align="right">Regexp:</div></td>
-              <td><TEXTAREA NAME=topic_rebox_01 ROWS=4 COLS=30 WRAP=off>^Subject:.*cheese</TEXTAREA></td>
+              <td><TEXTAREA COLS=30 NAME=topic_rebox_01 ROWS=4 WRAP=off>^Subject:.*cheese</TEXTAREA></td>
             </tr>
             <tr>
               <td><div align="right">Description:</div></td>
-              <td><TEXTAREA NAME=topic_desc_01 ROWS=4 COLS=30 WRAP=soft>About cheese</TEXTAREA></td>
+              <td><TEXTAREA COLS=30 NAME=topic_desc_01 ROWS=4 WRAP=soft>About cheese</TEXTAREA></td>
             </tr>
             <tr>
               <td><INPUT name="topic_add_01" type="SUBMIT" value="Add new item..." ></td>
               <td>
                   <Select name="topic_where_01">
                    <option value="before"> ...before this one. </option>
-                   <option value="after" Selected> ...after this one. </option>
+                   <option Selected value="after"> ...after this one. </option>
                   </Select></td>
             </tr>
             <tr>
@@ -134,15 +134,15 @@ dir="ltr">
             </tr>
             <tr>
               <td><div align="right">Topic name:</div></td>
-              <td><INPUT name="topic_box_02" type="TEXT" value="" size="30" ></td>
+              <td><INPUT name="topic_box_02" size="30" type="TEXT" value="" ></td>
             </tr>
             <tr>
               <td><div align="right">Regexp:</div></td>
-              <td><TEXTAREA NAME=topic_rebox_02 ROWS=4 COLS=30 WRAP=off></TEXTAREA></td>
+              <td><TEXTAREA COLS=30 NAME=topic_rebox_02 ROWS=4 WRAP=off></TEXTAREA></td>
             </tr>
             <tr>
               <td><div align="right">Description:</div></td>
-              <td><TEXTAREA NAME=topic_desc_02 ROWS=4 COLS=30 WRAP=soft></TEXTAREA></td>
+              <td><TEXTAREA COLS=30 NAME=topic_desc_02 ROWS=4 WRAP=soft></TEXTAREA></td>
             </tr>
             <tr>
               <td COLSPAN="2"><hr></td>
@@ -155,7 +155,7 @@ dir="ltr">
     </tr>
   </table>
 <center>
-  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+  <table BORDER="0" CELLPADDING="2" CELLSPACING="0">
     <tr>
       <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
     </tr>
@@ -163,11 +163,11 @@ dir="ltr">
 </center>
 </FORM>
 <hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

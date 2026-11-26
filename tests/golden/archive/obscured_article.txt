@@ -3,15 +3,15 @@
  <HEAD>
    <TITLE> [Test] Addresses
    </TITLE>
-   <LINK REL="Index" HREF="index.html" >
-   <LINK REL="made" HREF="mailto:test%40localhost.localdomain?Subject=Re%3A%20%5BTest%5D%20Addresses&In-Reply-To=%3Cm1%40example.com%3E">
-   <META NAME="robots" CONTENT="index,nofollow">
+   <LINK HREF="index.html" REL="Index" >
+   <LINK HREF="mailto:test%40localhost.localdomain?Subject=Re%3A%20%5BTest%5D%20Addresses&In-Reply-To=%3Cm1%40example.com%3E" REL="made">
+   <META CONTENT="index,nofollow" NAME="robots">
    <style type="text/css">
        pre {
            white-space: pre-wrap;       /* css-2.1, curent FF, Opera, Safari */
            }
    </style>
-   <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+   <META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 
  </HEAD>
  <BODY BGCOLOR="#ffffff">

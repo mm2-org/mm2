@@ -1,24 +1,24 @@
 mailfrom: numbered-bounces@localhost.localdomain
 rcpttos: a@example.com, b@example.com
-from: a@example.com
-to: numbered@localhost.localdomain
-message-id: <VOLATILE>
+content-transfer-encoding: 7bit
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
+errors-to: numbered-bounces@localhost.localdomain
+from: a@example.com
+list-archive: <http://localhost.localdomain/pipermail/numbered/>
+list-help: <mailto:numbered-request@localhost.localdomain?subject=help>
+list-id: <numbered.localhost.localdomain>
+list-post: <mailto:numbered@localhost.localdomain>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/numbered>, <mailto:numbered-request@localhost.localdomain?subject=subscribe>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/numbered>, <mailto:numbered-request@localhost.localdomain?subject=unsubscribe>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
+sender: "Numbered" <numbered-bounces@localhost.localdomain>
 subject: [Numbered 3] Re: second
+to: numbered@localhost.localdomain
 x-beenthere: numbered@localhost.localdomain
 x-mailman-version: <VOLATILE>
-precedence: list
-list-id: <numbered.localhost.localdomain>
-list-unsubscribe: <http://localhost.localdomain/mailman/options/numbered>, <mailto:numbered-request@localhost.localdomain?subject=unsubscribe>
-list-archive: <http://localhost.localdomain/pipermail/numbered/>
-list-post: <mailto:numbered@localhost.localdomain>
-list-help: <mailto:numbered-request@localhost.localdomain?subject=help>
-list-subscribe: <http://localhost.localdomain/mailman/listinfo/numbered>, <mailto:numbered-request@localhost.localdomain?subject=subscribe>
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
-content-transfer-encoding: 7bit
-errors-to: numbered-bounces@localhost.localdomain
-sender: "Numbered" <numbered-bounces@localhost.localdomain>
 --- part 1 text/plain us-ascii
 Body
 --

@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administration (Mail&lt;-&gt;News&nbsp;gateways)</TITLE>
 <style type="text/css">
     div.hidden
@@ -23,7 +23,7 @@ Content-Type: text/html; charset=us-ascii
 dir="ltr">
 <center><h2>Test mailing list administration<br>Mail&lt;-&gt;News&nbsp;gateways Section</h2></center><hr>
 <FORM action="../../admin/test/gateway" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 
   <table WIDTH="100%">
     <tr>
@@ -71,9 +71,9 @@ dir="ltr">
   </table>
 <hr>Make your changes in the following section, then submit them
         using the <em>Submit Your Changes</em> button below.<p>
-  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+  <table CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
     <tr>
-      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Mail&lt;-&gt;News&nbsp;gateways</h2></center></td>
+      <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>Mail&lt;-&gt;News&nbsp;gateways</h2></center></td>
     </tr>
     <tr>
       <td COLSPAN="2">Mail-to-News and News-to-Mail gateway services.</td>
@@ -87,11 +87,11 @@ dir="ltr">
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">The hostname of the machine your news server is running on. <a href="../../admin/test/?VARHELP=gateway/nntp_host"><br>(Details for <b>nntp_host</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="nntp_host" type="TEXT" value="" size="40" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="nntp_host" size="40" type="TEXT" value="" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">The name of the Usenet group to gateway to and/or from. <a href="../../admin/test/?VARHELP=gateway/linked_newsgroup"><br>(Edit <b>linked_newsgroup</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="linked_newsgroup" type="TEXT" value="" size="40" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="linked_newsgroup" size="40" type="TEXT" value="" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Should new posts to the mailing list be sent to the
@@ -99,7 +99,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="gateway_to_news" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="gateway_to_news" type="RADIO" value="0" >No</label></td>
               <td><label><INPUT name="gateway_to_news" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
@@ -111,7 +111,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="gateway_to_mail" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="gateway_to_mail" type="RADIO" value="0" >No</label></td>
               <td><label><INPUT name="gateway_to_mail" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
@@ -125,7 +125,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="news_moderation" type="RADIO" value="0" CHECKED >None</label></td>
+              <td><label><INPUT CHECKED name="news_moderation" type="RADIO" value="0" >None</label></td>
             </tr>
             <tr>
               <td><label><INPUT name="news_moderation" type="RADIO" value="1" >Open list, moderated group</label></td>
@@ -142,7 +142,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="news_prefix_subject_too" type="RADIO" value="0" >No</label></td>
-              <td><label><INPUT name="news_prefix_subject_too" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="news_prefix_subject_too" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
@@ -157,7 +157,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="_mass_catchup" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="_mass_catchup" type="RADIO" value="0" >No</label></td>
               <td><label><INPUT name="_mass_catchup" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
@@ -168,7 +168,7 @@ dir="ltr">
     </tr>
   </table>
 <center>
-  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+  <table BORDER="0" CELLPADDING="2" CELLSPACING="0">
     <tr>
       <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
     </tr>
@@ -176,11 +176,11 @@ dir="ltr">
 </center>
 </FORM>
 <hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

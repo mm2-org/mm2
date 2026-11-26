@@ -1,19 +1,19 @@
 mailfrom: gen2-bounces@localhost.localdomain
 rcpttos: stranger@example.org
-subject: Action 2
-from: gen2-owner@localhost.localdomain
-to: stranger@example.org
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: gen2@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <gen2.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: gen2-bounces@localhost.localdomain
+from: gen2-owner@localhost.localdomain
+list-id: <gen2.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Gen2" <gen2-bounces@localhost.localdomain>
+subject: Action 2
+to: stranger@example.org
+x-beenthere: gen2@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Your message has been rejected, probably because you are not
 subscribed to the mailing list and the list's policy is to prohibit
@@ -23,13 +23,13 @@ gen2-owner@localhost.localdomain.
 
 
 --- embedded message
-content-type: text/plain; charset="us-ascii"
-mime-version: 1.0
 content-transfer-encoding: 7bit
-from: stranger@example.org
-to: gen2@localhost.localdomain
-subject: Action 2
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
+from: stranger@example.org
+message-id: <VOLATILE>
+mime-version: 1.0
+subject: Action 2
+to: gen2@localhost.localdomain
 --- part 2 text/plain us-ascii
 Body

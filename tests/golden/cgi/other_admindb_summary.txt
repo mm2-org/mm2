@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administrative Database</TITLE>
 <style type="text/css">
     div.hidden
@@ -37,7 +37,7 @@ available.
 held postings.
 
 <FORM action="http://localhost.localdomain/mailman/admindb/test" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 <center><INPUT name="submit" type="SUBMIT" value="Submit All Data" ></center><center><label><INPUT name="discardalldefersp" type="CHECKBOX" value="0" >&nbsp;Discard all messages marked <em>Defer</em></label></center><hr><center><h2>Subscription Requests</h2></center>
   <table BORDER="2">
     <tr>
@@ -50,14 +50,14 @@ held postings.
       <td>
 <table CELLSPACING="5">
   <tr>
-    <td><label><INPUT name="4" type="RADIO" value="0" CHECKED >Defer</label></td>
+    <td><label><INPUT CHECKED name="4" type="RADIO" value="0" >Defer</label></td>
     <td><label><INPUT name="4" type="RADIO" value="4" >Approve</label></td>
     <td><label><INPUT name="4" type="RADIO" value="2" >Reject</label></td>
     <td><label><INPUT name="4" type="RADIO" value="3" >Discard</label></td>
   </tr>
 </table>
 <br><label><INPUT name="ban-4" type="CHECKBOX" value="1" >&nbsp;Permanently ban from this list</label></td>
-      <td><INPUT name="comment-4" type="TEXT" value="" size="40" ></td>
+      <td><INPUT name="comment-4" size="40" type="TEXT" value="" ></td>
     </tr>
   </table>
 <hr><center><h2>Unsubscription Requests</h2></center>
@@ -72,14 +72,14 @@ held postings.
       <td>
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="5" type="RADIO" value="0" CHECKED >Defer</label></td>
+              <td><label><INPUT CHECKED name="5" type="RADIO" value="0" >Defer</label></td>
               <td><label><INPUT name="5" type="RADIO" value="5" >Approve</label></td>
               <td><label><INPUT name="5" type="RADIO" value="2" >Reject</label></td>
               <td><label><INPUT name="5" type="RADIO" value="3" >Discard</label></td>
             </tr>
           </table>
 </td>
-      <td><INPUT name="comment-5" type="TEXT" value="" size="45" ></td>
+      <td><INPUT name="comment-5" size="45" type="TEXT" value="" ></td>
     </tr>
   </table>
 <hr><center><h2>Held Messages</h2></center>
@@ -106,7 +106,7 @@ held postings.
                               <td>&nbsp;&nbsp;&nbsp;Discard&nbsp;&nbsp;&nbsp;</td>
                             </tr>
                             <tr>
-                              <td><center><INPUT name="senderaction-other%40example.net" type="RADIO" value="0" CHECKED ><div class=hidden>Defer</div></center></td>
+                              <td><center><INPUT CHECKED name="senderaction-other%40example.net" type="RADIO" value="0" ><div class=hidden>Defer</div></center></td>
                               <td><center><INPUT name="senderaction-other%40example.net" type="RADIO" value="1" ><div class=hidden>Accept</div></center></td>
                               <td><center><INPUT name="senderaction-other%40example.net" type="RADIO" value="2" ><div class=hidden>Reject</div></center></td>
                               <td><center><INPUT name="senderaction-other%40example.net" type="RADIO" value="3" ><div class=hidden>Discard</div></center></td>
@@ -121,7 +121,7 @@ held postings.
                       <td COLSPAN="2"><label><INPUT name="senderforward-other%40example.net" type="CHECKBOX" value="1" >&nbsp;Forward messages (individually) to:</label></td>
                     </tr>
                     <tr>
-                      <td COLSPAN="2"><INPUT name="senderforwardto-other%40example.net" type="TEXT" value="test-owner@localhost.localdomain" size="40" ></td>
+                      <td COLSPAN="2"><INPUT name="senderforwardto-other%40example.net" size="40" type="TEXT" value="test-owner@localhost.localdomain" ></td>
                     </tr>
                     <tr>
                       <td COLSPAN="2"><label><INPUT name="senderfilterp-other%40example.net" type="CHECKBOX" value="1" >&nbsp;Add <b>other@example.net</b> to one of these sender filters:</label></td>
@@ -139,7 +139,7 @@ held postings.
                               <td><center><INPUT name="senderfilter-other%40example.net" type="RADIO" value="6" ><div class=hidden>Accepts</div></center></td>
                               <td><center><INPUT name="senderfilter-other%40example.net" type="RADIO" value="7" ><div class=hidden>Holds</div></center></td>
                               <td><center><INPUT name="senderfilter-other%40example.net" type="RADIO" value="2" ><div class=hidden>Rejects</div></center></td>
-                              <td><center><INPUT name="senderfilter-other%40example.net" type="RADIO" value="3" CHECKED ><div class=hidden>Discards</div></center></td>
+                              <td><center><INPUT CHECKED name="senderfilter-other%40example.net" type="RADIO" value="3" ><div class=hidden>Discards</div></center></td>
                             </tr>
                           </table>
 </td>
@@ -217,7 +217,7 @@ held postings.
                               <td>&nbsp;&nbsp;&nbsp;Discard&nbsp;&nbsp;&nbsp;</td>
                             </tr>
                             <tr>
-                              <td><center><INPUT name="senderaction-stranger%40example.org" type="RADIO" value="0" CHECKED ><div class=hidden>Defer</div></center></td>
+                              <td><center><INPUT CHECKED name="senderaction-stranger%40example.org" type="RADIO" value="0" ><div class=hidden>Defer</div></center></td>
                               <td><center><INPUT name="senderaction-stranger%40example.org" type="RADIO" value="1" ><div class=hidden>Accept</div></center></td>
                               <td><center><INPUT name="senderaction-stranger%40example.org" type="RADIO" value="2" ><div class=hidden>Reject</div></center></td>
                               <td><center><INPUT name="senderaction-stranger%40example.org" type="RADIO" value="3" ><div class=hidden>Discard</div></center></td>
@@ -232,7 +232,7 @@ held postings.
                       <td COLSPAN="2"><label><INPUT name="senderforward-stranger%40example.org" type="CHECKBOX" value="1" >&nbsp;Forward messages (individually) to:</label></td>
                     </tr>
                     <tr>
-                      <td COLSPAN="2"><INPUT name="senderforwardto-stranger%40example.org" type="TEXT" value="test-owner@localhost.localdomain" size="40" ></td>
+                      <td COLSPAN="2"><INPUT name="senderforwardto-stranger%40example.org" size="40" type="TEXT" value="test-owner@localhost.localdomain" ></td>
                     </tr>
                     <tr>
                       <td COLSPAN="2"><label><INPUT name="senderfilterp-stranger%40example.org" type="CHECKBOX" value="1" >&nbsp;Add <b>stranger@example.org</b> to one of these sender filters:</label></td>
@@ -250,7 +250,7 @@ held postings.
                               <td><center><INPUT name="senderfilter-stranger%40example.org" type="RADIO" value="6" ><div class=hidden>Accepts</div></center></td>
                               <td><center><INPUT name="senderfilter-stranger%40example.org" type="RADIO" value="7" ><div class=hidden>Holds</div></center></td>
                               <td><center><INPUT name="senderfilter-stranger%40example.org" type="RADIO" value="2" ><div class=hidden>Rejects</div></center></td>
-                              <td><center><INPUT name="senderfilter-stranger%40example.org" type="RADIO" value="3" CHECKED ><div class=hidden>Discards</div></center></td>
+                              <td><center><INPUT CHECKED name="senderfilter-stranger%40example.org" type="RADIO" value="3" ><div class=hidden>Discards</div></center></td>
                             </tr>
                           </table>
 </td>
@@ -341,11 +341,11 @@ held postings.
 
 <div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/test/logout"><b>Logout</b></a></font></div>
 <hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

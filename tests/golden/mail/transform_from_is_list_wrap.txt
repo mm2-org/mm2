@@ -1,30 +1,30 @@
 mailfrom: wrap-bounces@localhost.localdomain
 rcpttos: a@example.com, b@example.com
-to: wrap@localhost.localdomain
+content-type: multipart/mixed; boundary=<BOUNDARY>
 date: <VOLATILE>
-mime-version: 1.0
-message-id: <VOLATILE>
+errors-to: wrap-bounces@localhost.localdomain
+from: b--- via Wrap <wrap@localhost.localdomain>
+list-archive: <http://localhost.localdomain/pipermail/wrap/>
+list-help: <mailto:wrap-request@localhost.localdomain?subject=help>
 list-id: <wrap.localhost.localdomain>
 list-post: <mailto:wrap@localhost.localdomain>
-from: b--- via Wrap <wrap@localhost.localdomain>
-precedence: list
-x-mailman-version: <VOLATILE>
-x-beenthere: wrap@localhost.localdomain
 list-subscribe: <http://localhost.localdomain/mailman/listinfo/wrap>, <mailto:wrap-request@localhost.localdomain?subject=subscribe>
 list-unsubscribe: <http://localhost.localdomain/mailman/options/wrap>, <mailto:wrap-request@localhost.localdomain?subject=unsubscribe>
-list-archive: <http://localhost.localdomain/pipermail/wrap/>
-reply-to: b@example.com
-list-help: <mailto:wrap-request@localhost.localdomain?subject=help>
-subject: [Wrap] Hello
-content-type: multipart/mixed; boundary=<BOUNDARY>
-errors-to: wrap-bounces@localhost.localdomain
-sender: "Wrap" <wrap-bounces@localhost.localdomain>
---- embedded message
-from: b@example.com
-to: wrap@localhost.localdomain
-subject: Hello
 message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
+reply-to: b@example.com
+sender: "Wrap" <wrap-bounces@localhost.localdomain>
+subject: [Wrap] Hello
+to: wrap@localhost.localdomain
+x-beenthere: wrap@localhost.localdomain
+x-mailman-version: <VOLATILE>
+--- embedded message
 date: <VOLATILE>
+from: b@example.com
+message-id: <VOLATILE>
+subject: Hello
+to: wrap@localhost.localdomain
 --- part 1 text/plain -
 Body
 

@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administrative Database Results</TITLE>
 <style type="text/css">
     div.hidden
@@ -33,9 +33,9 @@ instructions are available <a href="http://localhost.localdomain/mailman/admindb
 pending requests.
 
 <FORM action="http://localhost.localdomain/mailman/admindb/test" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 <center><INPUT name="submit" type="SUBMIT" value="Submit All Data" ></center><hr><center><h2>Posting Held for Approval (1 of 2)</h2></center>
-  <table CELLPADDING="0" WIDTH="100%" CELLSPACING="0">
+  <table CELLPADDING="0" CELLSPACING="0" WIDTH="100%">
     <tr>
       <td ALIGN="right"><strong>From:</strong></td>
       <td>stranger@example.org</td>
@@ -63,7 +63,7 @@ pending requests.
               <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Discard&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
             </tr>
             <tr>
-              <td><center><INPUT name="1" type="RADIO" value="0" CHECKED ><div class=hidden>Defer</div></center></td>
+              <td><center><INPUT CHECKED name="1" type="RADIO" value="0" ><div class=hidden>Defer</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="1" ><div class=hidden>Approve</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="2" ><div class=hidden>Reject</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="3" ><div class=hidden>Discard</div></center></td>
@@ -77,15 +77,15 @@ pending requests.
     </tr>
     <tr>
       <td>&nbsp;</td>
-      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;Additionally, forward this message to: </label><INPUT name="forward-addr-1" type="TEXT" value="test-owner@localhost.localdomain" size="47" ></td>
+      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;Additionally, forward this message to: </label><INPUT name="forward-addr-1" size="47" type="TEXT" value="test-owner@localhost.localdomain" ></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>If you reject this post,<br>please explain (optional):</strong></td>
-      <td><TEXTAREA NAME=comment-1 ROWS=4 COLS=76 WRAP=soft>Non-members are not allowed to post messages to this list.</TEXTAREA></td>
+      <td><TEXTAREA COLS=76 NAME=comment-1 ROWS=4 WRAP=soft>Non-members are not allowed to post messages to this list.</TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Message Headers:</strong></td>
-      <td><TEXTAREA NAME=headers-1 ROWS=10 COLS=76 WRAP=soft READONLY>From: stranger@example.org
+      <td><TEXTAREA COLS=76 NAME=headers-1 READONLY ROWS=10 WRAP=soft>From: stranger@example.org
 To: test@localhost.localdomain
 Subject: Let me in
 Message-ID: &lt;mmtest-0001@example.com&gt;
@@ -93,11 +93,11 @@ Date: <DATE></TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Message Excerpt:</strong></td>
-      <td><TEXTAREA NAME=fulltext-1 ROWS=10 COLS=76 WRAP=soft READONLY>First post</TEXTAREA></td>
+      <td><TEXTAREA COLS=76 NAME=fulltext-1 READONLY ROWS=10 WRAP=soft>First post</TEXTAREA></td>
     </tr>
   </table>
 <p><hr><center><h2>Posting Held for Approval (2 of 2)</h2></center>
-  <table CELLPADDING="0" WIDTH="100%" CELLSPACING="0">
+  <table CELLPADDING="0" CELLSPACING="0" WIDTH="100%">
     <tr>
       <td ALIGN="right"><strong>From:</strong></td>
       <td>stranger@example.org</td>
@@ -125,7 +125,7 @@ Date: <DATE></TEXTAREA></td>
               <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Discard&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
             </tr>
             <tr>
-              <td><center><INPUT name="2" type="RADIO" value="0" CHECKED ><div class=hidden>Defer</div></center></td>
+              <td><center><INPUT CHECKED name="2" type="RADIO" value="0" ><div class=hidden>Defer</div></center></td>
               <td><center><INPUT name="2" type="RADIO" value="1" ><div class=hidden>Approve</div></center></td>
               <td><center><INPUT name="2" type="RADIO" value="2" ><div class=hidden>Reject</div></center></td>
               <td><center><INPUT name="2" type="RADIO" value="3" ><div class=hidden>Discard</div></center></td>
@@ -139,15 +139,15 @@ Date: <DATE></TEXTAREA></td>
     </tr>
     <tr>
       <td>&nbsp;</td>
-      <td><label><INPUT name="forward-2" type="CHECKBOX" value="on" >&nbsp;Additionally, forward this message to: </label><INPUT name="forward-addr-2" type="TEXT" value="test-owner@localhost.localdomain" size="47" ></td>
+      <td><label><INPUT name="forward-2" type="CHECKBOX" value="on" >&nbsp;Additionally, forward this message to: </label><INPUT name="forward-addr-2" size="47" type="TEXT" value="test-owner@localhost.localdomain" ></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>If you reject this post,<br>please explain (optional):</strong></td>
-      <td><TEXTAREA NAME=comment-2 ROWS=4 COLS=76 WRAP=soft>Non-members are not allowed to post messages to this list.</TEXTAREA></td>
+      <td><TEXTAREA COLS=76 NAME=comment-2 ROWS=4 WRAP=soft>Non-members are not allowed to post messages to this list.</TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Message Headers:</strong></td>
-      <td><TEXTAREA NAME=headers-2 ROWS=10 COLS=76 WRAP=soft READONLY>From: stranger@example.org
+      <td><TEXTAREA COLS=76 NAME=headers-2 READONLY ROWS=10 WRAP=soft>From: stranger@example.org
 To: test@localhost.localdomain
 Subject: Second try
 Message-ID: &lt;mmtest-0001@example.com&gt;
@@ -155,7 +155,7 @@ Date: <DATE></TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Message Excerpt:</strong></td>
-      <td><TEXTAREA NAME=fulltext-2 ROWS=10 COLS=76 WRAP=soft READONLY>Second post</TEXTAREA></td>
+      <td><TEXTAREA COLS=76 NAME=fulltext-2 READONLY ROWS=10 WRAP=soft>Second post</TEXTAREA></td>
     </tr>
   </table>
 <p><hr><center><INPUT name="submit" type="SUBMIT" value="Submit All Data" ></center>
@@ -163,11 +163,11 @@ Date: <DATE></TEXTAREA></td>
 
 <div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/test/logout"><b>Logout</b></a></font></div>
 <hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

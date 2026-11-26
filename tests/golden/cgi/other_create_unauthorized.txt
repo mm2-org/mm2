@@ -4,8 +4,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Create a localhost.localdomain Mailing List</TITLE>
 <style type="text/css">
     div.hidden
@@ -21,7 +21,7 @@ Content-Type: text/html; charset=us-ascii
 <BODY bgcolor="white"
 dir="ltr">
 
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
     <td BGCOLOR="#99ccff"><center><strong><font size="+1">Create a localhost.localdomain Mailing List</font></strong></center></td>
   </tr>
@@ -54,24 +54,24 @@ dir="ltr">
     <td>
         <FORM action="../create" method="POST" >
 
-          <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3" BORDER="0">
+          <table BORDER="0" CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
             <tr>
               <td COLSPAN="2"><center><em>List Identity</em></center></td>
             </tr>
             <tr>
               <td BGCOLOR="#dddddd"><div align="right">Name of list:</div></td>
-              <td BGCOLOR="#dddddd"><INPUT name="listname" type="TEXT" value="newlist" size="40" ></td>
+              <td BGCOLOR="#dddddd"><INPUT name="listname" size="40" type="TEXT" value="newlist" ></td>
             </tr>
             <tr>
               <td BGCOLOR="#dddddd"><div align="right">Initial list owner address:</div></td>
-              <td BGCOLOR="#dddddd"><INPUT name="owner" type="TEXT" value="newowner@example.com" size="40" ></td>
+              <td BGCOLOR="#dddddd"><INPUT name="owner" size="40" type="TEXT" value="newowner@example.com" ></td>
             </tr>
             <tr>
               <td BGCOLOR="#dddddd"><div align="right">Auto-generate initial list password?</div></td>
               <td BGCOLOR="#dddddd">
                   <table CELLSPACING="5">
                     <tr>
-                      <td><label><INPUT name="autogen" type="RADIO" value="0" CHECKED >No</label></td>
+                      <td><label><INPUT CHECKED name="autogen" type="RADIO" value="0" >No</label></td>
                       <td><label><INPUT name="autogen" type="RADIO" value="1" >Yes</label></td>
                     </tr>
                   </table>
@@ -79,11 +79,11 @@ dir="ltr">
             </tr>
             <tr>
               <td BGCOLOR="#dddddd"><div align="right">Initial list password:</div></td>
-              <td BGCOLOR="#dddddd"><INPUT name="password" type="PASSWORD" value="listpw" size="40" ></td>
+              <td BGCOLOR="#dddddd"><INPUT name="password" size="40" type="PASSWORD" value="listpw" ></td>
             </tr>
             <tr>
               <td BGCOLOR="#dddddd"><div align="right">Confirm initial password:</div></td>
-              <td BGCOLOR="#dddddd"><INPUT name="confirm" type="PASSWORD" value="listpw" size="40" ></td>
+              <td BGCOLOR="#dddddd"><INPUT name="confirm" size="40" type="PASSWORD" value="listpw" ></td>
             </tr>
             <tr>
               <td COLSPAN="2"><center><em>List Characteristics</em></center></td>
@@ -95,7 +95,7 @@ dir="ltr">
               <td BGCOLOR="#dddddd">
                   <table CELLSPACING="5">
                     <tr>
-                      <td><label><INPUT name="moderate" type="RADIO" value="0" CHECKED >No</label></td>
+                      <td><label><INPUT CHECKED name="moderate" type="RADIO" value="0" >No</label></td>
                       <td><label><INPUT name="moderate" type="RADIO" value="1" >Yes</label></td>
                     </tr>
                   </table>
@@ -135,7 +135,7 @@ dir="ltr">
                       <td><label><INPUT name="langs" type="CHECKBOX" value="nl" >Dutch</label></td>
                     </tr>
                     <tr>
-                      <td><label><INPUT name="langs" type="CHECKBOX" value="en" CHECKED >English (USA)</label></td>
+                      <td><label><INPUT CHECKED name="langs" type="CHECKBOX" value="en" >English (USA)</label></td>
                     </tr>
                     <tr>
                       <td><label><INPUT name="langs" type="CHECKBOX" value="eo" >Esperanto</label></td>
@@ -236,7 +236,7 @@ dir="ltr">
                   <table CELLSPACING="5">
                     <tr>
                       <td><label><INPUT name="notify" type="RADIO" value="0" >No</label></td>
-                      <td><label><INPUT name="notify" type="RADIO" value="1" CHECKED >Yes</label></td>
+                      <td><label><INPUT CHECKED name="notify" type="RADIO" value="1" >Yes</label></td>
                     </tr>
                   </table>
 </td>
@@ -246,7 +246,7 @@ dir="ltr">
             </tr>
             <tr>
               <td BGCOLOR="#dddddd"><div align="right">List creator's (authentication) password:</div></td>
-              <td BGCOLOR="#dddddd"><INPUT name="auth" type="PASSWORD" value="" size="40" ></td>
+              <td BGCOLOR="#dddddd"><INPUT name="auth" size="40" type="PASSWORD" value="" ></td>
             </tr>
             <tr>
               <td><center><INPUT name="doit" type="SUBMIT" value="Create List" ></center></td>
@@ -259,11 +259,11 @@ dir="ltr">
   </tr>
 </table>
 <hr>Return to the <a href="../listinfo">general list overview</a><br>Return to the <a href="../admin">administrative list overview</a>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 

@@ -746,10 +746,10 @@ class DbToolsTest(AdminBase):
         the order of a dictionary: sort each run of flags and the
         attributes of every element."""
         def sort_attrs(mo):
-            attrs = re.findall(r'\w+="[^"]*"', mo.group(2))
+            attrs = re.findall(r'[\w:]+="[^"]*"', mo.group(2))
             return u'<%s %s%s>' % (mo.group(1), u' '.join(sorted(attrs)),
                                    mo.group(3))
-        xml = re.sub(r'<(\w+) ((?:\w+="[^"]*" ?)+)(/?)>', sort_attrs, xml)
+        xml = re.sub(r'<(\w+) ((?:[\w:]+="[^"]*" ?)+)(/?)>', sort_attrs, xml)
         flag = re.compile(r'^\s+<(\w+)>(True|False)</\1>$')
         out, run = [], []
         for line in xml.split(u'\n'):

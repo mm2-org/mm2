@@ -1,19 +1,19 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: new@example.com
-subject: The results of your email commands
-from: test-owner@localhost.localdomain
-to: new@example.com
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
+from: test-owner@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Test" <test-bounces@localhost.localdomain>
+subject: The results of your email commands
+to: new@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 The results of your email command are provided below. Attached is your
 original message.
@@ -25,10 +25,10 @@ original message.
 
 
 --- embedded message
-from: new@example.com
-to: test-request@localhost.localdomain
-subject:
-message-id: <VOLATILE>
 date: <VOLATILE>
+from: new@example.com
+message-id: <VOLATILE>
+subject:
+to: test-request@localhost.localdomain
 --- part 2 text/plain -
 confirm <CONFIRM>

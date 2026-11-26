@@ -1,11 +1,11 @@
 mailfrom: mailman-bounces@localhost.localdomain
 rcpttos: mod@example.com, owner@example.com
-from: new@example.com
-to: test-owner@localhost.localdomain
-subject: A question
-message-id: <VOLATILE>
 date: <VOLATILE>
 errors-to: mailman-bounces@localhost.localdomain
+from: new@example.com
+message-id: <VOLATILE>
 sender: "Test" <mailman-bounces@localhost.localdomain>
+subject: A question
+to: test-owner@localhost.localdomain
 --- part 1 text/plain -
 Please help me.

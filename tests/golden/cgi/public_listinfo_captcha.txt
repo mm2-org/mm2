@@ -11,9 +11,9 @@ Content-Type: text/html; charset=us-ascii
   <BODY BGCOLOR="#ffffff">
 
     <P>
-      <TABLE BORDER="0" CELLSPACING="4" CELLPADDING="5">
+      <TABLE BORDER="0" CELLPADDING="5" CELLSPACING="4">
 	<TR>
-	  <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#99CCFF" ALIGN="CENTER">
+	  <TD ALIGN="CENTER" BGCOLOR="#99CCFF" COLSPAN="2" WIDTH="100%">
 	    <B><FONT COLOR="#000000" SIZE="+1">Test --
 	</FONT></B>
 	  </TD>
@@ -24,11 +24,11 @@ Content-Type: text/html; charset=us-ascii
 	    </td>
 	  </tr>
 	  <tr>
-	    <TD COLSPAN="1" WIDTH="100%" BGCOLOR="#FFF0D0">
+	    <TD BGCOLOR="#FFF0D0" COLSPAN="1" WIDTH="100%">
 	      <B><FONT COLOR="#000000">About Test</FONT></B>
 	    </TD>
-            <TD COLSPAN="1" WIDTH="100%" BGCOLOR="#FFF0D0">
-              <FORM Method=POST ACTION="../listinfo/test"> English (USA)
+            <TD BGCOLOR="#FFF0D0" COLSPAN="1" WIDTH="100%">
+              <FORM ACTION="../listinfo/test" Method=POST> English (USA)
               </FORM>
             </TD>
 	  </TR>
@@ -43,7 +43,7 @@ Content-Type: text/html; charset=us-ascii
 	</TD>
       </TR>
       <TR>
-	<TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	<TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	  <B><FONT COLOR="#000000">Using Test</FONT></B>
 	</TD>
       </TR>
@@ -57,7 +57,7 @@ Content-Type: text/html; charset=us-ascii
 	</td>
       </tr>
       <TR>
-	<TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	<TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	  <B><FONT COLOR="#000000">Subscribing to Test</FONT></B>
 	</TD>
       </TR>
@@ -71,18 +71,18 @@ Content-Type: text/html; charset=us-ascii
             list of members list is available to everyone. (but we obscure the addresses so they are not
                 easily recognizable by spammers).
 	  <ul>
-    <FORM Method=POST ACTION="../subscribe/test"><input type="hidden" name="sub_form_token" value="<TIME>:en-0:<HEX40>">
+    <FORM ACTION="../subscribe/test" Method=POST><input name="sub_form_token" type="hidden" value="<TIME>:en-0:<HEX40>">
 
-	      <TABLE BORDER="0" CELLSPACING="2" CELLPADDING="2"
+	      <TABLE BORDER="0" CELLPADDING="2" CELLSPACING="2"
 		WIDTH="70%">
 		<TR>
 		  <TD BGCOLOR="#dddddd" WIDTH="55%">Your email address:</TD>
-		  <TD WIDTH="33%"><INPUT type="Text" name="email" size="30" value="">
+		  <TD WIDTH="33%"><INPUT name="email" size="30" type="Text" value="">
 	</TD>
 	<TD WIDTH="12%">&nbsp;</TD></TR>
       <tr>
         <td bgcolor="#dddddd" width="55%">Your name (optional):</td>
-        <td width="33%"><INPUT type="Text" name="fullname" size="30" value=""></td>
+        <td width="33%"><INPUT name="fullname" size="30" type="Text" value=""></td>
 	<TD WIDTH="12%">&nbsp;</TD></TR>
       <TR>
 	<TD COLSPAN="3"><FONT SIZE=-1>You may enter a
@@ -102,11 +102,11 @@ Content-Type: text/html; charset=us-ascii
       </TR>
       <TR>
 	<TD BGCOLOR="#dddddd">Pick a password:</TD>
-	<TD><INPUT type="Password" name="pw" size="15"></TD>
+	<TD><INPUT name="pw" size="15" type="Password"></TD>
 	<TD>&nbsp;</TD></TR>
       <TR>
 	<TD BGCOLOR="#dddddd">Reenter password to confirm:</TD>
-	<TD><INPUT type="Password" name="pw-conf" size="15"></TD>
+	<TD><INPUT name="pw-conf" size="15" type="Password"></TD>
 	<TD>&nbsp; </TD></TR>
       <tr>
         <TD BGCOLOR="#dddddd">Which language do you prefer to display your messages?</TD>
@@ -117,38 +117,38 @@ Content-Type: text/html; charset=us-ascii
 	<td>Would you like to receive list mail batched in a daily
 	  digest?
 	  </td>
-	<td><input type=radio name="digest" value="0" CHECKED> No
-	    <input type=radio name="digest" value="1">  Yes
+	<td><input CHECKED name="digest" type=radio value="0"> No
+	    <input name="digest" type=radio value="1">  Yes
 	</TD>
       </tr>
 
       <tr><td BGCOLOR="#dddddd">Please answer the following question to prove that
-                    you are not a bot:<br>What is two times six?</td><td><INPUT type="Text" name="captcha_answer" size="30" value=""></td></tr>
+                    you are not a bot:<br>What is two times six?</td><td><INPUT name="captcha_answer" size="30" type="Text" value=""></td></tr>
       <tr>
 	<td colspan="3">
-	  <center><INPUT type="Submit" name="email-button" value="Subscribe"></center>
+	  <center><INPUT name="email-button" type="Submit" value="Subscribe"></center>
     </td>
     </tr>
     </TABLE>
     </FORM>
     </ul>
     <TR>
-      <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+      <TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	<a name="subscribers">
         <B><FONT COLOR="#000000">Test Subscribers</FONT></B></a>
       </TD>
     </TR>
     <tr>
       <TD COLSPAN="2" WIDTH="100%">
-	<FORM Method=POST ACTION="../roster/test">
+	<FORM ACTION="../roster/test" Method=POST>
 	<INPUT name="language" type="HIDDEN" value="en" >Click here for the list of Test subscribers: <INPUT name="SubscriberRoster" type="SUBMIT" value="Visit Subscriber list" >
 	    </FORM>
 	  <p>
-	<FORM Method=POST ACTION="../options/test">
+	<FORM ACTION="../options/test" Method=POST>
 	To unsubscribe from Test, get a password reminder,
         or change your subscription options <b><i>either</i></b> enter your subscription
         email address:
-        <p><center> <INPUT name="email" type="TEXT" value="" size="30" >  <INPUT name="UserOptions" type="SUBMIT" value="Unsubscribe or edit options" ><INPUT name="language" type="HIDDEN" value="en" ></center><p>... <b><i>or</i></b> select your entry from
+        <p><center> <INPUT name="email" size="30" type="TEXT" value="" >  <INPUT name="UserOptions" type="SUBMIT" value="Unsubscribe or edit options" ><INPUT name="language" type="HIDDEN" value="en" ></center><p>... <b><i>or</i></b> select your entry from
                       the subscribers list (see above). If you leave the field blank, you will be prompted for
         your email address
 		</FORM>
@@ -156,11 +156,11 @@ Content-Type: text/html; charset=us-ascii
     </tr>
   </table>
 <hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

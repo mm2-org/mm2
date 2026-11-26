@@ -1,22 +1,22 @@
 mailfrom: mailman-bounces@localhost.localdomain
 rcpttos: solo@example.com
-mime-version: 1.0
-content-type: text/plain; charset="iso-8859-1"
-content-transfer-encoding: quoted-printable
-subject: localhost.localdomain Mitgliedschafts-Erinnerung
-from: mailman-owner@localhost.localdomain
-to: solo@example.com
-x-no-archive: yes
 auto-submitted: auto-generated
-message-id: <VOLATILE>
+content-transfer-encoding: quoted-printable
+content-type: text/plain; charset="iso-8859-1"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: mailman@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <mailman.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: mailman-bounces@localhost.localdomain
+from: mailman-owner@localhost.localdomain
+list-id: <mailman.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Mailman" <mailman-bounces@localhost.localdomain>
+subject: localhost.localdomain Mitgliedschafts-Erinnerung
+to: solo@example.com
+x-beenthere: mailman@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
+x-no-archive: yes
 --- part 1 text/plain iso-8859-1
 In dieser regelmäßigen E-Mail erhalten Sie monatlich eine Übersicht
 Über Ihre Abonnements bei localhost.localdomain und den dazugehörigen

@@ -39,7 +39,7 @@ import re
 from mmtest import env
 from mmtest.compat import PY2, to_bytes, to_text
 from mmtest.golden import assert_golden
-from mmtest.normalize import normalize_html
+from mmtest.normalize import normalize_html, sort_attributes
 
 if PY2:
     from HTMLParser import HTMLParser
@@ -226,10 +226,13 @@ class Response(object):
                 return form['fields']['csrf_token']
         return None
 
-    def golden_text(self):
+    def golden_text(self, sort=True):
+        """The response as the goldens hold it; with sort false the
+        attributes of the tags are left in Mailman's order, for masks that
+        expect it (then mmtest.normalize.sort_attributes() follows)."""
         head = u''.join(u'%s: %s\n' % h for h in self.headers)
-        return (u'Status: %d\n' % self.status + normalize_html(head) +
-                u'\n' + normalize_html(self.text))
+        return (u'Status: %d\n' % self.status + normalize_html(head, sort) +
+                u'\n' + normalize_html(self.text, sort))
 
 
 
@@ -272,10 +275,10 @@ class CGIMixin(object):
         return Response(res.out_bytes)
 
     def assert_page_golden(self, name, response, mask=None):
-        text = response.golden_text()
+        text = response.golden_text(sort=False)
         for regex, replacement in mask or ():
             text = re.sub(regex, replacement, text)
-        assert_golden(self, 'cgi/' + name, text)
+        assert_golden(self, 'cgi/' + name, sort_attributes(text))
 
     def admin_login(self, listname, password='adminpw'):
         """Log in to the admin page of the list; returns the cookies."""

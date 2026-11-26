@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administrative Database Results</TITLE>
 <style type="text/css">
     div.hidden
@@ -37,7 +37,7 @@ available.
 held postings.
 
 <FORM action="http://localhost.localdomain/mailman/admindb/test" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 <center><INPUT name="submit" type="SUBMIT" value="Submit All Data" ></center><center><label><INPUT name="discardalldefersp" type="CHECKBOX" value="0" >&nbsp;Discard all messages marked <em>Defer</em></label></center><hr><center><h2>Held Messages</h2></center>
   <table BORDER="0">
     <tr>
@@ -62,7 +62,7 @@ held postings.
                               <td>&nbsp;&nbsp;&nbsp;Discard&nbsp;&nbsp;&nbsp;</td>
                             </tr>
                             <tr>
-                              <td><center><INPUT name="senderaction-joe%40localhost" type="RADIO" value="0" CHECKED ><div class=hidden>Defer</div></center></td>
+                              <td><center><INPUT CHECKED name="senderaction-joe%40localhost" type="RADIO" value="0" ><div class=hidden>Defer</div></center></td>
                               <td><center><INPUT name="senderaction-joe%40localhost" type="RADIO" value="1" ><div class=hidden>Accept</div></center></td>
                               <td><center><INPUT name="senderaction-joe%40localhost" type="RADIO" value="2" ><div class=hidden>Reject</div></center></td>
                               <td><center><INPUT name="senderaction-joe%40localhost" type="RADIO" value="3" ><div class=hidden>Discard</div></center></td>
@@ -77,7 +77,7 @@ held postings.
                       <td COLSPAN="2"><label><INPUT name="senderforward-joe%40localhost" type="CHECKBOX" value="1" >&nbsp;Forward messages (individually) to:</label></td>
                     </tr>
                     <tr>
-                      <td COLSPAN="2"><INPUT name="senderforwardto-joe%40localhost" type="TEXT" value="test-owner@localhost.localdomain" size="40" ></td>
+                      <td COLSPAN="2"><INPUT name="senderforwardto-joe%40localhost" size="40" type="TEXT" value="test-owner@localhost.localdomain" ></td>
                     </tr>
                     <tr>
                       <td COLSPAN="2"><label><INPUT name="senderfilterp-joe%40localhost" type="CHECKBOX" value="1" >&nbsp;Add <b>joe@localhost</b> to one of these sender filters:</label></td>
@@ -95,7 +95,7 @@ held postings.
                               <td><center><INPUT name="senderfilter-joe%40localhost" type="RADIO" value="6" ><div class=hidden>Accepts</div></center></td>
                               <td><center><INPUT name="senderfilter-joe%40localhost" type="RADIO" value="7" ><div class=hidden>Holds</div></center></td>
                               <td><center><INPUT name="senderfilter-joe%40localhost" type="RADIO" value="2" ><div class=hidden>Rejects</div></center></td>
-                              <td><center><INPUT name="senderfilter-joe%40localhost" type="RADIO" value="3" CHECKED ><div class=hidden>Discards</div></center></td>
+                              <td><center><INPUT CHECKED name="senderfilter-joe%40localhost" type="RADIO" value="3" ><div class=hidden>Discards</div></center></td>
                             </tr>
                           </table>
 </td>
@@ -157,11 +157,11 @@ held postings.
 
 <div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/test/logout"><b>Logout</b></a></font></div>
 <hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

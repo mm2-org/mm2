@@ -4,8 +4,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test list: member options login page</TITLE>
 <style type="text/css">
     div.hidden
@@ -21,7 +21,7 @@ Content-Type: text/html; charset=us-ascii
 <BODY bgcolor="white"
 dir="ltr">
 
-<table CELLPADDING="5" CELLSPACING="4" BORDER="0" WIDTH="100%">
+<table BORDER="0" CELLPADDING="5" CELLSPACING="4" WIDTH="100%">
   <tr>
     <td BGCOLOR="#99ccff"><center><h2>Test list: member options login page</h2></center></td>
   </tr>
@@ -29,7 +29,7 @@ dir="ltr">
 
 <FORM action="../options/test" method="POST" >
 <INPUT name="language" type="HIDDEN" value="en" >
-  <table CELLPADDING="5" CELLSPACING="4" BORDER="0" WIDTH="100%">
+  <table BORDER="0" CELLPADDING="5" CELLSPACING="4" WIDTH="100%">
     <tr>
       <td>In order to change your membership option, you must
     first log in by giving your email address and membership password in the section
@@ -45,14 +45,14 @@ dir="ltr">
     </tr>
     <tr>
       <td><center>
-          <table CELLPADDING="5" CELLSPACING="4" BORDER="0" WIDTH="50%">
+          <table BORDER="0" CELLPADDING="5" CELLSPACING="4" WIDTH="50%">
             <tr>
               <td><div align="right">Email address:</div></td>
-              <td><INPUT name="email" type="TEXT" value="" size="20" ></td>
+              <td><INPUT name="email" size="20" type="TEXT" value="" ></td>
             </tr>
             <tr>
               <td><div align="right">Password:</div></td>
-              <td><INPUT name="password" type="PASSWORD" value="" size="20" ></td>
+              <td><INPUT name="password" size="20" type="PASSWORD" value="" ></td>
             </tr>
             <tr>
               <td COLSPAN="2"><center><INPUT name="login" type="SUBMIT" value="Log in" ></center></td>
@@ -87,11 +87,11 @@ dir="ltr">
 
 </FORM>
 <hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

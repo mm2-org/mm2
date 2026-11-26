@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test -- Edit html for General list information page</TITLE>
 <style type="text/css">
     div.hidden
@@ -23,17 +23,17 @@ Content-Type: text/html; charset=us-ascii
 dir="ltr">
 <h1>Test:</h1><h1>General list information page</h1><hr><font size="+1"><a href="../../admin/test">View or edit the list configuration information.</a></font><br><font size="+1"><a href="../../edithtml/test">Edit the public HTML pages and text files</a></font><p><hr>
 <FORM action="../../edithtml/test/listinfo.html" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
-<INPUT type="Submit" name="editlang-button" value="Edit this template for">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
+<INPUT name="editlang-button" type="Submit" value="Edit this template for">
   <Select name="language">
-   <option value="en" Selected> English (USA) </option>
+   <option Selected value="en"> English (USA) </option>
    <option value="de"> German </option>
   </Select><INPUT name="langform" type="HIDDEN" value="True" >
 </FORM>
 <hr>
 <FORM action="../../edithtml/test/listinfo.html" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
-<TEXTAREA NAME=html_code ROWS=40 COLS=75 WRAP=soft>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.01 Transitional//EN&quot;&gt;
+<input name="csrf_token" type="hidden" value="<TOKEN>">
+<TEXTAREA COLS=75 NAME=html_code ROWS=40 WRAP=soft>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.01 Transitional//EN&quot;&gt;
 &lt;!-- $Revision: 5865 $ --&gt;
 &lt;HTML&gt;
   &lt;HEAD&gt;
@@ -184,11 +184,11 @@ dir="ltr">
 </TEXTAREA><p>When you are done making changes...<INPUT name="submit" type="SUBMIT" value="Submit Changes" >
 </FORM>
 <hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

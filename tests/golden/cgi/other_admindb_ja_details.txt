@@ -5,8 +5,8 @@ Content-Type: text/html; charset=euc-jp
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=euc-jp">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=euc-jp" http-equiv="Content-Type">
 <style type="text/css">
     div.hidden
         {position:absolute;
@@ -32,9 +32,9 @@ dir="ltr">
 こともできます。
 
 <FORM action="http://localhost.localdomain/mailman/admindb/ja" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 <center><INPUT name="submit" type="SUBMIT" value="全部送信" ></center><hr><center><h2>投稿は承認のため保留</h2></center>
-  <table CELLPADDING="0" WIDTH="100%" CELLSPACING="0">
+  <table CELLPADDING="0" CELLSPACING="0" WIDTH="100%">
     <tr>
       <td ALIGN="right"><strong>発信者:</strong></td>
       <td>stranger@example.org</td>
@@ -62,7 +62,7 @@ dir="ltr">
               <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;破棄&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
             </tr>
             <tr>
-              <td><center><INPUT name="1" type="RADIO" value="0" CHECKED ><div class=hidden>延期</div></center></td>
+              <td><center><INPUT CHECKED name="1" type="RADIO" value="0" ><div class=hidden>延期</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="1" ><div class=hidden>承認</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="2" ><div class=hidden>拒否</div></center></td>
               <td><center><INPUT name="1" type="RADIO" value="3" ><div class=hidden>破棄</div></center></td>
@@ -76,15 +76,15 @@ dir="ltr">
     </tr>
     <tr>
       <td>&nbsp;</td>
-      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;さらに、このメールを転送:</label><INPUT name="forward-addr-1" type="TEXT" value="ja-owner@localhost.localdomain" size="47" ></td>
+      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;さらに、このメールを転送:</label><INPUT name="forward-addr-1" size="47" type="TEXT" value="ja-owner@localhost.localdomain" ></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>この投稿を拒否する場合、<br>その理由 (オプショナル):</strong></td>
-      <td><TEXTAREA NAME=comment-1 ROWS=4 COLS=76 WRAP=soft>会員以外の方はこのリストに投稿できません</TEXTAREA></td>
+      <td><TEXTAREA COLS=76 NAME=comment-1 ROWS=4 WRAP=soft>会員以外の方はこのリストに投稿できません</TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>メールヘッダ:</strong></td>
-      <td><TEXTAREA NAME=headers-1 ROWS=10 COLS=76 WRAP=soft READONLY>Content-Type: text/plain; charset=&quot;iso-2022-jp&quot;
+      <td><TEXTAREA COLS=76 NAME=headers-1 READONLY ROWS=10 WRAP=soft>Content-Type: text/plain; charset=&quot;iso-2022-jp&quot;
 MIME-Version: 1.0
 Content-Transfer-Encoding: 7bit
 From: stranger@example.org
@@ -95,7 +95,7 @@ Date: <DATE></TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>メールの抜書き:</strong></td>
-      <td><TEXTAREA NAME=fulltext-1 ROWS=10 COLS=76 WRAP=soft READONLY>こんにちは、世界。
+      <td><TEXTAREA COLS=76 NAME=fulltext-1 READONLY ROWS=10 WRAP=soft>こんにちは、世界。
 テストです。
 </TEXTAREA></td>
     </tr>
@@ -105,11 +105,11 @@ Date: <DATE></TEXTAREA></td>
 
 <div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/ja/logout"><b>ログアウト</b></a></font></div>
 <hr><address><a href="../listinfo/ja">Ja</a> リスト管理人 <a href="mailto:ja-owner@localhost.localdomain">ja-owner at localhost.localdomain</a><br><a href="../admin/ja">Ja 管理用ページ</a> (パスワードが必要です)<br><a href="../listinfo">localhost.localdomain の全メーリングリスト一覧</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

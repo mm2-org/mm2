@@ -11,9 +11,9 @@ Content-Type: text/html; charset=iso-8859-1
   <BODY BGCOLOR="#ffffff">
 
     <P>
-      <TABLE BORDER="0" CELLSPACING="4" CELLPADDING="5">
+      <TABLE BORDER="0" CELLPADDING="5" CELLSPACING="4">
 	<TR>
-	  <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#99CCFF" ALIGN="CENTER">
+	  <TD ALIGN="CENTER" BGCOLOR="#99CCFF" COLSPAN="2" WIDTH="100%">
 	    <B><FONT COLOR="#000000" SIZE="+1">De --
 	Grüße aus München</FONT></B>
 	  </TD>
@@ -24,13 +24,13 @@ Content-Type: text/html; charset=iso-8859-1
 	    </td>
 	  </tr>
 	  <tr>
-	    <TD COLSPAN="1" WIDTH="100%" BGCOLOR="#FFF0D0">
+	    <TD BGCOLOR="#FFF0D0" COLSPAN="1" WIDTH="100%">
 	      <B><FONT COLOR="#000000">&Uuml;ber De</FONT></B>
 	    </TD>
-            <TD COLSPAN="1" WIDTH="100%" BGCOLOR="#FFF0D0">
-              <FORM Method=POST ACTION="../listinfo/de"><INPUT type="Submit" name="displang-button" value="Anzeige dieser Seite auf / View this page in">
+            <TD BGCOLOR="#FFF0D0" COLSPAN="1" WIDTH="100%">
+              <FORM ACTION="../listinfo/de" Method=POST><INPUT name="displang-button" type="Submit" value="Anzeige dieser Seite auf / View this page in">
 <Select name="language">
- <option value="de" Selected> Deutsch </option>
+ <option Selected value="de"> Deutsch </option>
  <option value="en"> Englisch (USA) </option>
 </Select>
               </FORM>
@@ -46,7 +46,7 @@ Liste De</a>.
 	</TD>
       </TR>
       <TR>
-	<TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	<TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	  <B><FONT COLOR="#000000">Benutzung von De</FONT></B>
 	</TD>
       </TR>
@@ -61,7 +61,7 @@ Liste De</a>.
 	</td>
       </tr>
       <TR>
-	<TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	<TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	  <B><FONT COLOR="#000000">Abonnieren von De</FONT></B>
 	</TD>
       </TR>
@@ -73,17 +73,17 @@ Liste De</a>.
 	  In Kürze erhalten Sie eine Bestätigungs-E-Mail, um sicherzustellen, dass es wirklich Sie sind, der abonnieren möchte. Dies ist  eine private Mailingliste, was bedeutet, dass die
 Abonnentenliste von Nichtmitgliedern nicht eingesehen werden kann.
 	  <ul>
-    <FORM Method=POST ACTION="../subscribe/de">
-	      <TABLE BORDER="0" CELLSPACING="2" CELLPADDING="2"
+    <FORM ACTION="../subscribe/de" Method=POST>
+	      <TABLE BORDER="0" CELLPADDING="2" CELLSPACING="2"
 		WIDTH="70%">
 		<TR>
 		  <TD BGCOLOR="#dddddd" WIDTH="55%">Ihre E-Mail-Adresse:</TD>
-		  <TD WIDTH="33%"><INPUT type="Text" name="email" size="30" value="">
+		  <TD WIDTH="33%"><INPUT name="email" size="30" type="Text" value="">
 	</TD>
 	<TD WIDTH="12%">&nbsp;</TD></TR>
       <tr>
         <td bgcolor="#dddddd" width="55%">Ihr Name (optional):</td>
-        <td width="33%"><INPUT type="Text" name="fullname" size="30" value=""></td>
+        <td width="33%"><INPUT name="fullname" size="30" type="Text" value=""></td>
 	<TD WIDTH="12%">&nbsp;</TD></TR>
       <TR>
 	<TD COLSPAN="3"><FONT SIZE=-1>Sie k&ouml;nnen weiter unten ein Passwort
@@ -101,18 +101,18 @@ Abonnentenliste von Nichtmitgliedern nicht eingesehen werden kann.
       </TR>
       <TR>
 	<TD BGCOLOR="#dddddd">W&auml;hlen Sie ein Passwort:</TD>
-	<TD><INPUT type="Password" name="pw" size="15"></TD>
+	<TD><INPUT name="pw" size="15" type="Password"></TD>
 	<TD>&nbsp;</TD></TR>
       <TR>
 	<TD BGCOLOR="#dddddd">Erneute Eingabe zur Best&auml;tigung:</TD>
-	<TD><INPUT type="Password" name="pw-conf" size="15"></TD>
+	<TD><INPUT name="pw-conf" size="15" type="Password"></TD>
 	<TD>&nbsp; </TD></TR>
       <tr>
         <TD BGCOLOR="#dddddd">Welche Sprache bevorzugen Sie zur
  Benutzerf&uuml;hrung?</TD>
         <TD>
 <Select name="language">
- <option value="de" Selected> Deutsch </option>
+ <option Selected value="de"> Deutsch </option>
  <option value="en"> Englisch (USA) </option>
 </Select></TD>
         <TD>&nbsp; </TD></TR>
@@ -121,55 +121,55 @@ Abonnentenliste von Nichtmitgliedern nicht eingesehen werden kann.
 	<td>M&ouml;chten Sie die Listenmails geb&uuml;ndelt in Form einer t&auml;glichen
             Zusammenfassung (digest) erhalten?
 	  </td>
-	<td><input type=radio name="digest" value="0" CHECKED>Nein
-	    <input type=radio name="digest" value="1">Ja
+	<td><input CHECKED name="digest" type=radio value="0">Nein
+	    <input name="digest" type=radio value="1">Ja
 	</TD>
       </tr>
 
       <tr>
 	<td colspan="3">
-	  <center><INPUT type="Submit" name="email-button" value="Abonnieren"></center>
+	  <center><INPUT name="email-button" type="Submit" value="Abonnieren"></center>
     </td>
     </tr>
     </TABLE>
     </FORM>
     </ul>
     <TR>
-      <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+      <TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	<a name="subscribers">
         <B><FONT COLOR="#000000">Abonnenten der Liste De</FONT></B></a>
       </TD>
     </TR>
     <tr>
       <TD COLSPAN="2" WIDTH="100%">
-	<FORM Method=POST ACTION="../roster/de">
-	<INPUT name="language" type="HIDDEN" value="de" >(<i>Die Liste der Abonnenten ist nur für die Abonnenten der Liste zugänglich.</i>) <p>Geben Sie Ihre e-mail-adresse und das Passwort ein, um die Liste der Abonnenten einzusehen: <p><center> E-Mail-Adresse: <INPUT type="Text" name="roster-email" size="20" value="">Passwort: <INPUT type="Password" name="roster-pw" size="15">&nbsp;&nbsp;<INPUT name="SubscriberRoster" type="SUBMIT" value="Abonnentenliste anschauen" ></center>
+	<FORM ACTION="../roster/de" Method=POST>
+	<INPUT name="language" type="HIDDEN" value="de" >(<i>Die Liste der Abonnenten ist nur für die Abonnenten der Liste zugänglich.</i>) <p>Geben Sie Ihre e-mail-adresse und das Passwort ein, um die Liste der Abonnenten einzusehen: <p><center> E-Mail-Adresse: <INPUT name="roster-email" size="20" type="Text" value="">Passwort: <INPUT name="roster-pw" size="15" type="Password">&nbsp;&nbsp;<INPUT name="SubscriberRoster" type="SUBMIT" value="Abonnentenliste anschauen" ></center>
 	    </FORM>
 	</TD>
 	</TR>
     <TR>
-      <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+      <TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
         <B><FONT COLOR="#000000">Austragen / &Auml;ndern einer Mailadresse</FONT></B>
       </TD>
     </TR>
       <TD COLSPAN="2" WIDTH="100%">
-	<FORM Method=POST ACTION="../options/de">
+	<FORM ACTION="../options/de" Method=POST>
 <br>
 	Falls Sie Ihr Abonnement der Liste De kündigen, eine
         Passwort-Erinnerung erhalten oder Ihre Einstellungen ändern
         möchten, geben Sie  Ihre E-Mail-Adresse an:
-        <p><center> <INPUT name="email" type="TEXT" value="" size="30" >  <INPUT name="UserOptions" type="SUBMIT" value="Abonnement abbestellen oder Einstellungen bearbeiten" ><INPUT name="language" type="HIDDEN" value="de" ></center>Wenn Sie dieses Feld leer lassen, werden Sie nach Ihrer E-Mail-Adresse gefragt.
+        <p><center> <INPUT name="email" size="30" type="TEXT" value="" >  <INPUT name="UserOptions" type="SUBMIT" value="Abonnement abbestellen oder Einstellungen bearbeiten" ><INPUT name="language" type="HIDDEN" value="de" ></center>Wenn Sie dieses Feld leer lassen, werden Sie nach Ihrer E-Mail-Adresse gefragt.
 <br>
 		</FORM>
       </td>
     </tr>
   </table>
 <hr><address>Die Mailingliste <a href="../listinfo/de">De</a> wird betrieben von <a href="mailto:de-owner@localhost.localdomain">de-owner at localhost.localdomain</a><br><a href="../admin/de">De Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

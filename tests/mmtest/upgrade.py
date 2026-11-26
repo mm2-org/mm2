@@ -37,7 +37,8 @@ from mmtest.admin import CGIBase
 from mmtest.clibase import have_utf8_locale
 from mmtest.compat import to_text
 from mmtest.golden import assert_golden
-from mmtest.normalize import normalize_message, normalize_text
+from mmtest.normalize import (normalize_message, normalize_text,
+                              sort_attributes)
 
 FIXTURES = os.path.join(env.SRC, 'tests', 'fixtures', 'upgrade')
 SCENARIO = os.path.join(env.SRC, 'tests', 'tools', 'oldinst_scenario.py')
@@ -323,10 +324,10 @@ class UpgradeBase(CGIBase):
         assert_golden(self, self.golden_name(name), text)
 
     def page_golden(self, name, response, mask=None):
-        text = response.golden_text()
+        text = response.golden_text(sort=False)
         for regex, replacement in mask or ():
             text = re.sub(regex, replacement, text)
-        self.golden(name, text, normalize=None)
+        self.golden(name, sort_attributes(text), normalize=None)
 
     def mail_golden(self, name, captured, mask=None):
         """A captured message as mmtest.mailflow renders it for its

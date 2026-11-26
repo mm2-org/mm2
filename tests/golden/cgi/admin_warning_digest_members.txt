@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administration (Digest options)</TITLE>
 <style type="text/css">
     div.hidden
@@ -25,7 +25,7 @@ dir="ltr">
                 off. Those people will not receive mail.
                 Affected member(s) ['other@example.com'].</em></h3><center><h2>Test mailing list administration<br>Digest options Section</h2></center><hr>
 <FORM action="../../admin/test/digest" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 
   <table WIDTH="100%">
     <tr>
@@ -73,9 +73,9 @@ dir="ltr">
   </table>
 <hr>Make your changes in the following section, then submit them
         using the <em>Submit Your Changes</em> button below.<p>
-  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+  <table CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
     <tr>
-      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Digest options</h2></center></td>
+      <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>Digest options</h2></center></td>
     </tr>
     <tr>
       <td COLSPAN="2">Batched-delivery digest characteristics.</td>
@@ -89,7 +89,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="digestable" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="digestable" type="RADIO" value="0" >No</label></td>
             </tr>
             <tr>
               <td><label><INPUT name="digestable" type="RADIO" value="1" >Yes</label></td>
@@ -102,7 +102,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="digest_is_default" type="RADIO" value="0" CHECKED >Regular</label></td>
+              <td><label><INPUT CHECKED name="digest_is_default" type="RADIO" value="0" >Regular</label></td>
               <td><label><INPUT name="digest_is_default" type="RADIO" value="1" >Digest</label></td>
             </tr>
           </table>
@@ -113,7 +113,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="mime_is_default_digest" type="RADIO" value="0" CHECKED >Plain</label></td>
+              <td><label><INPUT CHECKED name="mime_is_default_digest" type="RADIO" value="0" >Plain</label></td>
               <td><label><INPUT name="mime_is_default_digest" type="RADIO" value="1" >MIME</label></td>
             </tr>
           </table>
@@ -121,7 +121,7 @@ dir="ltr">
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">How big in Kb should a digest be before it gets sent out?  0 implies no maximum size. <a href="../../admin/test/?VARHELP=digest/digest_size_threshhold"><br>(Edit <b>digest_size_threshhold</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="digest_size_threshhold" type="TEXT" value="30" size="3" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="digest_size_threshhold" size="3" type="TEXT" value="30" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Should a digest be dispatched daily when the size threshold isn't reached? <a href="../../admin/test/?VARHELP=digest/digest_send_periodic"><br>(Edit <b>digest_send_periodic</b>)</a></div></td>
@@ -131,18 +131,18 @@ dir="ltr">
               <td><label><INPUT name="digest_send_periodic" type="RADIO" value="0" >No</label></td>
             </tr>
             <tr>
-              <td><label><INPUT name="digest_send_periodic" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="digest_send_periodic" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Header added to every digest <a href="../../admin/test/?VARHELP=digest/digest_header"><br>(Details for <b>digest_header</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=digest_header ROWS=4 COLS=40 WRAP=soft></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=digest_header ROWS=4 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Footer added to every digest <a href="../../admin/test/?VARHELP=digest/digest_footer"><br>(Details for <b>digest_footer</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=digest_footer ROWS=4 COLS=40 WRAP=soft>%(real_name)s mailing list
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=digest_footer ROWS=4 WRAP=soft>%(real_name)s mailing list
 %(real_name)s@%(host_name)s
 %(web_page_url)slistinfo%(cgiext)s/%(_internal_name)s
 </TEXTAREA></td>
@@ -153,7 +153,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="0" >Yearly</label></td>
-              <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="1" CHECKED >Monthly</label></td>
+              <td><label><INPUT CHECKED name="digest_volume_frequency" type="RADIO" value="1" >Monthly</label></td>
               <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="2" >Quarterly</label></td>
               <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="3" >Weekly</label></td>
               <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="4" >Daily</label></td>
@@ -168,7 +168,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="_new_volume" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="_new_volume" type="RADIO" value="0" >No</label></td>
               <td><label><INPUT name="_new_volume" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
@@ -182,7 +182,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="_send_digest_now" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="_send_digest_now" type="RADIO" value="0" >No</label></td>
               <td><label><INPUT name="_send_digest_now" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
@@ -193,7 +193,7 @@ dir="ltr">
     </tr>
   </table>
 <center>
-  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+  <table BORDER="0" CELLPADDING="2" CELLSPACING="0">
     <tr>
       <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
     </tr>
@@ -201,11 +201,11 @@ dir="ltr">
 </center>
 </FORM>
 <hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

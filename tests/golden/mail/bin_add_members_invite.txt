@@ -1,21 +1,21 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: a@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
-content-transfer-encoding: 7bit
-from: test-request@localhost.localdomain
-to: a@example.com
-subject: confirm <CONFIRM>
 auto-submitted: auto-generated
-message-id: <VOLATILE>
+content-transfer-encoding: 7bit
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
+from: test-request@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Test" <test-bounces@localhost.localdomain>
+subject: confirm <CONFIRM>
+to: a@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 You are invited, really.
 Your address "a@example.com" has been invited to join the Test mailing

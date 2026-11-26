@@ -5,8 +5,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administration (Privacy options...)</TITLE>
 <style type="text/css">
     div.hidden
@@ -23,7 +23,7 @@ Content-Type: text/html; charset=us-ascii
 dir="ltr">
 <center><h2>Test mailing list administration<br>Privacy options... Section</h2></center><hr>
 <FORM action="../../../admin/test/privacy/sender" method="POST" >
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 
   <table WIDTH="100%">
     <tr>
@@ -78,9 +78,9 @@ dir="ltr">
   </table>
 <hr>Make your changes in the following section, then submit them
         using the <em>Submit Your Changes</em> button below.<p>
-  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+  <table CELLPADDING="4" CELLSPACING="3" WIDTH="100%">
     <tr>
-      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Privacy options...</h2></center></td>
+      <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>Privacy options...</h2></center></td>
     </tr>
     <tr>
       <td COLSPAN="2">When a message is posted to the list, a series of
@@ -128,7 +128,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="default_member_moderation" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="default_member_moderation" type="RADIO" value="0" >No</label></td>
               <td><label><INPUT name="default_member_moderation" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
@@ -137,13 +137,13 @@ dir="ltr">
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Ceiling on acceptable number of member posts, per interval,
                before automatic moderation. <a href="../../../admin/test/?VARHELP=privacy/sender/member_verbosity_threshold"><br>(Details for <b>member_verbosity_threshold</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="member_verbosity_threshold" type="TEXT" value="0" size="5" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="member_verbosity_threshold" size="5" type="TEXT" value="0" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Number of seconds to remember posts to this list to determine
                member_verbosity_threshold for automatic moderation of a
                member. <a href="../../../admin/test/?VARHELP=privacy/sender/member_verbosity_interval"><br>(Details for <b>member_verbosity_interval</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><INPUT name="member_verbosity_interval" type="TEXT" value="300" size="5" ></td>
+      <td BGCOLOR="#dddddd"><INPUT name="member_verbosity_interval" size="5" type="TEXT" value="300" ></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Action to take when a moderated member posts to the
@@ -151,7 +151,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="member_moderation_action" type="RADIO" value="0" CHECKED >Hold</label></td>
+              <td><label><INPUT CHECKED name="member_moderation_action" type="RADIO" value="0" >Hold</label></td>
               <td><label><INPUT name="member_moderation_action" type="RADIO" value="1" >Reject</label></td>
               <td><label><INPUT name="member_moderation_action" type="RADIO" value="2" >Discard</label></td>
             </tr>
@@ -163,7 +163,7 @@ dir="ltr">
              <a href="?VARHELP/privacy/sender/member_moderation_action"
              >rejection notice</a> to
              be sent to moderated members who post to this list. <a href="../../../admin/test/?VARHELP=privacy/sender/member_moderation_notice"><br>(Edit <b>member_moderation_notice</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=member_moderation_notice ROWS=10 COLS=40 WRAP=soft></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=member_moderation_notice ROWS=10 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Action to take when anyone posts to the
@@ -171,7 +171,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="dmarc_moderation_action" type="RADIO" value="0" CHECKED >Accept</label></td>
+              <td><label><INPUT CHECKED name="dmarc_moderation_action" type="RADIO" value="0" >Accept</label></td>
               <td><label><INPUT name="dmarc_moderation_action" type="RADIO" value="1" >Munge From</label></td>
               <td><label><INPUT name="dmarc_moderation_action" type="RADIO" value="2" >Wrap Message</label></td>
               <td><label><INPUT name="dmarc_moderation_action" type="RADIO" value="3" >Reject</label></td>
@@ -187,7 +187,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="dmarc_quarantine_moderation_action" type="RADIO" value="0" >No</label></td>
-              <td><label><INPUT name="dmarc_quarantine_moderation_action" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="dmarc_quarantine_moderation_action" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
@@ -199,7 +199,7 @@ dir="ltr">
       <td BGCOLOR="#dddddd">
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="dmarc_none_moderation_action" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT CHECKED name="dmarc_none_moderation_action" type="RADIO" value="0" >No</label></td>
               <td><label><INPUT name="dmarc_none_moderation_action" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
@@ -211,27 +211,27 @@ dir="ltr">
              >rejection notice</a> to
              be sent to anyone who posts to this list from a domain
              with a DMARC Reject/Quarantine Policy. <a href="../../../admin/test/?VARHELP=privacy/sender/dmarc_moderation_notice"><br>(Edit <b>dmarc_moderation_notice</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=dmarc_moderation_notice ROWS=10 COLS=40 WRAP=soft></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=dmarc_moderation_notice ROWS=10 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">List of addresses (or regexps) whose posts should always apply
              <a href="?VARHELP=privacy/sender/dmarc_moderation_action"
              >dmarc_moderation_action</a>
              regardless of any domain specific DMARC Policy. <a href="../../../admin/test/?VARHELP=privacy/sender/dmarc_moderation_addresses"><br>(Details for <b>dmarc_moderation_addresses</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=dmarc_moderation_addresses ROWS=10 COLS=40 WRAP=off></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=dmarc_moderation_addresses ROWS=10 WRAP=off></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">If dmarc_moderation_action applies and is Wrap Message,
              and this text is provided, the text will be placed in a
              separate text/plain MIME part preceding the original message
              part in the wrapped message. <a href="../../../admin/test/?VARHELP=privacy/sender/dmarc_wrapped_message_text"><br>(Details for <b>dmarc_wrapped_message_text</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=dmarc_wrapped_message_text ROWS=10 COLS=40 WRAP=soft></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=dmarc_wrapped_message_text ROWS=10 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">A 'two dimensional' list of email address domains which are
                considered equivalent when checking if a post is from a list
                member. <a href="../../../admin/test/?VARHELP=privacy/sender/equivalent_domains"><br>(Details for <b>equivalent_domains</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=equivalent_domains ROWS=10 COLS=40 WRAP=soft></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=equivalent_domains ROWS=10 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
       <td COLSPAN="2"><center><em>Non-member filters</em></center></td>
@@ -239,22 +239,22 @@ dir="ltr">
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">List of non-member addresses whose postings should be
              automatically accepted. <a href="../../../admin/test/?VARHELP=privacy/sender/accept_these_nonmembers"><br>(Details for <b>accept_these_nonmembers</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=accept_these_nonmembers ROWS=10 COLS=40 WRAP=off></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=accept_these_nonmembers ROWS=10 WRAP=off></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">List of non-member addresses whose postings will be
              immediately held for moderation. <a href="../../../admin/test/?VARHELP=privacy/sender/hold_these_nonmembers"><br>(Details for <b>hold_these_nonmembers</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=hold_these_nonmembers ROWS=10 COLS=40 WRAP=off></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=hold_these_nonmembers ROWS=10 WRAP=off></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">List of non-member addresses whose postings will be
              automatically rejected. <a href="../../../admin/test/?VARHELP=privacy/sender/reject_these_nonmembers"><br>(Details for <b>reject_these_nonmembers</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=reject_these_nonmembers ROWS=10 COLS=40 WRAP=off></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=reject_these_nonmembers ROWS=10 WRAP=off></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">List of non-member addresses whose postings will be
              automatically discarded. <a href="../../../admin/test/?VARHELP=privacy/sender/discard_these_nonmembers"><br>(Details for <b>discard_these_nonmembers</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=discard_these_nonmembers ROWS=10 COLS=40 WRAP=off></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=discard_these_nonmembers ROWS=10 WRAP=off></TEXTAREA></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><div align="right">Action to take for postings from non-members for which no
@@ -263,7 +263,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="generic_nonmember_action" type="RADIO" value="0" >Accept</label></td>
-              <td><label><INPUT name="generic_nonmember_action" type="RADIO" value="1" CHECKED >Hold</label></td>
+              <td><label><INPUT CHECKED name="generic_nonmember_action" type="RADIO" value="1" >Hold</label></td>
               <td><label><INPUT name="generic_nonmember_action" type="RADIO" value="2" >Reject</label></td>
               <td><label><INPUT name="generic_nonmember_action" type="RADIO" value="3" >Discard</label></td>
             </tr>
@@ -277,7 +277,7 @@ dir="ltr">
           <table CELLSPACING="5">
             <tr>
               <td><label><INPUT name="forward_auto_discards" type="RADIO" value="0" >No</label></td>
-              <td><label><INPUT name="forward_auto_discards" type="RADIO" value="1" CHECKED >Yes</label></td>
+              <td><label><INPUT CHECKED name="forward_auto_discards" type="RADIO" value="1" >Yes</label></td>
             </tr>
           </table>
 </td>
@@ -287,14 +287,14 @@ dir="ltr">
              non-members who post to this list. This notice can include
              the list's owner address by %(listowner)s and replaces the
              internally crafted default message. <a href="../../../admin/test/?VARHELP=privacy/sender/nonmember_rejection_notice"><br>(Edit <b>nonmember_rejection_notice</b>)</a></div></td>
-      <td BGCOLOR="#dddddd"><TEXTAREA NAME=nonmember_rejection_notice ROWS=10 COLS=40 WRAP=soft></TEXTAREA></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=nonmember_rejection_notice ROWS=10 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
       <td COLSPAN="2"><br></td>
     </tr>
   </table>
 <center>
-  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+  <table BORDER="0" CELLPADDING="2" CELLSPACING="0">
     <tr>
       <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
     </tr>
@@ -302,11 +302,11 @@ dir="ltr">
 </center>
 </FORM>
 <hr><address><a href="../../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

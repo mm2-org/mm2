@@ -1,19 +1,19 @@
 mailfrom: mailman-bounces@localhost.localdomain
 rcpttos: owner@example.com
-subject: Content filtered message notification
-from: mailman-bounces@localhost.localdomain
-to: test-owner@localhost.localdomain
-precedence: list
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: mailman-bounces@localhost.localdomain
+from: mailman-bounces@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
 sender: "Test" <mailman-bounces@localhost.localdomain>
+subject: Content filtered message notification
+to: test-owner@localhost.localdomain
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 The attached message matched the test mailing list's content filtering
 rules and was prevented from being forwarded on to the list
@@ -22,12 +22,12 @@ discarded message.
 
 
 --- embedded message
-from: a@example.com
-to: test@localhost.localdomain
-subject: Hello
-message-id: <VOLATILE>
-date: <VOLATILE>
-mime-version: 1.0
 content-type: image/gif
+date: <VOLATILE>
+from: a@example.com
+message-id: <VOLATILE>
+mime-version: 1.0
+subject: Hello
+to: test@localhost.localdomain
 --- part 2 image/gif -
 <binary 7 bytes sha1=79b4696766c8dacbf1735472ecc38f35a99be261>

@@ -11,9 +11,9 @@ Content-Type: text/html; charset=us-ascii
   <BODY BGCOLOR="#ffffff">
 
     <P>
-      <TABLE BORDER="0" CELLSPACING="4" CELLPADDING="5">
+      <TABLE BORDER="0" CELLPADDING="5" CELLSPACING="4">
 	<TR>
-	  <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#99CCFF" ALIGN="CENTER">
+	  <TD ALIGN="CENTER" BGCOLOR="#99CCFF" COLSPAN="2" WIDTH="100%">
 	    <B><FONT COLOR="#000000" SIZE="+1">En --
 	English list</FONT></B>
 	  </TD>
@@ -24,11 +24,11 @@ Content-Type: text/html; charset=us-ascii
 	    </td>
 	  </tr>
 	  <tr>
-	    <TD COLSPAN="1" WIDTH="100%" BGCOLOR="#FFF0D0">
+	    <TD BGCOLOR="#FFF0D0" COLSPAN="1" WIDTH="100%">
 	      <B><FONT COLOR="#000000">About En</FONT></B>
 	    </TD>
-            <TD COLSPAN="1" WIDTH="100%" BGCOLOR="#FFF0D0">
-              <FORM Method=POST ACTION="../listinfo/en"> English (USA)
+            <TD BGCOLOR="#FFF0D0" COLSPAN="1" WIDTH="100%">
+              <FORM ACTION="../listinfo/en" Method=POST> English (USA)
               </FORM>
             </TD>
 	  </TR>
@@ -43,7 +43,7 @@ Content-Type: text/html; charset=us-ascii
 	</TD>
       </TR>
       <TR>
-	<TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	<TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	  <B><FONT COLOR="#000000">Using En</FONT></B>
 	</TD>
       </TR>
@@ -57,7 +57,7 @@ Content-Type: text/html; charset=us-ascii
 	</td>
       </tr>
       <TR>
-	<TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+	<TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	  <B><FONT COLOR="#000000">Subscribing to En</FONT></B>
 	</TD>
       </TR>
@@ -70,17 +70,17 @@ Content-Type: text/html; charset=us-ascii
             prevent others from gratuitously subscribing you. This is a private list, which means that the
             list of members is not available to non-members.
 	  <ul>
-    <FORM Method=POST ACTION="../subscribe/en">
-	      <TABLE BORDER="0" CELLSPACING="2" CELLPADDING="2"
+    <FORM ACTION="../subscribe/en" Method=POST>
+	      <TABLE BORDER="0" CELLPADDING="2" CELLSPACING="2"
 		WIDTH="70%">
 		<TR>
 		  <TD BGCOLOR="#dddddd" WIDTH="55%">Your email address:</TD>
-		  <TD WIDTH="33%"><INPUT type="Text" name="email" size="30" value="">
+		  <TD WIDTH="33%"><INPUT name="email" size="30" type="Text" value="">
 	</TD>
 	<TD WIDTH="12%">&nbsp;</TD></TR>
       <tr>
         <td bgcolor="#dddddd" width="55%">Your name (optional):</td>
-        <td width="33%"><INPUT type="Text" name="fullname" size="30" value=""></td>
+        <td width="33%"><INPUT name="fullname" size="30" type="Text" value=""></td>
 	<TD WIDTH="12%">&nbsp;</TD></TR>
       <TR>
 	<TD COLSPAN="3"><FONT SIZE=-1>You may enter a
@@ -100,11 +100,11 @@ Content-Type: text/html; charset=us-ascii
       </TR>
       <TR>
 	<TD BGCOLOR="#dddddd">Pick a password:</TD>
-	<TD><INPUT type="Password" name="pw" size="15"></TD>
+	<TD><INPUT name="pw" size="15" type="Password"></TD>
 	<TD>&nbsp;</TD></TR>
       <TR>
 	<TD BGCOLOR="#dddddd">Reenter password to confirm:</TD>
-	<TD><INPUT type="Password" name="pw-conf" size="15"></TD>
+	<TD><INPUT name="pw-conf" size="15" type="Password"></TD>
 	<TD>&nbsp; </TD></TR>
       <tr>
         <TD BGCOLOR="#dddddd">Which language do you prefer to display your messages?</TD>
@@ -115,48 +115,48 @@ Content-Type: text/html; charset=us-ascii
 	<td>Would you like to receive list mail batched in a daily
 	  digest?
 	  </td>
-	<td><input type=radio name="digest" value="0" CHECKED> No
-	    <input type=radio name="digest" value="1">  Yes
+	<td><input CHECKED name="digest" type=radio value="0"> No
+	    <input name="digest" type=radio value="1">  Yes
 	</TD>
       </tr>
 
       <tr>
 	<td colspan="3">
-	  <center><INPUT type="Submit" name="email-button" value="Subscribe"></center>
+	  <center><INPUT name="email-button" type="Submit" value="Subscribe"></center>
     </td>
     </tr>
     </TABLE>
     </FORM>
     </ul>
     <TR>
-      <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#FFF0D0">
+      <TD BGCOLOR="#FFF0D0" COLSPAN="2" WIDTH="100%">
 	<a name="subscribers">
         <B><FONT COLOR="#000000">En Subscribers</FONT></B></a>
       </TD>
     </TR>
     <tr>
       <TD COLSPAN="2" WIDTH="100%">
-	<FORM Method=POST ACTION="../roster/en">
+	<FORM ACTION="../roster/en" Method=POST>
 	<INPUT name="language" type="HIDDEN" value="en" >(<i>The subscribers list is only available to the list
-                members.</i>) <p>Enter your address and password to visit  the subscribers list: <p><center> Address: <INPUT type="Text" name="roster-email" size="20" value="">Password: <INPUT type="Password" name="roster-pw" size="15">&nbsp;&nbsp;<INPUT name="SubscriberRoster" type="SUBMIT" value="Visit Subscriber List" ></center>
+                members.</i>) <p>Enter your address and password to visit  the subscribers list: <p><center> Address: <INPUT name="roster-email" size="20" type="Text" value="">Password: <INPUT name="roster-pw" size="15" type="Password">&nbsp;&nbsp;<INPUT name="SubscriberRoster" type="SUBMIT" value="Visit Subscriber List" ></center>
 	    </FORM>
 	  <p>
-	<FORM Method=POST ACTION="../options/en">
+	<FORM ACTION="../options/en" Method=POST>
 	To unsubscribe from En, get a password reminder,
         or change your subscription options enter your subscription
         email address:
-        <p><center> <INPUT name="email" type="TEXT" value="" size="30" >  <INPUT name="UserOptions" type="SUBMIT" value="Unsubscribe or edit options" ><INPUT name="language" type="HIDDEN" value="en" ></center> If you leave the field blank, you will be prompted for
+        <p><center> <INPUT name="email" size="30" type="TEXT" value="" >  <INPUT name="UserOptions" type="SUBMIT" value="Unsubscribe or edit options" ><INPUT name="language" type="HIDDEN" value="en" ></center> If you leave the field blank, you will be prompted for
         your email address
 		</FORM>
       </td>
     </tr>
   </table>
 <hr><address><a href="../listinfo/en">En</a> list run by <a href="mailto:en-owner@localhost.localdomain">en-owner at localhost.localdomain</a><br><a href="../admin/en">En administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

@@ -1,21 +1,21 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: newbie@example.com
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Welcome to the "Test" mailing list
-from: test-request@localhost.localdomain
-to: newbie@example.com
-x-no-archive: yes
-message-id: <VOLATILE>
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces@localhost.localdomain
+from: test-request@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Test" <test-bounces@localhost.localdomain>
+subject: Welcome to the "Test" mailing list
+to: newbie@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
+x-no-archive: yes
 --- part 1 text/plain us-ascii
 Welcome to the Test@localhost.localdomain mailing list!
 

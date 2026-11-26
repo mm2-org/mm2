@@ -4,8 +4,8 @@ Content-Type: text/html; charset=us-ascii
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Mailing list deletion results</TITLE>
 <style type="text/css">
     div.hidden
@@ -21,7 +21,7 @@ Content-Type: text/html; charset=us-ascii
 <BODY bgcolor="white"
 dir="ltr">
 
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
     <td BGCOLOR="#99ccff"><center><strong><font size="+1">Mailing list deletion results</font></strong></center></td>
   </tr>
@@ -31,11 +31,11 @@ dir="ltr">
   </tr>
 </table>
 <hr>Return to the <a href="../listinfo">general list overview</a><br>Return to the <a href="../admin">administrative list overview</a>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 

@@ -1,14 +1,14 @@
 mailfrom: mailman-bounces@localhost.localdomain
 rcpttos: mailman-owner@localhost.localdomain
-mime-version: 1.0
-content-type: text/plain; charset="us-ascii"
 content-transfer-encoding: 7bit
-subject: Mailing list removal request for list newlist
-from: mailman-owner@localhost.localdomain
-to: mailman-owner@localhost.localdomain
+content-type: text/plain; charset="us-ascii"
 date: <VOLATILE>
 errors-to: mailman-bounces@localhost.localdomain
+from: mailman-owner@localhost.localdomain
+mime-version: 1.0
 sender: "Mailman" <mailman-bounces@localhost.localdomain>
+subject: Mailing list removal request for list newlist
+to: mailman-owner@localhost.localdomain
 --- part 1 text/plain us-ascii
 The mailing list `newlist' has been removed via the through-the-web
 interface.  In order to complete the de-activation of this mailing list, the

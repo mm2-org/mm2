@@ -1,19 +1,19 @@
 mailfrom: test-bounces+<HEX40>@localhost.localdomain
 rcpttos: member@example.com
-subject: Test mailing list probe message
-from: test-bounces+<HEX40>@localhost.localdomain
-to: member@example.com
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
 date: <VOLATILE>
-precedence: bulk
-x-beenthere: test@localhost.localdomain
-x-mailman-version: <VOLATILE>
-list-id: <test.localhost.localdomain>
-x-list-administrivia: yes
 errors-to: test-bounces+<HEX40>@localhost.localdomain
+from: test-bounces+<HEX40>@localhost.localdomain
+list-id: <test.localhost.localdomain>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
 sender: "Test" <test-bounces+<HEX40>@localhost.localdomain>
+subject: Test mailing list probe message
+to: member@example.com
+x-beenthere: test@localhost.localdomain
+x-list-administrivia: yes
+x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 This is a probe message.  You can ignore this message.
 
@@ -44,29 +44,29 @@ at
     test-owner@localhost.localdomain
 
 --- embedded message
-return-path: <mailman-developers-admin@python.org>
-delivered-to: zzzzz@mail.wooz.org
-received: <VOLATILE>
-received: <VOLATILE>
-received: <VOLATILE>
-delivered-to: mailman-developers-admin@python.org
-received: <VOLATILE>
-mime-version: 1.0
 content-type: multipart/mixed; boundary=<BOUNDARY>
-message-id: <VOLATILE>
+date: <VOLATILE>
+delivered-to: zzzzz@mail.wooz.org
+delivered-to: mailman-developers-admin@python.org
 errors-to: mailman-developers-owner@python.org
-precedence: bulk
+from: MAILER-DAEMON@python.org (Mail Delivery System)
+list-archive: <http://www.python.org/pipermail/mailman-developers/>
 list-help: <mailto:mailman-developers-request@python.org?subject=help>
+list-id: Mailman mailing list developers <mailman-developers.python.org>
 list-post: <mailto:mailman-developers@python.org>
 list-subscribe: <http://www.python.org/mailman/listinfo/mailman-developers>, <mailto:mailman-developers-request@python.org?subject=subscribe>
-list-id: Mailman mailing list developers <mailman-developers.python.org>
 list-unsubscribe: <http://www.python.org/mailman/listinfo/mailman-developers>, <mailto:mailman-developers-request@python.org?subject=unsubscribe>
-list-archive: <http://www.python.org/pipermail/mailman-developers/>
-from: MAILER-DAEMON@python.org (Mail Delivery System)
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: bulk
+received: <VOLATILE>
+received: <VOLATILE>
+received: <VOLATILE>
+received: <VOLATILE>
+return-path: <mailman-developers-admin@python.org>
 sender: mailman-developers-owner@python.org
-to: test-bounces@localhost.localdomain
 subject: Undelivered Mail Returned to Sender
-date: <VOLATILE>
+to: test-bounces@localhost.localdomain
 x-beenthere: mailman-developers@python.org
 x-mailman-version: <VOLATILE>
 --- part 2 text/plain -

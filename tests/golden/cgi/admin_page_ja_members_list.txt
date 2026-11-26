@@ -5,8 +5,8 @@ Content-Type: text/html; charset=euc-jp
 
 <HTML>
 <HEAD>
-<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
-<META http-equiv="Content-Type" content="text/html; charset=euc-jp">
+<LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
+<META content="text/html; charset=euc-jp" http-equiv="Content-Type">
 <TITLE>Ja 管理 (会員管理...)</TITLE>
 <style type="text/css">
     div.hidden
@@ -22,8 +22,8 @@ Content-Type: text/html; charset=euc-jp
 <BODY bgcolor="white"
 dir="ltr">
 <center><h2>Ja メーリングリスト管理<br>会員管理... の部</h2></center><hr>
-<FORM action="../../../admin/ja/members/list" method="POST" enctype="multipart/form-data">
-<input type="hidden" name="csrf_token" value="<TOKEN>">
+<FORM action="../../../admin/ja/members/list" enctype="multipart/form-data" method="POST">
+<input name="csrf_token" type="hidden" value="<TOKEN>">
 
   <table WIDTH="100%">
     <tr>
@@ -81,21 +81,21 @@ dir="ltr">
  クリックして送信してください。<p>
   <table WIDTH="100%">
     <tr>
-      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>会員リスト</h2></center></td>
+      <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>会員リスト</h2></center></td>
     </tr>
   </table>
 
   <table WIDTH="100%">
     <tr>
       <td><div align="right">会員検索 <a href="https://docs.python.org/2/library/re.html#regular-expression-syntax">(ヘルプ)</a>:</div></td>
-      <td><INPUT name="findmember" type="TEXT" value="" size="40" ></td>
+      <td><INPUT name="findmember" size="40" type="TEXT" value="" ></td>
       <td><INPUT name="findmember_btn" type="SUBMIT" value="検索..." ></td>
     </tr>
   </table>
 <hr><p><a href="http://localhost.localdomain/mailman/admin/ja/members/list?legend=yes">この表の説明を表示するには、ここをクリック。</a><center>
-  <table WIDTH="90%" BORDER="2">
+  <table BORDER="2" WIDTH="90%">
     <tr>
-      <td COLSPAN="11" BGCOLOR="#dddddd"><center><em>合計 1 名</em></center></td>
+      <td BGCOLOR="#dddddd" COLSPAN="11"><center><em>合計 1 名</em></center></td>
     </tr>
     <tr>
       <td BGCOLOR="#dddddd"><center>退会</center></td>
@@ -112,24 +112,24 @@ dir="ltr">
     </tr>
     <tr>
       <td><center><INPUT name="member%40example.com_unsub" type="CHECKBOX" value="off" ><div class="hidden">退会</div></center></td>
-      <td><a href="../../../options/ja/member--at--example.com">member@example.com</a><br><INPUT name="member%40example.com_realname" type="TEXT" value="山田太郎" size="18" ><INPUT name="user" type="HIDDEN" value="member%40example.com" ></td>
+      <td><a href="../../../options/ja/member--at--example.com">member@example.com</a><br><INPUT name="member%40example.com_realname" size="18" type="TEXT" value="山田太郎" ><INPUT name="user" type="HIDDEN" value="member%40example.com" ></td>
       <td><center><INPUT name="member%40example.com_mod" type="CHECKBOX" value="off" ><div class="hidden">制限</div></center></td>
       <td><center><INPUT name="member%40example.com_hide" type="CHECKBOX" value="off" ><div class="hidden">隠れ会員</div></center></td>
       <td><center><INPUT name="member%40example.com_nomail" type="CHECKBOX" value="off" ><div class="hidden">配送停止</div></center></td>
       <td><center><INPUT name="member%40example.com_ack" type="CHECKBOX" value="off" ><div class="hidden">受領</div></center></td>
       <td><center><INPUT name="member%40example.com_notmetoo" type="CHECKBOX" value="off" ><div class="hidden">控え無</div></center></td>
-      <td><center><INPUT name="member%40example.com_nodupes" type="CHECKBOX" value="on" CHECKED ><div class="hidden">ダブリ無</div></center></td>
+      <td><center><INPUT CHECKED name="member%40example.com_nodupes" type="CHECKBOX" value="on" ><div class="hidden">ダブリ無</div></center></td>
       <td><center><INPUT name="member%40example.com_digest" type="CHECKBOX" value="off" ><div class="hidden">まとめ読み</div></center></td>
-      <td><center><INPUT name="member%40example.com_plain" type="CHECKBOX" value="on" CHECKED ><div class="hidden">平文</div></center></td>
+      <td><center><INPUT CHECKED name="member%40example.com_plain" type="CHECKBOX" value="on" ><div class="hidden">平文</div></center></td>
       <td><center>
 <Select name="member%40example.com_language">
- <option value="ja" Selected> 日本語 </option>
+ <option Selected value="ja"> 日本語 </option>
  <option value="en"> 英語 (米国) </option>
 </Select></center></td>
     </tr>
   </table>
 </center><center>
-  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+  <table BORDER="0" CELLPADDING="2" CELLSPACING="0">
     <tr>
       <td ALIGN="middle"><strong><INPUT name="setmemberopts_btn" type="SUBMIT" value="変更を送信する" ></strong></td>
     </tr>
@@ -138,7 +138,7 @@ dir="ltr">
 
   <table WIDTH="100%">
     <tr>
-      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>会員関連のその他の操作</h2></center></td>
+      <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>会員関連のその他の操作</h2></center></td>
     </tr>
     <tr>
       <td>&nbsp;</td>
@@ -152,7 +152,7 @@ dir="ltr">
       <td>
           <table CELLSPACING="5">
             <tr>
-              <td><label><INPUT name="allmodbit_val" type="RADIO" value="0" CHECKED >オフ</label></td>
+              <td><label><INPUT CHECKED name="allmodbit_val" type="RADIO" value="0" >オフ</label></td>
               <td><label><INPUT name="allmodbit_val" type="RADIO" value="1" >オン</label></td>
             </tr>
           </table>
@@ -163,11 +163,11 @@ dir="ltr">
 
 </FORM>
 <hr><address><a href="../../../listinfo/ja">Ja</a> リスト管理人 <a href="mailto:ja-owner@localhost.localdomain">ja-owner at localhost.localdomain</a><br><a href="../../../admin/ja">Ja 管理用ページ</a> (パスワードが必要です)<br><a href="../../../listinfo">localhost.localdomain の全メーリングリスト一覧</a><p>
-<table WIDTH="100%" BORDER="0">
+<table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
-    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
-    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
+    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>
