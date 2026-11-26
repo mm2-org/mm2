@@ -127,9 +127,9 @@ def sizeof(filename, lang):
             i18n.set_translation(otrans)
         return out
     elif size < 1000000:
-        return ' %d KB ' % (size / 1000)
+        return ' %d KB ' % (size // 1000)
     # GB?? :-)
-    return ' %d MB ' % (size / 1000000)
+    return ' %d MB ' % (size // 1000000)
 
 
 html_charset = '<META http-equiv="Content-Type" ' \

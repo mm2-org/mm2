@@ -485,7 +485,7 @@ def show_results(mlist, doc, category, subcat, cgidata):
     categorylinks_1 = categorylinks = UnorderedList()
     categorylinks_2 = ''
     categorykeys = categories.keys()
-    half = len(categorykeys) / 2
+    half = len(categorykeys) // 2
     counter = 0
     subcat = None
     for k in categorykeys:
