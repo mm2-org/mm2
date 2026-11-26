@@ -52,3 +52,15 @@ if os.environ.get('MMTEST_POSTFIX_ALIAS_CMD'):
     POSTFIX_ALIAS_CMD = os.environ['MMTEST_POSTFIX_ALIAS_CMD']
 if os.environ.get('MMTEST_POSTFIX_MAP_CMD'):
     POSTFIX_MAP_CMD = os.environ['MMTEST_POSTFIX_MAP_CMD']
+# The Postfix virtual domains (separated by spaces), and the local domain
+# the virtual-mailman entries point to.
+if os.environ.get('MMTEST_POSTFIX_STYLE_VIRTUAL_DOMAINS'):
+    POSTFIX_STYLE_VIRTUAL_DOMAINS = os.environ[
+        'MMTEST_POSTFIX_STYLE_VIRTUAL_DOMAINS'].split()
+if os.environ.get('MMTEST_VIRTUAL_MAILMAN_LOCAL_DOMAIN'):
+    VIRTUAL_MAILMAN_LOCAL_DOMAIN = os.environ[
+        'MMTEST_VIRTUAL_MAILMAN_LOCAL_DOMAIN']
+# Deliver to var/qfiles/maildir (the aliases point there) instead of
+# through the mail wrapper.
+if os.environ.get('MMTEST_USE_MAILDIR'):
+    USE_MAILDIR = int(os.environ['MMTEST_USE_MAILDIR'])

@@ -1,0 +1,29 @@
+mailfrom: mailman-bounces@localhost.localdomain
+rcpttos: mailman-owner@localhost.localdomain
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Mailing list removal request for list newlist
+from: mailman-owner@localhost.localdomain
+to: mailman-owner@localhost.localdomain
+date: <VOLATILE>
+errors-to: mailman-bounces@localhost.localdomain
+sender: "Mailman" <mailman-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+The mailing list `newlist' has been removed via the through-the-web
+interface.  In order to complete the de-activation of this mailing list, the
+appropriate /etc/aliases (or equivalent) file must be updated.  The program
+`newaliases' may also have to be run.
+
+Here are the entries in the /etc/aliases file that should be removed:
+
+newlist:              "|<PREFIX>/mail/mailman post newlist"
+newlist-admin:        "|<PREFIX>/mail/mailman admin newlist"
+newlist-bounces:      "|<PREFIX>/mail/mailman bounces newlist"
+newlist-confirm:      "|<PREFIX>/mail/mailman confirm newlist"
+newlist-join:         "|<PREFIX>/mail/mailman join newlist"
+newlist-leave:        "|<PREFIX>/mail/mailman leave newlist"
+newlist-owner:        "|<PREFIX>/mail/mailman owner newlist"
+newlist-request:      "|<PREFIX>/mail/mailman request newlist"
+newlist-subscribe:    "|<PREFIX>/mail/mailman subscribe newlist"
+newlist-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe newlist"

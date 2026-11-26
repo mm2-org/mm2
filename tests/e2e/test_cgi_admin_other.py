@@ -1742,6 +1742,66 @@ class RemoveListTest(CreateBase):
         self.assertTrue(self.state()['private'])
 
 
+
+class MtaCgiTest(CreateBase):
+    """The MTA hooks the create and rmlist CGIs run (bin/newlist and
+    bin/rmlist in test_bin_admin and test_mta_postfix)."""
+
+    SITE_OWNER = 'mailman-owner@' + HOST
+
+    def setUp(self):
+        super(MtaCgiTest, self).setUp()
+        self.env['MMTEST_OWNERS_CAN_DELETE_THEIR_OWN_LISTS'] = '1'
+
+    def remove(self, listname='newlist'):
+        res = self.request('rmlist', listname, method='POST',
+                           params=[('doit', 'Delete this list'),
+                                   ('password', 'listpw')])
+        self.assert_text('You have successfully deleted the mailing list',
+                         res)
+
+    def test_manual_mta_asks_the_site_owner(self):
+        # With MTA = 'Manual' the CGIs cannot change the aliases: they mail
+        # the entries to the site owner, to be added or removed.
+        self.env['MMTEST_MTA'] = 'Manual'
+        res = self.create()
+        self.assert_text('You have successfully created the mailing list',
+                         res)
+        msgs = self.sent()
+        self.assertEqual(sorted(m.rcpttos for m in msgs),
+                         sorted([[NEWLIST_OWNER], [self.SITE_OWNER]]))
+        self.assert_delivered_golden('cgi_other_mta_manual_create',
+                                     self.only(msgs, self.SITE_OWNER))
+        self.remove()
+        msgs = self.sent()
+        self.assertEqual([m.rcpttos for m in msgs], [[self.SITE_OWNER]])
+        self.assert_delivered_golden('cgi_other_mta_manual_remove', msgs[0])
+        self.assertFalse(os.path.exists(os.path.join(env.VAR, 'data',
+                                                     'aliases')))
+
+    def test_postfix_mta_updates_the_aliases(self):
+        # With MTA = 'Postfix' the CGIs update the alias file as the
+        # command-line tools do; nobody is asked.
+        fake = os.path.join(env.SRC, 'tests', 'mmtest', 'fakepostfix.py')
+        self.env['MMTEST_MTA'] = 'Postfix'
+        self.env['MMTEST_POSTFIX_ALIAS_CMD'] = '%s %s postalias' % (
+            env.PYTHON, fake)
+        self.env['MMTEST_POSTFIX_LOG'] = os.path.join(env.VAR,
+                                                      'postfix-calls')
+        aliases = os.path.join(env.VAR, 'data', 'aliases')
+        self.create()
+        self.assertEqual([m.rcpttos for m in self.sent()], [[NEWLIST_OWNER]])
+        with open(aliases, 'rb') as f:
+            self.assertIn(b'\n# STANZA START: newlist\n', f.read())
+        self.remove()
+        self.assertEqual(self.sent(), [])
+        with open(aliases, 'rb') as f:
+            self.assertNotIn(b'newlist', f.read())
+        with io.open(os.path.join(env.VAR, 'postfix-calls'),
+                     encoding='utf-8') as f:
+            self.assertEqual(f.read().count(u'postalias '), 2)
+
+
 MEMBER_PW = 'memberpw'
 ARTICLE = '2024-January/000000.html'
 

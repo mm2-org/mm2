@@ -796,3 +796,21 @@ runs a script whose alias gives it the list name, so case does not
 matter there.  Expected: the list name and the sub-address are matched
 without regard to case.  Asserted by the `expectedFailure` test
 `NotForAListTest.test_upper_case_address_routed`.
+
+## Postfix virtual-mailman misses the loop and site addresses of a domain that is a prefix of another
+
+Found by: `tests/e2e/test_mta_postfix.py`
+`PostfixVirtualTest.test_loop_address_of_a_domain_that_extends_another`.
+
+With `POSTFIX_STYLE_VIRTUAL_DOMAINS`, `MTA/Postfix.py`
+(`_check_for_virtual_loopaddr`) adds the `mailman-loop@` address and the
+site list's addresses of a list's domain to the blocks at the top of
+`virtual-mailman` unless it finds them there.  It looks for them with
+`line.startswith(address)`, without the tab that ends the address, so
+`mailman-loop@lists.example.net` is taken to be there when the file has
+`mailman-loop@lists.example.net.au`, and the same for `mailman@`.  A list
+in `lists.example.net` made after one in `lists.example.net.au` leaves its
+domain without these addresses, and Postfix rejects mail to them.
+Expected: the addresses of both domains.  Asserted by the
+`expectedFailure` test
+`PostfixVirtualTest.test_loop_address_of_a_domain_that_extends_another_added`.
