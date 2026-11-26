@@ -54,7 +54,9 @@ MailmanOwner = "postmaster@localhost"; # Postmaster and abuse mail recepient.
 # Note: "preline" is a Courier program which ensures a Unix "From " header
 # is on the message.  Archiving will break without this.
 
-import sys, os, re, string
+import sys
+import os
+import re
 
 def main():
         os.nice(5)  # Handle mailing lists at non-interactive priority.
@@ -62,7 +64,7 @@ def main():
         os.chdir(MailmanVar + "/lists")
 
         try:
-                local = string.lower(os.environ["LOCAL"])
+                local = os.environ["LOCAL"].lower()
         except:
                 # This might happen if we're not using qmail.
                 sys.stderr.write("LOCAL not set in environment?\n")
@@ -77,7 +79,7 @@ def main():
                         sys.exit(0)
 
         type = "post"
-        listname = string.lower(local)
+        listname = local.lower()
         types = (("-admin$", "admin"),
                          ("-bounces$", "bounces"),
                          ("-bounces\+.*$", "bounces"),          # for VERP
@@ -120,6 +122,6 @@ except SystemExit as argument:
 except Exception as argument:
         info = sys.exc_info()
         trace = info[2]
-        sys.stderr.write("%s %s\n" % (sys.exc_type, argument))
+        sys.stderr.write("%s %s\n" % (sys.exc_info()[0], argument))
         sys.stderr.write("LINE %d\n" % (trace.tb_lineno))
         sys.exit(111) # Soft failure, try again later.

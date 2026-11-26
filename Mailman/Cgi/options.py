@@ -738,6 +738,7 @@ address.  Upon confirmation, any other mailing list containing the address
             mime = None
             def __nonzero__(self):
                  return len(self.__dict__.keys()) > 0
+            __bool__ = __nonzero__
 
         globalopts = Global()
 

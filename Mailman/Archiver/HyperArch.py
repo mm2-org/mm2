@@ -39,6 +39,7 @@ from Mailman.Archiver import HyperDatabase
 from Mailman.Archiver import pipermail
 import weakref
 import binascii
+import functools
 
 from email.header import decode_header, make_header
 from email.errors import HeaderParseError
@@ -1020,7 +1021,7 @@ class HyperArchive(pipermail.T):
             else:
                 return 0
         if self.ARCHIVE_PERIOD in ('month','year','quarter'):
-            self.archives.sort(sf)
+            self.archives.sort(key=functools.cmp_to_key(sf))
         else:
             self.archives.sort()
         self.archives.reverse()
