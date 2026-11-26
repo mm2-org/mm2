@@ -1,0 +1,33 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: test-owner@localhost.localdomain
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: 1 Test moderator request(s) waiting
+from: test-bounces@localhost.localdomain
+to: test-owner@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: list
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Notice: 1 old request(s) automatically expired.
+
+The Test@localhost.localdomain mailing list has 1 request(s) waiting
+for your consideration at:
+
+	http://localhost.localdomain/mailman/admindb/test
+
+Please attend to this at your earliest convenience.  This notice of
+pending requests, if any, will be sent out daily.
+
+
+Pending posts:
+From: stranger@example.org on <DATE>
+Subject: New post
+Cause: Post by non-member to a members-only list

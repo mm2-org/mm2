@@ -157,10 +157,19 @@ class MailmanTestCase(unittest.TestCase):
         through bin/withlist."""
         self._withlist('set_member_password', listname, address, password)
 
+    def remove_member_password(self, listname, address):
+        """Make a member password-less through bin/withlist."""
+        self._withlist('remove_member_password', listname, address)
+
     def age_bounce_info(self, listname, address, days):
         """Make the member's last recorded bounce ``days`` days old through
         bin/withlist, instead of waiting for time to pass."""
         self._withlist('age_bounce_info', listname, address, str(int(days)))
+
+    def age_requests(self, listname, days):
+        """Make the list's held messages and pending subscriptions ``days``
+        days old through bin/withlist."""
+        self._withlist('age_requests', listname, str(int(days)))
 
     def set_member_topics(self, listname, address, *topics):
         """Set the topics a member is interested in (names of the list's

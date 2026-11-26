@@ -1,0 +1,44 @@
+mailfrom: mailman-bounces@localhost.localdomain
+rcpttos: solo@example.com
+mime-version: 1.0
+content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: quoted-printable
+subject: localhost.localdomain Mitgliedschafts-Erinnerung
+from: mailman-owner@localhost.localdomain
+to: solo@example.com
+x-no-archive: yes
+auto-submitted: auto-generated
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: mailman@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <mailman.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: mailman-bounces@localhost.localdomain
+sender: "Mailman" <mailman-bounces@localhost.localdomain>
+--- part 1 text/plain iso-8859-1
+In dieser regelmäßigen E-Mail erhalten Sie monatlich eine Übersicht
+Über Ihre Abonnements bei localhost.localdomain und den dazugehörigen
+Informationen.
+
+Sie können auf den untenstehenden Seiten Ihre Einstellungen ändern
+oder ein Abonnement kündigen. In Ihren Einstellungen können Sie bspw.
+die Art der E-Mail-Zustellung ändern oder die Zustellung deaktivieren
+(z. B. wenn Sie in Urlaub sind).
+
+Zusätzlich zu den Internetseiten können Sie Ihre Einstellungen auch
+direkt per E-Mail vornehmen. Eine Anleitung dazu erhalten Sie, indem
+Sie eine E-Mail mit dem Wort "help" (ohne Anführungszeichen) an die
+"-request"-Adresse der Mailingliste senden (z. B.
+mailman-request@localhost.localdomain).
+
+Bei Fragen, Problemen oder Kommentaren wenden Sie sich bitte an
+mailman-owner@localhost.localdomain. Danke.
+
+Hier sind Passwörter und Mailinglisten für solo@example.com:
+
+Liste                                    Passwort // URL
+----                                     --------
+de@localhost.localdomain                 de-solo
+http://localhost.localdomain/mailman/options/de/solo%40example.com

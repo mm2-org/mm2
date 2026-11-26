@@ -1,0 +1,33 @@
+mailfrom: de-bounces@localhost.localdomain
+rcpttos: de-owner@localhost.localdomain
+mime-version: 1.0
+content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: quoted-printable
+subject: 1 De Moderatoranforderung(en) warten
+from: de-bounces@localhost.localdomain
+to: de-owner@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: list
+x-beenthere: de@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: Liste <de.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: de-bounces@localhost.localdomain
+sender: "De" <de-bounces@localhost.localdomain>
+--- part 1 text/plain iso-8859-1
+Die Mailingliste De@localhost.localdomain hat 1 offene Anfragen, die
+auf Ihre Bearbeitung warten. Bitte nehmen Sie sich dieser Anfragen
+unter der Adresse
+
+    http://localhost.localdomain/mailman/admindb/de
+
+baldmöglichst an.
+
+Diese Benachrichtigung wird bei Bedarf täglich verschickt.
+
+
+Offene Eingänge:
+Von: stranger@example.org am <DATE>
+Betreff: Grüße aus München
+Grund: Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber nur für Mitglieder erlaubt!

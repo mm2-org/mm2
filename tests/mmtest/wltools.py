@@ -135,3 +135,25 @@ def check_creator_password(mlist, password):
     0 when it is not."""
     from Mailman import Utils
     print(int(bool(Utils.check_global_password(password, siteadmin=0))))
+
+
+
+def age_requests(mlist, days):
+    """Make every held message and pending subscription ``days`` days old,
+    so that the expiry of old requests can be tested without waiting."""
+    mlist._ListAdmin__opendb()
+    db = mlist._ListAdmin__db
+    for key, (op, data) in list(db.items()):
+        if key == 'version' or not isinstance(data, tuple):
+            continue
+        db[key] = op, (data[0] - int(days) * 86400,) + data[1:]
+    mlist.SaveRequestsDb()
+    mlist.Save()
+
+
+
+def remove_member_password(mlist, address):
+    """Forget the member's password, as in a database written by a very
+    old version."""
+    del mlist.passwords[address.lower()]
+    mlist.Save()
