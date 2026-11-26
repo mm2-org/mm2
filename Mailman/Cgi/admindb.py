@@ -273,7 +273,7 @@ def main():
                 2,
                 _('Administrative requests for mailing list:')
                 + ' <em>%s</em>' % mlist.real_name))
-        if details <> 'instructions':
+        if details != 'instructions':
             form.AddItem(Center(SubmitButton('submit', _('Submit All Data'))))
         nomessages = not mlist.GetHeldMessageIds()
         if not (details or sender or msgid or nomessages):
@@ -602,7 +602,7 @@ def show_helds_overview(mlist, form, ssort=SSENDER):
             try:
                 size = os.path.getsize(os.path.join(mm_cfg.DATA_DIR, filename))
             except OSError as e:
-                if e.errno <> errno.ENOENT: raise
+                if e.errno != errno.ENOENT: raise
                 # This message must have gotten lost, i.e. it's already been
                 # handled by the time we got here.
                 mlist.HandleRequest(id, mm_cfg.DISCARD)
@@ -680,7 +680,7 @@ def show_post_requests(mlist, id, info, total, count, form):
     form.AddItem('<hr>')
     # Header shown on each held posting (including count of total)
     msg = _('Posting Held for Approval')
-    if total <> 1:
+    if total != 1:
         msg += _(' (%(count)d of %(total)d)')
     form.AddItem(Center(Header(2, msg)))
     # We need to get the headers and part of the textual body of the message
@@ -690,7 +690,7 @@ def show_post_requests(mlist, id, info, total, count, form):
     try:
         msg = readMessage(os.path.join(mm_cfg.DATA_DIR, filename))
     except IOError as e:
-        if e.errno <> errno.ENOENT:
+        if e.errno != errno.ENOENT:
             raise
         form.AddItem(_('<em>Message with id #%(id)d was lost.'))
         form.AddItem('<p>')
@@ -736,7 +736,7 @@ def show_post_requests(mlist, id, info, total, count, form):
     else:
         mcset = 'us-ascii'
     lcset = Utils.GetCharSet(mlist.preferred_language)
-    if mcset <> lcset:
+    if mcset != lcset:
         try:
             body = unicode(body, mcset, 'replace').encode(lcset, 'replace')
         except (LookupError, UnicodeError, ValueError):

@@ -342,8 +342,8 @@ URL: %(url)s
             # if sanitize == 2, there could be text/html parts so keep them
             # but skip any other parts.
             partctype = part.get_content_type()
-            if partctype <> 'text/plain' and (partctype <> 'text/html' or
-                                              sanitize <> 2):
+            if partctype != 'text/plain' and (partctype != 'text/html' or
+                                              sanitize != 2):
                 text.append(_('Skipped content of type %(partctype)s\n'))
                 continue
             try:
@@ -364,7 +364,7 @@ URL: %(url)s
                 partcharset = str(partcharset)
             else:
                 partcharset = part.get_content_charset()
-            if partcharset and partcharset <> charset:
+            if partcharset and partcharset != charset:
                 try:
                     t = unicode(t, partcharset, 'replace')
                 except (UnicodeError, LookupError, ValueError,
@@ -413,7 +413,7 @@ def makedirs(dir):
             os.chmod(dirname, 02775)
         os.path.walk(dir, twiddle, None)
     except OSError as e:
-        if e.errno <> errno.EEXIST: raise
+        if e.errno != errno.EEXIST: raise
 
 
 
@@ -530,7 +530,7 @@ def save_attachment(mlist, msg, dir, filter_html=True):
     # Now calculate the url
     baseurl = mlist.GetBaseArchiveURL()
     # Private archives will likely have a trailing slash.  Normalize.
-    if baseurl[-1] <> '/':
+    if baseurl[-1] != '/':
         baseurl += '/'
     # A trailing space in url string may save users who are using
     # RFC-1738 compliant MUA (Not Mozilla).

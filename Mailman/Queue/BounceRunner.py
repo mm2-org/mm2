@@ -297,7 +297,7 @@ def verp_bounce(mlist, msg):
         if not mo:
             continue                          # no match of regexp
         try:
-            if bmailbox <> mo.group('bounces'):
+            if bmailbox != mo.group('bounces'):
                 continue                      # not a bounce to our list
             # All is good
             addr = '%s@%s' % mo.group('mailbox', 'host')
@@ -329,7 +329,7 @@ def verp_probe(mlist, msg):
         if not mo:
             continue                          # no match of regexp
         try:
-            if bmailbox <> mo.group('bounces'):
+            if bmailbox != mo.group('bounces'):
                 continue                      # not a bounce to our list
             # Extract the token and see if there's an entry
             token = mo.group('token')

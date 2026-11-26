@@ -141,7 +141,7 @@ def process_request(doc, cgidata):
         password = confirm = Utils.MakeRandomPassword(
             mm_cfg.ADMIN_PASSWORD_LENGTH)
     else:
-        if password <> confirm:
+        if password != confirm:
             request_creation(doc, cgidata,
                              _('Initial list passwords do not match'))
             return

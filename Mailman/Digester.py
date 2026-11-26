@@ -63,7 +63,7 @@ class Digester:
                 if mboxfp:
                     mboxfp.close()
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             # List has no outstanding digests
             return 0
         return 1

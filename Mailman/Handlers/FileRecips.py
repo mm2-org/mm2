@@ -31,7 +31,7 @@ def process(mlist, msg, msgdata):
     try:
         fp = open(filename)
     except IOError as e:
-        if e.errno <> errno.ENOENT:
+        if e.errno != errno.ENOENT:
             raise
         # If the file didn't exist, just set an empty recipients list
         msgdata['recips'] = []

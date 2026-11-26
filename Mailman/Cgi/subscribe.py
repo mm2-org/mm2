@@ -210,7 +210,7 @@ def process_form(mlist, doc, cgidata, lang):
         password = Utils.MakeRandomPassword()
     elif not password or not confirmed:
         results.append(_('If you supply a password, you must confirm it.'))
-    elif password <> confirmed:
+    elif password != confirmed:
         results.append(_('Your passwords did not match.'))
 
     # Get the digest option for the subscription.

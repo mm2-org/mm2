@@ -240,7 +240,7 @@ def process(mlist, msg, msgdata):
         #    code in this case as a temporary, rather than permanent failure
         #    so the logic below works.
         #
-        if code >= 500 and code <> 552:
+        if code >= 500 and code != 552:
             # A permanent failure
             permfailures.append(recip)
         else:

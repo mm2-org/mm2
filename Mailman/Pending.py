@@ -85,7 +85,7 @@ class Pending:
         try:
             fp = open(self.__pendfile)
         except IOError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             return {'evictions': {}}
         try:
             return cPickle.load(fp)

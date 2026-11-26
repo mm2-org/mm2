@@ -261,7 +261,7 @@ must have shell access to your Mailman server.
         try:
             os.mkdir(langdir, 02775)
         except OSError as e:
-            if e.errno <> errno.EEXIST: raise
+            if e.errno != errno.EEXIST: raise
     finally:
         os.umask(omask)
     fp = open(os.path.join(langdir, template_name), 'w')

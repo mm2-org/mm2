@@ -352,7 +352,7 @@ class SecurityManager:
         # Calculate what the mac ought to be based on the cookie's timestamp
         # and the shared secret.
         mac = sha_new(secret + `issued`).hexdigest()
-        if mac <> received_mac:
+        if mac != received_mac:
             return False
         # Authenticated!
         # Refresh the cookie

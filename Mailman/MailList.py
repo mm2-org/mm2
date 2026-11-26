@@ -580,12 +580,12 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # might not exist yet
             os.unlink(fname_last)
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
         try:
             # might not exist yet
             os.link(fname, fname_last)
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
         os.rename(fname_tmp, fname)
         # Reset the timestamp
         self.__timestamp = os.path.getmtime(fname)
@@ -650,14 +650,14 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 return None, None
             fp = open(dbfile)
         except EnvironmentError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             # The file doesn't exist yet
             return None, e
         now = int(time.time())
         try:
             try:
                 dict = loadfunc(fp)
-                if type(dict) <> DictType:
+                if type(dict) != DictType:
                     return None, 'Load() expected to return a dictionary'
             except (EOFError, ValueError, TypeError, MemoryError,
                     cPickle.PicklingError, cPickle.UnpicklingError) as e:
@@ -732,11 +732,11 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             try:
                 os.rename(pfile, pfile + '.corrupt')
             except OSError as e:
-                if e.errno <> errno.ENOENT: raise
+                if e.errno != errno.ENOENT: raise
             try:
                 os.remove(pfile + '.safety')
             except OSError as e:
-                if e.errno <> errno.ENOENT: raise
+                if e.errno != errno.ENOENT: raise
             shutil.copy(file, pfile)
             shutil.copy(file, pfile + '.safety')
         elif file == dlast:
@@ -746,11 +746,11 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             try:
                 os.rename(dfile, dfile + '.corrupt')
             except OSError as e:
-                if e.errno <> errno.ENOENT: raise
+                if e.errno != errno.ENOENT: raise
             try:
                 os.remove(dfile + '.safety')
             except OSError as e:
-                if e.errno <> errno.ENOENT: raise
+                if e.errno != errno.ENOENT: raise
             shutil.copy(file, dfile)
             shutil.copy(file, dfile + '.safety')
 
@@ -790,7 +790,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             self.web_page_url = (
                 mm_cfg.DEFAULT_URL or
                 mm_cfg.DEFAULT_URL_PATTERN % mm_cfg.DEFAULT_URL_HOST)
-        if self.web_page_url and self.web_page_url[-1] <> '/':
+        if self.web_page_url and self.web_page_url[-1] != '/':
             self.web_page_url = self.web_page_url + '/'
         # Legacy reply_to_address could be an illegal value.  We now verify
         # upon setting and don't check it at the point of use.
@@ -1182,7 +1182,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             if listname == self.internal_name():
                 continue
             mlist = MailList(listname, lock=0)
-            if mlist.host_name <> self.host_name:
+            if mlist.host_name != self.host_name:
                 continue
             if not mlist.isMember(addr):
                 continue
@@ -1273,7 +1273,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         cpoldaddr = self.getMemberCPAddress(oldaddr)
         if self.isMember(newaddr) and (self.getMemberCPAddress(newaddr) ==
                 newaddr):
-            if cpoldaddr <> newaddr:
+            if cpoldaddr != newaddr:
                 self.removeMember(oldaddr)
         else:
             self.changeMemberAddress(oldaddr, newaddr)
@@ -1287,7 +1287,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             if listname == self.internal_name():
                 continue
             mlist = MailList(listname, lock=0)
-            if mlist.host_name <> self.host_name:
+            if mlist.host_name != self.host_name:
                 continue
             if not mlist.isMember(oldaddr):
                 continue
@@ -1300,7 +1300,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 cpoldaddr = mlist.getMemberCPAddress(oldaddr)
                 if mlist.isMember(newaddr) and (
                         mlist.getMemberCPAddress(newaddr) == newaddr):
-                    if cpoldaddr <> newaddr:
+                    if cpoldaddr != newaddr:
                         mlist.removeMember(oldaddr)
                 else:
                     mlist.changeMemberAddress(oldaddr, newaddr)
@@ -1377,7 +1377,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # approval) because the policy could have been changed in the
             # middle of the confirmation dance.
             if invitation:
-                if invitation <> self.internal_name():
+                if invitation != self.internal_name():
                     # Not cool.  The invitee was trying to subscribe to a
                     # different list than they were invited to.  Alert both
                     # list administrators.
@@ -1449,7 +1449,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 # do not allow the site password here.
                 if self.Authenticate([mm_cfg.AuthListAdmin,
                                       mm_cfg.AuthListModerator],
-                                     approved) <> mm_cfg.UnAuthorized:
+                                     approved) != mm_cfg.UnAuthorized:
                     action = mm_cfg.APPROVE
                 else:
                     # The password didn't match.  Re-pend the message and
@@ -1631,7 +1631,7 @@ bad regexp in bounce_matching_header line: %s
             return 1
         today = time.localtime()[:3]
         info = self.hold_and_cmd_autoresponses.get(sender)
-        if info is None or info[0] <> today:
+        if info is None or info[0] != today:
             # First time we've seen a -request/post-hold for this sender
             self.hold_and_cmd_autoresponses[sender] = (today, 1)
             # BAW: no check for MAX_AUTORESPONSES_PER_DAY <= 1

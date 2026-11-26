@@ -55,7 +55,7 @@ class Mailbox(mailbox.PortableUnixMailbox):
             # returned, since it differs per platform.
             pass
         else:
-            if self.fp.read(1) <> '\n':
+            if self.fp.read(1) != '\n':
                 self.fp.write('\n')
         # Seek to the last char of the mailbox
         self.fp.seek(0, 2)

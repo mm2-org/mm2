@@ -303,7 +303,7 @@ def main():
                    user, listname, remote)
             # So as not to allow membership leakage, prompt for the email
             # address and the password here.
-            if mlist.private_roster <> 0:
+            if mlist.private_roster != 0:
                 syslog('mischief',
                        'Login failure with private rosters: %s from %s',
                        user, remote)
@@ -391,7 +391,7 @@ def main():
             extra = ''
             url = gmlist.GetOptionsURL(user)
             link = Link(url, gmlist.real_name)
-            if gmlist.getDeliveryStatus(user) <> MemberAdaptor.ENABLED:
+            if gmlist.getDeliveryStatus(user) != MemberAdaptor.ENABLED:
                 extra += ', ' + _('nomail')
             if user in gmlist.getDigestMemberKeys():
                 extra += ', ' + _('digest')
@@ -427,7 +427,7 @@ def main():
         # We will change the member's name under the following conditions:
         # - membername has a value
         # - membername has no value, but they /used/ to have a membername
-        if membername and membername <> oldname:
+        if membername and membername != oldname:
             # Setting it to a new value
             set_membername = 1
         if not membername and oldname:
@@ -440,7 +440,7 @@ def main():
         # an error.
         msg = ''
         if newaddr and confirmaddr:
-            if newaddr <> confirmaddr:
+            if newaddr != confirmaddr:
                 options_page(mlist, doc, user, cpuser, userlang,
                              _('Addresses did not match!'))
                 print doc.Format()
@@ -537,7 +537,7 @@ address.  Upon confirmation, any other mailing list containing the address
                          _('Passwords may not be blank'))
             print doc.Format()
             return
-        if newpw <> confirmpw:
+        if newpw != confirmpw:
             options_page(mlist, doc, user, cpuser, userlang,
                          _('Passwords did not match!'))
             print doc.Format()
@@ -664,7 +664,7 @@ address.  Upon confirmation, any other mailing list containing the address
             elif flag == mm_cfg.DisableDelivery:
                 status = mlist.getDeliveryStatus(user)
                 # Here, newval == 0 means enable, newval == 1 means disable
-                if not newval and status <> MemberAdaptor.ENABLED:
+                if not newval and status != MemberAdaptor.ENABLED:
                     newval = MemberAdaptor.ENABLED
                 elif newval and status == MemberAdaptor.ENABLED:
                     newval = MemberAdaptor.BYUSER
@@ -1046,7 +1046,7 @@ def lists_of_member(mlist, user):
         if listname == mlist.internal_name():
             continue
         glist = MailList.MailList(listname, lock=0)
-        if glist.host_name <> hostname:
+        if glist.host_name != hostname:
             continue
         if not glist.isMember(user):
             continue

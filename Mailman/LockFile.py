@@ -267,14 +267,14 @@ class LockFile:
                     # happens, but for now we just say we didn't acquire the
                     # lock, and try again next time.
                     pass
-                elif e.errno <> errno.EEXIST:
+                elif e.errno != errno.EEXIST:
                     # Something very bizarre happened.  Clean up our state and
                     # pass the error on up.
                     self.__writelog('unexpected link error: %s' % e,
                                     important=True)
                     os.unlink(self.__tmpfname)
                     raise
-                elif self.__linkcount() <> 2:
+                elif self.__linkcount() != 2:
                     # Somebody's messin' with us!  Log this, and try again
                     # later.  TBD: should we raise an exception?
                     self.__writelog('unexpected linkcount: %d' %
@@ -320,12 +320,12 @@ class LockFile:
             try:
                 os.unlink(self.__lockfile)
             except OSError as e:
-                if e.errno <> errno.ENOENT: raise
+                if e.errno != errno.ENOENT: raise
         # Remove our tempfile
         try:
             os.unlink(self.__tmpfname)
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
         self.__writelog('unlocked')
 
     def locked(self):
@@ -345,7 +345,7 @@ class LockFile:
             else:
                 raise
         # TBD: can the link count ever be > 2?
-        if self.__linkcount() <> 2:
+        if self.__linkcount() != 2:
             return False
         return self.__read() == self.__tmpfname
 
@@ -392,7 +392,7 @@ class LockFile:
             self.__lockfile, socket.gethostname(), os.getpid())
         # Wait until the linkcount is 2, indicating the parent has completed
         # the transfer.
-        while self.__linkcount() <> 2 or self.__read() <> tmpfname:
+        while self.__linkcount() != 2 or self.__read() != tmpfname:
             time.sleep(0.25)
         self.__writelog('took possession of the lock')
 
@@ -426,7 +426,7 @@ class LockFile:
             fp.close()
             return filename
         except EnvironmentError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             return None
 
     def __touch(self, filename=None):
@@ -435,20 +435,20 @@ class LockFile:
             # TBD: We probably don't need to modify atime, but this is easier.
             os.utime(filename or self.__tmpfname, (t, t))
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
 
     def __releasetime(self):
         try:
             return os.stat(self.__lockfile)[ST_MTIME]
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             return -1
 
     def __linkcount(self):
         try:
             return os.stat(self.__lockfile)[ST_NLINK]
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             return -1
 
     def __break(self):
@@ -467,14 +467,14 @@ class LockFile:
         try:
             self.__touch(self.__lockfile)
         except OSError as e:
-            if e.errno <> errno.EPERM: raise
+            if e.errno != errno.EPERM: raise
         # Get the name of the old winner's temp file.
         winner = self.__read()
         # Remove the global lockfile, which actually breaks the lock.
         try:
             os.unlink(self.__lockfile)
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
         # Try to remove the old winner's temp file, since we're assuming the
         # winner process has hung or died.  Don't worry too much if we can't
         # unlink their temp file -- this doesn't wreck the locking algorithm,
@@ -483,7 +483,7 @@ class LockFile:
             if winner:
                 os.unlink(winner)
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
 
     def __sleep(self):
         interval = random.random() * 2.0 + 0.01
@@ -538,7 +538,7 @@ def _seed():
         d = fp.read(40)
         fp.close()
     except EnvironmentError as e:
-        if e.errno <> errno.ENOENT:
+        if e.errno != errno.ENOENT:
             raise
         from Mailman.Utils import sha_new
         d = sha_new(`os.getpid()`+`time.time()`).hexdigest()
@@ -567,7 +567,7 @@ def _reap(kids):
     if not kids:
         return
     pid, status = os.waitpid(-1, os.WNOHANG)
-    if pid <> 0:
+    if pid != 0:
         del kids[pid]
 
 

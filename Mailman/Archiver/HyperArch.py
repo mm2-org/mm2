@@ -114,7 +114,7 @@ def sizeof(filename, lang):
     except OSError as e:
         # ENOENT can happen if the .mbox file was moved away or deleted, and
         # an explicit mbox file name was given to bin/arch.
-        if e.errno <> errno.ENOENT: raise
+        if e.errno != errno.ENOENT: raise
         return _('size not available')
     if size < 1000:
         # Avoid i18n side-effects
@@ -884,7 +884,7 @@ class HyperArchive(pipermail.T):
             finally:
                 os.umask(omask)
             ef.seek(1,2)
-            if ef.read(1) <> '\n':
+            if ef.read(1) != '\n':
                 ef.write('\n')
             ef.write(wf.read())
             ef.close()
@@ -1316,7 +1316,7 @@ class HyperArchive(pipermail.T):
             article.loadbody_fromHTML(f)
             f.close()
         except IOError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             self.message(C_('article file %(filename)s is missing!'))
         article.prev = prev
         article.next = next

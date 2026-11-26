@@ -109,7 +109,7 @@ class MaildirRunner(Runner):
         try:
             files = os.listdir(self._dir)
         except OSError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             # Nothing's been delivered yet
             return 0
         for file in files:
