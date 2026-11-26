@@ -935,7 +935,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
     # The email addresses had /better/ be ASCII, but might be encoded in the
     # database as Unicodes.
     all = [_m.encode() for _m in mlist.getMembers()]
-    all.sort(lambda x, y: cmp(x.lower(), y.lower()))
+    all.sort(key=lambda x: x.lower())
     # See if the query has a regular expression
     regexp = cgidata.getfirst('findmember', '').strip()
     try:
@@ -1811,5 +1811,5 @@ def change_options(mlist, category, subcat, cgidata, doc):
         if errors:
             doc.AddItem(Header(5, _("Error Unsubscribing:")))
             items = ['%s -- %s' % (x[0], x[1]) for x in errors]
-            doc.AddItem(apply(UnorderedList, tuple((items))))
+            doc.AddItem(UnorderedList(*items))
             doc.AddItem("<p>")
