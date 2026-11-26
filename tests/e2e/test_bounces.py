@@ -465,6 +465,88 @@ class CronDisabledTest(BounceBase):
         self.assertEqual({}, self.bounce_info())
         self.assertEqual({}, self.delivery_status())
 
+    def test_cron_disabled_who_options(self):
+        # Without options only BYBOUNCE members are looked at; -m adds
+        # BYUSER, -u UNKNOWN, -o BYADMIN, -a all of them, and -b takes
+        # BYBOUNCE out (also when given twice).
+        members = {'byuser@example.com': 'BYUSER',
+                   'unknown@example.com': 'UNKNOWN',
+                   'byadmin@example.com': 'BYADMIN'}
+        self.add_members(*sorted(members))
+        for addr, status in members.items():
+            self.set_delivery_status('test', addr, status)
+
+        def notified(*args):
+            return sorted(r for m in self.cron('-f', *args)
+                          for r in m.rcpttos)
+        self.assertEqual(notified(), [])
+        self.assertEqual(notified('-m', '-b', '-b'), ['byuser@example.com'])
+        self.assertEqual(notified('--unknown'), ['unknown@example.com'])
+        self.assertEqual(notified('-a'), sorted(members))
+        self.assertEqual(notified('--notbybounce', '--byadmin'),
+                         ['byadmin@example.com'])
+
+    def two_lists_with_a_disabled_member(self):
+        self.add_members(MEMBER)
+        self.set_delivery_status('test', MEMBER, 'BYUSER')
+        self.assertEqual(self.run_bin('newlist', '-q', 'other', OWNER,
+                                      'pw').rc, 0)
+        self.subscribe('other', 'o@example.com')
+        self.set_delivery_status('other', 'o@example.com', 'BYUSER')
+
+    def test_cron_disabled_listname(self):
+        self.two_lists_with_a_disabled_member()
+        msgs = self.cron('-f', '-m', '-l', 'other')
+        self.assertEqual([['o@example.com']], [m.rcpttos for m in msgs])
+        # --listname is ignored (see KNOWN-BUGS): every list is processed.
+        msgs = self.cron('-f', '-m', '--listname=test')
+        self.assertEqual([[MEMBER], ['o@example.com']],
+                         sorted(m.rcpttos for m in msgs))
+
+    @unittest.expectedFailure
+    def test_cron_disabled_long_listname_option(self):
+        # See KNOWN-BUGS: "cron/disabled ignores --listname".
+        self.two_lists_with_a_disabled_member()
+        msgs = self.cron('-f', '-m', '--listname=test')
+        self.assertEqual([[MEMBER]], [m.rcpttos for m in msgs])
+
+    def test_cron_disabled_bybounce_without_bounce_info(self):
+        # Logged and left alone.
+        self.add_members(MEMBER)
+        self.set_delivery_status('test', MEMBER, 'BYBOUNCE')
+        self.allow_errors = True
+        self.no_mail(self.cron('-f'))
+        self.assertIn(u'%s disabled BYBOUNCE lacks bounce info, list: test'
+                      % MEMBER, self.log('error'))
+        self.assertEqual({MEMBER: BYBOUNCE}, self.delivery_status())
+
+    def test_cron_disabled_member_without_password(self):
+        # The notice shows the member's password: for a member without
+        # one, getMemberPassword() raises NotAMemberError, and the member
+        # is deleted (with the goodbye mail) instead of notified.
+        self.add_members(MEMBER)
+        self.set_delivery_status('test', MEMBER, 'BYUSER')
+        self.remove_member_password('test', MEMBER)
+        msgs = self.cron('-f', '-m')
+        self.assertEqual([[MEMBER]], [m.rcpttos for m in msgs])
+        self.assertNotIn(b'Subject: confirm ', msgs[0].data)
+        self.assertIn(b'You have been unsubscribed', msgs[0].data)
+        self.assertIn(u'NotAMemberError when sending disabled notice: %s'
+                      % MEMBER, self.log('bounce'))
+        self.assertEqual([], self.members('test'))
+
+    def test_cron_disabled_usage(self):
+        res = self.run_cron('disabled', '-h')
+        self.assertEqual((res.rc, res.err), (0, u''))
+        self.assertIn(u'Process disabled members', res.out)
+        self.allow_errors = True
+        for args in (['extra'], ['--bogus']):
+            res = self.run_cron('disabled', *args)
+            self.assertEqual((res.rc, res.out), (1, u''), args)
+            self.assertIn(u'Process disabled members', res.err)
+        self.assertTrue(res.err.rstrip().endswith(
+            u'option --bogus not recognized'))
+
 
 
 class UnrecognizedTest(BounceBase):

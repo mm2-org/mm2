@@ -1000,3 +1000,35 @@ row with `sys.exec_prefix` (a copy-and-paste slip), so the row repeats
 the line above it; the error log has the right value.  Expected:
 `sys.path`.  Asserted by the `expectedFailure` test
 `DriverTest.test_driver_without_stealth_shows_sys_path`.
+
+## bin/update crashes on the two mboxes of a private list
+
+Found by: `tests/e2e/test_bin_update.py`
+`BinUpdateTest.test_public_and_private_mbox_of_a_private_list`.
+
+When a list has both an old `archives/private/<list>` and an old
+`archives/public/<list>` mbox file (archives of Mailman 2.0b5 and
+older), `bin/update` (`dolist`) keeps the one of the list's archiving
+mode and tells why.  For a list with private archiving the message is
+written with `%(name)s` placeholders, which `C_()` fills in from the
+caller's variables, and then `%` is applied to it again with a tuple of
+four values: `TypeError: not all arguments converted during string
+formatting`.  bin/update stops with a traceback in the middle of the
+list, no later list is updated and the version is not recorded.  (The
+message for a public list has `%s` placeholders, which `C_()` cannot
+fill and leaves for the `%`; it works.)  Expected: the private mbox
+installed and the public one renamed to `.preb6`.  Asserted by the
+`expectedFailure` test
+`BinUpdateTest.test_public_and_private_mbox_of_a_private_list_updated`.
+
+## cron/disabled ignores --listname
+
+Found by: `tests/e2e/test_bounces.py`
+`CronDisabledTest.test_cron_disabled_listname`.
+
+`cron/disabled` documents `-l listname` and `--listname=listname`, and
+getopt accepts both, but the option loop compares the option with
+`('-l', '--list')`: `--listname` is dropped without a word, and every
+list is processed.  Expected: only the named list.  Asserted by the
+`expectedFailure` test
+`CronDisabledTest.test_cron_disabled_long_listname_option`.
