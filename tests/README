@@ -79,6 +79,24 @@ that were not run:
 (with --jobs, give --prefix once for each $BUILD/inst-<n>).
 
 
+Golden files
+------------
+
+Mail, web pages, archive files and command output are compared with
+golden files under tests/golden/<area>/<name>.txt.  Values that change
+from run to run (paths, dates, cookies, Message-IDs, ...) are masked
+first; the rules are described in tests/mmtest/normalize.py and
+tests/mmtest/golden.py.
+
+    python3 tests/run.py --record --suite e2e -k Digest
+
+writes the golden files of the selected tests instead of comparing with
+them.  A re-recorded file is not checked by anything, so read every
+changed golden file in full ("git diff tests/golden") before committing
+it: it must show the intended change only, no traceback, and no value
+that is random or depends on the machine.
+
+
 Layout
 ------
 
