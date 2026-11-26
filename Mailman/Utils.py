@@ -688,7 +688,7 @@ def is_administrivia(msg):
         lines.append(line)
     bodytext = NL.join(lines)
     # See if the body text has only one word, and that word is administrivia
-    if ADMINDATA.has_key(bodytext.strip().lower()):
+    if bodytext.strip().lower() in ADMINDATA:
         return True
     # Look at the first N lines and see if there is any administrivia on the
     # line.  BAW: N is currently hardcoded to 5.  str-ify the Subject: header
@@ -728,9 +728,9 @@ def GetRequestURI(fallback=None, escape=True):
     unless `escape' is set to 0.
     """
     url = fallback
-    if os.environ.has_key('REQUEST_URI'):
+    if 'REQUEST_URI' in os.environ:
         url = os.environ['REQUEST_URI']
-    elif os.environ.has_key('SCRIPT_NAME') and os.environ.has_key('PATH_INFO'):
+    elif 'SCRIPT_NAME' in os.environ and 'PATH_INFO' in os.environ:
         url = os.environ['SCRIPT_NAME'] + os.environ['PATH_INFO']
     if escape:
         return websafe(url)
@@ -772,7 +772,7 @@ def GetDirection(lang):
     return mm_cfg.LC_DESCRIPTIONS[lang][2]
 
 def IsLanguage(lang):
-    return mm_cfg.LC_DESCRIPTIONS.has_key(lang)
+    return lang in mm_cfg.LC_DESCRIPTIONS
 
 
 

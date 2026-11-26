@@ -77,7 +77,7 @@ def change_header(name, value, mlist, msg, msgdata, delete=True, repl=True):
         # ToDigest, ToArchive and ToUsenet.  Thus, we put them in
         # msgdata[add_header] here and apply them in WrapMessage.
         msgdata.setdefault('add_header', {})[name] = value
-    elif repl or not msg.has_key(name):
+    elif repl or name not in msg:
         if delete:
             del msg[name]
         msg[name] = value
@@ -214,7 +214,7 @@ def process(mlist, msg, msgdata):
         d = {}
         def add(pair):
             lcaddr = pair[1].lower()
-            if d.has_key(lcaddr):
+            if lcaddr in d:
                 return
             d[lcaddr] = pair
             new.append(pair)
@@ -240,7 +240,7 @@ def process(mlist, msg, msgdata):
         # there so we don't add the original From: to Cc:
         if o_from and mlist.reply_goes_to_list == 0:
             if o_rt:
-                if d.has_key(o_from[1].lower()):
+                if o_from[1].lower() in d:
                     # Original From: address is in original Reply-To:.
                     # Pretend we added it.
                     o_from = None
@@ -291,8 +291,8 @@ def process(mlist, msg, msgdata):
                 add(o_from)
             # AvoidDuplicates may have set a new Cc: in msgdata.add_header,
             # so check that.
-            if (msgdata.has_key('add_header') and
-                    msgdata['add_header'].has_key('Cc')):
+            if ('add_header' in msgdata and
+                    'Cc' in msgdata['add_header']):
                 for pair in getaddresses([msgdata['add_header']['Cc']]):
                     add(pair)
             else:

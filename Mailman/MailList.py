@@ -1700,7 +1700,7 @@ bad regexp in bounce_matching_header line: %s
         plainaddrs = [x.strip() for x in pattern_list if x.strip() and not
                          (x.startswith('^') or x.startswith('@'))]
         addrdict = Utils.List2Dict(plainaddrs, foldcase=1)
-        if addrdict.has_key(email.lower()):
+        if email.lower() in addrdict:
             return email
         for pattern in pattern_list:
             if pattern.startswith('^'):
@@ -1764,4 +1764,4 @@ bad regexp in bounce_matching_header line: %s
             langs.append(mm_cfg.DEFAULT_SERVER_LANGUAGE)
         # When testing, it's possible we've disabled a language, so just
         # filter things out so we don't get tracebacks.
-        return [lang for lang in langs if mm_cfg.LC_DESCRIPTIONS.has_key(lang)]
+        return [lang for lang in langs if lang in mm_cfg.LC_DESCRIPTIONS]

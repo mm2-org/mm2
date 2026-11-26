@@ -159,7 +159,7 @@ def main():
                                   mm_cfg.AuthListModerator,
                                   mm_cfg.AuthSiteAdmin),
                                  cgidata.getfirst('adminpw', '')):
-        if cgidata.has_key('adminpw'):
+        if 'adminpw' in cgidata:
             # This is a re-authorization attempt
             msg = Bold(FontSize('+1', _('Authorization failed.'))).Format()
             remote = os.environ.get('HTTP_FORWARDED_FOR',
@@ -232,7 +232,7 @@ def main():
         signal.signal(signal.SIGTERM, sigterm_handler)
 
         realname = mlist.real_name
-        if not cgidata.keys() or cgidata.has_key('admlogin'):
+        if not cgidata.keys() or 'admlogin' in cgidata:
             # If this is not a form submission (i.e. there are no keys in the
             # form) or it's a login, then we don't need to do much special.
             doc.SetTitle(_('%(realname)s Administrative Database'))
@@ -935,13 +935,13 @@ def process_form(mlist, doc, cgidata):
         preserve = 0
         forward = 0
         forwardaddr = ''
-        if cgidata.has_key(commentkey):
+        if commentkey in cgidata:
             comment = cgidata[commentkey].value
-        if cgidata.has_key(preservekey):
+        if preservekey in cgidata:
             preserve = cgidata[preservekey].value
-        if cgidata.has_key(forwardkey):
+        if forwardkey in cgidata:
             forward = cgidata[forwardkey].value
-        if cgidata.has_key(forwardaddrkey):
+        if forwardaddrkey in cgidata:
             forwardaddr = cgidata[forwardaddrkey].value
         # Should we ban this address?  Do this check before handling the
         # request id because that will evict the record.
