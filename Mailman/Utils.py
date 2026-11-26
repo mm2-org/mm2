@@ -449,7 +449,7 @@ def set_global_password(pw, siteadmin=True):
     else:
         filename = mm_cfg.LISTCREATOR_PW_FILE
     # rw-r-----
-    omask = os.umask(026)
+    omask = os.umask(0o26)
     try:
         fp = open(filename, 'w')
         fp.write(sha_new(pw).hexdigest() + '\n')

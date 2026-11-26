@@ -87,7 +87,7 @@ class Archiver:
         omask = os.umask(0)
         try:
             try:
-                os.mkdir(self.archive_dir()+'.mbox', 02775)
+                os.mkdir(self.archive_dir()+'.mbox', 0o2775)
             except OSError as e:
                 if e.errno != errno.EEXIST: raise
                 # We also create an empty pipermail archive directory into
@@ -95,7 +95,7 @@ class Archiver:
                 # that lists that have not yet received a posting have
                 # /something/ as their index.html, and don't just get a 404.
             try:
-                os.mkdir(self.archive_dir(), 02775)
+                os.mkdir(self.archive_dir(), 0o2775)
             except OSError as e:
                 if e.errno != errno.EEXIST: raise
             # See if there's an index.html file there already and if not,
@@ -106,7 +106,7 @@ class Archiver:
                 fp = open(indexfile)
             except IOError as e:
                 if e.errno != errno.ENOENT: raise
-                omask = os.umask(002)
+                omask = os.umask(0o02)
                 try:
                     fp = open(indexfile, 'w')
                 finally:
@@ -146,7 +146,7 @@ class Archiver:
 
     def __archive_file(self, afn):
         """Open (creating, if necessary) the named archive file."""
-        omask = os.umask(002)
+        omask = os.umask(0o02)
         try:
             return Mailbox.Mailbox(open(afn, 'a+'))
         finally:

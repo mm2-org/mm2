@@ -198,7 +198,7 @@ def process(mlist, msg, msgdata=None):
             # Make it specifically 'attachment'.
             if (part.get('content-disposition', '').lower() == 'attachment'
                     and not part.get_content_charset()):
-                omask = os.umask(002)
+                omask = os.umask(0o02)
                 try:
                     url = save_attachment(mlist, part, dir)
                 finally:
@@ -226,7 +226,7 @@ URL: %(url)s
                 # Pull it out as an attachment but leave it unescaped.  This
                 # is dangerous, but perhaps useful for heavily moderated
                 # lists.
-                omask = os.umask(002)
+                omask = os.umask(0o02)
                 try:
                     url = save_attachment(mlist, part, dir, filter_html=False)
                 finally:
@@ -251,7 +251,7 @@ URL: %(url)s
                 # We're replacing the payload with the decoded payload so this
                 # will just get in the way.
                 del part['content-transfer-encoding']
-                omask = os.umask(002)
+                omask = os.umask(0o02)
                 try:
                     url = save_attachment(mlist, part, dir, filter_html=False)
                 finally:
@@ -263,7 +263,7 @@ URL: %(url)s
         elif ctype == 'message/rfc822':
             # This part contains a submessage, so it too needs scrubbing
             submsg = part.get_payload(0)
-            omask = os.umask(002)
+            omask = os.umask(0o02)
             try:
                 url = save_attachment(mlist, part, dir)
             finally:
@@ -296,7 +296,7 @@ URL: %(url)s
             if payload is None:
                 continue
             size = len(payload)
-            omask = os.umask(002)
+            omask = os.umask(0o02)
             try:
                 url = save_attachment(mlist, part, dir)
             finally:
@@ -406,11 +406,11 @@ URL: %(url)s
 def makedirs(dir):
     # Create all the directories to store this attachment in
     try:
-        os.makedirs(dir, 02775)
+        os.makedirs(dir, 0o2775)
         # Unfortunately, FreeBSD seems to be broken in that it doesn't honor
         # the mode arg of mkdir().
         def twiddle(arg, dirname, names):
-            os.chmod(dirname, 02775)
+            os.chmod(dirname, 0o2775)
         os.path.walk(dir, twiddle, None)
     except OSError as e:
         if e.errno != errno.EEXIST: raise

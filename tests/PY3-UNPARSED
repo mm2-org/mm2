@@ -2,9 +2,7 @@
 # This list may only shrink.  Regenerate it with
 #     python3 tests/tools/py3syntax.py --update
 # and read "git diff tests/PY3-UNPARSED": lines are only removed.
-Mailman/Archiver/Archiver.py
 Mailman/Archiver/HyperArch.py
-Mailman/Archiver/HyperDatabase.py
 Mailman/Archiver/pipermail.py
 Mailman/Bouncers/Sina.py
 Mailman/CSRFcheck.py
@@ -26,22 +24,17 @@ Mailman/Handlers/Approve.py
 Mailman/Handlers/CalcRecips.py
 Mailman/Handlers/MimeDel.py
 Mailman/Handlers/Moderate.py
-Mailman/Handlers/Scrubber.py
 Mailman/Handlers/SpamDetect.py
 Mailman/Handlers/ToDigest.py
-Mailman/ListAdmin.py
 Mailman/LockFile.py
 Mailman/Logging/Logger.py
 Mailman/MTA/Manual.py
 Mailman/MTA/Postfix.py
 Mailman/MailList.py
 Mailman/OldStyleMemberships.py
-Mailman/Pending.py
-Mailman/Queue/BounceRunner.py
 Mailman/Queue/Switchboard.py
 Mailman/SafeDict.py
 Mailman/SecurityManager.py
-Mailman/Site.py
 Mailman/Utils.py
 Mailman/htmlformat.py
 bin/b4b5-archfix
@@ -55,14 +48,12 @@ bin/dumpdb
 bin/export.py
 bin/find_member
 bin/fix_url.py
-bin/genaliases
 bin/list_admins
 bin/list_lists
 bin/list_owners
 bin/mailman-config
 bin/mailmanctl
 bin/mmsitepass
-bin/msgfmt.py
 bin/newlist
 bin/pygettext.py
 bin/qrunner

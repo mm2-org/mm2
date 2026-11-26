@@ -31,7 +31,7 @@ def _makedir(path):
     try:
         omask = os.umask(0)
         try:
-            os.makedirs(path, 02775)
+            os.makedirs(path, 0o2775)
         finally:
             os.umask(omask)
     except OSError as e:

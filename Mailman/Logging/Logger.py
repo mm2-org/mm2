@@ -60,7 +60,7 @@ class Logger:
             return self.__fp
         else:
             try:
-                ou = os.umask(007)
+                ou = os.umask(0o07)
                 try:
                     try:
                         f = codecs.open(

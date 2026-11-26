@@ -604,7 +604,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             dict[key] = value
         # Make config.pck unreadable by `other', as it contains all the
         # list members' passwords (in clear text).
-        omask = os.umask(007)
+        omask = os.umask(0o07)
         try:
             self.__save(dict)
         finally:

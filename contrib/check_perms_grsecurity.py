@@ -82,7 +82,7 @@ def main(argv):
     for dir in dirstochownroot:
         dirpath = paths.prefix + '/' + dir
         os.chown(dirpath, 0, gid)
-        os.chmod(dirpath, 02755)
+        os.chmod(dirpath, 0o2755)
         print dirpath
 
     print
@@ -96,7 +96,7 @@ def main(argv):
 
     if not os.path.exists(droplib):
         print "Creating " + droplib
-        fp = open(droplib, 'w', 0644)
+        fp = open(droplib, 'w', 0o644)
         fp.write("""import sys
 import os
 import grp, pwd
@@ -124,12 +124,12 @@ class CheckFixUid:
     for file in cgis:
         print file
         os.chown(file, uid, gid)
-        os.chmod(file, 06755)
+        os.chmod(file, 0o6755)
 
     print "\nMaking mail wrapper setuid mailman"
     file= paths.prefix + '/mail/mailman'
     os.chown(file, uid, gid)
-    os.chmod(file, 06755)
+    os.chmod(file, 0o6755)
     print file
 
     print "\nEnsuring that all config.db/pck files are owned by Mailman"
