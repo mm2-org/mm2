@@ -1,0 +1,201 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test Administration (Privacy options...)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Test mailing list administration<br>Privacy options... Section</h2></center><hr>
+<FORM action="../../../admin/test/privacy/subscribing" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Configuration Categories</strong></center></td>
+      <td><center><strong>Other Administrative Activities</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../../admin/test/general">General Options</a>
+                  <li><a href="../../../admin/test/passwords">Passwords</a>
+                  <li><a href="../../../admin/test/language">Language&nbsp;options</a>
+                  <li><a href="../../../admin/test/members">Membership&nbsp;Management...</a>
+                  <li><a href="../../../admin/test/nondigest">Non-digest&nbsp;options</a>
+                  <li><a href="../../../admin/test/digest">Digest options</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><strong>Privacy options...</strong>
+<ul>
+<li><a href="../../../admin/test/privacy/subscribing"><strong>[Subscription&nbsp;rules]</strong></a>
+<li><a href="../../../admin/test/privacy/sender">Sender&nbsp;filters</a>
+<li><a href="../../../admin/test/privacy/recipient">Recipient&nbsp;filters</a>
+<li><a href="../../../admin/test/privacy/spam">Spam&nbsp;filters</a>
+</ul>
+
+                  <li><a href="../../../admin/test/bounce">Bounce processing</a>
+                  <li><a href="../../../admin/test/archive">Archiving Options</a>
+                  <li><a href="../../../admin/test/gateway">Mail&lt;-&gt;News&nbsp;gateways</a>
+                  <li><a href="../../../admin/test/autoreply">Auto-responder</a>
+                  <li><a href="../../../admin/test/contentfilter">Content&nbsp;filtering</a>
+                  <li><a href="../../../admin/test/topics">Topics</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../../admindb/test">Tend to pending moderator requests</a>
+          <li><a href="../../../listinfo/test">Go to the general list information page</a>
+          <li><a href="../../../edithtml/test">Edit the public HTML pages and text files</a>
+          <li><a href="http://localhost.localdomain/pipermail/test/">Go to list archives</a><br>&nbsp;<br>
+          <li><a href="../../../admin/test/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Make your changes in the following section, then submit them
+        using the <em>Submit Your Changes</em> button below.<p>
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Privacy options...</h2></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">This section allows you to configure subscription and
+            membership exposure policy.  You can also control whether this
+            list is public or not.  See also the
+            <a href="../../../admin/test/archive">Archival Options</a> section for
+            separate archive-related privacy settings.</td>
+    </tr>
+    <tr>
+      <td><center><strong>Description</strong></center></td>
+      <td><center><strong>Value</strong></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Subscribing</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Advertise this list when people ask what lists are on this
+             machine? <a href="../../../admin/test/?VARHELP=privacy/subscribing/advertised"><br>(Edit <b>advertised</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="advertised" type="RADIO" value="0" >No</label></td>
+              <td><label><INPUT name="advertised" type="RADIO" value="1" CHECKED >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">What steps are required for subscription?<br> <a href="../../../admin/test/?VARHELP=privacy/subscribing/subscribe_policy"><br>(Details for <b>subscribe_policy</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="subscribe_policy" type="RADIO" value="0" CHECKED >Confirm</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="subscribe_policy" type="RADIO" value="1" >Require approval</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="subscribe_policy" type="RADIO" value="2" >Confirm and approve</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">List of addresses (or regexps) whose subscriptions do not
+             require approval. <a href="../../../admin/test/?VARHELP=privacy/subscribing/subscribe_auto_approval"><br>(Details for <b>subscribe_auto_approval</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=subscribe_auto_approval ROWS=10 COLS=40 WRAP=off></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Is the list moderator's approval required for unsubscription
+             requests?  (<em>No</em> is recommended) <a href="../../../admin/test/?VARHELP=privacy/subscribing/unsubscribe_policy"><br>(Details for <b>unsubscribe_policy</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="unsubscribe_policy" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT name="unsubscribe_policy" type="RADIO" value="1" >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Ban list</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">List of addresses which are banned from membership in this
+             mailing list. <a href="../../../admin/test/?VARHELP=privacy/subscribing/ban_list"><br>(Details for <b>ban_list</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=ban_list ROWS=10 COLS=40 WRAP=off></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Membership exposure</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Who can view subscription list? <a href="../../../admin/test/?VARHELP=privacy/subscribing/private_roster"><br>(Details for <b>private_roster</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="private_roster" type="RADIO" value="0" >Anyone</label></td>
+              <td><label><INPUT name="private_roster" type="RADIO" value="1" CHECKED >List members</label></td>
+              <td><label><INPUT name="private_roster" type="RADIO" value="2" >List admin only</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Show member addresses so they're not directly recognizable
+             as email addresses? <a href="../../../admin/test/?VARHELP=privacy/subscribing/obscure_addresses"><br>(Details for <b>obscure_addresses</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="obscure_addresses" type="RADIO" value="0" >No</label></td>
+              <td><label><INPUT name="obscure_addresses" type="RADIO" value="1" CHECKED >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><br></td>
+    </tr>
+  </table>
+<center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+<hr><address><a href="../../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

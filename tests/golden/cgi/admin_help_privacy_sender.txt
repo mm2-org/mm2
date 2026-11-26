@@ -1,0 +1,83 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Mailman member_moderation_action List Option Help</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+
+<table WIDTH="100%">
+  <tr>
+    <td COLSPAN="2" BGCOLOR="#99ccff"><center><h3>Test Mailing list Configuration Help
+    <br><em>member_moderation_action</em> Option</h3></center></td>
+  </tr>
+</table>
+<b>member_moderation_action</b> (privacy): Action to take when a moderated member posts to the
+             list.<p><ul><li><b>Hold</b> -- this holds the message for approval
+             by the list moderators.
+
+             <p><li><b>Reject</b> -- this automatically rejects the message by
+             sending a bounce notice to the post's author.  The text of the
+             bounce notice can be <a
+             href="?VARHELP=privacy/sender/member_moderation_notice"
+             >configured by you</a>.
+
+             <p><li><b>Discard</b> -- this simply discards the message, with
+             no notice sent to the post's author.
+             </ul><p><center>
+<FORM action="../../admin/test/privacy/sender" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Action to take when a moderated member posts to the
+             list.</div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="member_moderation_action" type="RADIO" value="0" CHECKED >Hold</label></td>
+              <td><label><INPUT name="member_moderation_action" type="RADIO" value="1" >Reject</label></td>
+              <td><label><INPUT name="member_moderation_action" type="RADIO" value="2" >Discard</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+  </table>
+<p><center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+</center><em><strong>Warning:</strong> changing this option here
+    could cause other screens to be out-of-sync.  Be sure to reload any other
+    pages that are displaying this option for this mailing list.  You can also
+    <a href="../../admin/test/privacy/sender">return to the Privacy options... options page.</a></em><hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

@@ -1,0 +1,211 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test Administration (Digest options)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Test mailing list administration<br>Digest options Section</h2></center><hr>
+<FORM action="../../admin/test/digest" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Configuration Categories</strong></center></td>
+      <td><center><strong>Other Administrative Activities</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../admin/test/general">General Options</a>
+                  <li><a href="../../admin/test/passwords">Passwords</a>
+                  <li><a href="../../admin/test/language">Language&nbsp;options</a>
+                  <li><a href="../../admin/test/members">Membership&nbsp;Management...</a>
+                  <li><a href="../../admin/test/nondigest">Non-digest&nbsp;options</a>
+                  <li><a href="../../admin/test/digest"><strong>[Digest options]</strong></a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><a href="../../admin/test/privacy">Privacy options...</a>
+                  <li><a href="../../admin/test/bounce">Bounce processing</a>
+                  <li><a href="../../admin/test/archive">Archiving Options</a>
+                  <li><a href="../../admin/test/gateway">Mail&lt;-&gt;News&nbsp;gateways</a>
+                  <li><a href="../../admin/test/autoreply">Auto-responder</a>
+                  <li><a href="../../admin/test/contentfilter">Content&nbsp;filtering</a>
+                  <li><a href="../../admin/test/topics">Topics</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../admindb/test">Tend to pending moderator requests</a>
+          <li><a href="../../listinfo/test">Go to the general list information page</a>
+          <li><a href="../../edithtml/test">Edit the public HTML pages and text files</a>
+          <li><a href="http://localhost.localdomain/pipermail/test/">Go to list archives</a><br>&nbsp;<br>
+          <li><a href="../../admin/test/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Make your changes in the following section, then submit them
+        using the <em>Submit Your Changes</em> button below.<p>
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Digest options</h2></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">Batched-delivery digest characteristics.</td>
+    </tr>
+    <tr>
+      <td><center><strong>Description</strong></center></td>
+      <td><center><strong>Value</strong></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Can list members choose to receive list traffic bunched in digests? <a href="../../admin/test/?VARHELP=digest/digestable"><br>(Edit <b>digestable</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="digestable" type="RADIO" value="0" >No</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="digestable" type="RADIO" value="1" CHECKED >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Which delivery mode is the default for new users? <a href="../../admin/test/?VARHELP=digest/digest_is_default"><br>(Edit <b>digest_is_default</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="digest_is_default" type="RADIO" value="0" CHECKED >Regular</label></td>
+              <td><label><INPUT name="digest_is_default" type="RADIO" value="1" >Digest</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">When receiving digests, which format is default? <a href="../../admin/test/?VARHELP=digest/mime_is_default_digest"><br>(Edit <b>mime_is_default_digest</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="mime_is_default_digest" type="RADIO" value="0" CHECKED >Plain</label></td>
+              <td><label><INPUT name="mime_is_default_digest" type="RADIO" value="1" >MIME</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">How big in Kb should a digest be before it gets sent out?  0 implies no maximum size. <a href="../../admin/test/?VARHELP=digest/digest_size_threshhold"><br>(Edit <b>digest_size_threshhold</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="digest_size_threshhold" type="TEXT" value="30" size="3" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Should a digest be dispatched daily when the size threshold isn't reached? <a href="../../admin/test/?VARHELP=digest/digest_send_periodic"><br>(Edit <b>digest_send_periodic</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="digest_send_periodic" type="RADIO" value="0" >No</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="digest_send_periodic" type="RADIO" value="1" CHECKED >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Header added to every digest <a href="../../admin/test/?VARHELP=digest/digest_header"><br>(Details for <b>digest_header</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=digest_header ROWS=4 COLS=40 WRAP=soft></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Footer added to every digest <a href="../../admin/test/?VARHELP=digest/digest_footer"><br>(Details for <b>digest_footer</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=digest_footer ROWS=4 COLS=40 WRAP=soft>%(real_name)s mailing list
+%(real_name)s@%(host_name)s
+%(web_page_url)slistinfo%(cgiext)s/%(_internal_name)s
+</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">How often should a new digest volume be started? <a href="../../admin/test/?VARHELP=digest/digest_volume_frequency"><br>(Details for <b>digest_volume_frequency</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="0" >Yearly</label></td>
+              <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="1" CHECKED >Monthly</label></td>
+              <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="2" >Quarterly</label></td>
+              <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="3" >Weekly</label></td>
+              <td><label><INPUT name="digest_volume_frequency" type="RADIO" value="4" >Daily</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Should Mailman start a new digest volume? <a href="../../admin/test/?VARHELP=digest/_new_volume"><br>(Details for <b>_new_volume</b>)</a></div><div align="right"><br><em><strong>Note:</strong>
+        setting this value performs an immediate action but does not modify
+        permanent state.</em></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="_new_volume" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT name="_new_volume" type="RADIO" value="1" >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Should Mailman send the next digest right now, if it is not
+             empty? <a href="../../admin/test/?VARHELP=digest/_send_digest_now"><br>(Edit <b>_send_digest_now</b>)</a></div><div align="right"><br><em><strong>Note:</strong>
+        setting this value performs an immediate action but does not modify
+        permanent state.</em></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="_send_digest_now" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT name="_send_digest_now" type="RADIO" value="1" >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><br></td>
+    </tr>
+  </table>
+<center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+<hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

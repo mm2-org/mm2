@@ -171,7 +171,19 @@ POST `[('csrf_token', ''), ('options-submit', 'x')]` to
 the login page for a non-member or unknown address.  Asserted by the
 `expectedFailure` tests `CSRFTest.test_csrf_empty_token_is_refused` and
 `MembershipLeakTest.test_csrf_empty_token_does_not_tell_members_apart`.
-(`admin.py` line 110, `admindb.py` and `edithtml.py` call the same function.)
+(`admin.py` line 110, `admindb.py` and `edithtml.py` call the same function;
+see below for which of them can be reached with an empty token.)
+
+The admin CGI crashes the same way, and earlier than the options CGI: the
+check at `admin.py` line 110 runs before the authentication, so any POST to
+`admin/<list>[/<category>]` with a field outside the few that need no token
+(`adminpw`, `findmember`, `letter`, `chunk`, `legend`, `VARHELP`,
+`admlogin`) and with `csrf_token=` empty ends in the "Bug in Mailman" page
+and a traceback in `var/logs/error`, with or without a login cookie.
+Found by `tests/e2e/test_cgi_admin.py`
+`CSRFTest.test_csrf_empty_token_crashes_the_script`; the correct behaviour
+is asserted by the `expectedFailure` test
+`CSRFTest.test_csrf_empty_token_is_refused`.
 
 ## Private roster: Remind and Unsubscribe pages tell members from non-members
 
@@ -239,3 +251,75 @@ that language (German "Passwort:") and for a non-member in the list's
 (English "Password:"), which tells members apart.  Expected: the same
 language for both before login.  Asserted by the `expectedFailure` test
 `MembershipLeakTest.test_member_language_does_not_show_before_login`.
+
+## Saving the untouched Topics page reports an error
+
+Found by: `tests/e2e/test_cgi_admin.py`
+`ChangeSettingsTest.test_unchanged_form_changes_nothing`.
+
+A list without topics shows one blank topic box with a hidden `topic_new_01`
+field.  Posting that page back without typing anything (which every save of
+any other part of the page does) makes `Mailman/Gui/Topics.py` treat the
+blank box as a new, incomplete topic and answer "Topic specifications require
+both a name and a pattern.  Incomplete topics will be ignored." (the header
+filter rules of the spam page skip the same case for the first box).
+Nothing is stored wrongly; the message is noise.  Expected: no message for a
+blank first box.  Asserted by the `expectedFailure` test
+`SpecialWidgetsTest.test_topics_untouched_page_gives_no_error`.
+
+## Bad regular expression message shows a Python repr
+
+Found by: `tests/e2e/test_cgi_admin.py`
+`MembersTest.test_find_member`.
+
+`admin.py` builds the error for a bad `findmember` search with
+`_('Bad regular expression: ') + regexp` where `regexp` is a unicode string,
+and the page shows `u'Bad regular expression: ('` with the Python `u'...'`
+quoting.  Expected: `Bad regular expression: (`.  Asserted by the
+`expectedFailure` test
+`MembersTest.test_find_member_bad_regexp_message_is_plain`.
+
+## Admin sync of members sends goodbye messages
+
+Found by: `tests/e2e/test_cgi_admin.py`
+`AddressChangeAndSyncTest.test_sync_membership`.
+
+The "Sync Membership List" page adds members silently
+(`ApprovedAddMember(userdesc, 0, 0, 0, ...)`) and removes the others with
+`mlist.ApprovedDeleteMember(entry, 0, 0)` (`admin.py` line 1718).  The
+signature is `ApprovedDeleteMember(name, whence=None, admin_notif=None,
+userack=None)`, so the two zeros land in `whence` and `admin_notif` and
+`userack` falls back to the list's `send_goodbye_msg`: every member removed
+by a sync gets the "You have been unsubscribed" mail (and `whence=0` is
+what the notice would say).  `bin/sync_members` passes the flags by name.
+Expected: a silent sync, as the zeros intend.  Asserted by the
+`expectedFailure` test
+`AddressChangeAndSyncTest.test_sync_removal_is_silent`.
+
+## Admin members page accepts a chunk one past the end
+
+Found by: `tests/e2e/test_cgi_admin.py`
+`MembersTest.test_one_chunk_past_the_end`.
+
+With `admin_member_chunksize` smaller than the members of a letter,
+`admin.py` falls back to the first chunk for `chunk=<n>` when
+`chunk < 0 or chunk > numchunks`; `chunk == numchunks` (one past the last,
+since chunks are counted from 0) passes, shows an empty member table and
+lists links to every chunk, including the one it is "on".  Expected: the
+first chunk, as for any other out-of-range value (`>=`).  Asserted by the
+`expectedFailure` test
+`MembersTest.test_chunk_past_the_end_shows_the_first_chunk`.
+
+## config_list -o writes a header in another charset than it declares
+
+Found by: `tests/e2e/test_cgi_admin.py`
+`LanguageTest.test_config_list_header_of_a_japanese_list_is_utf8`.
+
+`bin/config_list -o` on a Japanese list begins with
+`# -*- coding: euc-jp -*-` but the following header comment
+(`## "ja" <translated text>`) is UTF-8 from the message catalog, so the file
+cannot be compiled as it declares itself ("'euc_jp' codec can't decode
+bytes").  Expected: the whole file in the declared charset.  Asserted by
+the `expectedFailure` test
+`LanguageTest.test_config_list_header_is_in_the_declared_charset`.
+`mmtest.case.list_config` reads such output with the cookie replaced.

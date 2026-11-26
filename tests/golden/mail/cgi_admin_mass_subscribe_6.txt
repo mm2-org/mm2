@@ -1,0 +1,20 @@
+mailfrom: mailman-bounces@localhost.localdomain
+rcpttos: owner@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Test subscription notification
+from: mailman-bounces@localhost.localdomain
+to: test-owner@localhost.localdomain
+precedence: list
+message-id: <VOLATILE>
+date: <VOLATILE>
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: mailman-bounces@localhost.localdomain
+sender: "Test" <mailman-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+new3@example.com has been successfully subscribed to Test. (admin mass
+sub)

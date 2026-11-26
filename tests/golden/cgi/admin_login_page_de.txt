@@ -1,0 +1,56 @@
+Status: 200
+Content-type: text/html; charset=iso-8859-1
+
+
+<html> <head>
+  <title>Anmeldung als De-Administrator</title>
+<script>function sf(){document.f.adminpw.focus();}</script> </head>
+<body bgcolor="#ffffff" onLoad="sf()"> <FORM METHOD=POST
+ACTION="/mailman/admin/de" name="f">
+
+  <TABLE WIDTH="100%" BORDER="0" CELLSPACING="4" CELLPADDING="5">
+    <TR>
+      <TD COLSPAN="2" WIDTH="100%" BGCOLOR="#99CCFF" ALIGN="CENTER">
+	<B><FONT COLOR="#000000" SIZE="+1">Anmeldung als De-Administrator
+	    </FONT></B>
+      </TD>
+    </TR>
+    <tr>
+      <TD><div ALIGN="Right">Administrator-Passwort:</div></TD>
+      <TD><INPUT TYPE="password" NAME="adminpw" SIZE="30"></TD>
+    </tr>
+    <tr>
+      <td colspan=2 align=middle><INPUT type="SUBMIT"
+                                        name="admlogin"
+					value="Sesam, &ouml;ffne dich...">
+      </td>
+    </tr>
+  </TABLE>
+      <p><strong><em>Wichtig:</em></strong> Ab diesem Punkt
+m&uuml;ssen in Ihrem
+      Browser "Cookies" aktiviert sein, da ansonsten keine Ihrer
+&Auml;nderungen
+      gespeichert werden kann.
+
+      <p>Mailmans Administrationsinterface benutzt sog. "Session
+Cookies",
+      damit Sie sich nicht f&uuml;r jede Administrationsaufgabe erneut
+      authentifizieren m&uuml;ssen. Diese "Cookies" verfallen
+automatisch beim
+      Schlie&szlig;en Ihres Webbrowsers, Sie k&ouml;nnen Sie
+allerdings auch sofort
+      verfallen lassen, indem Sie auf den <em>Abmelden</em> Link unter
+      <em>Andere administrative T&auml;tigkeiten</em> klicken (den Sie
+sehen
+      werden, sobald Sie erfolgreich eingeloggt sind).
+</FORM> </body> </html>
+
+<hr><address>Die Mailingliste <a href="../listinfo/de">De</a> wird betrieben von <a href="mailto:de-owner@localhost.localdomain">de-owner at localhost.localdomain</a><br><a href="../admin/de">De Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>

@@ -1,0 +1,175 @@
+Status: 200
+Set-Cookie: ja+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=euc-jp
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=euc-jp">
+<TITLE>Ja 管理 (会員管理...)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Ja メーリングリスト管理<br>会員管理... の部</h2></center><hr>
+<FORM action="../../../admin/ja/members/list" method="POST" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>設定分類</strong></center></td>
+      <td><center><strong>他の管理項目</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../../admin/ja/general">全体的オプション</a>
+                  <li><a href="../../../admin/ja/passwords">パスワード</a>
+                  <li><a href="../../../admin/ja/language">言語オプション</a>
+                  <li><strong>会員管理...</strong>
+<ul>
+<li><a href="../../../admin/ja/members/list"><strong>[会員リスト]</strong></a>
+<li><a href="../../../admin/ja/members/add">まとめて入会登録</a>
+<li><a href="../../../admin/ja/members/remove">まとめて退会処理</a>
+<li><a href="../../../admin/ja/members/change">アドレス変更</a>
+<li><a href="../../../admin/ja/members/sync">会員リストの同期</a>
+</ul>
+
+                  <li><a href="../../../admin/ja/nondigest">普通配送オプション</a>
+                  <li><a href="../../../admin/ja/digest">「まとめ読み」オプション</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><a href="../../../admin/ja/privacy">プライバシー・オプション...</a>
+                  <li><a href="../../../admin/ja/bounce">配送エラー処理</a>
+                  <li><a href="../../../admin/ja/archive">保存書庫オプション</a>
+                  <li><a href="../../../admin/ja/gateway">メール &lt;-&gt; ニュース相互配送</a>
+                  <li><a href="../../../admin/ja/autoreply">自動応答</a>
+                  <li><a href="../../../admin/ja/contentfilter">添付ファイル除去</a>
+                  <li><a href="../../../admin/ja/topics">話題</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../../admindb/ja">未処理の申請を処理</a>
+          <li><a href="../../../listinfo/ja">リスト総合案内のページへ</a>
+          <li><a href="../../../edithtml/ja">公開 HTML ページとテキストファイルを編集する</a>
+          <li><a href="http://localhost.localdomain/pipermail/ja/">リストの保存書庫に移動する</a><br>&nbsp;<br>
+          <li><a href="../../../admin/ja/logout"><FONT SIZE="+2"><b>ログアウト</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>以下の項目を変更して、<em>変更を送信する</em>のボタンを
+ クリックして送信してください。<p>
+  <table WIDTH="100%">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>会員リスト</h2></center></td>
+    </tr>
+  </table>
+
+  <table WIDTH="100%">
+    <tr>
+      <td><div align="right">会員検索 <a href="https://docs.python.org/2/library/re.html#regular-expression-syntax">(ヘルプ)</a>:</div></td>
+      <td><INPUT name="findmember" type="TEXT" value="" size="40" ></td>
+      <td><INPUT name="findmember_btn" type="SUBMIT" value="検索..." ></td>
+    </tr>
+  </table>
+<hr><p><a href="http://localhost.localdomain/mailman/admin/ja/members/list?legend=yes">この表の説明を表示するには、ここをクリック。</a><center>
+  <table WIDTH="90%" BORDER="2">
+    <tr>
+      <td COLSPAN="11" BGCOLOR="#dddddd"><center><em>合計 1 名</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><center>退会</center></td>
+      <td BGCOLOR="#dddddd"><center>会員アドレス<br>会員名</center></td>
+      <td BGCOLOR="#dddddd"><center>制限</center></td>
+      <td BGCOLOR="#dddddd"><center>隠れ会員</center></td>
+      <td BGCOLOR="#dddddd"><center>配送停止<br>[理由]</center></td>
+      <td BGCOLOR="#dddddd"><center>受領</center></td>
+      <td BGCOLOR="#dddddd"><center>控え無</center></td>
+      <td BGCOLOR="#dddddd"><center>ダブリ無</center></td>
+      <td BGCOLOR="#dddddd"><center>まとめ読み</center></td>
+      <td BGCOLOR="#dddddd"><center>平文</center></td>
+      <td BGCOLOR="#dddddd"><center>言語</center></td>
+    </tr>
+    <tr>
+      <td><center><INPUT name="member%40example.com_unsub" type="CHECKBOX" value="off" ><div class="hidden">退会</div></center></td>
+      <td><a href="../../../options/ja/member--at--example.com">member@example.com</a><br><INPUT name="member%40example.com_realname" type="TEXT" value="鈴木一郎" size="18" ><INPUT name="user" type="HIDDEN" value="member%40example.com" ></td>
+      <td><center><INPUT name="member%40example.com_mod" type="CHECKBOX" value="off" ><div class="hidden">制限</div></center></td>
+      <td><center><INPUT name="member%40example.com_hide" type="CHECKBOX" value="off" ><div class="hidden">隠れ会員</div></center></td>
+      <td><center><INPUT name="member%40example.com_nomail" type="CHECKBOX" value="off" ><div class="hidden">配送停止</div></center></td>
+      <td><center><INPUT name="member%40example.com_ack" type="CHECKBOX" value="off" ><div class="hidden">受領</div></center></td>
+      <td><center><INPUT name="member%40example.com_notmetoo" type="CHECKBOX" value="off" ><div class="hidden">控え無</div></center></td>
+      <td><center><INPUT name="member%40example.com_nodupes" type="CHECKBOX" value="on" CHECKED ><div class="hidden">ダブリ無</div></center></td>
+      <td><center><INPUT name="member%40example.com_digest" type="CHECKBOX" value="off" ><div class="hidden">まとめ読み</div></center></td>
+      <td><center><INPUT name="member%40example.com_plain" type="CHECKBOX" value="on" CHECKED ><div class="hidden">平文</div></center></td>
+      <td><center>
+<Select name="member%40example.com_language">
+ <option value="ja" Selected> 日本語 </option>
+ <option value="en"> 英語 (米国) </option>
+</Select></center></td>
+    </tr>
+  </table>
+</center><center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="setmemberopts_btn" type="SUBMIT" value="変更を送信する" ></strong></td>
+    </tr>
+  </table>
+</center><hr>
+
+  <table WIDTH="100%">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>会員関連のその他の操作</h2></center></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><li>全員の制限(モデレーション)フラグをセットする。
+(隠れ会員を含む)</td>
+    </tr>
+    <tr>
+      <td>
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="allmodbit_val" type="RADIO" value="0" CHECKED >オフ</label></td>
+              <td><label><INPUT name="allmodbit_val" type="RADIO" value="1" >オン</label></td>
+            </tr>
+          </table>
+</td>
+      <td><INPUT name="allmodbit_btn" type="SUBMIT" value="セット" ></td>
+    </tr>
+  </table>
+
+</FORM>
+<hr><address><a href="../../../listinfo/ja">Ja</a> リスト管理人 <a href="mailto:ja-owner@localhost.localdomain">ja-owner at localhost.localdomain</a><br><a href="../../../admin/ja">Ja 管理用ページ</a> (パスワードが必要です)<br><a href="../../../listinfo">localhost.localdomain の全メーリングリスト一覧</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

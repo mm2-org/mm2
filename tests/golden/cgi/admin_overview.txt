@@ -1,0 +1,65 @@
+Status: 200
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>localhost.localdomain mailing lists - Admin Links</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>localhost.localdomain mailing lists - Admin Links</h2></center></td>
+  </tr>
+  <tr>
+    <td COLSPAN="2"><font size="+2">Welcome!</font><p>Below is the collection of publicly-advertised
+            <a href="http://www.gnu.org/software/mailman/index.html">Mailman</a> mailing lists on localhost.localdomain.  Click on a list
+            name to visit the configuration pages for that list.To visit the administrators configuration page for an
+        unadvertised list, open a URL similar to this one, but with a '/' and
+        the list name appended.  If you have the proper authority,
+        you can also <a href="../create">create a new mailing list</a>.
+
+        <p>General list information can be found at <a href="../listinfo">the mailing list overview page</a>.<p>(Send questions and comments to <a href="mailto:mailman@localhost.localdomain">mailman@localhost.localdomain</a>.)<p></td>
+  </tr>
+  <tr>
+    <td>&nbsp;</td>
+    <td>&nbsp;</td>
+  </tr>
+  <tr>
+    <td><strong><font size="+2">List</font></strong></td>
+    <td><strong><font size="+2">Description</font></strong></td>
+  </tr>
+  <tr BGCOLOR="#dddddd">
+    <td><a href="../admin/alpha"><strong>Alpha</strong></a></td>
+    <td>The alpha list</td>
+  </tr>
+  <tr>
+    <td><a href="../admin/mailman"><strong>Mailman</strong></a></td>
+    <td><em>[no description available]</em></td>
+  </tr>
+</table>
+<hr>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+
+</BODY>
+</HTML>

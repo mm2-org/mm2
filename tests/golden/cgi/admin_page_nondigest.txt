@@ -1,0 +1,171 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test Administration (Non-digest&nbsp;options)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Test mailing list administration<br>Non-digest&nbsp;options Section</h2></center><hr>
+<FORM action="../../admin/test/nondigest" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Configuration Categories</strong></center></td>
+      <td><center><strong>Other Administrative Activities</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../admin/test/general">General Options</a>
+                  <li><a href="../../admin/test/passwords">Passwords</a>
+                  <li><a href="../../admin/test/language">Language&nbsp;options</a>
+                  <li><a href="../../admin/test/members">Membership&nbsp;Management...</a>
+                  <li><a href="../../admin/test/nondigest"><strong>[Non-digest&nbsp;options]</strong></a>
+                  <li><a href="../../admin/test/digest">Digest options</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><a href="../../admin/test/privacy">Privacy options...</a>
+                  <li><a href="../../admin/test/bounce">Bounce processing</a>
+                  <li><a href="../../admin/test/archive">Archiving Options</a>
+                  <li><a href="../../admin/test/gateway">Mail&lt;-&gt;News&nbsp;gateways</a>
+                  <li><a href="../../admin/test/autoreply">Auto-responder</a>
+                  <li><a href="../../admin/test/contentfilter">Content&nbsp;filtering</a>
+                  <li><a href="../../admin/test/topics">Topics</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../admindb/test">Tend to pending moderator requests</a>
+          <li><a href="../../listinfo/test">Go to the general list information page</a>
+          <li><a href="../../edithtml/test">Edit the public HTML pages and text files</a>
+          <li><a href="http://localhost.localdomain/pipermail/test/">Go to list archives</a><br>&nbsp;<br>
+          <li><a href="../../admin/test/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Make your changes in the following section, then submit them
+        using the <em>Submit Your Changes</em> button below.<p>
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Non-digest&nbsp;options</h2></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">Policies concerning immediately delivered list traffic.</td>
+    </tr>
+    <tr>
+      <td><center><strong>Description</strong></center></td>
+      <td><center><strong>Value</strong></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Can subscribers choose to receive mail immediately, rather
+             than in batched digests? <a href="../../admin/test/?VARHELP=nondigest/nondigestable"><br>(Edit <b>nondigestable</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="nondigestable" type="RADIO" value="0" >No</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="nondigestable" type="RADIO" value="1" CHECKED >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Header added to mail sent to regular list members <a href="../../admin/test/?VARHELP=nondigest/msg_header"><br>(Details for <b>msg_header</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=msg_header ROWS=10 COLS=40 WRAP=soft></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Footer added to mail sent to regular list members <a href="../../admin/test/?VARHELP=nondigest/msg_footer"><br>(Details for <b>msg_footer</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=msg_footer ROWS=10 COLS=40 WRAP=soft>--
+%(real_name)s mailing list
+%(real_name)s@%(host_name)s
+%(web_page_url)slistinfo%(cgiext)s/%(_internal_name)s
+</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Scrub attachments of regular delivery message? <a href="../../admin/test/?VARHELP=nondigest/scrub_nondigest"><br>(Details for <b>scrub_nondigest</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="scrub_nondigest" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT name="scrub_nondigest" type="RADIO" value="1" >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Sibling lists</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Other mailing lists on this site whose members are
+             excluded from the regular (non-digest) delivery if those
+             list addresses appear in a To: or Cc: header. <a href="../../admin/test/?VARHELP=nondigest/regular_exclude_lists"><br>(Details for <b>regular_exclude_lists</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=regular_exclude_lists ROWS=3 COLS=40 WRAP=off></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Ignore regular_exclude_lists of which the poster is not a
+             member. <a href="../../admin/test/?VARHELP=nondigest/regular_exclude_ignore"><br>(Details for <b>regular_exclude_ignore</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="regular_exclude_ignore" type="RADIO" value="0" >No</label></td>
+              <td><label><INPUT name="regular_exclude_ignore" type="RADIO" value="1" CHECKED >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Other mailing lists on this site whose members are
+             included in the regular (non-digest) delivery if those
+             list addresses don't appear in a To: or Cc: header. <a href="../../admin/test/?VARHELP=nondigest/regular_include_lists"><br>(Details for <b>regular_include_lists</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=regular_include_lists ROWS=3 COLS=40 WRAP=off></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><br></td>
+    </tr>
+  </table>
+<center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+<hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

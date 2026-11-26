@@ -1,0 +1,201 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test Administration (Privacy options...)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Test mailing list administration<br>Privacy options... Section</h2></center><hr>
+<FORM action="../../../admin/test/privacy/spam" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Configuration Categories</strong></center></td>
+      <td><center><strong>Other Administrative Activities</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../../admin/test/general">General Options</a>
+                  <li><a href="../../../admin/test/passwords">Passwords</a>
+                  <li><a href="../../../admin/test/language">Language&nbsp;options</a>
+                  <li><a href="../../../admin/test/members">Membership&nbsp;Management...</a>
+                  <li><a href="../../../admin/test/nondigest">Non-digest&nbsp;options</a>
+                  <li><a href="../../../admin/test/digest">Digest options</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><strong>Privacy options...</strong>
+<ul>
+<li><a href="../../../admin/test/privacy/subscribing">Subscription&nbsp;rules</a>
+<li><a href="../../../admin/test/privacy/sender">Sender&nbsp;filters</a>
+<li><a href="../../../admin/test/privacy/recipient">Recipient&nbsp;filters</a>
+<li><a href="../../../admin/test/privacy/spam"><strong>[Spam&nbsp;filters]</strong></a>
+</ul>
+
+                  <li><a href="../../../admin/test/bounce">Bounce processing</a>
+                  <li><a href="../../../admin/test/archive">Archiving Options</a>
+                  <li><a href="../../../admin/test/gateway">Mail&lt;-&gt;News&nbsp;gateways</a>
+                  <li><a href="../../../admin/test/autoreply">Auto-responder</a>
+                  <li><a href="../../../admin/test/contentfilter">Content&nbsp;filtering</a>
+                  <li><a href="../../../admin/test/topics">Topics</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../../admindb/test">Tend to pending moderator requests</a>
+          <li><a href="../../../listinfo/test">Go to the general list information page</a>
+          <li><a href="../../../edithtml/test">Edit the public HTML pages and text files</a>
+          <li><a href="http://localhost.localdomain/pipermail/test/">Go to list archives</a><br>&nbsp;<br>
+          <li><a href="../../../admin/test/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Make your changes in the following section, then submit them
+        using the <em>Submit Your Changes</em> button below.<p>
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Privacy options...</h2></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">This section allows you to configure various anti-spam
+            filters posting filters, which can help reduce the amount of spam
+            your list members end up receiving.
+            </td>
+    </tr>
+    <tr>
+      <td><center><strong>Description</strong></center></td>
+      <td><center><strong>Value</strong></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Header filters</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Filter rules to match against the headers of a message. <a href="../../../admin/test/?VARHELP=privacy/spam/header_filter_rules"><br>(Details for <b>header_filter_rules</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table BORDER="0">
+            <tr>
+              <td><center><strong>Spam Filter Rule 1</strong></center></td>
+              <td><INPUT name="hdrfilter_delete_01" type="SUBMIT" value="Delete" ></td>
+            </tr>
+            <tr>
+              <td><div align="right">Spam Filter Regexp:</div></td>
+              <td><TEXTAREA NAME=hdrfilter_rebox_01 ROWS=4 COLS=30 WRAP=off>^X-Spam: yes</TEXTAREA></td>
+            </tr>
+            <tr>
+              <td><div align="right">Action:</div></td>
+              <td>
+<table CELLSPACING="5">
+  <tr>
+    <td><label><INPUT name="hdrfilter_action_01" type="RADIO" value="0" >Defer</label></td>
+    <td><label><INPUT name="hdrfilter_action_01" type="RADIO" value="7" CHECKED >Hold</label></td>
+    <td><label><INPUT name="hdrfilter_action_01" type="RADIO" value="2" >Reject</label></td>
+    <td><label><INPUT name="hdrfilter_action_01" type="RADIO" value="3" >Discard</label></td>
+    <td><label><INPUT name="hdrfilter_action_01" type="RADIO" value="6" >Accept</label></td>
+  </tr>
+</table>
+</td>
+            </tr>
+            <tr>
+              <td><INPUT name="hdrfilter_add_01" type="SUBMIT" value="Add new item..." ></td>
+              <td>
+                  <Select name="hdrfilter_where_01">
+                   <option value="before"> ...before this one. </option>
+                   <option value="after" Selected> ...after this one. </option>
+                  </Select></td>
+            </tr>
+            <tr>
+              <td><INPUT name="hdrfilter_up_01" type="SUBMIT" value="Move rule up" ></td>
+              <td><INPUT name="hdrfilter_down_01" type="SUBMIT" value="Move rule down" ></td>
+            </tr>
+            <tr>
+              <td COLSPAN="2"><hr></td>
+            </tr>
+            <tr>
+              <td><center><strong>Spam Filter Rule 2</strong></center></td>
+              <td><INPUT name="hdrfilter_new_02" type="HIDDEN" value="" ></td>
+            </tr>
+            <tr>
+              <td><div align="right">Spam Filter Regexp:</div></td>
+              <td><TEXTAREA NAME=hdrfilter_rebox_02 ROWS=4 COLS=30 WRAP=off></TEXTAREA></td>
+            </tr>
+            <tr>
+              <td><div align="right">Action:</div></td>
+              <td>
+<table CELLSPACING="5">
+  <tr>
+    <td><label><INPUT name="hdrfilter_action_02" type="RADIO" value="0" CHECKED >Defer</label></td>
+    <td><label><INPUT name="hdrfilter_action_02" type="RADIO" value="7" >Hold</label></td>
+    <td><label><INPUT name="hdrfilter_action_02" type="RADIO" value="2" >Reject</label></td>
+    <td><label><INPUT name="hdrfilter_action_02" type="RADIO" value="3" >Discard</label></td>
+    <td><label><INPUT name="hdrfilter_action_02" type="RADIO" value="6" >Accept</label></td>
+  </tr>
+</table>
+</td>
+            </tr>
+            <tr>
+              <td COLSPAN="2"><hr></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Legacy anti-spam filters</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Hold posts with header value matching a specified regexp. <a href="../../../admin/test/?VARHELP=privacy/spam/bounce_matching_headers"><br>(Details for <b>bounce_matching_headers</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=bounce_matching_headers ROWS=6 COLS=40 WRAP=soft># Lines that *start* with a '#' are comments.
+to: friend@public.com
+message-id: relay.comanche.denmark.eu
+from: list@listme.com
+from: .*@uplinkpro.com
+</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><br></td>
+    </tr>
+  </table>
+<center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+<hr><address><a href="../../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

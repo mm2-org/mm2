@@ -1,0 +1,140 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test Administration (Privacy options...)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Test mailing list administration<br>Privacy options... Section</h2></center><hr>
+<FORM action="../../../admin/test/privacy/recipient" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Configuration Categories</strong></center></td>
+      <td><center><strong>Other Administrative Activities</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../../admin/test/general">General Options</a>
+                  <li><a href="../../../admin/test/passwords">Passwords</a>
+                  <li><a href="../../../admin/test/language">Language&nbsp;options</a>
+                  <li><a href="../../../admin/test/members">Membership&nbsp;Management...</a>
+                  <li><a href="../../../admin/test/nondigest">Non-digest&nbsp;options</a>
+                  <li><a href="../../../admin/test/digest">Digest options</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><strong>Privacy options...</strong>
+<ul>
+<li><a href="../../../admin/test/privacy/subscribing">Subscription&nbsp;rules</a>
+<li><a href="../../../admin/test/privacy/sender">Sender&nbsp;filters</a>
+<li><a href="../../../admin/test/privacy/recipient"><strong>[Recipient&nbsp;filters]</strong></a>
+<li><a href="../../../admin/test/privacy/spam">Spam&nbsp;filters</a>
+</ul>
+
+                  <li><a href="../../../admin/test/bounce">Bounce processing</a>
+                  <li><a href="../../../admin/test/archive">Archiving Options</a>
+                  <li><a href="../../../admin/test/gateway">Mail&lt;-&gt;News&nbsp;gateways</a>
+                  <li><a href="../../../admin/test/autoreply">Auto-responder</a>
+                  <li><a href="../../../admin/test/contentfilter">Content&nbsp;filtering</a>
+                  <li><a href="../../../admin/test/topics">Topics</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../../admindb/test">Tend to pending moderator requests</a>
+          <li><a href="../../../listinfo/test">Go to the general list information page</a>
+          <li><a href="../../../edithtml/test">Edit the public HTML pages and text files</a>
+          <li><a href="http://localhost.localdomain/pipermail/test/">Go to list archives</a><br>&nbsp;<br>
+          <li><a href="../../../admin/test/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Make your changes in the following section, then submit them
+        using the <em>Submit Your Changes</em> button below.<p>
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Privacy options...</h2></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">This section allows you to configure various filters based on
+            the recipient of the message.</td>
+    </tr>
+    <tr>
+      <td><center><strong>Description</strong></center></td>
+      <td><center><strong>Value</strong></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Recipient filters</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Must posts have list named in destination (to, cc) field
+             (or be among the acceptable alias names, specified below)? <a href="../../../admin/test/?VARHELP=privacy/recipient/require_explicit_destination"><br>(Details for <b>require_explicit_destination</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="require_explicit_destination" type="RADIO" value="0" >No</label></td>
+              <td><label><INPUT name="require_explicit_destination" type="RADIO" value="1" CHECKED >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Alias names (regexps) which qualify as explicit to or cc
+             destination names for this list. <a href="../../../admin/test/?VARHELP=privacy/recipient/acceptable_aliases"><br>(Details for <b>acceptable_aliases</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=acceptable_aliases ROWS=4 COLS=40 WRAP=soft>
+</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Ceiling on acceptable number of recipients for a posting. <a href="../../../admin/test/?VARHELP=privacy/recipient/max_num_recipients"><br>(Details for <b>max_num_recipients</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="max_num_recipients" type="TEXT" value="10" size="5" ></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><br></td>
+    </tr>
+  </table>
+<center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+<hr><address><a href="../../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

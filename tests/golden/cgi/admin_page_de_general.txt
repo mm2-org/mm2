@@ -1,0 +1,396 @@
+Status: 200
+Set-Cookie: de+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=iso-8859-1
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<TITLE>De Administration (Allgemeine Optionen)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>De Listen-Administration<br>Sektion Allgemeine Optionen</h2></center><hr>
+<FORM action="../../admin/de/general" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Konfigurationskategorien</strong></center></td>
+      <td><center><strong>Andere administrative Tätigkeiten</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../admin/de/general"><strong>[Allgemeine Optionen]</strong></a>
+                  <li><a href="../../admin/de/passwords">Passwörter</a>
+                  <li><a href="../../admin/de/language">Sprach-Optionen</a>
+                  <li><a href="../../admin/de/members">Mitglieder-Verwaltung... </a>
+                  <li><a href="../../admin/de/nondigest">Non-Digest-Optionen</a>
+                  <li><a href="../../admin/de/digest">Optionen für Nachrichtensammlungen</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><a href="../../admin/de/privacy">Abo-Regeln und Adreßfilter...</a>
+                  <li><a href="../../admin/de/bounce">Bounce-Bearbeitung</a>
+                  <li><a href="../../admin/de/archive">Archivierungsoptionen</a>
+                  <li><a href="../../admin/de/gateway">Mail &harr; News&nbsp;Schnittstelle</a>
+                  <li><a href="../../admin/de/autoreply">Automatischer Beantworter</a>
+                  <li><a href="../../admin/de/contentfilter">MIME-/HTML-Filter</a>
+                  <li><a href="../../admin/de/topics">Themen</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../admindb/de">Unbearbeitete Moderationsanträge bearbeiten</a>
+          <li><a href="../../listinfo/de">Zur allgemeinen Listen-Informationsseite gehen</a>
+          <li><a href="../../edithtml/de">Texte und öffentliche HTML-Seiten anpassen</a>
+          <li><a href="http://localhost.localdomain/pipermail/de/">Zum Archiv der Mailingliste gehen</a><br>&nbsp;<br>
+          <li><a href="../../admin/de/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Nehmen Sie bitte die gewünschten Einstellungen vor und speichern Sie diese über den Knopf  <em>"Änderungen speichern"</em>.<p>
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Allgemeine Optionen</h2></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">Grundlegende Eigenschaften und Einstellungen der Liste, einschliesslich beschreibender Info.</td>
+    </tr>
+    <tr>
+      <td><center><strong>Beschreibung</strong></center></td>
+      <td><center><strong>Wert</strong></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Allgemeine Listenübersicht</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Der öffentliche Name dieser Liste (nur Gross-/Kleinschreibung ändern). <a href="../../admin/de/?VARHELP=general/real_name"><br>(Details zu <b>real_name</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="real_name" type="TEXT" value="De" size="40" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Die E-Mail-Adresse des Administrators der Liste. Mehrere Adressen können angegeben werden (eine pro Zeile). <a href="../../admin/de/?VARHELP=general/owner"><br>(Details zu <b>owner</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=owner ROWS=3 COLS=40 WRAP=off>owner@example.com</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Die E-Mail-Adresse des Listenmoderators. Mehrere Adressen können angegeben werden (eine pro Zeile). <a href="../../admin/de/?VARHELP=general/moderator"><br>(Details zu <b>moderator</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=moderator ROWS=3 COLS=40 WRAP=off></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Kurze, prägnante Beschreibung dieser Liste. <a href="../../admin/de/?VARHELP=general/description"><br>(Details zu <b>description</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="description" type="TEXT" value="Grüße aus München" size="40" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Eine kleine einführende Beschreibung in die Liste. Sie wird
+im Kopf der Listinfo-Webseite eingeblendet. Mit einem
+Return können Sie Absätze trennen, HTML-Tags sind möglich.
+Lesen Sie die Detail-Seite für nähere Infos. <a href="../../admin/de/?VARHELP=general/info"><br>(Details zu <b>info</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=info ROWS=7 COLS=40 WRAP=soft></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Präfix für Betreffzeile der Listennachrichten <a href="../../admin/de/?VARHELP=general/subject_prefix"><br>(Details zu <b>subject_prefix</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="subject_prefix" type="TEXT" value="[De] " size="40" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Ersetzt den "From:"-Header mit der E-Mail-Adresse der Mailingsliste,n              wenn Probleme mit der Domain des Absenders und einer
+             DMARC-Regel o.ä. auftreten. <a href="../../admin/de/?VARHELP=general/from_is_list"><br>(Details zu <b>from_is_list</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="from_is_list" type="RADIO" value="0" CHECKED >Nein</label></td>
+              <td><label><INPUT name="from_is_list" type="RADIO" value="1" >Absender verschleiern</label></td>
+              <td><label><INPUT name="from_is_list" type="RADIO" value="2" >Nachricht zusammenfassen</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Verstecken des Absenders einer Nachricht, indem er durch die Adresse der Mailingliste ersetzt wird (die Felder 'From:', 'Sender:' und 'Reply-To:'werden entfernt) <a href="../../admin/de/?VARHELP=general/anonymous_list"><br>(Details zu <b>anonymous_list</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="anonymous_list" type="RADIO" value="0" CHECKED >Nein</label></td>
+              <td><label><INPUT name="anonymous_list" type="RADIO" value="1" >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em><tt>Reply-To:</tt> Header Optionen</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Sollen vorhandene <tt>Reply-To:</tt>-Header der Orginal-Nachricht
+verworfen werden? Falls diese Option aktiviert ist, wird der Header auch 
+dann entfernt, wenn kein explizierter <tt>Reply-To:</tt>-Header der Liste gesetzt ist. <a href="../../admin/de/?VARHELP=general/first_strip_reply_to"><br>(Details zu <b>first_strip_reply_to</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="first_strip_reply_to" type="RADIO" value="0" CHECKED >Nein</label></td>
+              <td><label><INPUT name="first_strip_reply_to" type="RADIO" value="1" >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">An welche Adresse sollen die Antworten auf Nachrichten der Liste gesendet werden? <tt>Absender</tt> wird <em>dringend</em> empfohlen für die meisten Mailinglisten. <a href="../../admin/de/?VARHELP=general/reply_goes_to_list"><br>(Details zu <b>reply_goes_to_list</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="reply_goes_to_list" type="RADIO" value="0" CHECKED >Absender</label></td>
+              <td><label><INPUT name="reply_goes_to_list" type="RADIO" value="1" >Diese Liste</label></td>
+              <td><label><INPUT name="reply_goes_to_list" type="RADIO" value="2" >Explizite Adresse</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Expliziter <tt>Reply-To:</tt> Header <a href="../../admin/de/?VARHELP=general/reply_to_address"><br>(Details zu <b>reply_to_address</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="reply_to_address" type="TEXT" value="" size="40" ></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Einstellungen der Regenschirm-Listen</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Sende Passwort-Erinnerung nicht direkt an die Adresse eines Mitgliedes, sondern füge der Adresse zuvor den "Regenschirm-Listen-Anhang" hinzu. <a href="../../admin/de/?VARHELP=general/umbrella_list"><br>(Details zu <b>umbrella_list</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="umbrella_list" type="RADIO" value="0" CHECKED >Nein</label></td>
+              <td><label><INPUT name="umbrella_list" type="RADIO" value="1" >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Namenserweiterung zur Verwendung von "Regenschirm-Listen" entsprechend dem Wert der Einstellung der vorangegangenen "Regenschirm-Liste" <a href="../../admin/de/?VARHELP=general/umbrella_member_suffix"><br>(Details zu <b>umbrella_member_suffix</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="umbrella_member_suffix" type="TEXT" value="-owner" size="40" ></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Benachrichtigungen</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Sende monatliche Passwort-Erinnerungsnachricht? <a href="../../admin/de/?VARHELP=general/send_reminders"><br>(Details zu <b>send_reminders</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="send_reminders" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="send_reminders" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Listenspezifischen Text zum Willkommensgruss für neue Abonnenten hinzufügen <a href="../../admin/de/?VARHELP=general/welcome_msg"><br>(Details zu <b>welcome_msg</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=welcome_msg ROWS=4 COLS=40 WRAP=soft></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Einen Willkommensgruss an neue Abonnenten senden? <a href="../../admin/de/?VARHELP=general/send_welcome_msg"><br>(Details zu <b>send_welcome_msg</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="send_welcome_msg" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="send_welcome_msg" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Text, der an die Leute gesendet wird, die die Liste verlassen. Wenn Sie hier nichts angeben, wird kein besonderer Text an die Abbestellungsnachricht hinzugefügt. <a href="../../admin/de/?VARHELP=general/goodbye_msg"><br>(Details zu <b>goodbye_msg</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><TEXTAREA NAME=goodbye_msg ROWS=4 COLS=40 WRAP=soft></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Abschiedsgruss an Mitglieder senden, die eine Liste abbestellen? <a href="../../admin/de/?VARHELP=general/send_goodbye_msg"><br>(Details zu <b>send_goodbye_msg</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="send_goodbye_msg" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="send_goodbye_msg" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Den Listenmoderator sofort benachrichtigen, wenn neue Anforderungen eintreffen und ihm täglich eine E-Mail mit einer Zusammenfassung senden? <a href="../../admin/de/?VARHELP=general/admin_immed_notify"><br>(Details zu <b>admin_immed_notify</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="admin_immed_notify" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="admin_immed_notify" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Administrator bei Abonnements und Abbestellungen benachrichtigen? <a href="../../admin/de/?VARHELP=general/admin_notify_mchanges"><br>(Details zu <b>admin_notify_mchanges</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="admin_notify_mchanges" type="RADIO" value="0" CHECKED >Nein</label></td>
+              <td><label><INPUT name="admin_notify_mchanges" type="RADIO" value="1" >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Sende E-Mail an Absender, wenn dessen Beitrag auf Genehmigung wartet? <a href="../../admin/de/?VARHELP=general/respond_to_post_requests"><br>(Details zu <b>respond_to_post_requests</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="respond_to_post_requests" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="respond_to_post_requests" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><center><em>Zusätzliche Einstellungen</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Notmoderation aller eingehenden Nachrichten <a href="../../admin/de/?VARHELP=general/emergency"><br>(Details zu <b>emergency</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="emergency" type="RADIO" value="0" CHECKED >Nein</label></td>
+              <td><label><INPUT name="emergency" type="RADIO" value="1" >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Standardeinstellungen für neue Mitglieder der Liste.<input
+             type="hidden" name="new_member_options" value="ignore"> <a href="../../admin/de/?VARHELP=general/new_member_options"><br>(Details zu <b>new_member_options</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="new_member_options" type="CHECKBOX" value="hide" >Listenmitgliedschaft nicht öffentlich anzeigen</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="new_member_options" type="CHECKBOX" value="ack" >Verteilte Mails dem Nutzer bestätigen</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="new_member_options" type="CHECKBOX" value="notmetoo" >Keine Mailinglisten-Mail zurück an den Absender selbst senden</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="new_member_options" type="CHECKBOX" value="nodupes" CHECKED >Nach Möglichkeit (!) doppelte Mails an Listenmitglieder herausfiltern, falls
+dieser die Mail bereits als CC: bekommen hat.</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Anweisungen filtern. Sollen Nachrichten überprüft, und solche abgefangen werden, die Steueranweisungen enthalten? <a href="../../admin/de/?VARHELP=general/administrivia"><br>(Details zu <b>administrivia</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="administrivia" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="administrivia" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Maximale Grösse in Kilobyte (KB) eines Nachrichtentextes. Keine Grössenbeschränkung bei Angabe von 0. <a href="../../admin/de/?VARHELP=general/max_message_size"><br>(Details zu <b>max_message_size</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="max_message_size" type="TEXT" value="40" size="7" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Maximale Anzahl der Listenmitglieder die zeitgleich auf der Seite der Mitgliederliste angezeigt werden.  <a href="../../admin/de/?VARHELP=general/admin_member_chunksize"><br>(Details zu <b>admin_member_chunksize</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="admin_member_chunksize" type="TEXT" value="30" size="7" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Bevorzugter Hostname für E-Mail an diese Liste <a href="../../admin/de/?VARHELP=general/host_name"><br>(Details zu <b>host_name</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="host_name" type="TEXT" value="localhost.localdomain" size="40" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Sollen in die Nachrichten dieser Mailingliste <a href="http://www.faqs.org/rfc/rfc2369.html"> RFC 2369</a> Header eingefügt werden? (<em>Ja</em> ist sehr empfehlenswert). <a href="../../admin/de/?VARHELP=general/include_rfc2369_headers"><br>(Details zu <b>include_rfc2369_headers</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="include_rfc2369_headers" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="include_rfc2369_headers" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Sollen E-Mails einen <tt>List-Post:</tt>-Header bekommen? <a href="../../admin/de/?VARHELP=general/include_list_post_header"><br>(Details zu <b>include_list_post_header</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="include_list_post_header" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="include_list_post_header" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Sollte die <tt>Sender</tt> Kopfzeile für diese Mailingliste
+                umgeschrieben werden um streunende Rückmeldungen zu
+                vermeiden?  <em>Ja</em> wird empfohlen. <a href="../../admin/de/?VARHELP=general/include_sender_header"><br>(Details zu <b>include_sender_header</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="include_sender_header" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="include_sender_header" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Soll Dopplung Vermeindung Adressen aus den CC: header löschen. <a href="../../admin/de/?VARHELP=general/drop_cc"><br>(Details zu <b>drop_cc</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="drop_cc" type="RADIO" value="0" >Nein</label></td>
+              <td><label><INPUT name="drop_cc" type="RADIO" value="1" CHECKED >Ja</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Verwerfe gehaltene Nachrichten, die seit mehr als X Tage hier liegen.
+Bei 0 werden die Nachrichten nie automatisch gelöscht. <a href="../../admin/de/?VARHELP=general/max_days_to_hold"><br>(Details zu <b>max_days_to_hold</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="max_days_to_hold" type="TEXT" value="0" size="7" ></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><br></td>
+    </tr>
+  </table>
+<center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Änderungen speichern" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+<hr><address>Die Mailingliste <a href="../../listinfo/de">De</a> wird betrieben von <a href="mailto:de-owner@localhost.localdomain">de-owner at localhost.localdomain</a><br><a href="../../admin/de">De Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

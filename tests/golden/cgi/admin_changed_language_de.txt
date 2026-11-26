@@ -1,0 +1,253 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=iso-8859-1
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<TITLE>Test Administration (Sprach-Optionen)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Test Listen-Administration<br>Sektion Sprach-Optionen</h2></center><hr>
+<FORM action="../../admin/test/language" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Konfigurationskategorien</strong></center></td>
+      <td><center><strong>Andere administrative Tätigkeiten</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../admin/test/general">Allgemeine Optionen</a>
+                  <li><a href="../../admin/test/passwords">Passwörter</a>
+                  <li><a href="../../admin/test/language"><strong>[Sprach-Optionen]</strong></a>
+                  <li><a href="../../admin/test/members">Mitglieder-Verwaltung... </a>
+                  <li><a href="../../admin/test/nondigest">Non-Digest-Optionen</a>
+                  <li><a href="../../admin/test/digest">Optionen für Nachrichtensammlungen</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><a href="../../admin/test/privacy">Abo-Regeln und Adreßfilter...</a>
+                  <li><a href="../../admin/test/bounce">Bounce-Bearbeitung</a>
+                  <li><a href="../../admin/test/archive">Archivierungsoptionen</a>
+                  <li><a href="../../admin/test/gateway">Mail &harr; News&nbsp;Schnittstelle</a>
+                  <li><a href="../../admin/test/autoreply">Automatischer Beantworter</a>
+                  <li><a href="../../admin/test/contentfilter">MIME-/HTML-Filter</a>
+                  <li><a href="../../admin/test/topics">Themen</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../admindb/test">Unbearbeitete Moderationsanträge bearbeiten</a>
+          <li><a href="../../listinfo/test">Zur allgemeinen Listen-Informationsseite gehen</a>
+          <li><a href="../../edithtml/test">Texte und öffentliche HTML-Seiten anpassen</a>
+          <li><a href="http://localhost.localdomain/pipermail/test/">Zum Archiv der Mailingliste gehen</a><br>&nbsp;<br>
+          <li><a href="../../admin/test/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Nehmen Sie bitte die gewünschten Einstellungen vor und speichern Sie diese über den Knopf  <em>"Änderungen speichern"</em>.<p>
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Sprach-Optionen</h2></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">Sprach-Optionen (Internationalisierung).</td>
+    </tr>
+    <tr>
+      <td><center><strong>Beschreibung</strong></center></td>
+      <td><center><strong>Wert</strong></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Voreingestellte Sprache dieser Mailingliste. <a href="../../admin/test/?VARHELP=language/preferred_language"><br>(Details zu <b>preferred_language</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <Select name="preferred_language">
+           <option value="de" Selected> Deutsch </option>
+           <option value="en"> Englisch (USA) </option>
+          </Select></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Von dieser Liste unterstützte Sprachen. <a href="../../admin/test/?VARHELP=language/available_languages"><br>(Details zu <b>available_languages</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="ar" >Arabisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="ast" >Asturisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="ca" >Katalanisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="cs" >Tschechisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="da" >Dänisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="de" CHECKED >Deutsch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="el" >Griechisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="en" CHECKED >Englisch (USA)</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="eo" >Esperanto</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="es" >Spanisch (Spanien)</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="et" >Estnisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="eu" >Euskarisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="fa" >Farsi</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="fi" >Finnisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="fr" >Französisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="gl" >Galizisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="he" >Hebräisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="hr" >Kroatisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="hu" >Ungarisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="ia" >Interlingua</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="it" >Italienisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="ja" >Japanisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="ko" >Koreanisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="lt" >Litauisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="nl" >Holländisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="no" >Norwegisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="pl" >Polnisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="pt" >Portugiesisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="pt_BR" >Brasilianisches Portugiesisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="ro" >Rumänisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="ru" >Russisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="sk" >Slovakisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="sl" >Slowenisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="sr" >Serbisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="sv" >Schwedisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="tr" >Türkisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="uk" >Ukrainisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="vi" >Vietnamesisch</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="zh_CN" >Chinesisch (China)</label></td>
+            </tr>
+            <tr>
+              <td><label><INPUT name="available_languages" type="CHECKBOX" value="zh_TW" >Chinesisch (Taiwan)</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Soll der Betreff MIME-kodiert werden, auch wenn er nur ASCII-Zeichen enthält? <a href="../../admin/test/?VARHELP=language/encode_ascii_prefixes"><br>(Details zu <b>encode_ascii_prefixes</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="encode_ascii_prefixes" type="RADIO" value="0" CHECKED >Nie</label></td>
+              <td><label><INPUT name="encode_ascii_prefixes" type="RADIO" value="1" >Immer</label></td>
+              <td><label><INPUT name="encode_ascii_prefixes" type="RADIO" value="2" >Soweit benötigt</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><br></td>
+    </tr>
+  </table>
+<center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Änderungen speichern" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+<hr><address>Die Mailingliste <a href="../../listinfo/test">Test</a> wird betrieben von <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

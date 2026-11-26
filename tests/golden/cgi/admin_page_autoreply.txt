@@ -1,0 +1,177 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test Administration (Auto-responder)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Test mailing list administration<br>Auto-responder Section</h2></center><hr>
+<FORM action="../../admin/test/autoreply" method="POST" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Configuration Categories</strong></center></td>
+      <td><center><strong>Other Administrative Activities</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../admin/test/general">General Options</a>
+                  <li><a href="../../admin/test/passwords">Passwords</a>
+                  <li><a href="../../admin/test/language">Language&nbsp;options</a>
+                  <li><a href="../../admin/test/members">Membership&nbsp;Management...</a>
+                  <li><a href="../../admin/test/nondigest">Non-digest&nbsp;options</a>
+                  <li><a href="../../admin/test/digest">Digest options</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><a href="../../admin/test/privacy">Privacy options...</a>
+                  <li><a href="../../admin/test/bounce">Bounce processing</a>
+                  <li><a href="../../admin/test/archive">Archiving Options</a>
+                  <li><a href="../../admin/test/gateway">Mail&lt;-&gt;News&nbsp;gateways</a>
+                  <li><a href="../../admin/test/autoreply"><strong>[Auto-responder]</strong></a>
+                  <li><a href="../../admin/test/contentfilter">Content&nbsp;filtering</a>
+                  <li><a href="../../admin/test/topics">Topics</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../admindb/test">Tend to pending moderator requests</a>
+          <li><a href="../../listinfo/test">Go to the general list information page</a>
+          <li><a href="../../edithtml/test">Edit the public HTML pages and text files</a>
+          <li><a href="http://localhost.localdomain/pipermail/test/">Go to list archives</a><br>&nbsp;<br>
+          <li><a href="../../admin/test/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Make your changes in the following section, then submit them
+        using the <em>Submit Your Changes</em> button below.<p>
+  <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Auto-responder</h2></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">Auto-responder characteristics.<p>
+
+In the text fields below, string interpolation is performed with
+the following key/value substitutions:
+<p><ul>
+    <li><b>listname</b> - <em>gets the name of the mailing list</em>
+    <li><b>listurl</b> - <em>gets the list's listinfo URL</em>
+    <li><b>requestemail</b> - <em>gets the list's -request address</em>
+    <li><b>owneremail</b> - <em>gets the list's -owner address</em>
+</ul>
+
+<p>For each text field, you can either enter the text directly into the text
+box, or you can specify a file on your local system to upload as the text.</td>
+    </tr>
+    <tr>
+      <td><center><strong>Description</strong></center></td>
+      <td><center><strong>Value</strong></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Should Mailman send an auto-response to mailing list
+             posters? <a href="../../admin/test/?VARHELP=autoreply/autorespond_postings"><br>(Edit <b>autorespond_postings</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="autorespond_postings" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT name="autorespond_postings" type="RADIO" value="1" >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Auto-response text to send to mailing list posters. <a href="../../admin/test/?VARHELP=autoreply/autoresponse_postings_text"><br>(Edit <b>autoresponse_postings_text</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><em>Enter the text below, or...</em><br><TEXTAREA NAME=autoresponse_postings_text ROWS=6 COLS=40 WRAP=soft></TEXTAREA><br><em>...specify a file to upload</em><br><INPUT name="autoresponse_postings_text_upload" type="FILE" value="" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Should Mailman send an auto-response to emails sent to the
+             -owner address? <a href="../../admin/test/?VARHELP=autoreply/autorespond_admin"><br>(Edit <b>autorespond_admin</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="autorespond_admin" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT name="autorespond_admin" type="RADIO" value="1" >Yes</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Auto-response text to send to -owner emails. <a href="../../admin/test/?VARHELP=autoreply/autoresponse_admin_text"><br>(Edit <b>autoresponse_admin_text</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><em>Enter the text below, or...</em><br><TEXTAREA NAME=autoresponse_admin_text ROWS=6 COLS=40 WRAP=soft></TEXTAREA><br><em>...specify a file to upload</em><br><INPUT name="autoresponse_admin_text_upload" type="FILE" value="" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Should Mailman send an auto-response to emails sent to the
+             -request address?  If you choose yes, decide whether you want
+             Mailman to discard the original email, or forward it on to the
+             system as a normal mail command. <a href="../../admin/test/?VARHELP=autoreply/autorespond_requests"><br>(Edit <b>autorespond_requests</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="autorespond_requests" type="RADIO" value="0" CHECKED >No</label></td>
+              <td><label><INPUT name="autorespond_requests" type="RADIO" value="1" >Yes, w/discard</label></td>
+              <td><label><INPUT name="autorespond_requests" type="RADIO" value="2" >Yes, w/forward</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Auto-response text to send to -request emails. <a href="../../admin/test/?VARHELP=autoreply/autoresponse_request_text"><br>(Edit <b>autoresponse_request_text</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><em>Enter the text below, or...</em><br><TEXTAREA NAME=autoresponse_request_text ROWS=6 COLS=40 WRAP=soft></TEXTAREA><br><em>...specify a file to upload</em><br><INPUT name="autoresponse_request_text_upload" type="FILE" value="" ></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><div align="right">Number of days between auto-responses to either the mailing
+             list or -request/-owner address from the same poster.  Set to
+             zero (or negative) for no grace period (i.e. auto-respond to
+             every message). <a href="../../admin/test/?VARHELP=autoreply/autoresponse_graceperiod"><br>(Edit <b>autoresponse_graceperiod</b>)</a></div></td>
+      <td BGCOLOR="#dddddd"><INPUT name="autoresponse_graceperiod" type="TEXT" value="90" size="3" ></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><br></td>
+    </tr>
+  </table>
+<center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="submit" type="SUBMIT" value="Submit Your Changes" ></strong></td>
+    </tr>
+  </table>
+</center>
+</FORM>
+<hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

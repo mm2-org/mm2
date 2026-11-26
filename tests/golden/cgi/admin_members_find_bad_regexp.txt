@@ -1,0 +1,206 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test Administration (Membership&nbsp;Management...)</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<center><h2>Test mailing list administration<br>Membership&nbsp;Management... Section</h2></center><hr><h3><strong><font color="red" size="+2">Error: </font></strong><em>u'Bad regular expression: ('</em></h3>
+<FORM action="../../../admin/test/members/list" method="POST" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+
+  <table WIDTH="100%">
+    <tr>
+      <td><center><strong>Configuration Categories</strong></center></td>
+      <td><center><strong>Other Administrative Activities</strong></center></td>
+    </tr>
+    <tr>
+      <td>
+          <table>
+            <tr VALIGN="top">
+              <td>
+                  <ul>
+                  <li><a href="../../../admin/test/general">General Options</a>
+                  <li><a href="../../../admin/test/passwords">Passwords</a>
+                  <li><a href="../../../admin/test/language">Language&nbsp;options</a>
+                  <li><strong>Membership&nbsp;Management...</strong>
+<ul>
+<li><a href="../../../admin/test/members/list"><strong>[Membership&nbsp;List]</strong></a>
+<li><a href="../../../admin/test/members/add">Mass&nbsp;Subscription</a>
+<li><a href="../../../admin/test/members/remove">Mass&nbsp;Removal</a>
+<li><a href="../../../admin/test/members/change">Address&nbsp;Change</a>
+<li><a href="../../../admin/test/members/sync">Sync&nbsp;Membership&nbsp;List</a>
+</ul>
+
+                  <li><a href="../../../admin/test/nondigest">Non-digest&nbsp;options</a>
+                  <li><a href="../../../admin/test/digest">Digest options</a>
+                  </ul>
+</td>
+              <td>
+                  <ul>
+                  <li><a href="../../../admin/test/privacy">Privacy options...</a>
+                  <li><a href="../../../admin/test/bounce">Bounce processing</a>
+                  <li><a href="../../../admin/test/archive">Archiving Options</a>
+                  <li><a href="../../../admin/test/gateway">Mail&lt;-&gt;News&nbsp;gateways</a>
+                  <li><a href="../../../admin/test/autoreply">Auto-responder</a>
+                  <li><a href="../../../admin/test/contentfilter">Content&nbsp;filtering</a>
+                  <li><a href="../../../admin/test/topics">Topics</a>
+                  </ul>
+</td>
+            </tr>
+          </table>
+</td>
+      <td>
+          <ul>
+          <li><a href="../../../admindb/test">Tend to pending moderator requests</a>
+          <li><a href="../../../listinfo/test">Go to the general list information page</a>
+          <li><a href="../../../edithtml/test">Edit the public HTML pages and text files</a>
+          <li><a href="http://localhost.localdomain/pipermail/test/">Go to list archives</a><br>&nbsp;<br>
+          <li><a href="../../../admin/test/logout"><FONT SIZE="+2"><b>Logout</b></FONT></a>
+          </ul>
+</td>
+    </tr>
+  </table>
+<hr>Make your changes in the following section, then submit them
+        using the <em>Submit Your Changes</em> button below.<p>
+  <table WIDTH="100%">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Membership List</h2></center></td>
+    </tr>
+  </table>
+
+  <table WIDTH="100%">
+    <tr>
+      <td><div align="right">Find member <a href="https://docs.python.org/2/library/re.html#regular-expression-syntax">(help)</a>:</div></td>
+      <td><INPUT name="findmember" type="TEXT" value="(" size="40" ></td>
+      <td><INPUT name="findmember_btn" type="SUBMIT" value="Search..." ></td>
+    </tr>
+  </table>
+<hr><p><a href="http://localhost.localdomain/mailman/admin/test/members/list?legend=yes">Click here to include the legend for this table.</a><center>
+  <table WIDTH="90%" BORDER="2">
+    <tr>
+      <td COLSPAN="11" BGCOLOR="#dddddd"><center><em>3 members total</em></center></td>
+    </tr>
+    <tr>
+      <td BGCOLOR="#dddddd"><center>unsub</center></td>
+      <td BGCOLOR="#dddddd"><center>member address<br>member name</center></td>
+      <td BGCOLOR="#dddddd"><center>mod</center></td>
+      <td BGCOLOR="#dddddd"><center>hide</center></td>
+      <td BGCOLOR="#dddddd"><center>nomail<br>[reason]</center></td>
+      <td BGCOLOR="#dddddd"><center>ack</center></td>
+      <td BGCOLOR="#dddddd"><center>not metoo</center></td>
+      <td BGCOLOR="#dddddd"><center>nodupes</center></td>
+      <td BGCOLOR="#dddddd"><center>digest</center></td>
+      <td BGCOLOR="#dddddd"><center>plain</center></td>
+      <td BGCOLOR="#dddddd"><center>language</center></td>
+    </tr>
+    <tr>
+      <td><center><INPUT name="alice%40example.com_unsub" type="CHECKBOX" value="off" ><div class="hidden">unsub</div></center></td>
+      <td><a href="../../../options/test/alice--at--example.com">alice@example.com</a><br><INPUT name="alice%40example.com_realname" type="TEXT" value="" size="17" ><INPUT name="user" type="HIDDEN" value="alice%40example.com" ></td>
+      <td><center><INPUT name="alice%40example.com_mod" type="CHECKBOX" value="off" ><div class="hidden">mod</div></center></td>
+      <td><center><INPUT name="alice%40example.com_hide" type="CHECKBOX" value="off" ><div class="hidden">hide</div></center></td>
+      <td><center><INPUT name="alice%40example.com_nomail" type="CHECKBOX" value="off" ><div class="hidden">nomail</div></center></td>
+      <td><center><INPUT name="alice%40example.com_ack" type="CHECKBOX" value="off" ><div class="hidden">ack</div></center></td>
+      <td><center><INPUT name="alice%40example.com_notmetoo" type="CHECKBOX" value="off" ><div class="hidden">notmetoo</div></center></td>
+      <td><center><INPUT name="alice%40example.com_nodupes" type="CHECKBOX" value="on" CHECKED ><div class="hidden">nodupes</div></center></td>
+      <td><center><INPUT name="alice%40example.com_digest" type="CHECKBOX" value="off" ><div class="hidden">digest</div></center></td>
+      <td><center><INPUT name="alice%40example.com_plain" type="CHECKBOX" value="on" CHECKED ><div class="hidden">plain</div></center></td>
+      <td><center>
+<Select name="alice%40example.com_language">
+ <option value="en" Selected> English (USA) </option>
+</Select></center></td>
+    </tr>
+    <tr>
+      <td><center><INPUT name="bob%40example.org_unsub" type="CHECKBOX" value="off" ><div class="hidden">unsub</div></center></td>
+      <td><a href="../../../options/test/bob--at--example.org">bob@example.org</a><br><INPUT name="bob%40example.org_realname" type="TEXT" value="Alice Cooper" size="17" ><INPUT name="user" type="HIDDEN" value="bob%40example.org" ></td>
+      <td><center><INPUT name="bob%40example.org_mod" type="CHECKBOX" value="off" ><div class="hidden">mod</div></center></td>
+      <td><center><INPUT name="bob%40example.org_hide" type="CHECKBOX" value="off" ><div class="hidden">hide</div></center></td>
+      <td><center><INPUT name="bob%40example.org_nomail" type="CHECKBOX" value="off" ><div class="hidden">nomail</div></center></td>
+      <td><center><INPUT name="bob%40example.org_ack" type="CHECKBOX" value="off" ><div class="hidden">ack</div></center></td>
+      <td><center><INPUT name="bob%40example.org_notmetoo" type="CHECKBOX" value="off" ><div class="hidden">notmetoo</div></center></td>
+      <td><center><INPUT name="bob%40example.org_nodupes" type="CHECKBOX" value="on" CHECKED ><div class="hidden">nodupes</div></center></td>
+      <td><center><INPUT name="bob%40example.org_digest" type="CHECKBOX" value="off" ><div class="hidden">digest</div></center></td>
+      <td><center><INPUT name="bob%40example.org_plain" type="CHECKBOX" value="on" CHECKED ><div class="hidden">plain</div></center></td>
+      <td><center>
+<Select name="bob%40example.org_language">
+ <option value="en" Selected> English (USA) </option>
+</Select></center></td>
+    </tr>
+    <tr>
+      <td><center><INPUT name="carol%40example.com_unsub" type="CHECKBOX" value="off" ><div class="hidden">unsub</div></center></td>
+      <td><a href="../../../options/test/carol--at--example.com">carol@example.com</a><br><INPUT name="carol%40example.com_realname" type="TEXT" value="" size="17" ><INPUT name="user" type="HIDDEN" value="carol%40example.com" ></td>
+      <td><center><INPUT name="carol%40example.com_mod" type="CHECKBOX" value="off" ><div class="hidden">mod</div></center></td>
+      <td><center><INPUT name="carol%40example.com_hide" type="CHECKBOX" value="off" ><div class="hidden">hide</div></center></td>
+      <td><center><INPUT name="carol%40example.com_nomail" type="CHECKBOX" value="off" ><div class="hidden">nomail</div></center></td>
+      <td><center><INPUT name="carol%40example.com_ack" type="CHECKBOX" value="off" ><div class="hidden">ack</div></center></td>
+      <td><center><INPUT name="carol%40example.com_notmetoo" type="CHECKBOX" value="off" ><div class="hidden">notmetoo</div></center></td>
+      <td><center><INPUT name="carol%40example.com_nodupes" type="CHECKBOX" value="on" CHECKED ><div class="hidden">nodupes</div></center></td>
+      <td><center><INPUT name="carol%40example.com_digest" type="CHECKBOX" value="off" ><div class="hidden">digest</div></center></td>
+      <td><center><INPUT name="carol%40example.com_plain" type="CHECKBOX" value="on" CHECKED ><div class="hidden">plain</div></center></td>
+      <td><center>
+<Select name="carol%40example.com_language">
+ <option value="en" Selected> English (USA) </option>
+</Select></center></td>
+    </tr>
+  </table>
+</center><center>
+  <table CELLPADDING="2" CELLSPACING="0" BORDER="0">
+    <tr>
+      <td ALIGN="middle"><strong><INPUT name="setmemberopts_btn" type="SUBMIT" value="Submit Your Changes" ></strong></td>
+    </tr>
+  </table>
+</center><hr>
+
+  <table WIDTH="100%">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><h2>Additional Member Tasks</h2></center></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td>&nbsp;</td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><li>Set everyone's moderation bit, including
+            those members not currently visible</td>
+    </tr>
+    <tr>
+      <td>
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="allmodbit_val" type="RADIO" value="0" CHECKED >Off</label></td>
+              <td><label><INPUT name="allmodbit_val" type="RADIO" value="1" >On</label></td>
+            </tr>
+          </table>
+</td>
+      <td><INPUT name="allmodbit_btn" type="SUBMIT" value="Set" ></td>
+    </tr>
+  </table>
+
+</FORM>
+<hr><address><a href="../../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>
