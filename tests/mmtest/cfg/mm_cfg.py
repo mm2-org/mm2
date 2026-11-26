@@ -89,3 +89,9 @@ if os.environ.get('MMTEST_RECAPTCHA_SITE_KEY'):
     RECAPTCHA_SITE_KEY = os.environ['MMTEST_RECAPTCHA_SITE_KEY']
 if os.environ.get('MMTEST_RECAPTCHA_SECRET_KEY'):
     RECAPTCHA_SECRET_KEY = os.environ['MMTEST_RECAPTCHA_SECRET_KEY']
+# The user and group Mailman is configured to run as (default: those of
+# the install), for the checks of check_perms and mailmanctl.
+if os.environ.get('MMTEST_MAILMAN_USER'):
+    MAILMAN_USER = os.environ['MMTEST_MAILMAN_USER']
+if os.environ.get('MMTEST_MAILMAN_GROUP'):
+    MAILMAN_GROUP = os.environ['MMTEST_MAILMAN_GROUP']

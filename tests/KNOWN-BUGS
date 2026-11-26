@@ -972,3 +972,19 @@ else.  (The text is also wrong for a member who was enabled rather than
 unsubscribed.)  Expected: a page that says why there is nothing to
 re-enable.  Asserted by the `expectedFailure` test
 `ConfirmOtherRequestsTest.test_reenable_prompt_without_bounce_info_says_why`.
+
+## check_perms runs the wrapper's complaint into the next line
+
+Found by: `tests/e2e/test_bin_checks.py`
+`CheckPermsTest.test_set_gid_programs`.
+
+`bin/check_perms` (`checkmail`) prints "<prefix>/mail/mailman must be
+set-gid" with a trailing comma, so that "(fixing)" can follow on the
+same line, but unlike the other checks it has no `else: print` for a
+run without `-f`: the next line of the report ("Problems found: 3") is
+appended to the complaint.  (`checkmboxfile` has the opposite quirk:
+its complaint is followed by an empty line, and with `-f` "(fixing)"
+comes on a line of its own; that is pinned too, not filed.)  Expected:
+the complaint on a line of its own.  Asserted by the `expectedFailure`
+test
+`CheckPermsTest.test_set_gid_wrapper_complaint_ends_its_line`.
