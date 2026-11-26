@@ -2,5 +2,4 @@
 # This list may only shrink.  Regenerate it with
 #     python3 tests/tools/py3syntax.py --update
 # and read "git diff tests/PY3-UNPARSED": lines are only removed.
-Mailman/Queue/Switchboard.py
 scripts/driver
