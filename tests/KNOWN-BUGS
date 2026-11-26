@@ -778,3 +778,21 @@ pipeline (`SMTPDirect`, `AfterDelivery`, `Acknowledge`), after its
 message itself (2.1 has no `Decorate` step), so the recipients get the
 footer twice.  Expected: the footer once.  Asserted by the
 `expectedFailure` test `BinUpdateTest.test_qfiles_20_retry_decorated_once`.
+
+## MaildirRunner does not route an address in upper case
+
+Found by: `tests/e2e/test_maildir.py`
+`NotForAListTest.test_upper_case_list_name`,
+`test_upper_case_sub_address`.
+
+`Queue/MaildirRunner.py` takes the list name and the sub-address from the
+recipient with a regular expression compiled with `re.IGNORECASE`, but
+then looks the list name up as written among the (lowercase) list names
+and compares the sub-address with lowercase strings.  A message the MTA
+delivered for `TEST@host` is "apparently not for any list", and one for
+`test-BOUNCES@host` gets "Unknown sub-queue: BOUNCES"; both are left in
+the maildir's `cur/` as `<name>:1,X`.  Without maildir delivery the MTA
+runs a script whose alias gives it the list name, so case does not
+matter there.  Expected: the list name and the sub-address are matched
+without regard to case.  Asserted by the `expectedFailure` test
+`NotForAListTest.test_upper_case_address_routed`.
