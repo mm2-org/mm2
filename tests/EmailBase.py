@@ -17,61 +17,50 @@
 """Base class for tests that email things.
 """
 
-import socket
-import asyncore
-import smtpd
+import os
 
 from Mailman import mm_cfg
 
 from TestBase import TestBase
+from mmtest.compat import PY2
+from mmtest.smtpsink import SMTPSink
 
 
-
-MSGTEXT = None
 
-class OneShotChannel(smtpd.SMTPChannel):
-    def smtp_QUIT(self, arg):
-        smtpd.SMTPChannel.smtp_QUIT(self, arg)
-        raise asyncore.ExitNow
-
-
-class SinkServer(smtpd.SMTPServer):
-    def handle_accept(self):
-        conn, addr = self.accept()
-        channel = OneShotChannel(self, conn, addr)
-
-    def process_message(self, peer, mailfrom, rcpttos, data):
-        global MSGTEXT
-        MSGTEXT = data
-
-
-
 class EmailBase(TestBase):
     def setUp(self):
         TestBase.setUp(self)
-        if mm_cfg.SMTPPORT == 0:
-            mm_cfg.SMTPPORT = 25
-        # Second argument tuple is ignored.
-        self._server = SinkServer(('localhost', mm_cfg.SMTPPORT),
-                                  ('localhost', 25))
+        self._sink = SMTPSink()
+        port = self._sink.start()
+        self._saved_smtp = (mm_cfg.SMTPHOST, mm_cfg.SMTPPORT,
+                            os.environ.get('MMTEST_SMTP_PORT'))
+        mm_cfg.SMTPHOST = '127.0.0.1'
+        mm_cfg.SMTPPORT = port
+        # Child processes (qrunners) read the port from the environment.
+        os.environ['MMTEST_SMTP_PORT'] = str(port)
 
     def tearDown(self):
-        self._server.close()
+        self._sink.stop()
+        host, port, envport = self._saved_smtp
+        mm_cfg.SMTPHOST = host
+        mm_cfg.SMTPPORT = port
+        if envport is None:
+            os.environ.pop('MMTEST_SMTP_PORT', None)
+        else:
+            os.environ['MMTEST_SMTP_PORT'] = envport
         TestBase.tearDown(self)
 
     def _readmsg(self):
-        global MSGTEXT
         # Save and unlock the list so that the qrunner process can open it and
         # lock it if necessary.  We'll re-lock the list in our finally clause
         # since that if an invariant of the test harness.
         self._mlist.Unlock()
         try:
-            try:
-                # timeout is in milliseconds, see asyncore.py poll3()
-                asyncore.loop(timeout=30.0)
-                MSGTEXT = None
-            except asyncore.ExitNow:
-                pass
-            return MSGTEXT
+            if not self._sink.wait_for_message(1, 30.0):
+                return None
+            data = self._sink.messages.pop(0).data
+            if not PY2:
+                data = data.decode('latin-1')
+            return data
         finally:
             self._mlist.Lock()
