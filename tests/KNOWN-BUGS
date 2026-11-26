@@ -1032,3 +1032,36 @@ getopt accepts both, but the option loop compares the option with
 list is processed.  Expected: only the named list.  Asserted by the
 `expectedFailure` test
 `CronDisabledTest.test_cron_disabled_long_listname_option`.
+
+## msgfmt.py takes every flag for fuzzy and carries the mark over
+
+Found by: `tests/e2e/test_msgfmt.py`
+`MsgfmtTest.test_any_flag_marks_the_entry_fuzzy`,
+`test_fuzzy_mark_carried_to_the_next_entry`.
+
+`bin/msgfmt.py`, which every build uses to compile the catalogs, tests
+`l[:2] == '#,' and l.find('fuzzy')`.  `find()` returns -1, a true
+value, when "fuzzy" is not on the line, so any flag line (`#,
+python-format`, `#, no-wrap`) marks the entry fuzzy and it is left out
+of the catalog.  And the mark is only cleared by a comment line that
+follows a msgstr, so an entry without comments after a fuzzy one is
+left out too.  GNU msgfmt compiles both.  Mailman's own catalogs carry
+no flag but `fuzzy` and start every entry with a `#:` reference, so
+they compile completely today (the catalogs agree with GNU msgfmt's,
+`CatalogsTest.test_same_texts_as_gnu_msgfmt`); a catalog updated with
+GNU xgettext or msgmerge would lose its `python-format` entries.
+Expected: only `fuzzy` entries left out.  Asserted by the
+`expectedFailure` tests `MsgfmtTest.test_flagged_entry_compiled` and
+`test_entry_after_a_fuzzy_one_compiled`.
+
+## msgfmt.py exits 0 when it cannot write the catalog
+
+Found by: `tests/e2e/test_msgfmt.py`
+`MsgfmtTest.test_unwritable_output`.
+
+When the output file cannot be opened, `bin/msgfmt.py` prints the
+error and exits with status 0, so nothing but the message shows that
+no catalog was written (the make rule ignores the status anyway).
+Expected: a non-zero exit status, as for an unreadable input file.
+Asserted by the `expectedFailure` test
+`MsgfmtTest.test_unwritable_output_fails`.
