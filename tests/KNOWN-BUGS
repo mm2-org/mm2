@@ -513,3 +513,52 @@ from outside the installation directory, as the paths are relative), prints
 'files' referenced before assignment`, exit code 1.  Expected: the message and a
 clean exit with a non-zero code.  Asserted by the `expectedFailure` test
 `InfoToolsTest.test_transcheck_unknown_language_is_reported`.
+
+## SafeDict marks missing keys of a decoded template
+
+Found by: `tests/unit/test_utils.py`
+`TemplateTest.test_missing_keys_of_a_decoded_template_are_not_kept`.
+
+`SafeDict` keeps the placeholder of a key it does not know (`%(name)s`) only
+when the key is a byte string.  `Utils.findtext()` decodes the template to
+text when a value in the dictionary is text and the template has non-ASCII
+bytes; the keys the format then asks for are text too, so each missing key is
+replaced by `<Missing key: u'name'>` instead.  A template with a placeholder
+the caller did not fill in (for example a customised one) comes out with that
+marker in the languages whose templates are not ASCII, and with the
+placeholder in English.  Expected: the placeholder stays.  Asserted by the
+`expectedFailure` test
+`TemplateTest.test_missing_keys_of_a_decoded_template_are_kept`.
+
+## DMARC check reads one record per answer
+
+Found by: `tests/unit/test_utils.py`
+`DMARCTest.test_only_the_first_record_of_an_answer_is_read`.
+
+`Utils._DMARCProhibited()` builds its list of TXT strings from
+`txt_rec.items[0]` of every RRset in the answer, so only the first record of
+an RRset is looked at.  The check for more than one `v=DMARC1` record, which
+the code says must be ignored (RFC 7849), can therefore never be true for
+records of one RRset, and the first record decides: a domain that publishes
+`p=reject` and `p=none` in one RRset is treated as `p=reject`.  Expected: the
+conflicting records are ignored and the message is not treated as prohibited.
+Asserted by the `expectedFailure` test
+`DMARCTest.test_two_dmarc_records_are_ignored`.  (The DNS stub of the tests
+answers with one RRset holding the records, as a resolver does.)
+
+## UserNotification replaces characters of a text subject
+
+Found by: `tests/unit/test_safedict_message.py`
+`UserNotificationTest.test_text_subject_loses_non_ascii_characters`.
+
+`Message.UserNotification` builds the subject as
+`Header(subject, charset, errors='replace')`.  When `subject` is text (not
+bytes), the email package first tries to encode it as ASCII with the
+`replace` error handler, so every non-ASCII character is turned into a literal
+`?` before the language's charset is considered: `u'J\xf6rg'` gives the header
+`Subject: J?rg`, in German as well, where ISO-8859-1 could carry it.  Byte
+string subjects are encoded correctly.  Callers pass byte strings today, but
+`OwnerNotification` and every other user of the class share the code.
+Expected: the subject is encoded in the charset of the language.  Asserted by
+the `expectedFailure` test
+`UserNotificationTest.test_text_subject_is_encoded_in_the_language_charset`.

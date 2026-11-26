@@ -118,6 +118,7 @@ Layout
     selftest/       tests of mmtest itself
     e2e/            end-to-end tests: Mailman is used only through its
                     commands, scripts, CGIs and the files it writes
+    unit/           in-process tests of Mailman's modules
     golden/         golden files
     tools/          covreport.py, the coverage report
     KNOWN-BUGS      bugs found by the tests
