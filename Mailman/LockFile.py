@@ -543,7 +543,7 @@ def _seed():
         if e.errno != errno.ENOENT:
             raise
         from Mailman.Utils import sha_new
-        d = sha_new(`os.getpid()`+`time.time()`).hexdigest()
+        d = sha_new(repr(os.getpid())+repr(time.time())).hexdigest()
     random.seed(d)
 
 
