@@ -125,3 +125,42 @@ Layout
     testall.py, test_*.py, TestBase.py, EmailBase.py
                     the legacy tests
     bounces/, msgs/ sample bounces and messages
+
+
+Upgrade snapshots
+-----------------
+
+tests/fixtures/upgrade/NAME.tar.gz holds the lists/, archives/, data/
+and qfiles/ directories that an older Mailman 2.1 release wrote for a
+scripted scenario, with NAME.MANIFEST.txt (release, commit, data
+version, the build shims applied, the files and their sizes).  The
+tests unpack a snapshot into a fresh install and upgrade it, to check
+that data written by older releases still loads.
+
+To regenerate one (Python 3, plus Python 2.7, gcc, autoconf and make;
+no root or network):
+
+    python3 tests/tools/mkoldinst.py [--python PYTHON] [--work DIR] \
+        [--keep] REV NAME
+
+REV is a commit of this repository, for instance bfcd71ec for 2.1.5.
+The tool exports it with git archive, patches it just enough to build
+and run under Python 2.7 (the shims, listed in the manifest), installs
+it under --work (default $TMPDIR/mkoldinst) for the Python 2.7 given
+with --python (default /usr/bin/python2, as for run.py), runs the
+scenario with the release's own commands and that Python and writes
+the two files.  --keep leaves the
+build and the install in --work, and its log is NAME.log there.
+The scenario (four lists: plain, rich, priv and russian, with members
+of every kind, held and pending requests, bounce information, archives,
+digests in progress and queued and shunted messages) is in
+tests/tools/oldinst_scenario.py: its data, and the functions that
+bin/withlist runs inside the old release for what no command-line tool
+does.  Text goes in the charset of the list's language in that release
+(koi8-r for Russian up to 2.1.18).  Mail goes to an SMTP sink that the
+tool runs.  A step that a release cannot do is listed under "skipped"
+in the manifest.
+Regenerated snapshots differ in times and cookies, so tests must not
+depend on those.  The selftests of the tool are run with
+
+    python3 tests/run.py --suite selftest --python python3 -k mkoldinst
