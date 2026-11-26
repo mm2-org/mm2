@@ -257,7 +257,7 @@ def start_runner(qrname, slice, count):
     # must be given as argv[0] due to Python's library search algorithm.
     os.execl(mm_cfg.PYTHON, mm_cfg.PYTHON, exe, rswitch, '-s')
     # Should never get here
-    raise RuntimeError, 'os.execl() failed'
+    raise RuntimeError('os.execl() failed')
 
 
 def start_all_runners():

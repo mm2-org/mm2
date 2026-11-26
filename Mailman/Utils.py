@@ -252,18 +252,18 @@ def ValidateEmail(s):
     if not s or s.count(' ') > 0:
         raise Errors.MMBadEmailError
     if _badchars.search(s):
-        raise Errors.MMHostileAddress, s
+        raise Errors.MMHostileAddress(s)
     user, domain_parts = ParseEmail(s)
     # This means local, unqualified addresses, are not allowed
     if not domain_parts:
-        raise Errors.MMBadEmailError, s
+        raise Errors.MMBadEmailError(s)
     if len(domain_parts) < 2:
-        raise Errors.MMBadEmailError, s
+        raise Errors.MMBadEmailError(s)
     # domain parts may only contain ascii letters, digits and hyphen
     # and must not begin with hyphen.
     for p in domain_parts:
         if len(p) == 0 or p[0] == '-' or len(_valid_domain.sub('', p)) > 0:
-            raise Errors.MMHostileAddress, s
+            raise Errors.MMHostileAddress(s)
 
 
 

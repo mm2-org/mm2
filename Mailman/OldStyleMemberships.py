@@ -85,13 +85,13 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
     def getMemberKey(self, member):
         cpaddr, where = self.__get_cp_member(member)
         if cpaddr is None:
-            raise Errors.NotAMemberError, member
+            raise Errors.NotAMemberError(member)
         return member.lower()
 
     def getMemberCPAddress(self, member):
         cpaddr, where = self.__get_cp_member(member)
         if cpaddr is None:
-            raise Errors.NotAMemberError, member
+            raise Errors.NotAMemberError(member)
         return cpaddr
 
     def getMemberCPAddresses(self, members):
@@ -100,7 +100,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
     def getMemberPassword(self, member):
         secret = self.__mlist.passwords.get(member.lower())
         if secret is None:
-            raise Errors.NotAMemberError, member
+            raise Errors.NotAMemberError(member)
         return secret
 
     def authenticateMember(self, member, response):
@@ -111,7 +111,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
 
     def __assertIsMember(self, member):
         if not self.isMember(member):
-            raise Errors.NotAMemberError, member
+            raise Errors.NotAMemberError(member)
 
     def getMemberLanguage(self, member):
         lang = self.__mlist.language.get(
@@ -173,7 +173,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
         assert self.__mlist.Locked()
         # Make sure this address isn't already a member
         if self.isMember(member):
-            raise Errors.MMAlreadyAMember, member
+            raise Errors.MMAlreadyAMember(member)
         # Parse the keywords
         digest = 0
         password = Utils.MakeRandomPassword()
@@ -193,7 +193,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
             del kws['realname']
         # Assert that no other keywords are present
         if kws:
-            raise ValueError, kws.keys()
+            raise ValueError(kws.keys())
         # If the localpart has uppercase letters in it, then the value in the
         # members (or digest_members) dict is the case preserved address.
         # Otherwise the value is 0.  Note that the case of the domain part is
@@ -286,10 +286,10 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
                     raise Errors.CantDigestError
                 # The user is turning on digest mode
                 if self.__mlist.digest_members.has_key(memberkey):
-                    raise Errors.AlreadyReceivingDigests, member
+                    raise Errors.AlreadyReceivingDigests(member)
                 cpuser = self.__mlist.members.get(memberkey)
                 if cpuser is None:
-                    raise Errors.NotAMemberError, member
+                    raise Errors.NotAMemberError(member)
                 del self.__mlist.members[memberkey]
                 self.__mlist.digest_members[memberkey] = cpuser
                 # If we recently turned off digest mode and are now
@@ -304,10 +304,10 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
                     raise Errors.MustDigestError
                 # The user is turning off digest mode
                 if self.__mlist.members.has_key(memberkey):
-                    raise Errors.AlreadyReceivingRegularDeliveries, member
+                    raise Errors.AlreadyReceivingRegularDeliveries(member)
                 cpuser = self.__mlist.digest_members.get(memberkey)
                 if cpuser is None:
-                    raise Errors.NotAMemberError, member
+                    raise Errors.NotAMemberError(member)
                 del self.__mlist.digest_members[memberkey]
                 self.__mlist.members[memberkey] = cpuser
                 # When toggling off digest delivery, we want to be sure to set
