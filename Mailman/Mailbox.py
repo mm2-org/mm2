@@ -24,8 +24,8 @@ import sys
 import mailbox
 
 import email
-from email.Parser import Parser
-from email.Errors import MessageParseError
+from email.parser import Parser
+from email.errors import MessageParseError
 
 from Mailman import mm_cfg
 from Mailman.Message import Generator

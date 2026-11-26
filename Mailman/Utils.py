@@ -37,9 +37,9 @@ import random
 import urllib2
 import urlparse
 import htmlentitydefs
-import email.Header
-import email.Iterators
-from email.Errors import HeaderParseError
+import email.header
+import email.iterators
+from email.errors import HeaderParseError
 from string import whitespace, digits
 try:
     # Python 2.2
@@ -676,7 +676,7 @@ ADMINDATA = {
 def is_administrivia(msg):
     linecnt = 0
     lines = []
-    for line in email.Iterators.body_line_iterator(msg):
+    for line in email.iterators.body_line_iterator(msg):
         # Strip out any signatures
         if line == '-- ':
             break
@@ -691,7 +691,7 @@ def is_administrivia(msg):
         return True
     # Look at the first N lines and see if there is any administrivia on the
     # line.  BAW: N is currently hardcoded to 5.  str-ify the Subject: header
-    # because it may be an email.Header.Header instance rather than a string.
+    # because it may be an email.header.Header instance rather than a string.
     bodylines = lines[:5]
     subject = str(msg.get('subject', ''))
     bodylines.append(subject)
@@ -963,7 +963,7 @@ def uquote(s):
 def oneline(s, cset):
     # Decode header string in one line and convert into specified charset
     try:
-        h = email.Header.make_header(email.Header.decode_header(s))
+        h = email.header.make_header(email.header.decode_header(s))
         ustr = h.__unicode__()
         line = UEMPTYSTRING.join(ustr.splitlines())
         return line.encode(cset, 'replace')

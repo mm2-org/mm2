@@ -19,9 +19,9 @@
 """
 
 import re
-from email.MIMEMessage import MIMEMessage
-from email.MIMEText import MIMEText
-from email.Utils import parseaddr
+from email.mime.message import MIMEMessage
+from email.mime.text import MIMEText
+from email.utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Utils

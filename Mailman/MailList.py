@@ -37,9 +37,9 @@ from UserDict import UserDict
 from urlparse import urlparse
 from types import *
 
-import email.Iterators
-from email.Utils import getaddresses, formataddr, parseaddr
-from email.Header import Header
+import email.iterators
+from email.utils import getaddresses, formataddr, parseaddr
+from email.header import Header
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -1425,7 +1425,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 approved = context.get('Approved', context.get('Approve'))
                 if not approved:
                     try:
-                        subpart = list(email.Iterators.typed_subpart_iterator(
+                        subpart = list(email.iterators.typed_subpart_iterator(
                             context, 'text', 'plain'))[0]
                     except IndexError:
                         subpart = None

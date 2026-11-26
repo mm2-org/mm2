@@ -40,9 +40,9 @@ from Mailman.Logging.Syslog import syslog
 from Mailman.SafeDict import MsgSafeDict
 
 import email
-from email.Utils import formataddr
-from email.Header import Header
-from email.Charset import Charset
+from email.utils import formataddr
+from email.header import Header
+from email.charset import Charset
 
 DOT = '.'
 
