@@ -107,6 +107,7 @@ Layout
     selftest/       tests of mmtest itself
     e2e/            end-to-end tests: Mailman is used only through its
                     commands, scripts, CGIs and the files it writes
+    golden/         golden files
     tools/          covreport.py, the coverage report
     testall.py, test_*.py, TestBase.py, EmailBase.py
                     the legacy tests

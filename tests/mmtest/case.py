@@ -61,6 +61,9 @@ class MailmanTestCase(unittest.TestCase):
     def run_bin(self, name, *args, **kw):
         return self.run_cmd([env.bin_path(name)] + list(args), **kw)
 
+    def run_script(self, name, *args, **kw):
+        return self.run_cmd([env.script_path(name)] + list(args), **kw)
+
     def assert_ok(self, result):
         if result.rc != 0:
             self.fail('command failed with rc=%s\nstdout:\n%s\nstderr:\n%s' %
