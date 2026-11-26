@@ -1065,3 +1065,26 @@ no catalog was written (the make rule ignores the status anyway).
 Expected: a non-zero exit status, as for an unreadable input file.
 Asserted by the `expectedFailure` test
 `MsgfmtTest.test_unwritable_output_fails`.
+
+## A corrupt bounce event repeats the previous one or stops the runner
+
+Found by: `tests/unit/test_queue.py`
+`BounceEventsTest.test_unreadable_event_after_a_good_one`,
+`test_unreadable_first_event_stops_the_registration`.
+
+The bounce and outgoing runners keep the bounces they find in
+`data/bounce-events-<pid>.pck`, one pickle per bounce, and register
+them now and then (`BounceMixin._register_bounces()` in
+`Queue/BounceRunner.py`).  An event that `cPickle.load()` rejects with
+`ValueError` (for instance `insecure string pickle`) is logged as
+"Error reading bounce events", but the loop then goes on to record the
+variables of the previous event: the bounce before it is registered a
+second time (the same day, so its score does not change).  When the
+first event is the bad one, `listname` is unbound: the
+`UnboundLocalError` ends the registration and the runner with it, and
+as a runner only reads the file named after its own process id, the
+bounces in the file are never registered.  Other unpickling errors
+(`UnpicklingError`) are not caught at all.  Expected: the bad event is
+skipped and the others are registered.  Asserted by the
+`expectedFailure` test
+`BounceEventsTest.test_unreadable_event_is_skipped`.
