@@ -37,7 +37,7 @@ def gethelp(mlist):
 
 def process(res, args):
     mlist = res.mlist
-    if len(args) <> 1:
+    if len(args) != 1:
         res.results.append(_('Usage:'))
         res.results.append(gethelp(mlist))
         return STOP

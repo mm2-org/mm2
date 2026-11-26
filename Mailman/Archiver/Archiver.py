@@ -42,14 +42,14 @@ def makelink(old, new):
     try:
         os.symlink(old, new)
     except OSError as e:
-        if e.errno <> errno.EEXIST:
+        if e.errno != errno.EEXIST:
             raise
 
 def breaklink(link):
     try:
         os.unlink(link)
     except OSError as e:
-        if e.errno <> errno.ENOENT:
+        if e.errno != errno.ENOENT:
             raise
 
 
@@ -89,7 +89,7 @@ class Archiver:
             try:
                 os.mkdir(self.archive_dir()+'.mbox', 02775)
             except OSError as e:
-                if e.errno <> errno.EEXIST: raise
+                if e.errno != errno.EEXIST: raise
                 # We also create an empty pipermail archive directory into
                 # which we'll drop an empty index.html file into.  This is so
                 # that lists that have not yet received a posting have
@@ -97,7 +97,7 @@ class Archiver:
             try:
                 os.mkdir(self.archive_dir(), 02775)
             except OSError as e:
-                if e.errno <> errno.EEXIST: raise
+                if e.errno != errno.EEXIST: raise
             # See if there's an index.html file there already and if not,
             # write in the empty archive notice.
             indexfile = os.path.join(self.archive_dir(), 'index.html')
@@ -105,7 +105,7 @@ class Archiver:
             try:
                 fp = open(indexfile)
             except IOError as e:
-                if e.errno <> errno.ENOENT: raise
+                if e.errno != errno.ENOENT: raise
                 omask = os.umask(002)
                 try:
                     fp = open(indexfile, 'w')

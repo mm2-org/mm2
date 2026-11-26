@@ -68,7 +68,7 @@ def main():
 
     path = os.environ.get('PATH_INFO')
     tpath = true_path(path)
-    if tpath <> path[1:]:
+    if tpath != path[1:]:
         msg = _('Private archive - "./" and "../" not allowed in URL.')
         doc.SetTitle(msg)
         doc.AddItem(Header(2, msg))
@@ -185,7 +185,7 @@ def main():
         # post URL (action) is a directory, it must be slash terminated, but
         # not if it's a file.  Otherwise, relative links in the target archive
         # page don't work.
-        if true_filename.endswith('/index.html') and parts[-1] <> 'index.html':
+        if true_filename.endswith('/index.html') and parts[-1] != 'index.html':
             action += SLASH
         # Escape web input parameter to avoid cross-site scripting.
         print Utils.maketext(

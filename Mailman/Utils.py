@@ -317,7 +317,7 @@ def ScriptURL(target, web_page_url=None, absolute=False):
     """
     if web_page_url is None:
         web_page_url = mm_cfg.DEFAULT_URL_PATTERN % get_domain()
-        if web_page_url[-1] <> '/':
+        if web_page_url[-1] != '/':
             web_page_url = web_page_url + '/'
     fullpath = os.environ.get('REQUEST_URI')
     if fullpath is None:
@@ -404,7 +404,7 @@ def Secure_MakeRandomPassword(length):
                     try:
                         fd = os.open('/dev/urandom', os.O_RDONLY)
                     except OSError as e:
-                        if e.errno <> errno.ENOENT:
+                        if e.errno != errno.ENOENT:
                             raise
                         # We have no available source of cryptographically
                         # secure random characters.  Log an error and fallback
@@ -468,7 +468,7 @@ def get_global_password(siteadmin=True):
         challenge = fp.read()[:-1]                # strip off trailing nl
         fp.close()
     except IOError as e:
-        if e.errno <> errno.ENOENT: raise
+        if e.errno != errno.ENOENT: raise
         # It's okay not to have a site admin password, just return false
         return None
     return challenge
@@ -615,7 +615,7 @@ def findtext(templatefile, dict=None, raw=False, lang=None, mlist=None):
                     fp = open(filename)
                     raise OuterExit
                 except IOError as e:
-                    if e.errno <> errno.ENOENT: raise
+                    if e.errno != errno.ENOENT: raise
                     # Okay, it doesn't exist, keep looping
                     fp = None
     except OuterExit:
@@ -627,7 +627,7 @@ def findtext(templatefile, dict=None, raw=False, lang=None, mlist=None):
             filename = os.path.join(mm_cfg.TEMPLATE_DIR, 'en', templatefile)
             fp = open(filename)
         except IOError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             # We never found the template.  BAD!
             raise IOError(errno.ENOENT, 'No template file found', templatefile)
     template = fp.read()
@@ -747,11 +747,11 @@ def reap(kids, func=None, once=False):
             pid, status = os.waitpid(-1, os.WNOHANG)
         except OSError as e:
             # If the child procs had a bug we might have no children
-            if e.errno <> errno.ECHILD:
+            if e.errno != errno.ECHILD:
                 raise
             kids.clear()
             break
-        if pid <> 0:
+        if pid != 0:
             try:
                 del kids[pid]
             except KeyError:

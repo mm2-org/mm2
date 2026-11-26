@@ -92,7 +92,7 @@ def main():
     domainp.reverse()
     hostname.reverse()
     for ca, cb in zip(domainp, hostname):
-        if ca <> cb:
+        if ca != cb:
             print >> sys.stderr, 'Domain mismatch: %s@%s (expected @%s)' \
                   % (listname, domain, mlist.host_name)
             return EX_NOUSER

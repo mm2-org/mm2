@@ -177,7 +177,7 @@ class DumbBTree:
             finally:
                 fp.close()
         except IOError as e:
-            if e.errno <> errno.ENOENT: raise
+            if e.errno != errno.ENOENT: raise
             pass
         except EOFError:
             pass
@@ -250,7 +250,7 @@ class HyperDatabase(pipermail.Database):
             try:
                 os.mkdir(arcdir, 02770)
             except OSError as e:
-                if e.errno <> errno.EEXIST: raise
+                if e.errno != errno.EEXIST: raise
         finally:
             os.umask(omask)
         for i in ('date', 'author', 'subject', 'article', 'thread'):

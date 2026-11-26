@@ -36,7 +36,7 @@ def _makedir(path):
             os.umask(omask)
     except OSError as e:
         # Ignore the exceptions if the directory already exists
-        if e.errno <> errno.EEXIST:
+        if e.errno != errno.EEXIST:
             raise
 
 
