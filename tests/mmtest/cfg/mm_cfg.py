@@ -12,3 +12,6 @@ if os.environ.get('MMTEST_HTML2TEXT'):
         ' %(filename)s'
 if os.environ.get('MMTEST_REMOVE_DKIM_HEADERS'):
     REMOVE_DKIM_HEADERS = int(os.environ['MMTEST_REMOVE_DKIM_HEADERS'])
+# Seconds a pending confirmation lives (default: three days).
+if os.environ.get('MMTEST_PENDING_REQUEST_LIFE'):
+    PENDING_REQUEST_LIFE = int(os.environ['MMTEST_PENDING_REQUEST_LIFE'])

@@ -1,0 +1,37 @@
+mailfrom: ja-bounces@localhost.localdomain
+rcpttos: new@example.com
+subject: メールコマンドの結果
+from: ja-owner@localhost.localdomain
+to: new@example.com
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: ja@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <ja.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: ja-bounces@localhost.localdomain
+sender: "Ja" <ja-bounces@localhost.localdomain>
+--- part 1 text/plain iso-2022-jp
+メールコマンドの結果は以下のとおりです。
+また、送信されたコマンドメールを添付します。
+
+- 結果:
+    echo 日本語
+
+- 完了。
+
+
+--- embedded message
+content-type: text/plain; charset="iso-2022-jp"
+mime-version: 1.0
+content-transfer-encoding: 7bit
+from: new@example.com
+to: ja-request@localhost.localdomain
+subject:
+message-id: <VOLATILE>
+date: <VOLATILE>
+--- part 2 text/plain iso-2022-jp
+echo 日本語

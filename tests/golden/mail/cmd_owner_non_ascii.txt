@@ -1,0 +1,13 @@
+mailfrom: mailman-bounces@localhost.localdomain
+rcpttos: owner@example.com
+from: Zoë <z@example.com>
+to: test-owner@localhost.localdomain
+subject: Frage
+message-id: <VOLATILE>
+date: <VOLATILE>
+content-type: text/plain; charset=utf-8
+content-transfer-encoding: 8bit
+errors-to: mailman-bounces@localhost.localdomain
+sender: "Test" <mailman-bounces@localhost.localdomain>
+--- part 1 text/plain utf-8
+Grüße

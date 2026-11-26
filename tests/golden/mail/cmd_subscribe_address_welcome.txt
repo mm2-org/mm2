@@ -1,0 +1,53 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: other@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Welcome to the "Test" mailing list
+from: test-request@localhost.localdomain
+to: other@example.com
+x-no-archive: yes
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Welcome to the Test@localhost.localdomain mailing list!
+
+To post to this list, send your message to:
+
+  test@localhost.localdomain
+
+General information about the mailing list is at:
+
+  http://localhost.localdomain/mailman/listinfo/test
+
+If you ever want to unsubscribe or change your options (eg, switch to
+or from digest mode, change your password, etc.), visit your
+subscription page at:
+
+  http://localhost.localdomain/mailman/options/test/other%40example.com
+
+
+You can also make such adjustments via email by sending a message to:
+
+  Test-request@localhost.localdomain
+
+with the word `help' in the subject or body (don't include the
+quotes), and you will get back a message with instructions.
+
+You must know your password to change your options (including changing
+the password, itself) or to unsubscribe without confirmation.  It is:
+
+  memberpw
+
+Normally, Mailman will remind you of your localhost.localdomain
+mailing list passwords once every month, although you can disable this
+if you prefer.  This reminder will also include instructions on how to
+unsubscribe or change your account options.  There is also a button on
+your options page that will email your current password to you.

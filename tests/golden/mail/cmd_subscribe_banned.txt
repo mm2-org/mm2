@@ -1,0 +1,36 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: bad@example.com
+subject: The results of your email commands
+from: test-owner@localhost.localdomain
+to: bad@example.com
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+The results of your email command are provided below. Attached is your
+original message.
+
+- Results:
+    The email address you supplied is banned from this mailing list.
+If you think this restriction is erroneous, please contact the list
+owners at test-owner@localhost.localdomain.
+
+- Done.
+
+
+--- embedded message
+from: bad@example.com
+to: test-request@localhost.localdomain
+subject:
+message-id: <VOLATILE>
+date: <VOLATILE>
+--- part 2 text/plain -
+subscribe

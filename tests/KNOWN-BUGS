@@ -49,6 +49,21 @@ pattern is skipped, as intended.)  Expected: the broken pattern is skipped
 and the message is delivered.  Asserted by the `expectedFailure` test
 `HeaderFilterTest.test_invalid_first_pattern_is_ignored`.
 
+## Pending accepts an expired cookie
+
+Found by: `tests/e2e/test_commands.py`
+`ConfirmTest.test_expired_token_that_is_not_purged_yet_still_works`
+(pinned) and `test_expired_and_purged_token`.
+
+`Pending.pend_confirm()` looks the cookie up without comparing its eviction
+time with the clock; stale entries are only dropped by `__save()`, i.e. the
+next time anything is written to `pending.pck`.  So a confirmation (by mail
+or on the web) made after `PENDING_REQUEST_LIFE` is still accepted until
+some other request happens to purge the file, and refused afterwards.
+Expected: a cookie past its lifetime is always refused ("Invalid
+confirmation string").  Asserted by the `expectedFailure` test
+`ConfirmTest.test_expired_token_that_is_not_purged_yet_is_refused`.
+
 ## Observations (not bugs, pinned as today's behaviour)
 
 - A message without `Message-ID` is delivered without one; Mailman does
@@ -56,3 +71,15 @@ and the message is delivered.  Asserted by the `expectedFailure` test
 - A raw 8-bit `Subject:` is delivered unchanged and without the `[Test]`
   prefix.
 - A UTF-8 post to a Japanese list is re-encoded as ISO-2022-JP.
+- A second `subscribe` (or `unsubscribe`) command for an address that
+  already has a confirmation pending is not refused with "already pending":
+  a second confirmation with a new cookie is mailed, and both cookies are
+  valid until one is used.
+- An email command message whose commands print nothing or are unknown
+  (empty body, HTML-only mail, `frobnicate`) is discarded without any reply
+  (`DISCARD_MESSAGE_WITH_NO_COMMAND`); there is no "maximum number of
+  errors" setting, only `DEFAULT_MAIL_COMMANDS_MAX_LINES`.
+- The order of members in the `who` output follows the hash order of the
+  member dictionary (not sorted).  It is unspecified and deliberately not
+  pinned: goldens show at most one member per section and
+  `WhoTest.test_roster_order_is_not_pinned` compares sorted lists.

@@ -6,6 +6,7 @@ files on disk.
 from __future__ import print_function
 
 import os
+import re
 from email.header import Header
 from email.mime.text import MIMEText
 
@@ -105,6 +106,14 @@ class MailFlowMixin(object):
         return u'multipart/%s; boundary="%s"%s' % (
             subtype, boundary, extra), body
 
+    def confirm_cookie(self, captured):
+        """The cookie of a confirmation mail (Subject: confirm <cookie>)."""
+        found = re.findall(r'^Subject: confirm ([0-9a-f]{40})\s*$',
+                           to_text(captured.data, 'latin-1'), re.M)
+        self.assertEqual(len(found), 1, 'no confirmation cookie in:\n%s' %
+                         to_text(captured.data, 'utf-8', errors='replace'))
+        return found[0]
+
     def post(self, listname, raw, script='post'):
         return self.run_script(script, listname, stdin=raw)
 
@@ -153,3 +162,16 @@ class MailFlowMixin(object):
             to_text(captured.mailfrom), u' ' + rcpts if rcpts else u'')
         assert_golden(self, 'mail/' + name,
                       head + normalize_message(captured.data))
+
+    def assert_each_delivered_golden(self, name, msgs, expect=None):
+        """A golden for every message in ``msgs`` (``name``, or
+        ``name_<n>`` when there are several), after putting them in a
+        stable order.  ``expect`` is the number of messages required."""
+        if expect is not None:
+            self.assertEqual(len(msgs), expect, 'envelopes: %r' %
+                             [m.rcpttos for m in msgs])
+        msgs = sorted(msgs, key=lambda m: (
+            sorted(m.rcpttos), normalize_message(m.data)))
+        for n, m in enumerate(msgs, 1):
+            self.assert_delivered_golden(
+                name + ('_%d' % n if len(msgs) > 1 else ''), m)

@@ -1,0 +1,131 @@
+mailfrom: ja-bounces@localhost.localdomain
+rcpttos: new@example.com
+subject: メールコマンドの結果
+from: ja-owner@localhost.localdomain
+to: new@example.com
+mime-version: 1.0
+content-type: multipart/mixed; boundary=<BOUNDARY>
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: ja@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <ja.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: ja-bounces@localhost.localdomain
+sender: "Ja" <ja-bounces@localhost.localdomain>
+--- part 1 text/plain iso-2022-jp
+メールコマンドの結果は以下のとおりです。
+また、送信されたコマンドメールを添付します。
+
+- 結果:
+    help
+    Ja メーリングリストのヘルプ:
+
+メーリングリスト管理プログラム Mailman 第 <VERSION> 版のメールコマン
+ド・ヘルプです。以下のコマンドで Mailmanに登録されている情報を取り寄せ
+たり、自分の会員設定を変更することができます。
+コマンドは「件名（Subject:）」で指定するか本文に書き込みます。
+
+コマンドのほとんどは、Webブラウザで以下のアドレスにアクセスして操作す
+ることもできます。
+
+    http://localhost.localdomain/mailman/listinfo/ja
+
+パスワードがわからなくなったときも、Webのページから配送アドレス宛に
+パスワードを送らせることができます。
+
+それぞれのメーリングリストで使用するコマンド (subscribe, who, 等) は、
+メーリングリストのアドレスに -request を付けたメールアドレスに送ってく
+ださい。たとえば、'mailman' というメーリングリストへのコマンドメールは、
+'mailman-request@ドメイン名' 宛に送ります。
+
+以下のコマンドの記述中、 < > で囲んだ項目は省略できません。
+[ ] で囲んだ項目は省略することができます。なお、 < > や [ ] の文字は、
+コマンドに入れないでください。
+
+以下のコマンドを利用することができます:
+
+
+    confirm <確認文字列>
+        処理を確認します。確認文字列は必須で、確認要求のメールに
+        書かれているものでなければなりません。
+
+    end
+        コマンド処理を停止します。自動的に署名を追加する
+        メールソフトを使用しているときは、これを使ってください。
+
+    help
+        このヘルプメッセージを表示します。
+
+    info
+        このメーリングリストの案内を取り寄せます。
+
+    lists
+        この GNU Mailman サーバの公開メーリングリストの一覧を見る。
+
+    password [<旧パスワード> <新パスワード>] [address=<アドレス>]
+        パスワードを取り寄せたり変更します。引数を付けずに実行すると、
+        現在のパスワードを取り寄せます。
+        引数に<旧パスワード>と<新パスワード>を付けると、パスワードを
+        変更します。
+        会員登録されたアドレス以外からメールを送信する場合は、
+        `address=<アドレス>' (かぎ括弧や引用符は付けない) で
+        登録するアドレスを指定してください。この場合、返信は登録
+        されたアドレスに送られますのでご注意ください。
+
+    set ...
+        会員オプションの設定, 確認をします。
+
+        `set help' (引用符は付けない) で変更可能なオプションの一覧を
+        見ることができます。
+
+        `set show' (引用符は付けない) で現在のオプションを見ることが
+        できます。
+
+    subscribe [パスワード] [digest|nodigest] [address=<アドレス>]
+        このメーリングリストに入会する。パスワードは退会やオプションの
+        変更に必要ですが、もし省略した場合には自動的に生成されます。
+        定期的にパスワードの備忘通知が送られます。
+
+        次の引数は `nondigest' または `digest' (引用符なしで!)。
+        もし、メールを発信したのとは違うアドレスを会員にしたいので
+        あれば、`address=<アドレス>' の形式で指定できます。
+        (カッコや引用符は付けないこと!)
+
+    unsubscribe [パスワード] [address=<アドレス>]
+        メーリングリストから退会します。パスワードを付ける場合、
+        登録されたパスワードに一致しないといけません。パスワード
+        が省略された場合は、退会するアドレス宛に確認のメールを送
+        ります。退会するアドレス以外のアドレスを使って申請メール
+        を送るときは、`address=<アドレス>' を指定してください。
+        (この場合のメールアドレスには <> や " を付けないでください!)
+
+    who パスワード [address=<アドレス>]
+        このメーリングリストの会員名簿を見る。名簿閲覧はリスト会員に
+        制限されていますので, 閲覧には会員パスワードが必要です。登録
+        アドレス以外からコマンドメールを送る場合は `address=<アドレス>'
+        で会員アドレスを指定してください。(メールアドレスは <> で囲ま
+        ないこと。それからクオーテーションマークも含まない!)
+        リスト管理者又は司会者のパスワードを入れると、隠れ会員も含まれ
+        ます。
+
+
+コマンドは ja-request@localhost.localdomain に送ってください。
+
+問い合わせは
+    ja-owner@localhost.localdomain
+宛に送ってください。
+
+
+- 完了。
+
+
+--- embedded message
+from: new@example.com
+to: ja-request@localhost.localdomain
+subject:
+message-id: <VOLATILE>
+date: <VOLATILE>
+--- part 2 text/plain -
+help
