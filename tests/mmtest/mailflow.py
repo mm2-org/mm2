@@ -128,24 +128,29 @@ class MailFlowMixin(object):
         """All entries (.pck and .bak) of a queue directory."""
         return self._queue_entries(name)
 
-    def _busy_queues(self):
+    def queue(self, name):
+        return [f for f in self._queue_entries(name) if f.endswith('.pck')]
+
+    def _busy_queues(self, ignore=()):
         base = os.path.join(env.VAR, 'qfiles')
         busy = []
         for name in sorted(os.listdir(base)):
-            if name in _IGNORED_QUEUES:
+            if name in _IGNORED_QUEUES or name in ignore:
                 continue
             if self._queue_entries(name):
                 busy.append(name)
         return busy
 
-    def drain(self, max_rounds=20):
-        """Run all queue runners until the queues are empty."""
+    def drain(self, max_rounds=20, ignore=()):
+        """Run all queue runners until the queues are empty.  Queues named
+        in ``ignore`` (e.g. 'retry', whose entries are not due yet) do not
+        count as busy."""
         for rounds in range(1, max_rounds + 1):
             self.assert_ok(self.run_bin('qrunner', '-r', 'All', '-o'))
-            if not self._busy_queues():
+            if not self._busy_queues(ignore):
                 return rounds
         self.fail('queues not empty after %d rounds: %s' %
-                  (max_rounds, ', '.join(self._busy_queues())))
+                  (max_rounds, ', '.join(self._busy_queues(ignore))))
 
     def dump(self, listname='test'):
         path = os.path.join(env.VAR, 'lists', listname, 'config.pck')

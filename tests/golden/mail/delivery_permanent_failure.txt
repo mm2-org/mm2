@@ -1,0 +1,27 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: a@example.com, c@example.com
+mime-version: 1.0
+from: a@example.com
+to: test@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+subject: [Test] Hello
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+precedence: list
+list-id: <test.localhost.localdomain>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/test>, <mailto:test-request@localhost.localdomain?subject=unsubscribe>
+list-archive: <http://localhost.localdomain/pipermail/test/>
+list-post: <mailto:test@localhost.localdomain>
+list-help: <mailto:test-request@localhost.localdomain?subject=help>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/test>, <mailto:test-request@localhost.localdomain?subject=subscribe>
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Body
+--
+Test mailing list
+Test@localhost.localdomain
+http://localhost.localdomain/mailman/listinfo/test

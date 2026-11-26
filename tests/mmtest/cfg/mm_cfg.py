@@ -26,3 +26,15 @@ if os.environ.get('MMTEST_CLOBBER_DATE_POLICY'):
 if os.environ.get('MMTEST_ARCHIVER_OBSCURES_EMAILADDRS'):
     ARCHIVER_OBSCURES_EMAILADDRS = int(
         os.environ['MMTEST_ARCHIVER_OBSCURES_EMAILADDRS'])
+# Seconds before a temporarily failed delivery is retried (default: an
+# hour); 0 makes the retry entry due at once.
+if os.environ.get('MMTEST_DELIVERY_RETRY_WAIT'):
+    DELIVERY_RETRY_WAIT = int(os.environ['MMTEST_DELIVERY_RETRY_WAIT'])
+# Seconds a retried delivery is kept trying without progress (default: five
+# days); 0 gives up at the second failed attempt.
+if os.environ.get('MMTEST_DELIVERY_RETRY_PERIOD'):
+    DELIVERY_RETRY_PERIOD = int(os.environ['MMTEST_DELIVERY_RETRY_PERIOD'])
+# Where cron/cull_bad_shunt moves old files instead of deleting them.
+if os.environ.get('MMTEST_BAD_SHUNT_ARCHIVE_DIRECTORY'):
+    BAD_SHUNT_ARCHIVE_DIRECTORY = os.environ[
+        'MMTEST_BAD_SHUNT_ARCHIVE_DIRECTORY']
