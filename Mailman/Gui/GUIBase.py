@@ -96,7 +96,7 @@ class GUIBase:
                         bad_addrs.append(addr)
                 addrs.append(addr)
             if bad_addrs:
-                raise Errors.EmailAddressError, ', '.join(bad_addrs)
+                raise Errors.EmailAddressError(', '.join(bad_addrs))
             return addrs
         # This is a host name, i.e. verbatim
         if wtype == mm_cfg.Host:

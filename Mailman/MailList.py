@@ -140,7 +140,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 except AttributeError:
                     pass
             else:
-                raise AttributeError, name
+                raise AttributeError(name)
 
     def __repr__(self):
         if self.Locked():
@@ -513,13 +513,13 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                langs=None, emailhost=None, urlhost=None):
         assert name == name.lower(), 'List name must be all lower case.'
         if Utils.list_exists(name):
-            raise Errors.MMListAlreadyExistsError, name
+            raise Errors.MMListAlreadyExistsError(name)
         # Problems and potential attacks can occur if the list name in the
         # pipe to the wrapper in an MTA alias or other delivery process
         # contains shell special characters so allow only defined characters
         # (default = '[-+_.=a-z0-9]').
         if len(re.sub(mm_cfg.ACCEPTABLE_LISTNAME_CHARACTERS, '', name)) > 0:
-            raise Errors.BadListNameError, name
+            raise Errors.BadListNameError(name)
         # Validate what will be the list's posting address.  If that's
         # invalid, we don't want to create the mailing list.  The hostname
         # part doesn't really matter, since that better already be valid.
@@ -531,7 +531,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         try:
             Utils.ValidateEmail(postingaddr)
         except Errors.EmailAddressError:
-            raise Errors.BadListNameError, postingaddr
+            raise Errors.BadListNameError(postingaddr)
         # Validate the admin's email address
         Utils.ValidateEmail(admin)
         self._internal_name = name
@@ -700,7 +700,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # Nothing worked, so we have to give up
             syslog('error', 'All %s fallbacks were corrupt, giving up',
                    self.internal_name())
-            raise Errors.MMCorruptListDatabaseError, e
+            raise Errors.MMCorruptListDatabaseError(e)
         # Now, if we didn't end up using the primary database file, we want to
         # copy the fallback into the primary so that the logic in Save() will
         # still work.  For giggles, we'll copy it to a safety backup.  Note we
@@ -861,7 +861,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         if pattern:
             syslog('vette', '%s banned invitation: %s (matched: %s)',
                    self.real_name, invitee, pattern)
-            raise Errors.MembershipIsBanned, pattern
+            raise Errors.MembershipIsBanned(pattern)
         # Hack alert!  Squirrel away a flag that only invitations have, so
         # that we can do something slightly different when an invitation
         # subscription is confirmed.  In those cases, we don't need further
@@ -933,9 +933,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # Validate the e-mail address to some degree.
         Utils.ValidateEmail(email)
         if self.isMember(email):
-            raise Errors.MMAlreadyAMember, email
+            raise Errors.MMAlreadyAMember(email)
         if self.CheckPending(email):
-            raise Errors.MMAlreadyPending, email
+            raise Errors.MMAlreadyPending(email)
         if email.lower() == self.GetListEmail().lower():
             # Trying to subscribe the list to itself!
             raise Errors.MMBadEmailError
@@ -949,20 +949,20 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 whence = ''
             syslog('vette', '%s banned subscription: %s%s (matched: %s)',
                    realname, email, whence, pattern)
-            raise Errors.MembershipIsBanned, pattern
+            raise Errors.MembershipIsBanned(pattern)
         # See if this is from a spamhaus listed IP.
         if remote and mm_cfg.BLOCK_SPAMHAUS_LISTED_IP_SUBSCRIBE:
             if Utils.banned_ip(remote):
                 whence = ' from %s' % remote
                 syslog('vette', '%s banned subscription: %s%s (Spamhaus IP)',
                        realname, email, whence)
-                raise Errors.MembershipIsBanned, 'Spamhaus IP'
+                raise Errors.MembershipIsBanned('Spamhaus IP')
         # See if this is from a spamhaus listed domain.
         if email and mm_cfg.BLOCK_SPAMHAUS_LISTED_DBL_SUBSCRIBE:
             if Utils.banned_domain(email):
                 syslog('vette', '%s banned subscription: %s (Spamhaus DBL)',
                        realname, email)
-                raise Errors.MembershipIsBanned, 'Spamhaus DBL'
+                raise Errors.MembershipIsBanned('Spamhaus DBL')
         # Sanity check the digest flag
         if digest and not self.digestable:
             raise Errors.MMCantDigestError
@@ -1034,8 +1034,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # requests database.  BAW: this should probably take a userdesc
             # just like above.
             self.HoldSubscription(email, name, password, digest, lang)
-            raise Errors.MMNeedApproval, _(
-                'subscriptions to %(realname)s require moderator approval')
+            raise Errors.MMNeedApproval(_(
+                'subscriptions to %(realname)s require moderator approval'))
 
     def ApprovedAddMember(self, userdesc, ack=None, admin_notif=None, text='',
                           whence=''):
@@ -1074,7 +1074,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # Let's be extra cautious
         Utils.ValidateEmail(email)
         if self.isMember(email):
-            raise Errors.MMAlreadyAMember, email
+            raise Errors.MMAlreadyAMember(email)
         # Check for banned address here too for admin mass subscribes
         # and confirmations.
         pattern = self.GetBannedPattern(email)
@@ -1085,7 +1085,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 source = ''
             syslog('vette', '%s banned subscription: %s%s (matched: %s)',
                    self.real_name, email, source, pattern)
-            raise Errors.MembershipIsBanned, pattern
+            raise Errors.MembershipIsBanned(pattern)
         # Do the actual addition
         self.addNewMember(email, realname=name, digest=digest,
                           password=password, language=lang)
@@ -1136,8 +1136,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             self.ApprovedDeleteMember(name, whence, admin_notif, userack)
         else:
             self.HoldUnsubscription(email)
-            raise Errors.MMNeedApproval, _(
-                'unsubscriptions require moderator approval')
+            raise Errors.MMNeedApproval(_(
+                'unsubscriptions require moderator approval'))
 
     def ApprovedDeleteMember(self, name, whence=None,
                              admin_notif=None, userack=None):
@@ -1218,7 +1218,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             syslog('vette',
                    '%s banned address change: %s -> %s (matched: %s)',
                    realname, oldaddr, newaddr, pattern)
-            raise Errors.MembershipIsBanned, pattern
+            raise Errors.MembershipIsBanned(pattern)
         # Pend the subscription change
         cookie = self.pend_new(Pending.CHANGE_OF_ADDRESS,
                                oldaddr, newaddr, globally)
@@ -1261,7 +1261,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             syslog('vette',
                    '%s banned address change: %s -> %s (matched: %s)',
                    self.real_name, oldaddr, newaddr, pattern)
-            raise Errors.MembershipIsBanned, pattern
+            raise Errors.MembershipIsBanned(pattern)
         # It's possible they were a member of this list, but choose to change
         # their membership globally.  In that case, we simply remove the old
         # address.  This gets tricky with case changes.  We can't just remove
@@ -1345,12 +1345,12 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         global _
         rec = self.pend_confirm(cookie)
         if rec is None:
-            raise Errors.MMBadConfirmation, 'No cookie record for %s' % cookie
+            raise Errors.MMBadConfirmation('No cookie record for %s' % cookie)
         try:
             op = rec[0]
             data = rec[1:]
         except ValueError:
-            raise Errors.MMBadConfirmation, 'op-less data %s' % (rec,)
+            raise Errors.MMBadConfirmation('op-less data %s' % (rec,))
         if op == Pending.SUBSCRIPTION:
             _ = D_
             whence = _('via email confirmation')
@@ -1369,7 +1369,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 digest = userdesc.digest
                 lang = userdesc.language
             except ValueError:
-                raise Errors.MMBadConfirmation, 'bad subscr data %s' % (data,)
+                raise Errors.MMBadConfirmation('bad subscr data %s' % (data,))
             _ = i18n._
             # Hack alert!  Was this a confirmation of an invitation?
             invitation = getattr(userdesc, 'invitation', False)
@@ -1387,8 +1387,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                     not self.HasAutoApprovedSender(addr):
                 self.HoldSubscription(addr, fullname, password, digest, lang)
                 name = self.real_name
-                raise Errors.MMNeedApproval, _(
-                    'subscriptions to %(name)s require administrator approval')
+                raise Errors.MMNeedApproval(_(
+                    'subscriptions to %(name)s require administrator '
+                    'approval'))
             self.ApprovedAddMember(userdesc, whence=whence)
             return op, addr, password, digest, lang
         elif op == Pending.UNSUBSCRIPTION:
@@ -1474,7 +1475,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
 
     def ConfirmUnsubscription(self, addr, lang=None, remote=None):
         if self.CheckPending(addr, unsub=True):
-            raise Errors.MMAlreadyPending, email
+            raise Errors.MMAlreadyPending(email)
         if lang is None:
             lang = self.getMemberLanguage(addr)
         cookie = self.pend_new(Pending.UNSUBSCRIPTION, addr)
