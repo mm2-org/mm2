@@ -1,0 +1,19 @@
+$ list_members -f -p
+Sam Private <sam@example.com>
+Tina Leaving <tina@example.com>
+$ list_members -r
+sam@example.com
+tina@example.com
+$ list_members --digest
+$ list_members --digest=mime
+$ list_members --digest=plain
+$ list_members --nomail
+$ list_members --nomail=byuser
+$ list_members --nomail=byadmin
+$ list_members --nomail=bybounce
+$ list_members --nomail=enabled
+sam@example.com
+tina@example.com
+$ list_members -m
+$ list_members -i
+$ list_members -u

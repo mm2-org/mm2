@@ -1,0 +1,118 @@
+Status: 200
+Set-Cookie: russian+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=utf-8
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<h2>Административные запросы списка рассылки: <em>Russian</em></h2>Эта страница содержит сообщения в список рассылки <em>Russian</em>,
+задержанные для проверки. Она отображает
+все задержанные сообщения
+
+<p>Для каждого административного запроса укажите необходимое действие, а затем
+нажмите кнопку <b>Выполнить</b>. Подробные инструкции вы можете найти
+<a href="http://localhost.localdomain/mailman/admindb/russian?details=instructions">здесь</a>.
+
+<p>Вы можете также посмотреть <a href="http://localhost.localdomain/mailman/admindb/russian">сводную информацию</a>
+обо всех ожидающих запросах.
+
+<FORM action="http://localhost.localdomain/mailman/admindb/russian" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+<center><INPUT name="submit" type="SUBMIT" value="Выполнить" ></center><hr><center><h2>Сообщение задержано для обработки модератором</h2></center>
+  <table CELLPADDING="0" WIDTH="100%" CELLSPACING="0">
+    <tr>
+      <td ALIGN="right"><strong>От:</strong></td>
+      <td>chuzhoi@example.net</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Тема:</strong></td>
+      <td>Можно вопрос?</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Причина:</strong></td>
+      <td>Отправка сообщения в закрытый список с постороннего адреса</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Получено:</strong></td>
+      <td><DATE></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Действие:</strong></td>
+      <td>
+          <table CELLPADDING="0" CELLSPACING="5">
+            <tr>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Отложить&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Одобрить&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Отклонить&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Удалить&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            </tr>
+            <tr>
+              <td><center><INPUT name="1" type="RADIO" value="0" CHECKED ><div class=hidden>Отложить</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="1" ><div class=hidden>Одобрить</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="2" ><div class=hidden>Отклонить</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="3" ><div class=hidden>Удалить</div></center></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><label><INPUT name="preserve-1" type="CHECKBOX" value="on" >&nbsp;Сохранить сообщение для администратора сервера</label></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;Также отправить сообщение по этим адресам: </label><INPUT name="forward-addr-1" type="TEXT" value="russian-owner@localhost.localdomain" size="47" ></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Если вы не разрешаете публикацию этого сообщения,<br>пожалуйста, поясните почему (необязательно):</strong></td>
+      <td><TEXTAREA NAME=comment-1 ROWS=4 COLS=76 WRAP=soft>В этот список рассылки запрещено
+доставлять сообщения с посторонних
+адресов.</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Заголовки сообщения:</strong></td>
+      <td><TEXTAREA NAME=headers-1 ROWS=10 COLS=76 WRAP=soft READONLY>From: =?koi8-r?b?/tXWz8o=?= &lt;chuzhoi@example.net&gt;
+To: russian@localhost.localdomain
+Subject: =?koi8-r?b?7c/Wzs8g18/Q0s/TPw==?=
+Date: <DATE>
+Message-ID: &lt;held-3@example.net&gt;
+MIME-Version: 1.0
+Content-Type: text/plain; charset=koi8-r
+Content-Transfer-Encoding: 8bit</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Выдержка из сообщения:</strong></td>
+      <td><TEXTAREA NAME=fulltext-1 ROWS=10 COLS=76 WRAP=soft READONLY>Я не подписан, но хочу спросить.
+</TEXTAREA></td>
+    </tr>
+  </table>
+<p><hr><center><INPUT name="submit" type="SUBMIT" value="Выполнить" ></center>
+</FORM>
+
+<div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/russian/logout"><b>Завершить работу</b></a></font></div>
+<hr><address>администраторы списка рассылки <a href="../listinfo/russian">Russian</a>: <a href="mailto:russian-owner@localhost.localdomain">russian-owner at localhost.localdomain</a><br><a href="../admin/russian">интерфейс администратора для Russian</a> (требует аутентификации)<br><a href="../listinfo">Списки рассылки, расположенные на localhost.localdomain</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

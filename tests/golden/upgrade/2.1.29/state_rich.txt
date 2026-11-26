@@ -1,0 +1,31 @@
+data_version: 112
+available_languages: de en ja
+next_digest_number: 1
+volume: 1
+held requests:
+  1 message sender=stranger@example.net subject=Frage zur Liste reason=Post by non-member to a members-only list
+  2 message sender=outsider@example.org subject=Datei anbei reason=Post by non-member to a members-only list
+pending confirmations:
+  <CONFIRM> E (rich, grace@example.com)
+  <CONFIRM> H (1)
+  <CONFIRM> H (2)
+  <CONFIRM> P (grace@example.com, Message(to=rich-bounces@localhost.localdomain, subject=Undelivered Mail Returned to Sender))
+bounce info:
+  grace@example.com score=0 noticesleft=2 date=<DATE> lastnotice=<DATE> cookie=<CONFIRM>
+  ivan@example.com score=1.0 noticesleft=3 date=<DATE> lastnotice=<DATE> cookie=None
+members:
+  Bob.Upper@example.com name=Bob Upper language=en
+  Joerg.Gross@example.de name=Jörg Groß language=de
+  alice@example.com name=Alice Example language=de
+  carol@example.com name=Carol Müller language=de
+  dave@example.com name=Dave Plain language=en
+  erin@example.com name=Erin Away language=de
+  frank@example.com name=Frank Stopped language=de
+  grace@example.com name=Grace Bouncing language=de
+  heidi@example.com name=Heidi Moderated language=de
+  ivan@example.com name=Ivan Bouncy language=de
+  kenji@example.jp name=山田健二 language=ja
+  priv@localhost.localdomain name=None language=en
+topics:
+  Announcements | announce|ankuendigung | Ankündigungen | False
+  Bugs | bug|fehler | Fehlerberichte | False

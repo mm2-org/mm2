@@ -1,0 +1,25 @@
+List: mailman
+   <PREFIX>/var/lists/mailman/config.pck: okay
+   <PREFIX>/var/lists/mailman/config.pck.last: okay
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/mailman/config.db'
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/mailman/config.db.last'
+List: plain
+   <PREFIX>/var/lists/plain/config.pck: okay
+   <PREFIX>/var/lists/plain/config.pck.last: okay
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/plain/config.db'
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/plain/config.db.last'
+List: priv
+   <PREFIX>/var/lists/priv/config.pck: okay
+   <PREFIX>/var/lists/priv/config.pck.last: okay
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/priv/config.db'
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/priv/config.db.last'
+List: rich
+   <PREFIX>/var/lists/rich/config.pck: okay
+   <PREFIX>/var/lists/rich/config.pck.last: okay
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/rich/config.db'
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/rich/config.db.last'
+List: russian
+   <PREFIX>/var/lists/russian/config.pck: okay
+   <PREFIX>/var/lists/russian/config.pck.last: okay
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/russian/config.db'
+    [Errno 2] No such file or directory: '<PREFIX>/var/lists/russian/config.db.last'

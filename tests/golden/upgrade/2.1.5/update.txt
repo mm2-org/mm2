@@ -1,0 +1,45 @@
+Upgrading from version 0x20105f0 to <HEX_VERSION>
+getting rid of old source files
+Updating mailing list: mailman
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: mailman
+
+Updating mailing list: plain
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: plain
+
+Updating mailing list: priv
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Fixing language templates: priv
+
+Updating mailing list: rich
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: rich
+
+Updating mailing list: russian
+Updating the held requests database.
+- updating old private mbox file
+Nothing to do.
+- updating old public mbox file
+Nothing to do.
+Fixing language templates: russian
+
+Updating Usenet watermarks
+- nothing to update here
+Nothing to do.
+updating old qfiles

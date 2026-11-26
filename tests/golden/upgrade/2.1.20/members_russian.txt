@@ -1,0 +1,34 @@
+$ list_members -f -p
+???? ?????? <Petrov@example.ru>
+???? ?????? <ivanov@example.ru>
+???? ???????? <sidorova@example.ru>
+?????????? ?????????????????? <kuznetsova@example.ru>
+???????????? ?????????????? <smirnov@example.ru>
+John Smith <john@example.com>
+$ list_members -r
+ivanov@example.ru
+john@example.com
+smirnov@example.ru
+$ list_members --digest
+kuznetsova@example.ru
+petrov@example.ru
+sidorova@example.ru
+$ list_members --digest=mime
+petrov@example.ru
+$ list_members --digest=plain
+kuznetsova@example.ru
+sidorova@example.ru
+$ list_members --nomail
+$ list_members --nomail=byuser
+$ list_members --nomail=byadmin
+$ list_members --nomail=bybounce
+$ list_members --nomail=enabled
+ivanov@example.ru
+john@example.com
+kuznetsova@example.ru
+petrov@example.ru
+sidorova@example.ru
+smirnov@example.ru
+$ list_members -m
+$ list_members -i
+$ list_members -u

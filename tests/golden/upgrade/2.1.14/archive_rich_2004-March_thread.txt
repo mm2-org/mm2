@@ -1,0 +1,66 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+     <title>Das Rich-März 2004-Archiv nach Diskussionsfaden</title>
+     <META NAME="robots" CONTENT="noindex,follow">
+     <META http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+  </HEAD>
+  <BODY BGCOLOR="#ffffff">
+      <a name="start"></A>
+      <h1>März 2004 Archiv nach Diskussionsfaden</h1>
+      <ul>
+         <li> <b>Nachrichten sortiert nach:</b>
+
+		<a href="subject.html#start">[ Betreff ]</a>
+		<a href="author.html#start">[ Autor ]</a>
+		<a href="date.html#start">[ Datum ]</a>
+
+	     <li><b><a href="http://localhost.localdomain/mailman/listinfo/rich">Weitere Informationen &uuml;ber diese Liste ...
+                    </a></b></li>
+      </ul>
+      <p><b>Von:</b> <i>Di Mär  2 09:00:00 UTC 2004</i><br>
+         <b>Bis:</b> <i>Mo Mär 15 17:45:00 UTC 2004</i><br>
+         <b>Nachrichten:</b> 3<p>
+     <ul>
+
+<!--0 01078218000.0- -->
+<LI><A HREF="000000.html">[rich] Willkommen auf der Liste
+</A><A NAME="0">&nbsp;</A>
+<I>Alice Example
+</I>
+
+<UL>
+<!--1 01078218000.0-01078302600.1- -->
+<LI><A HREF="000001.html">[rich] Willkommen auf der Liste
+</A><A NAME="1">&nbsp;</A>
+<I>Bob Upper
+</I>
+
+</UL>
+<!--0 01079372700.2- -->
+<LI><A HREF="000002.html">[rich] Grüße aus Köln
+</A><A NAME="2">&nbsp;</A>
+<I>Jörg Groß
+</I>
+
+    </ul>
+    <p>
+      <a name="end"><b>Datum der letzten Nachricht:</b></a>
+       <i>Mo Mär 15 17:45:00 UTC 2004</i><br>
+    <b>Archiviert:</b> <i><DATE></i>
+    <p>
+   <ul>
+        <li> <b>Nachrichten sortiert nach:</b>
+
+        <a href="subject.html#start">[ Betreff ]</a>
+        <a href="author.html#start">[ Autor ]</a>
+        <a href="date.html#start">[ Datum ]</a>
+        <li><b><a href="http://localhost.localdomain/mailman/listinfo/rich">Weitere Informationen &uuml;ber diese Liste ...
+                    </a></b></li>
+     </ul>
+     <p>
+     <hr>
+     <i>Dieses Archiv wurde mit
+     Pipermail 0.09 (Mailman edition) erzeugt.</i>
+  </BODY>
+</HTML>

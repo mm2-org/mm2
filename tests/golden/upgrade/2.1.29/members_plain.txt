@@ -1,0 +1,22 @@
+$ list_members -f -p
+Paula Plain <paula@example.com>
+Quentin Quitting <quentin@example.com>
+Rachel Moving <rachel@example.com>
+$ list_members -r
+paula@example.com
+quentin@example.com
+rachel@example.com
+$ list_members --digest
+$ list_members --digest=mime
+$ list_members --digest=plain
+$ list_members --nomail
+$ list_members --nomail=byuser
+$ list_members --nomail=byadmin
+$ list_members --nomail=bybounce
+$ list_members --nomail=enabled
+paula@example.com
+quentin@example.com
+rachel@example.com
+$ list_members -m
+$ list_members -i
+$ list_members -u

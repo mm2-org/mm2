@@ -1,0 +1,13 @@
+data_version: 112
+available_languages: en
+next_digest_number: 1
+volume: 1
+held requests:
+  1 subscription address=uma@example.com fullname=Uma Waiting digest=0 language=en
+  2 unsubscription address=tina@example.com
+pending confirmations:
+bounce info:
+members:
+  sam@example.com name=Sam Private language=en
+  tina@example.com name=Tina Leaving language=en
+topics:

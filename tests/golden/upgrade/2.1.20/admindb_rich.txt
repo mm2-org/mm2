@@ -1,0 +1,188 @@
+Status: 200
+Set-Cookie: rich+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=iso-8859-1
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<h2>Administrative Anfragen für Liste: <em>Rich</em></h2>Auf dieser Seite finden Sie die aktuellen administrativen Anfragen der
+Liste <em>Rich</em>, die Ihre Aufmerksamkeit ben&ouml;tigen. Derzeit
+finden sich hier alle zurückgehaltene Nachrichten
+
+<p>W&auml;hlen Sie bitte f&uuml;r jede Anfrage eine L&ouml;sung aus und klicken Sie
+dann auf <b>&Auml;nderungen speichern</b>, um Ihre &Auml;nderungen zu &uuml;bernehmen.
+Eine detailierte Anleitung finden Sie <a href="http://localhost.localdomain/mailman/admindb/rich?details=instructions">hier</a>.
+
+<p>Sie k&ouml;nnen auch eine <a href="http://localhost.localdomain/mailman/admindb/rich">&Uuml;bersicht aller
+offenen Anfragen</a> aufrufen.
+
+<FORM action="http://localhost.localdomain/mailman/admindb/rich" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+<center><INPUT name="submit" type="SUBMIT" value="Alle Daten senden" ></center><hr><center><h2>E-Mail zur Kontrolle zurückgehalten (1 von 2)</h2></center>
+  <table CELLPADDING="0" WIDTH="100%" CELLSPACING="0">
+    <tr>
+      <td ALIGN="right"><strong>Absender: </strong></td>
+      <td>stranger@example.net</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Betreff:</strong></td>
+      <td>Frage zur Liste</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Grund:</strong></td>
+      <td>Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber nur für Mitglieder erlaubt! </td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Erhalten:</strong></td>
+      <td><DATE></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Aktion:</strong></td>
+      <td>
+          <table CELLPADDING="0" CELLSPACING="5">
+            <tr>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Entscheidung aufschieben&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Annehmen&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ablehnen&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Wegwerfen&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            </tr>
+            <tr>
+              <td><center><INPUT name="1" type="RADIO" value="0" CHECKED ><div class=hidden>Entscheidung aufschieben</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="1" ><div class=hidden>Annehmen</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="2" ><div class=hidden>Ablehnen</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="3" ><div class=hidden>Wegwerfen</div></center></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><label><INPUT name="preserve-1" type="CHECKBOX" value="on" >&nbsp;Mitteilung für Administrator erhalten</label></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;Weiterleiten an Adresse: </label><INPUT name="forward-addr-1" type="TEXT" value="rich-owner@localhost.localdomain" size="47" ></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Falls Sie diese Mitteilung zurückweisen,<br>geben Sie den Grund an (optional):</strong></td>
+      <td><TEXTAREA NAME=comment-1 ROWS=4 COLS=76 WRAP=soft>Nichtmitgliedern ist es nicht gestattet, Nachrichten auf dieser Liste zu
+veröffentlichen.</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Mail-Header:</strong></td>
+      <td><TEXTAREA NAME=headers-1 ROWS=10 COLS=76 WRAP=soft READONLY>From: Stranger &lt;stranger@example.net&gt;
+To: rich@localhost.localdomain
+Subject: Frage zur Liste
+Date: <DATE>
+Message-ID: &lt;held-1@example.net&gt;
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Nachricht-Auszug: </strong></td>
+      <td><TEXTAREA NAME=fulltext-1 ROWS=10 COLS=76 WRAP=soft READONLY>Darf ich hier fragen?
+</TEXTAREA></td>
+    </tr>
+  </table>
+<p><hr><center><h2>E-Mail zur Kontrolle zurückgehalten (2 von 2)</h2></center>
+  <table CELLPADDING="0" WIDTH="100%" CELLSPACING="0">
+    <tr>
+      <td ALIGN="right"><strong>Absender: </strong></td>
+      <td>outsider@example.org</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Betreff:</strong></td>
+      <td>Datei anbei</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Grund:</strong></td>
+      <td>Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber nur für Mitglieder erlaubt! </td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Erhalten:</strong></td>
+      <td><DATE></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Aktion:</strong></td>
+      <td>
+          <table CELLPADDING="0" CELLSPACING="5">
+            <tr>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Entscheidung aufschieben&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Annehmen&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ablehnen&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Wegwerfen&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            </tr>
+            <tr>
+              <td><center><INPUT name="2" type="RADIO" value="0" CHECKED ><div class=hidden>Entscheidung aufschieben</div></center></td>
+              <td><center><INPUT name="2" type="RADIO" value="1" ><div class=hidden>Annehmen</div></center></td>
+              <td><center><INPUT name="2" type="RADIO" value="2" ><div class=hidden>Ablehnen</div></center></td>
+              <td><center><INPUT name="2" type="RADIO" value="3" ><div class=hidden>Wegwerfen</div></center></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><label><INPUT name="preserve-2" type="CHECKBOX" value="on" >&nbsp;Mitteilung für Administrator erhalten</label></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><label><INPUT name="forward-2" type="CHECKBOX" value="on" >&nbsp;Weiterleiten an Adresse: </label><INPUT name="forward-addr-2" type="TEXT" value="rich-owner@localhost.localdomain" size="47" ></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Falls Sie diese Mitteilung zurückweisen,<br>geben Sie den Grund an (optional):</strong></td>
+      <td><TEXTAREA NAME=comment-2 ROWS=4 COLS=76 WRAP=soft>Nichtmitgliedern ist es nicht gestattet, Nachrichten auf dieser Liste zu
+veröffentlichen.</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Mail-Header:</strong></td>
+      <td><TEXTAREA NAME=headers-2 ROWS=10 COLS=76 WRAP=soft READONLY>From: Outsider &lt;outsider@example.org&gt;
+To: rich@localhost.localdomain
+Subject: Datei anbei
+Date: <DATE>
+Message-ID: &lt;held-2@example.org&gt;
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=&quot;BOUNDARY&quot;</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>Nachricht-Auszug: </strong></td>
+      <td><TEXTAREA NAME=fulltext-2 ROWS=10 COLS=76 WRAP=soft READONLY>Bitte die Datei ansehen.
+%PDF-1.1
+1 0 obj &lt;&lt; /Type /Catalog /Pages 2 0 R &gt;&gt; endobj
+2 0 obj &lt;&lt; /Type /Pages /Kids [] /Count 0 &gt;&gt; endobj
+trailer &lt;&lt; /Root 1 0 R &gt;&gt;
+%%EOF
+</TEXTAREA></td>
+    </tr>
+  </table>
+<p><hr><center><INPUT name="submit" type="SUBMIT" value="Alle Daten senden" ></center>
+</FORM>
+
+<div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/rich/logout"><b>Logout</b></a></font></div>
+<hr><address>Die Mailingliste <a href="../listinfo/rich">Rich</a> wird betrieben von <a href="mailto:rich-owner@localhost.localdomain">rich-owner at localhost.localdomain</a><br><a href="../admin/rich">Rich Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

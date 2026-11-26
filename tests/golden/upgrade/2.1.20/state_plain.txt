@@ -1,0 +1,15 @@
+data_version: 112
+available_languages: en
+next_digest_number: 1
+volume: 1
+held requests:
+pending confirmations:
+  <CONFIRM> C (rachel@example.com, rachel@example.org, 0)
+  <CONFIRM> S (UserDesc(address=victor@example.com, fullname=Victor Pending, digest=0, language=en))
+  <CONFIRM> U (quentin@example.com)
+bounce info:
+members:
+  paula@example.com name=Paula Plain language=en
+  quentin@example.com name=Quentin Quitting language=en
+  rachel@example.com name=Rachel Moving language=en
+topics:

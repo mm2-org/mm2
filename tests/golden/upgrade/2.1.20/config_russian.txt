@@ -1,0 +1,134 @@
+real_name = 'Russian'
+owner = ['owner@example.com']
+moderator = []
+description = "Русский список рассылки"
+info = """Здесь обсуждают всё по-русски.
+Пишите письма в КОИ-8."""
+subject_prefix = '[russian] '
+from_is_list = 0
+anonymous_list = False
+first_strip_reply_to = False
+reply_goes_to_list = 0
+reply_to_address = ''
+umbrella_list = False
+umbrella_member_suffix = '-owner'
+send_reminders = True
+welcome_msg = "Добро пожаловать в рассылку \\\\"Русский\\\\"!"
+send_welcome_msg = True
+goodbye_msg = ''
+send_goodbye_msg = True
+admin_immed_notify = True
+admin_notify_mchanges = False
+respond_to_post_requests = True
+emergency = 0
+new_member_options = 256
+administrivia = True
+max_message_size = 40
+admin_member_chunksize = 30
+host_name = 'localhost.localdomain'
+include_rfc2369_headers = 1
+include_list_post_header = 1
+include_sender_header = 1
+drop_cc = True
+max_days_to_hold = 0
+preferred_language = 'ru'
+available_languages = ['ru', 'en']
+encode_ascii_prefixes = 0
+nondigestable = True
+msg_header = "Сообщение рассылки \\\\"Русский\\\\""
+msg_footer = """_______________________________________________
+Рассылка %(real_name)s
+%(web_page_url)slistinfo%(cgiext)s/%(_internal_name)s"""
+scrub_nondigest = False
+regular_exclude_lists = []
+regular_exclude_ignore = True
+regular_include_lists = []
+digestable = True
+digest_is_default = False
+mime_is_default_digest = False
+digest_size_threshhold = 30
+digest_send_periodic = True
+digest_header = "Дайджест рассылки \\\\"Русский\\\\""
+digest_footer = "Конец дайджеста"
+digest_volume_frequency = 1
+advertised = True
+subscribe_policy = 1
+subscribe_auto_approval = []
+unsubscribe_policy = 0
+ban_list = []
+private_roster = 1
+obscure_addresses = True
+default_member_moderation = False
+member_verbosity_threshold = 0
+member_verbosity_interval = 300
+member_moderation_action = 0
+member_moderation_notice = ''
+dmarc_moderation_action = 0
+dmarc_quarantine_moderation_action = True
+dmarc_none_moderation_action = False
+dmarc_moderation_notice = ''
+dmarc_moderation_addresses = []
+dmarc_wrapped_message_text = ''
+equivalent_domains = ''
+accept_these_nonmembers = []
+hold_these_nonmembers = []
+reject_these_nonmembers = []
+discard_these_nonmembers = []
+generic_nonmember_action = 1
+forward_auto_discards = True
+nonmember_rejection_notice = ''
+require_explicit_destination = True
+acceptable_aliases = ''
+max_num_recipients = 10
+header_filter_rules = []
+bounce_matching_headers = """
+# Lines that *start* with a '#' are comments.
+to: friend@public.com
+message-id: relay.comanche.denmark.eu
+from: list@listme.com
+from: .*@uplinkpro.com"""
+bounce_processing = True
+bounce_score_threshold = 5.0
+bounce_info_stale_after = 7
+bounce_you_are_disabled_warnings = 3
+bounce_you_are_disabled_warnings_interval = 7
+bounce_unrecognized_goes_to_list_owner = True
+bounce_notify_owner_on_bounce_increment = False
+bounce_notify_owner_on_disable = True
+bounce_notify_owner_on_removal = True
+archive = True
+archive_private = 0
+archive_volume_frequency = 1
+nntp_host = ''
+linked_newsgroup = ''
+gateway_to_news = 0
+gateway_to_mail = 0
+news_moderation = 0
+news_prefix_subject_too = 1
+autorespond_postings = 1
+autoresponse_postings_text = "Спасибо за письмо, мы ответим позже."
+autorespond_admin = 1
+autoresponse_admin_text = "Владелец рассылки получил ваше письмо."
+autorespond_requests = 1
+autoresponse_request_text = "Ваш запрос получен."
+autoresponse_graceperiod = 90
+filter_content = False
+filter_mime_types = ''
+pass_mime_types = """multipart/mixed
+multipart/alternative
+text/plain"""
+filter_filename_extensions = """exe
+bat
+cmd
+com
+pif
+scr
+vbs
+cpl"""
+pass_filename_extensions = ''
+collapse_alternatives = True
+convert_html_to_plaintext = True
+filter_action = 0
+topics_enabled = 0
+topics_bodylines_limit = 5
+topics = []

@@ -1,0 +1,18 @@
+data_version: 112
+available_languages: en ru
+next_digest_number: 1
+volume: 1
+held requests:
+  1 message sender=chuzhoi@example.net subject=Можно вопрос? reason=Post by non-member to a members-only list
+pending confirmations:
+  <CONFIRM> S (UserDesc(address=victor@example.com, fullname=Victor Pending, digest=0, language=en))
+bounce info:
+members:
+  Petrov@example.ru name=Пётр Петров language=ru
+  ivanov@example.ru name=Иван Иванов language=ru
+  john@example.com name=John Smith language=en
+  kuznetsova@example.ru name=Ольга Кузнецова language=ru
+  sidorova@example.ru name=Анна Сидорова language=ru
+  smirnov@example.ru name=Сергей Смирнов language=ru
+topics:
+(a held message confirmation of request 1, which another list holds too, is not shown)

@@ -1,0 +1,63 @@
+To finish creating your mailing list, you must edit your /etc/aliases (or
+equivalent) file by adding the following lines, and possibly running the
+`newaliases' program:
+
+## mailman mailing list
+mailman:              "|<PREFIX>/mail/mailman post mailman"
+mailman-admin:        "|<PREFIX>/mail/mailman admin mailman"
+mailman-bounces:      "|<PREFIX>/mail/mailman bounces mailman"
+mailman-confirm:      "|<PREFIX>/mail/mailman confirm mailman"
+mailman-join:         "|<PREFIX>/mail/mailman join mailman"
+mailman-leave:        "|<PREFIX>/mail/mailman leave mailman"
+mailman-owner:        "|<PREFIX>/mail/mailman owner mailman"
+mailman-request:      "|<PREFIX>/mail/mailman request mailman"
+mailman-subscribe:    "|<PREFIX>/mail/mailman subscribe mailman"
+mailman-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe mailman"
+
+## plain mailing list
+plain:              "|<PREFIX>/mail/mailman post plain"
+plain-admin:        "|<PREFIX>/mail/mailman admin plain"
+plain-bounces:      "|<PREFIX>/mail/mailman bounces plain"
+plain-confirm:      "|<PREFIX>/mail/mailman confirm plain"
+plain-join:         "|<PREFIX>/mail/mailman join plain"
+plain-leave:        "|<PREFIX>/mail/mailman leave plain"
+plain-owner:        "|<PREFIX>/mail/mailman owner plain"
+plain-request:      "|<PREFIX>/mail/mailman request plain"
+plain-subscribe:    "|<PREFIX>/mail/mailman subscribe plain"
+plain-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe plain"
+
+## priv mailing list
+priv:              "|<PREFIX>/mail/mailman post priv"
+priv-admin:        "|<PREFIX>/mail/mailman admin priv"
+priv-bounces:      "|<PREFIX>/mail/mailman bounces priv"
+priv-confirm:      "|<PREFIX>/mail/mailman confirm priv"
+priv-join:         "|<PREFIX>/mail/mailman join priv"
+priv-leave:        "|<PREFIX>/mail/mailman leave priv"
+priv-owner:        "|<PREFIX>/mail/mailman owner priv"
+priv-request:      "|<PREFIX>/mail/mailman request priv"
+priv-subscribe:    "|<PREFIX>/mail/mailman subscribe priv"
+priv-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe priv"
+
+## rich mailing list
+rich:              "|<PREFIX>/mail/mailman post rich"
+rich-admin:        "|<PREFIX>/mail/mailman admin rich"
+rich-bounces:      "|<PREFIX>/mail/mailman bounces rich"
+rich-confirm:      "|<PREFIX>/mail/mailman confirm rich"
+rich-join:         "|<PREFIX>/mail/mailman join rich"
+rich-leave:        "|<PREFIX>/mail/mailman leave rich"
+rich-owner:        "|<PREFIX>/mail/mailman owner rich"
+rich-request:      "|<PREFIX>/mail/mailman request rich"
+rich-subscribe:    "|<PREFIX>/mail/mailman subscribe rich"
+rich-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe rich"
+
+## russian mailing list
+russian:              "|<PREFIX>/mail/mailman post russian"
+russian-admin:        "|<PREFIX>/mail/mailman admin russian"
+russian-bounces:      "|<PREFIX>/mail/mailman bounces russian"
+russian-confirm:      "|<PREFIX>/mail/mailman confirm russian"
+russian-join:         "|<PREFIX>/mail/mailman join russian"
+russian-leave:        "|<PREFIX>/mail/mailman leave russian"
+russian-owner:        "|<PREFIX>/mail/mailman owner russian"
+russian-request:      "|<PREFIX>/mail/mailman request russian"
+russian-subscribe:    "|<PREFIX>/mail/mailman subscribe russian"
+russian-unsubscribe:  "|<PREFIX>/mail/mailman unsubscribe russian"

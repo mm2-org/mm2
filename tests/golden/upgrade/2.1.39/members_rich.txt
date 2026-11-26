@@ -1,0 +1,55 @@
+$ list_members -f -p
+???? <kenji@example.jp>
+Alice Example <alice@example.com>
+Bob Upper <Bob.Upper@example.com>
+Carol M?ller <carol@example.com>
+Dave Plain <dave@example.com>
+Erin Away <erin@example.com>
+Frank Stopped <frank@example.com>
+Grace Bouncing <grace@example.com>
+Heidi Moderated <heidi@example.com>
+Ivan Bouncy <ivan@example.com>
+J?rg Gro? <Joerg.Gross@example.de>
+priv@localhost.localdomain
+$ list_members -r
+alice@example.com
+bob.upper@example.com
+erin@example.com
+frank@example.com
+grace@example.com
+heidi@example.com
+ivan@example.com
+joerg.gross@example.de
+kenji@example.jp
+priv@localhost.localdomain
+$ list_members --digest
+carol@example.com
+dave@example.com
+$ list_members --digest=mime
+carol@example.com
+$ list_members --digest=plain
+dave@example.com
+$ list_members --nomail
+erin@example.com
+frank@example.com
+grace@example.com
+$ list_members --nomail=byuser
+erin@example.com
+$ list_members --nomail=byadmin
+frank@example.com
+$ list_members --nomail=bybounce
+grace@example.com
+$ list_members --nomail=enabled
+alice@example.com
+bob.upper@example.com
+carol@example.com
+dave@example.com
+heidi@example.com
+ivan@example.com
+joerg.gross@example.de
+kenji@example.jp
+priv@localhost.localdomain
+$ list_members -m
+heidi@example.com
+$ list_members -i
+$ list_members -u
