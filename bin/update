@@ -628,7 +628,7 @@ def update_pending():
         try:
             for cookie, data in reenables_by_list.get(listname, []):
                 mlist.pend_repend(cookie, data)
-            for id, (cookie, data) in holds_by_id.items():
+            for id, (cookie, data) in list(holds_by_id.items()):
                 try:
                     rec = mlist.GetRecord(id)
                 except KeyError:

@@ -215,7 +215,7 @@ class Article:
         if references is None:
             self.references = []
         else:
-            self.references = map(strip_separators, references.split())
+            self.references = list(map(strip_separators, references.split()))
 
         # Save any other interesting headers
         self.headers = {}
@@ -381,7 +381,8 @@ class T:
                 parentID = article.in_reply_to
             elif article.references:
                 # Remove article IDs that aren't in the archive
-                refs = filter(self.articleIndex.has_key, article.references)
+                refs = list(filter(self.articleIndex.has_key,
+                                   article.references))
                 if not refs:
                     return None
                 maxdate = self.database.getArticle(self.archive,

@@ -439,7 +439,7 @@ class HTMLFormatter:
             lang = self.preferred_language
         # Figure out the available languages
         values = self.GetAvailableLanguages()
-        legend = map(_, map(Utils.GetLanguageDescr, values))
+        legend = list(map(_, map(Utils.GetLanguageDescr, values)))
         try:
             selected = values.index(lang)
         except ValueError:

@@ -530,7 +530,7 @@ Qrunner %s reached maximum restart limit of %d, not restarting.""",
             # Should we leave the main loop for any reason, we want to be sure
             # all of our children are exited cleanly.  Send SIGTERMs to all
             # the child processes and wait for them all to exit.
-            for pid in kids.keys():
+            for pid in list(kids.keys()):
                 try:
                     os.kill(pid, signal.SIGTERM)
                 except OSError as e:

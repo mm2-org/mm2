@@ -414,8 +414,7 @@ def request_creation(doc, cgidata=dummy, errmsg=None):
     revmap = {}
     for key, (name, charset, direction) in mm_cfg.LC_DESCRIPTIONS.items():
         revmap[_(name)] = key
-    langnames = revmap.keys()
-    langnames.sort()
+    langnames = sorted(revmap.keys())
     langs = []
     for name in langnames:
         langs.append(revmap[name])

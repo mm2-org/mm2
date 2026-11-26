@@ -50,13 +50,14 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
     # Read interface
     #
     def getMembers(self):
-        return self.__mlist.members.keys() + self.__mlist.digest_members.keys()
+        return (list(self.__mlist.members.keys()) +
+                list(self.__mlist.digest_members.keys()))
 
     def getRegularMemberKeys(self):
-        return self.__mlist.members.keys()
+        return list(self.__mlist.members.keys())
 
     def getDigestMemberKeys(self):
-        return self.__mlist.digest_members.keys()
+        return list(self.__mlist.digest_members.keys())
 
     def __get_cp_member(self, member):
         lcmember = member.lower()
@@ -192,7 +193,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
             del kws['realname']
         # Assert that no other keywords are present
         if kws:
-            raise ValueError(kws.keys())
+            raise ValueError(list(kws.keys()))
         # If the localpart has uppercase letters in it, then the value in the
         # members (or digest_members) dict is the case preserved address.
         # Otherwise the value is 0.  Note that the case of the domain part is

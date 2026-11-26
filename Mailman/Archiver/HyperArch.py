@@ -1288,7 +1288,7 @@ class HyperArchive(pipermail.T):
         # pipermail database?  It makes more sense to do the html
         # formatting as the article is being written as html and toss
         # the data after it has been written to the archive file.
-        lines = filter(None, article.body)
+        lines = list(filter(None, article.body))
         # Handle <HTML> </HTML> directives
         if self.ALLOWHTML:
             self.__processbody_HTML(lines)
@@ -1299,7 +1299,7 @@ class HyperArchive(pipermail.T):
         else:
             # Do fancy formatting here
             if self.SHOWBR:
-                lines = map(lambda x:x + "<BR>", lines)
+                lines = list(map(lambda x:x + "<BR>", lines))
             else:
                 for i in range(0, len(lines)):
                     s = lines[i]

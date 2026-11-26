@@ -368,7 +368,7 @@ def UpdateOldVars(l, stored_state):
     # both these are always lowercased, but if there is a case difference, the
     # value contains the case preserved value
     #
-    for k in l.members.keys():
+    for k in list(l.members.keys()):
         if k.lower() != k:
             l.members[k.lower()] = Utils.LCDomain(k)
             del l.members[k]
@@ -377,7 +377,7 @@ def UpdateOldVars(l, stored_state):
             pass
         else:
             l.members[k] = 0
-    for k in l.digest_members.keys():
+    for k in list(l.digest_members.keys()):
         if k.lower() != k:
             l.digest_members[k.lower()] = Utils.LCDomain(k)
             del l.digest_members[k]
@@ -552,7 +552,7 @@ def UpdateOldUsers(mlist):
     # Go through all the keys in bounce_info.  If the key is not a member, or
     # if the data is not a _BounceInfo instance, chuck the bounce info.  We're
     # doing things differently now.
-    for m in mlist.bounce_info.keys():
+    for m in list(mlist.bounce_info.keys()):
         if not mlist.isMember(m) or not isinstance(mlist.getBounceInfo(m),
                                                    _BounceInfo):
             del mlist.bounce_info[m]
@@ -581,7 +581,7 @@ def CanonicalizeUserOptions(l):
     # 2.1alpha3 -> 2.1alpha4.  The DisableDelivery flag is now moved into
     # get/setDeilveryStatus().  This must be done after the addresses are
     # canonicalized.
-    for k, v in l.user_options.items():
+    for k, v in list(l.user_options.items()):
         if not l.isMember(k):
             # There's a key in user_options that isn't associated with a real
             # member address.  This is likely caused by an earlier bug.
@@ -601,7 +601,7 @@ def NewRequestsDatabase(l):
     if not r:
         # no old-style requests
         return
-    for k, v in r.items():
+    for k, v in list(r.items()):
         if k == 'post':
             # This is a list of tuples with the following format
             #

@@ -397,7 +397,7 @@ def send_i18n_digests(mlist, mboxfp):
     # Calculate the recipients lists
     plainrecips = []
     mimerecips = []
-    drecips = mlist.getDigestMemberKeys() + mlist.one_last_digest.keys()
+    drecips = mlist.getDigestMemberKeys() + list(mlist.one_last_digest.keys())
     for user in mlist.getMemberCPAddresses(drecips):
         # user might be None if someone who toggled off digest delivery
         # subsequently unsubscribed from the mailing list.  Also, filter out
