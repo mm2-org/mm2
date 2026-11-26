@@ -1,0 +1,43 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: new@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+from: test-request@localhost.localdomain
+to: new@example.com
+subject: confirm <CONFIRM>
+reply-to: test-request@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Mailing list subscription confirmation notice for mailing list Test
+
+We have received a request for subscription of your email address,
+"new@example.com", to the test@localhost.localdomain mailing list.  To
+confirm that you want to be added to this mailing list, simply reply
+to this message, keeping the Subject: header intact.  Or visit this
+web page:
+
+    http://localhost.localdomain/mailman/confirm/test/<CONFIRM>
+
+
+Or include the following line -- and only the following line -- in a
+message to test-request@localhost.localdomain:
+
+    confirm <CONFIRM>
+
+Note that simply sending a `reply' to this message should work from
+most mail readers, since that usually leaves the Subject: line in the
+right form (additional "Re:" text in the Subject: is okay).
+
+If you do not wish to be subscribed to this list, please simply
+disregard this message.  If you think you are being maliciously
+subscribed to the list, or have any other questions, send them to
+test-owner@localhost.localdomain.

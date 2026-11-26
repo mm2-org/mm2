@@ -1,0 +1,33 @@
+Status: 200
+Set-Cookie: test+user+member--at--example.com=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>List subscriptions for member@example.com on localhost.localdomain</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<h2>List subscriptions for member@example.com on localhost.localdomain</h2>Click on a link to visit your options page for the
+        requested mailing list.
+<ol>
+<li><a href="../../options/alpha/member%40example.com">Alpha</a>
+<li><a href="../../options/beta/member%40example.com">Beta</a>, nomail, digest
+<li><a href="../../options/test/member%40example.com">Test</a>
+</ol>
+
+</BODY>
+</HTML>

@@ -38,3 +38,6 @@ if os.environ.get('MMTEST_DELIVERY_RETRY_PERIOD'):
 if os.environ.get('MMTEST_BAD_SHUNT_ARCHIVE_DIRECTORY'):
     BAD_SHUNT_ARCHIVE_DIRECTORY = os.environ[
         'MMTEST_BAD_SHUNT_ARCHIVE_DIRECTORY']
+# Seconds a CSRF token of a web form is valid (default: an hour).
+if os.environ.get('MMTEST_FORM_LIFETIME'):
+    FORM_LIFETIME = int(os.environ['MMTEST_FORM_LIFETIME'])

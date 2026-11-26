@@ -83,6 +83,25 @@ confirmation string").  Asserted by the `expectedFailure` test
   member dictionary (not sorted).  It is unspecified and deliberately not
   pinned: goldens show at most one member per section and
   `WhoTest.test_roster_order_is_not_pinned` compares sorted lists.
+- On the options page a change of address to the member's own address is
+  refused with "You are already using that email address" only when the
+  address is written exactly as it was subscribed *and* has upper case
+  letters (the comparison is with the case preserved address, which is
+  `None` for an all lower case subscription); for the all lower case one
+  the "new address is already a member" refusal comes first.
+- The confirmation mail for an address change from the options page is the
+  subscription confirmation text ("request for subscription of your email
+  address ... to the list"), not an address change notice, and a global
+  change sends the same mail.
+- Asking twice for the unsubscription confirmation (login page,
+  `login-unsub`) is not refused with "You already have a subscription
+  pending confirmation": the same answer comes back and a second
+  confirmation with a new cookie is mailed.
+- `bin/list_members -f` prints every non-ASCII character of a real name as
+  `?` (it encodes with the default ASCII encoding).
+- The options page prints topic names unescaped in its topic table (a
+  topic called `Bikes & more` shows a bare `&`), while the topic details
+  page escapes them; the names are set by the list administrator.
 
 ## Sina bounce detector is not in the pipeline
 
@@ -128,3 +147,95 @@ gets the generic "We're sorry, we hit a bug!" page and a traceback in
 have already been unsubscribed from this mailing list") shows the intended
 behaviour.  Expected: that message.  Asserted by the `expectedFailure` test
 `ConfirmOtherRequestsTest.test_reenable_prompt_after_member_was_removed_says_so`.
+
+## Empty CSRF token crashes the options CGI
+
+Found by: `tests/e2e/test_cgi_options.py`
+`CSRFTest.test_csrf_empty_token_crashes_the_script` and
+`MembershipLeakTest.test_csrf_check_before_login_tells_members_apart`.
+
+`csrf_check()` in `Mailman/CSRFcheck.py` catches `AssertionError`,
+`ValueError` and `TypeError`, but `marshal.loads(binascii.unhexlify(''))`
+raises `EOFError`.  In `options.py` the check runs after the non-member
+early return but before authentication and before the password override,
+so any POST for a member that carries `csrf_token=` (empty), whatever
+password or cookie comes with it, ends in the "Bug in Mailman" page and a
+traceback in `var/logs/error`, instead of the "The form lifetime has
+expired" page every other bad token gets (missing, garbage, damaged,
+foreign or expired tokens are refused cleanly).  Expected: the same
+refusal page as for any bad token.
+
+It is also a membership oracle on private-roster lists: an unauthenticated
+POST `[('csrf_token', ''), ('options-submit', 'x')]` to
+`options/test/<address>` gives the "Bug in Mailman" page for a member and
+the login page for a non-member or unknown address.  Asserted by the
+`expectedFailure` tests `CSRFTest.test_csrf_empty_token_is_refused` and
+`MembershipLeakTest.test_csrf_empty_token_does_not_tell_members_apart`.
+(`admin.py` line 110, `admindb.py` and `edithtml.py` call the same function.)
+
+## Private roster: Remind and Unsubscribe pages tell members from non-members
+
+Found by: `tests/e2e/test_cgi_options.py`
+`MembershipLeakTest.test_password_reminder_message_does_not_tell` and
+`test_unsubscribe_message_does_not_tell`.
+
+On a list with private rosters, the `login-remind` and `login-unsub`
+buttons of the options login page answer with the same message ("If you
+are a list member, ...") for members and non-members, but the page around
+it differs: for a member it is the login page of that address (title
+"member options for user <address>", the address as a hidden field), for a
+non-member `main()` sets `user = None` first, so it is the blank login page
+(title "member options login page", an empty address text box, "give your
+email address and membership password").  Anyone can tell members from
+non-members by the layout, which is what LP #1968443 and #2017813 were to
+prevent (the wrong password and GET cases are identical for both).
+Expected: the same page for both.  Asserted by the `expectedFailure` tests
+`MembershipLeakTest.test_password_reminder_page_is_the_same_for_members`
+and `test_unsubscribe_page_is_the_same_for_members`; the main tests pin
+that the non-member answers (a non-member of this list that is a member of
+another list, and an unknown address) are equal to each other and send no
+mail.
+
+## Non-ASCII member name is always "changed" by the options form
+
+Found by: `tests/e2e/test_cgi_options.py`
+`AddressFormTest.test_nonascii_realname`.
+
+`options.py` compares the submitted name (text, from `Utils.canonstr`) with
+`mlist.getMemberName()` with `<>`.  For a member whose name was stored as a
+byte string in the list's charset (e.g. by `bin/add_members`; the subscribe
+CGI and the admin mass subscription store text) and is non-ASCII, Python 2
+cannot compare them, writes a `UnicodeWarning` to
+`var/logs/error` and treats them as different, so submitting the options
+form of a member with a non-ASCII name unchanged reports "Member name
+successfully changed." and stores the name again as a text (`unicode`)
+object instead of bytes.  Expected: an unchanged name is not changed, and
+nothing is logged.  Asserted by the `expectedFailure` test
+`AddressFormTest.test_nonascii_realname_unchanged_form_changes_nothing`.
+
+## Refused digest change promises one more digest
+
+Found by: `tests/e2e/test_cgi_options.py`
+`ChangeOptionsTest.test_digest_not_allowed_or_forced`.
+
+When a digest member of a list with `nondigestable = 0` asks for regular
+delivery, `options.py` sets `digestwarn` before trying the change; the
+change is refused ("The list administrator has disabled non-digest
+delivery ...") but the page still adds "You may get one last digest."
+Expected: no such sentence when the change did not happen.  Asserted by the
+`expectedFailure` test
+`ChangeOptionsTest.test_forced_digest_refusal_does_not_promise_a_last_digest`.
+
+## Private roster: the member's language shows before login
+
+Found by: `tests/e2e/test_cgi_options.py`
+`MembershipLeakTest.test_member_language_shows_on_pages_before_login`.
+
+`options.py` switches to the member's stored language (line 229-231) before
+the authentication, while a non-member returns earlier in the list's
+language.  On a private-roster list, for a member whose language is not the
+list's, the page answering a wrong password, Remind or Unsubscribe is in
+that language (German "Passwort:") and for a non-member in the list's
+(English "Password:"), which tells members apart.  Expected: the same
+language for both before login.  Asserted by the `expectedFailure` test
+`MembershipLeakTest.test_member_language_does_not_show_before_login`.

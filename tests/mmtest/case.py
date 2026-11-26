@@ -160,6 +160,21 @@ class MailmanTestCase(unittest.TestCase):
         self._withlist('set_member_topics', listname, address,
                        ','.join(topics))
 
+    def member_info(self, listname, address):
+        """What the list stores about a member, as a dict of text values:
+        ``options`` (comma separated names of the member's option
+        flags that are set), ``delivery`` (ENABLED, BYUSER, ...),
+        ``language``, ``topics`` (comma separated), ``name_type`` and
+        ``name_hex`` (see mmtest.wltools.member_info).  Read through
+        bin/withlist."""
+        res = self._withlist('member_info', listname, address)
+        info = {}
+        for line in res.out.splitlines():
+            if '=' in line:
+                key, value = line.split('=', 1)
+                info[key] = value
+        return info
+
     def list_config(self, listname):
         res = self.run_bin('config_list', '-o', '-', listname)
         self.assert_ok(res)

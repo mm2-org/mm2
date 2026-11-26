@@ -7,6 +7,7 @@ can set.
 """
 from __future__ import print_function
 
+import binascii
 import time
 
 
@@ -52,3 +53,36 @@ def set_member_password(mlist, address, password):
     """Give a member a known password (add_members assigns random ones)."""
     mlist.setMemberPassword(address, password)
     mlist.Save()
+
+
+
+def member_info(mlist, address):
+    """Print what the list stores about a member as ``key=value`` lines:
+    options (names of the set option flags), delivery (name of the delivery
+    status), language, topics, name_type (str, unicode or None) and
+    name_hex (the stored real name as hex of its bytes; UTF-8 when it is
+    stored as text)."""
+    from Mailman import mm_cfg
+    from Mailman import MemberAdaptor
+    names = ['Digests', 'DisableMime', 'DontReceiveOwnPosts',
+             'AcknowledgePosts', 'ConcealSubscription',
+             'SuppressPasswordReminder', 'ReceiveNonmatchingTopics',
+             'DontReceiveDuplicates', 'Moderate']
+    flags = [n for n in names
+             if mlist.getMemberOption(address, getattr(mm_cfg, n))]
+    status = mlist.getDeliveryStatus(address)
+    delivery = [n for n in ('ENABLED', 'UNKNOWN', 'BYUSER', 'BYADMIN',
+                            'BYBOUNCE')
+                if getattr(MemberAdaptor, n) == status][0]
+    print('options=' + ','.join(flags))
+    print('delivery=' + delivery)
+    print('language=' + mlist.getMemberLanguage(address))
+    print('topics=' + ','.join(mlist.getMemberTopics(address)))
+    name = mlist.getMemberName(address)
+    if name is None:
+        print('name_type=None')
+    else:
+        print('name_type=' + type(name).__name__)
+        if not isinstance(name, bytes):
+            name = name.encode('utf-8')
+        print('name_hex=' + binascii.hexlify(name).decode('ascii'))

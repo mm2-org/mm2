@@ -1,0 +1,70 @@
+Status: 200
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Confirm change of address request</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+
+<FORM action="http://localhost.localdomain/mailman/confirm/test" method="POST" >
+
+  <table WIDTH="100%" BORDER="0">
+    <tr>
+      <td COLSPAN="2" BGCOLOR="#99ccff"><center><strong><font size="+1">Confirm change of address request</font></strong></center></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2">Your confirmation is required in order to complete the
+    change of address request for the mailing list <em>Test</em>.  You
+    are currently subscribed with
+
+    <ul><li><b>Real name:</b> <em>Not available</em>
+        <li><b>Old email address:</b> member@example.com
+    </ul>
+
+    and you have requested to globally change your email address to
+
+    <ul><li><b>New email address:</b> new@example.com
+    </ul>
+
+    Hit the <em>Change address</em> button below to complete the confirmation
+    process.
+
+    <p>Or hit <em>Cancel and discard</em> to cancel this change of address
+    request.<p><hr></td>
+    </tr>
+    <tr>
+      <td COLSPAN="2"><INPUT name="cookie" type="HIDDEN" value="<HEX40>" ></td>
+    </tr>
+    <tr>
+      <td><INPUT name="submit" type="SUBMIT" value="Change address" ></td>
+      <td><INPUT name="cancel" type="SUBMIT" value="Cancel and discard" ></td>
+    </tr>
+  </table>
+
+</FORM>
+<hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

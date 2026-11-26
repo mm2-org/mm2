@@ -1,0 +1,45 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: member@example.com
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Test@localhost.localdomain mailing list reminder
+from: test-bounces@localhost.localdomain
+to: member@example.com
+x-no-archive: yes
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+You, or someone posing as you, has requested a password reminder for
+your membership on the mailing list test@localhost.localdomain.  You
+will need this password in order to change your membership options
+(e.g. do you want regular delivery or digest delivery), and having
+this password makes it easier for you to unsubscribe from the mailing
+list.
+
+You are subscribed with the address: member@example.com
+
+Your Test password is: memberpw
+
+To make changes to your membership options, log in and visit your
+options web page:
+
+    http://localhost.localdomain/mailman/options/test/member%40example.com
+
+
+You can also make such changes via email by sending a message to:
+
+    test-request@localhost.localdomain
+
+with the text "help" in the subject or body.  The automatic reply will
+contain more detailed instructions.
+
+Questions or comments?  Please send them to the Test mailing list
+administrator at test-owner@localhost.localdomain.
