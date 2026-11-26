@@ -32,7 +32,9 @@ import io
 import os
 import re
 import signal
+import socket
 import stat
+import subprocess
 import time
 import unittest
 
@@ -1572,6 +1574,181 @@ class MailmanctlTest(AdminBase):
                       self.log('error'))
         self.assertEqual(self.processes(), {})
         self.assertIsNone(self.master_pid())
+
+    # -- the master lock, crashed runners, signals --------------------------
+
+    LOCK = os.path.join(env.VAR, 'locks', 'master-qrunner')
+
+    def make_master_lock(self, host, pid):
+        """A master lock as a master on ``host`` with ``pid`` leaves it: the
+        claim file <lock>.<host>.<pid> holding its own path, linked as the
+        lock, which expires in a day (so that LockFile does not break it
+        by itself)."""
+        claim = '%s.%s.%d' % (self.LOCK, host, pid)
+        with open(claim, 'w') as f:
+            f.write(claim)
+        os.link(claim, self.LOCK)
+        future = time.time() + 86400
+        os.utime(self.LOCK, (future, future))
+        return claim
+
+    def dead_pid(self):
+        p = subprocess.Popen(['true'])
+        p.wait()
+        return p.pid
+
+    def wait_for_runner(self, name, other_than=()):
+        """Pid of the running qrunner for queue ``name`` (not one of
+        ``other_than``)."""
+        arg = '--runner=%sRunner:0:1' % name
+
+        def find():
+            for pid, argv in self.processes().items():
+                if arg in argv and pid not in other_than and \
+                        self.alive(pid):
+                    return pid
+        return self.wait_for('the %s runner' % name, find)
+
+    def test_mailmanctl_stale_lock(self):
+        self.addCleanup(self.cleanup_daemons)
+        self.allow_errors = True    # mailmanctl's stderr is logged
+        claim = self.make_master_lock(socket.gethostname(), self.dead_pid())
+        res = self.run_bin('mailmanctl', 'start')
+        self.assertEqual((res.rc, res.out), (0, u''))
+        self.assertEqual(res.err, u'The master qrunner lock could not be '
+                         u'acquired.  It appears as though there is\na stale '
+                         u'master qrunner lock.  Try re-running mailmanctl '
+                         u'with the -s flag.\n\n')
+        self.assertEqual(self.processes(), {})
+        self.assertTrue(os.path.exists(claim))
+        # -s removes it and starts.
+        res = self.run_bin('mailmanctl', '-s', 'start')
+        self.assertEqual((res.rc, res.out, res.err),
+                         (0, u"Starting Mailman's master qrunner.\n", u''))
+        self.assertFalse(os.path.exists(claim))
+        master = self.wait_for('the pid file', self.master_pid)
+        self.wait_for('the qrunners', lambda: len(self.processes()) == 8)
+        # The lock now names the new master.
+        with open(self.LOCK) as f:
+            self.assertTrue(f.read().endswith('.%d' % master))
+
+    def test_mailmanctl_lock_of_another_host(self):
+        self.allow_errors = True
+        claim = self.make_master_lock('elsewhere.example.com', 12345)
+        expected = (
+            u'The master qrunner lock could not be acquired, because it '
+            u'appears as if some\nprocess on some other host may have '
+            u"acquired it.  We can't test for stale\nlocks across host "
+            u"boundaries, so you'll have to do this manually.  Or, if you\n"
+            u'know the lock is stale, re-run mailmanctl with the -s flag.\n'
+            u'\nLock file: %s\nLock host: elsewhere.example.com\n\n'
+            u'Exiting.\n' % self.LOCK)
+        # -s does not help across hosts.
+        for args in (['start'], ['-s', 'start']):
+            res = self.run_bin('mailmanctl', *args)
+            self.assertEqual((res.rc, res.out, res.err), (0, u'', expected))
+            self.assertEqual(self.processes(), {})
+        self.assertTrue(os.path.exists(claim))
+
+    def kill_runner(self, name, sig, restarted, seen=()):
+        """Send ``sig`` to the runner of queue ``name`` (not one of the
+        dead pids ``seen``); returns its pid, and the pid of the new one if
+        ``restarted``."""
+        pid = self.wait_for_runner(name, seen)
+        os.kill(pid, sig)
+        self.wait_for('pid %d to exit' % pid, lambda: not self.alive(pid))
+        if not restarted:
+            return pid, None
+        return pid, self.wait_for_runner(name, list(seen) + [pid])
+
+    def exit_line(self, pid, sig, sts, name, restarting):
+        return (u'Master qrunner detected subprocess exit\n(pid: %d, sig: '
+                u'%s, sts: %s, class: %sRunner, slice: 1/1) %s\n' % (
+                    pid, sig, sts, name, restarting))
+
+    def test_mailmanctl_restarts_runners(self):
+        self.addCleanup(self.cleanup_daemons)
+        res = self.run_bin('mailmanctl', '-q', 'start')
+        self.assertEqual((res.rc, res.out, res.err), (0, u'', u''))
+        master = self.wait_for('the pid file', self.master_pid)
+        self.wait_for('the qrunners', lambda: len(self.processes()) == 8)
+        # A runner that crashes is restarted ...
+        old, new = self.kill_runner('Incoming', signal.SIGKILL, True)
+        self.wait_for('the log line', lambda: self.exit_line(
+            old, 9, None, 'Incoming', u'[restarting]') in self.log('qrunner'))
+        # ... ten times; the eleventh time it is left dead.
+        dead = [old]
+        for i in range(9):
+            old, new = self.kill_runner('Incoming', signal.SIGKILL, True,
+                                        seen=dead)
+            dead.append(old)
+        old, _ = self.kill_runner('Incoming', signal.SIGKILL, False,
+                                  seen=dead)
+        self.wait_for('the limit', lambda: (
+            u'Qrunner IncomingRunner reached maximum restart limit of 10, '
+            u'not restarting.\n') in self.log('qrunner'))
+        time.sleep(0.5)
+        self.assertNotIn(u'--runner=IncomingRunner:0:1', [
+            a for argv in self.processes().values() for a in argv])
+        # A runner stopped with SIGINT is restarted (without counting it),
+        # one stopped with SIGTERM is not.
+        old, new = self.kill_runner('Arch', signal.SIGINT, True)
+        self.wait_for('the log line', lambda: self.exit_line(
+            old, None, 2, 'Arch', u'[restarting]') in self.log('qrunner'))
+        old, _ = self.kill_runner('News', signal.SIGTERM, False)
+        self.wait_for('the log line', lambda: self.exit_line(
+            old, None, 15, 'News', u'') in self.log('qrunner'))
+        self.assertEqual(len(self.processes()), 6)
+        # SIGALRM, sent once a day, makes the master refresh its lock.
+        soon = time.time() + 60
+        os.utime(self.LOCK, (soon, soon))
+        os.kill(master, signal.SIGALRM)
+        self.wait_for('the refreshed lock', lambda: os.stat(
+            self.LOCK).st_mtime > time.time() + 86400)
+        self.assertTrue(self.alive(master))
+        # -q: the commands print nothing.
+        before = set(self.processes())
+        for command in ('reopen', 'restart', 'stop'):
+            res = self.run_bin('mailmanctl', '-q', command)
+            self.assertEqual((res.rc, res.out, res.err), (0, u'', u''))
+            if command == 'restart':
+                # The master restarts each runner when it has reaped it;
+                # one it reaps after it has passed SIGTERM on to its
+                # runners would be started anew and keep it running, so
+                # stop only once the restart is over.
+                self.wait_for('the restarted qrunners', lambda: (
+                    lambda now: len(now) == 6 and not now & before)(
+                        set(self.processes())))
+        self.wait_for('all processes to exit', lambda: not self.processes()
+                      and not self.alive(master))
+
+    def test_mailmanctl_no_restart(self):
+        self.addCleanup(self.cleanup_daemons)
+        res = self.run_bin('mailmanctl', '-n', 'start')
+        self.assertEqual(res.rc, 0)
+        master = self.wait_for('the pid file', self.master_pid)
+        self.wait_for('the qrunners', lambda: len(self.processes()) == 8)
+        old, _ = self.kill_runner('Incoming', signal.SIGKILL, False)
+        self.wait_for('the log line', lambda: self.exit_line(
+            old, 9, None, 'Incoming', u'') in self.log('qrunner'))
+        time.sleep(0.5)
+        self.assertEqual(len(self.processes()), 7)
+        # Without runners the master exits and gives up the lock; its pid
+        # file is left behind.
+        for pid in self.processes():
+            os.kill(pid, signal.SIGKILL)
+        self.wait_for('the master to exit', lambda: not self.alive(master))
+        self.assertFalse(os.path.exists(self.LOCK))
+        self.assertEqual(self.master_pid(), master)
+
+    def test_mailmanctl_user_check(self):
+        self.allow_errors = True
+        self.env['MMTEST_MAILMAN_USER'] = 'root'
+        res = self.run_bin('mailmanctl', 'start')
+        self.assert_usage(res, 'mailmanctl', u'Run this program as root or '
+                          u'as the root user, or use -u.')
+        res = self.run_bin('mailmanctl', '--bogus')
+        self.assert_usage(res, 'mailmanctl', u'option --bogus not recognized')
 
 
 if __name__ == '__main__':

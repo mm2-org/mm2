@@ -849,6 +849,112 @@ class DriverTest(CGIBase):
         # HEAD is allowed (positive control).
         self.assertEqual(self.request('listinfo', method='HEAD').status, 200)
 
+    # STEALTH_MODE is set in scripts/driver itself (sites edit it there),
+    # and a broken mm_cfg.py is a file of the install: the tests change
+    # the installed files and put them back in a cleanup.
+
+    def patch(self, path, old, new):
+        with open(path, 'rb') as f:
+            orig = f.read()
+        self.addCleanup(self._put_back, path, orig)
+        self.assertIn(old, orig)
+        with open(path, 'wb') as f:
+            f.write(orig.replace(old, new, 1))
+
+    @staticmethod
+    def _put_back(path, data):
+        with open(path, 'wb') as f:
+            f.write(data)
+
+    def no_stealth(self):
+        self.patch(env.script_path('driver'), b'\nSTEALTH_MODE = 1\n',
+                   b'\nSTEALTH_MODE = 0\n')
+
+    def break_mm_cfg(self):
+        self.patch(os.path.join(env.PREFIX, 'Mailman', 'mm_cfg.py'),
+                   b'from Defaults import *\n',
+                   b'from Defaults import *\nprint "unported"\nif:\n')
+
+    def raw_request(self, script='listinfo'):
+        """Run the driver as request() does; returns the Result (its
+        stderr is what a web server would log)."""
+        e = dict(self.env)
+        e.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'REQUEST_METHOD': 'GET',
+                  'QUERY_STRING': '', 'PATH_INFO': '/test',
+                  'SCRIPT_NAME': '/mailman/' + script,
+                  'SERVER_NAME': 'localhost.localdomain',
+                  'HTTP_HOST': 'localhost.localdomain',
+                  'HTTP_X_PROBE': '<b>&probe</b>'})
+        res = self.run_cmd([env.script_path('driver'), script], env=e)
+        self.assertEqual(res.rc, 0, res.err)
+        return res
+
+    def assert_broken_mm_cfg_page(self, res):
+        # Mailman cannot even be imported: the version is unknown, the
+        # page says nothing more (whatever STEALTH_MODE says), and the
+        # traceback and the environment go to stderr, as there is no
+        # logger.
+        self.assertTrue(res.out.startswith(
+            u'Content-type: text/html\n\n<head><title>Bug in Mailman '
+            u'version &lt;undetermined&gt;</title></head>'), res.out)
+        self.assertIn(u'Printing of traceback and other system '
+                      u'information has been\nexplicitly inhibited', res.out)
+        self.assertNotIn(u'Traceback', res.out)
+        self.assertIn(u'[----- Mailman Version: &lt;undetermined&gt; -----]',
+                      res.err)
+        self.assertIn(u'mm_cfg.py", line 4', res.err)
+        self.assertIn(u'SyntaxError: invalid syntax', res.err)
+        self.assertIn(u'[----- Environment Variables -----]', res.err)
+        self.assertIn(u'\tHTTP_X_PROBE: <b>&probe</b>\n', res.err)
+        self.assertEqual(self.log('error'), u'')
+
+    def test_driver_with_broken_mm_cfg(self):
+        self.create_list('test')
+        self.break_mm_cfg()
+        self.assert_broken_mm_cfg_page(self.raw_request())
+
+    def test_driver_with_broken_mm_cfg_without_stealth(self):
+        # Without STEALTH_MODE the driver imports Mailman.Utils for
+        # websafe() first; when that fails, it falls back to stealth.
+        self.create_list('test')
+        self.no_stealth()
+        self.break_mm_cfg()
+        self.assert_broken_mm_cfg_page(self.raw_request())
+
+    def test_driver_without_stealth(self):
+        self.allow_errors = True
+        self.no_stealth()
+        res = self.raw_request('nonexistent_module')
+        page = res.out
+        self.assertIn(u"<h3>We're sorry, we hit a bug!</h3>", page)
+        self.assertIn(u'<h4>Traceback:</h4><p><pre>\nTraceback (most '
+                      u'recent call last):\n', page)
+        # The traceback is escaped (double quotes, not single ones).
+        self.assertIn(u'  File &quot;%s&quot;, line ' % env.script_path(
+            'driver'), page)
+        self.assertIn(u"AttributeError: 'module' object has no attribute "
+                      u"'nonexistent_module'\n", page)
+        self.assertIn(u'<tr><td><tt>sys.executable</tt></td><td>', page)
+        # The environment, escaped.
+        self.assertIn(u'<tr><td><tt> HTTP_X_PROBE </tt></td><td> '
+                      u'&lt;b&gt;&amp;probe&lt;/b&gt; </td></tr>', page)
+        self.assertNotIn(u'<b>&probe', page)
+        # The sys.path row shows sys.exec_prefix (see KNOWN-BUGS).
+        self.assertIn(u'<tr><td><tt>sys.path</tt></td><td> /', page)
+        # The log has it all too, unescaped (each line labelled).
+        log = self.log('error')
+        self.assertIn(u'): [----- Python Information -----]', log)
+        self.assertIn(u'): \tHTTP_X_PROBE: <b>&probe</b>', log)
+
+    @unittest.expectedFailure
+    def test_driver_without_stealth_shows_sys_path(self):
+        # See KNOWN-BUGS: "The driver's error page shows sys.exec_prefix as
+        # sys.path".
+        self.allow_errors = True
+        self.no_stealth()
+        res = self.raw_request('nonexistent_module')
+        self.assertIn(u"<tr><td><tt>sys.path</tt></td><td> ['", res.out)
+
 
 # A POST whose body is not form data: cgi.FieldStorage then has no fields
 # and getfirst() raises TypeError, which the CGIs answer with a 400 page.

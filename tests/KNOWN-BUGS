@@ -988,3 +988,15 @@ comes on a line of its own; that is pinned too, not filed.)  Expected:
 the complaint on a line of its own.  Asserted by the `expectedFailure`
 test
 `CheckPermsTest.test_set_gid_wrapper_complaint_ends_its_line`.
+
+## The driver's error page shows sys.exec_prefix as sys.path
+
+Found by: `tests/e2e/test_cgi_public.py`
+`DriverTest.test_driver_without_stealth`.
+
+With `STEALTH_MODE = 0` in `scripts/driver`, the error page has a
+table of Python information.  `print_environment` fills its `sys.path`
+row with `sys.exec_prefix` (a copy-and-paste slip), so the row repeats
+the line above it; the error log has the right value.  Expected:
+`sys.path`.  Asserted by the `expectedFailure` test
+`DriverTest.test_driver_without_stealth_shows_sys_path`.
