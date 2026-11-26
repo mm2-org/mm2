@@ -1088,3 +1088,42 @@ bounces in the file are never registered.  Other unpickling errors
 skipped and the others are registered.  Asserted by the
 `expectedFailure` test
 `BounceEventsTest.test_unreadable_event_is_skipped`.
+
+## A refused SMTP login loses the post
+
+Found by: `tests/e2e/test_smtp_delivery.py`
+`SMTPAuthTest.test_wrong_password`, `test_greeting_refused`.
+
+With `SMTP_AUTH`, a login the server refuses raises
+`SMTPAuthenticationError` in `Connection.__connect()`
+(`Handlers/SMTPDirect.py`), and a refused greeting before it
+`SMTPHeloError`.  Both are `SMTPResponseException`s, which
+`bulkdeliver()` takes for the server refusing the message itself: with
+a 5xx code (535 for a wrong password) it adds no recipient to the
+failures, so that the members do not score bounces for a message the
+server did not like.  The post is then neither delivered, nor retried,
+nor shunted: it is gone, and the smtp log even reports the delivery as
+completed.  A wrong `SMTP_PASSWD` thus silently discards every post
+until it is noticed.  Expected: a failure to log in is a failure of the
+connection, not of the message; every recipient is retried as for the
+other connection errors.  Asserted by the `expectedFailure` test
+`SMTPAuthTest.test_wrong_password_is_retried`.
+
+## SMTPDirect shunts the post when STARTTLS fails
+
+Found by: `tests/e2e/test_smtp_delivery.py`
+`SMTPAuthTest.test_starttls_not_offered`,
+`test_connection_dropped_after_starttls`.
+
+With `SMTP_AUTH` and `SMTP_USE_TLS`, `Connection.__connect()`
+(`Handlers/SMTPDirect.py`) catches the errors of `starttls()` and of the
+EHLO after it with `except SMTPException`, but the module imports only
+`smtplib`: the name is not defined.  When the server does not offer
+STARTTLS, or the connection drops after the TLS handshake, the handler
+raises `NameError` instead of logging "SMTP TLS error" or "SMTP EHLO
+error"; the outgoing runner logs the traceback and shunts the post.
+(`bin/unshunt` delivers it once the settings are fixed.)  Expected:
+`smtplib.SMTPException`, so that the error is logged in smtp-failure and
+the recipients are retried as for the other connection errors.
+Asserted by the `expectedFailure` test
+`SMTPAuthTest.test_starttls_not_offered_is_retried`.

@@ -95,3 +95,8 @@ if os.environ.get('MMTEST_MAILMAN_USER'):
     MAILMAN_USER = os.environ['MMTEST_MAILMAN_USER']
 if os.environ.get('MMTEST_MAILMAN_GROUP'):
     MAILMAN_GROUP = os.environ['MMTEST_MAILMAN_GROUP']
+# Any other settings, as a Python literal dict, so that the strings are
+# native ones as in a site's mm_cfg.py: "{'SMTP_AUTH': 1}".
+if os.environ.get('MMTEST_SETTINGS'):
+    import ast as _ast
+    globals().update(_ast.literal_eval(os.environ['MMTEST_SETTINGS']))
