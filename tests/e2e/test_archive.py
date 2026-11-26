@@ -556,6 +556,65 @@ class TestRebuild(ArchiveBase):
         self.assertEqual(res.rc, 2)
         self.assertIn(u'No such list "nosuchlist"', res.err)
 
+    def test_bin_arch_start_and_end_of_a_given_mbox(self):
+        # --start and --end count the messages of the mbox from 0, and
+        # --end is inclusive.  Without -q every archived message is
+        # reported on stderr.
+        self.make_list()
+        self.post_all([self.mail(n, u'Message %d' % n)
+                       for n in range(1, 6)])
+        mbox = os.path.join(env.VAR, 'copy.mbox')
+        with io.open(os.path.join(env.VAR, 'archives', 'private',
+                                  'test.mbox', 'test.mbox'), 'rb') as f:
+            data = f.read()
+        with io.open(mbox, 'wb') as f:
+            f.write(data)
+        res = self.run_bin('arch', '--wipe', '--start=1', '-e', '2',
+                           'test', mbox)
+        self.assert_ok(res)
+        self.assertEqual(re.findall(r'#\d+ \S+', res.err),
+                         [u'#00001 <m2@example.com>',
+                          u'#00002 <m3@example.com>'])
+        page = self.page('2024-January', 'date.html')
+        self.assertIn(u'Message 2', page)
+        self.assertIn(u'Message 3', page)
+        for n in (1, 4, 5):
+            self.assertNotIn(u'Message %d' % n, page)
+
+    def test_bin_arch_wipe_of_a_scrubbing_list_without_attachments(self):
+        # scrub_nondigest, but no attachments directory to keep
+        self.make_list(scrub_nondigest=1)
+        self.post_all([self.mail(1, u'Plain')])
+        self.assertFalse(os.path.exists(os.path.join(self.archive_dir(),
+                                                     'attachments')))
+        self.assert_ok(self.run_bin('arch', '--wipe', '-q', 'test'))
+        self.assertEqual(self.periods(), ['2024-January'])
+
+    def test_bin_arch_usage(self):
+        res = self.run_bin('arch', '-h')
+        self.assertEqual(res.rc, 0)
+        self.assertIn(u'Rebuild a list\'s archive.', res.out)
+        self.assertEqual(res.err, u'')
+        self.create_list('test')
+        for args, msg in [(['--bogus', 'test'], u'option --bogus not '
+                           u'recognized'),
+                          (['-s', 'x', 'test'], u'Usage:'),
+                          (['--end=x', 'test'], u'Usage:'),
+                          ([], u'listname is required'),
+                          (['test', 'a', 'b'], u'Usage:')]:
+            res = self.run_bin('arch', *args)
+            self.assertEqual(res.rc, 1, args)
+            self.assertIn(msg, res.err, args)
+            self.assertEqual(res.out, u'', args)
+        res = self.run_bin('arch', 'test', os.path.join(env.VAR, 'none'))
+        self.assertEqual(res.rc, 3)
+        self.assertIn(u'Cannot open mbox file %s: [Errno 2] No such file'
+                      % os.path.join(env.VAR, 'none'), res.err)
+        # the list and the archiver lock were released
+        empty = os.path.join(env.VAR, 'empty.mbox')
+        io.open(empty, 'wb').close()
+        self.assert_ok(self.run_bin('arch', '-q', 'test', empty))
+
 
 
 class TestCleanarch(MailmanTestCase):
