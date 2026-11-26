@@ -356,7 +356,7 @@ def subscription_confirm(mlist, doc, cookie, cgidata):
                 lang = mlist.preferred_language
             i18n.set_language(lang)
             doc.set_language(lang)
-            if cgidata.has_key('digests'):
+            if 'digests' in cgidata:
                 try:
                     digest = int(cgidata.getfirst('digests'))
                 except ValueError:

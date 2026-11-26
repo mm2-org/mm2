@@ -71,7 +71,7 @@ class TransChecker:
         for key in self.regexp.findall(string):
             if self.escaped and self.escaped.match(key):
                 continue
-            if self.dict.has_key(key):
+            if key in self.dict:
                 self.dict[key] += 1
             else:
                 self.dict[key] = 1
@@ -81,7 +81,7 @@ class TransChecker:
         for key in self.regexp.findall(string):
             if self.escaped and self.escaped.match(key):
                 continue
-            if self.dict.has_key(key):
+            if key in self.dict:
                 self.dict[key] -= 1
             else:
                 self.errs.append(
@@ -226,7 +226,7 @@ class POParser:
                         if c == "\\":
                             # a quoted char...
                             c = self.f.read(1)
-                            if self.esc.has_key(c):
+                            if c in self.esc:
                                 self.msgid += self.esc[c]
                             else:
                                 self.msgid += c
@@ -264,7 +264,7 @@ class POParser:
                         if c == "\\":
                             # a quoted char...
                             c = self.f.read(1)
-                            if self.esc.has_key(c):
+                            if c in self.esc:
                                 self.msgstr += self.esc[c]
                             else:
                                 self.msgstr += c

@@ -173,7 +173,7 @@ class Article:
             self.msgid = str(self.sequence)
         else: self.msgid = id
 
-        if message.has_key('Subject'):
+        if 'Subject' in message:
             self.subject = str(message['Subject'])
         else:
             self.subject = _('No subject')
@@ -220,7 +220,7 @@ class Article:
         # Save any other interesting headers
         self.headers = {}
         for i in keepHeaders:
-            if message.has_key(i):
+            if i in message:
                 self.headers[i] = message[i]
 
         # Read the message body
@@ -502,7 +502,7 @@ class T:
                 artkey = article.threadKey
             if artkey is not None:
                 self.write_threadindex_entry(article, artkey.count('-') - 1)
-                if self.database.changed.has_key((archive,article.msgid)):
+                if (archive,article.msgid) in self.database.changed:
                     a1 = L[1]
                     a3 = L[3]
                     self.update_article(arcdir, article, a1, a3)
@@ -510,7 +510,7 @@ class T:
                         self.database.changed[(archive, a3.msgid)] = None
                     if a1 is not None:
                         key = archive, a1.msgid
-                        if not self.database.changed.has_key(key):
+                        if key not in self.database.changed:
                             self.update_article(arcdir, a1, L[0], L[2])
                         else:
                             del self.database.changed[key]
@@ -634,11 +634,11 @@ class T:
             self.write_article(arch, temp, os.path.join(archivedir,
                                                         filename))
 
-            if article.decoded.has_key('author'):
+            if 'author' in article.decoded:
                 author = fixAuthor(article.decoded['author'])
             else:
                 author = fixAuthor(article.author)
-            if article.decoded.has_key('stripped'):
+            if 'stripped' in article.decoded:
                 subject = article.decoded['stripped'].lower()
             else:
                 subject = article.subject.lower()
@@ -679,7 +679,7 @@ class T:
             # Get the oldest article with a matching subject, and
             # assume this is a follow-up to that article
             # But, use the subject that's in the database
-            if article.decoded.has_key('stripped'):
+            if 'stripped' in article.decoded:
                 subject = article.decoded['stripped'].lower()
             else:
                 subject = article.subject.lower()
@@ -836,7 +836,7 @@ class BSDDBdatabase(Database):
         self.threadIndex[key] = msgid
     def getArticle(self, archive, msgid):
         self.__openIndices(archive)
-        if self.__cachedict.has_key(msgid):
+        if msgid in self.__cachedict:
             self.__cachekeys.remove(msgid)
             self.__cachekeys.append(msgid)
             return self.__cachedict[msgid]

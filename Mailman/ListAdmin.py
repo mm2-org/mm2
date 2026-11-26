@@ -117,7 +117,7 @@ class ListAdmin:
         while True:
             next = self.next_request_id
             self.next_request_id += 1
-            if not self.__db.has_key(next):
+            if next not in self.__db:
                 break
         return next
 
