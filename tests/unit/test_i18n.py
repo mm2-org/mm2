@@ -248,6 +248,68 @@ class CtimeTest(I18nTestCase):
                 self.i18n.ctime('Fri, 12 Mar 2021 10:00:00 +0000'),
                 'Fri, 12 Mar 2021 10:00:00 +0000')
 
+    def test_out_of_range_values_are_shown_as_they_are(self):
+        # time.strptime() refuses these; ctime() then splits the string
+        # itself and takes the names from the C locale's %a and %b.  There
+        # is no time zone for such a date.
+        self.i18n.set_language('en')
+        self.assertEqual(self.i18n.ctime('Sun Mar 32 12:34:56 2021'),
+                         'Sun Mar 32 12:34:56 Server Local Time 2021')
+        self.assertEqual(self.i18n.ctime('mon jan  1 24:61:00 1999'),
+                         'Mon Jan  1 24:61:00 Server Local Time 1999')
+        self.i18n.set_language('de')
+        self.assertEqual(self.i18n.ctime('Sun Mar 32 12:34:56 2021'),
+                         b'So M\xe4r 32 12:34:56 Lokale Serverzeit 2021')
+
+    def test_five_fields_that_are_not_a_date(self):
+        self.i18n.set_language('en')
+        # not numbers: returned as they are
+        for date in ('Sun Mar xx 12:34:56 2021', 'Sun Mar 7 12:34 2021',
+                     'Sun Mar 7 aa:bb:cc 2021'):
+            self.assertEqual(self.i18n.ctime(date), date)
+        # names that are not English day and month names are not looked
+        # up: the string index fails.  Nothing in Mailman passes such a
+        # string (the archiver passes time.asctime() strings).
+        self.assertRaises(TypeError, self.i18n.ctime,
+                          'Son Mar 32 12:34:56 2021')
+        self.assertRaises(TypeError, self.i18n.ctime,
+                          'Sun Mrz 32 12:34:56 2021')
+
+    def test_daylight_saving_time_zone_name(self):
+        self.setenv('TZ', 'CET-1CEST,M3.5.0,M10.5.0/3')
+        time.tzset()
+        self.i18n.set_language('en')
+        # 2021-07-01 12:00:00 UTC is 14:00 summer time
+        self.assertEqual(self.i18n.ctime(1625140800),
+                         'Thu Jul  1 14:00:00 CEST 2021')
+        self.assertEqual(self.i18n.ctime(self.STAMP),
+                         'Sun Mar  7 13:34:56 CET 2021')
+        # strptime() never knows whether a string is summer time (dst is
+        # -1): ctime() goes through mktime() and localtime()
+        self.assertEqual(self.i18n.ctime('Thu Jul  1 14:00:00 2021'),
+                         'Thu Jul  1 14:00:00 CEST 2021')
+
+
+
+class CommandLocaleTest(I18nTestCase):
+    """With DISABLE_COMMAND_LOCALE_CSET, decided when the module is
+    imported, C_() is _() and tolocale() leaves the bytes alone."""
+
+    def test_disabled_command_locale_charset(self):
+        from Mailman import mm_cfg
+        try:
+            from importlib import reload as reload_module
+        except ImportError:
+            # Python 2: the builtin
+            reload_module = reload
+        self.patch(mm_cfg, 'DISABLE_COMMAND_LOCALE_CSET', 1)
+        self.addCleanup(reload_module, self.i18n)
+        reload_module(self.i18n)
+        self.assertIsNone(self.i18n._ctype_charset)
+        self.assertIs(self.i18n.C_, self.i18n._)
+        self.i18n.set_language('de')
+        self.assertEqual(self.i18n.tolocale(b'M\xe4rz'), b'M\xe4rz')
+
 
 if __name__ == '__main__':
     unittest.main()

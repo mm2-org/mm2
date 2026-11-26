@@ -2139,3 +2139,44 @@ class FindMemberChunksTest(AdminBase):
                                       'VARHELP=general/description'})
         self.assertIn('Configuration Help', res.text)
         self.assertIn('description', res.text)
+
+
+
+class SiteAdminCookieTest(AdminBase):
+    """With ALLOW_SITE_ADMIN_COOKIES, logging in with the site password
+    gives a cookie named "site" that works on every list's admin pages;
+    logging out zaps it together with the list's cookie."""
+
+    def setUp(self):
+        super(SiteAdminCookieTest, self).setUp()
+        self.assert_ok(self.run_bin('mmsitepass', 'sitepw'))
+        self.create_list('test', password=ADMIN_PW)
+        self.create_list('other', password=ADMIN_PW)
+
+    def site_login(self):
+        res = self.request('admin', 'test', method='POST',
+                           params=[('adminpw', 'sitepw')])
+        self.assertEqual(res.status, 200)
+        self.assertIn('Configuration Categories', res.text)
+        return res.cookies
+
+    def test_site_cookie(self):
+        self.env['MMTEST_SETTINGS'] = repr({'ALLOW_SITE_ADMIN_COOKIES': 1})
+        cookies = self.site_login()
+        self.assertEqual(sorted(cookies), ['site'])
+        # the one cookie opens every list
+        self.assertIn('Configuration Categories',
+                      self.get('general', cookies, listname='other').text)
+        res = self.get('logout', cookies)
+        zapped = [v for n, v in res.headers if n.lower() == 'set-cookie'
+                  and 'Max-Age=0' in v]
+        self.assertEqual(sorted(v.split('=')[0] for v in zapped),
+                         ['site', 'test+admin'])
+        self.assertIn('adminpw', self.form(res)['fields'])
+
+    def test_without_the_setting_the_site_password_gives_a_list_cookie(self):
+        cookies = self.site_login()
+        self.assertEqual(sorted(cookies), ['test+admin'])
+        # which is the list's: it does not open the other list
+        self.assertNotIn('Configuration Categories',
+                         self.get('general', cookies, listname='other').text)
