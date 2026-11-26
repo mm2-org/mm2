@@ -1,0 +1,353 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test Administrative Database</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<h2>Administrative requests for mailing list: <em>Test</em></h2>This page contains a summary of the current set of administrative
+requests requiring your approval for the
+<a href="http://localhost.localdomain/mailman/admin/test"><em>Test</em> mailing list</a>.
+First, you will find the list of pending
+subscription and unsubscription requests, if any, followed by any
+postings being held for your approval.
+
+<p>For each administrative request, please select the action to take,
+clicking on the <b>Submit All Data</b> button when finished.
+<a href="http://localhost.localdomain/mailman/admindb/test?details=instructions">More detailed instructions</a> are also
+available.
+
+<p>You can also <a href="http://localhost.localdomain/mailman/admindb/test?details=all">view the details</a> of all
+held postings.
+
+<FORM action="http://localhost.localdomain/mailman/admindb/test" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+<center><INPUT name="submit" type="SUBMIT" value="Submit All Data" ></center><center><label><INPUT name="discardalldefersp" type="CHECKBOX" value="0" >&nbsp;Discard all messages marked <em>Defer</em></label></center><hr><center><h2>Subscription Requests</h2></center>
+  <table BORDER="2">
+    <tr>
+      <td><center><strong>Address/name/time</strong></center></td>
+      <td><center><strong>Your decision</strong></center></td>
+      <td><center><strong>Reason for refusal</strong></center></td>
+    </tr>
+    <tr>
+      <td>newbie@example.com<br><em></em><br><DATE></td>
+      <td>
+<table CELLSPACING="5">
+  <tr>
+    <td><label><INPUT name="4" type="RADIO" value="0" CHECKED >Defer</label></td>
+    <td><label><INPUT name="4" type="RADIO" value="4" >Approve</label></td>
+    <td><label><INPUT name="4" type="RADIO" value="2" >Reject</label></td>
+    <td><label><INPUT name="4" type="RADIO" value="3" >Discard</label></td>
+  </tr>
+</table>
+<br><label><INPUT name="ban-4" type="CHECKBOX" value="1" >&nbsp;Permanently ban from this list</label></td>
+      <td><INPUT name="comment-4" type="TEXT" value="" size="40" ></td>
+    </tr>
+  </table>
+<hr><center><h2>Unsubscription Requests</h2></center>
+  <table BORDER="2">
+    <tr>
+      <td><center><strong>User address/name</strong></center></td>
+      <td><center><strong>Your decision</strong></center></td>
+      <td><center><strong>Reason for refusal</strong></center></td>
+    </tr>
+    <tr>
+      <td>member@example.com<br><em></em></td>
+      <td>
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT name="5" type="RADIO" value="0" CHECKED >Defer</label></td>
+              <td><label><INPUT name="5" type="RADIO" value="5" >Approve</label></td>
+              <td><label><INPUT name="5" type="RADIO" value="2" >Reject</label></td>
+              <td><label><INPUT name="5" type="RADIO" value="3" >Discard</label></td>
+            </tr>
+          </table>
+</td>
+      <td><INPUT name="comment-5" type="TEXT" value="" size="45" ></td>
+    </tr>
+  </table>
+<hr><center><h2>Held Messages</h2></center>
+  <table BORDER="0">
+    <tr>
+      <td>
+          <table BORDER="1">
+            <tr>
+              <td COLSPAN="2"><center><strong>From:</strong>other@example.net</center></td>
+            </tr>
+            <tr>
+              <td>
+                  <table BORDER="0">
+                    <tr>
+                      <td COLSPAN="2">Action to take on all these held messages:</td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2">
+                          <table CELLPADDING="0" CELLSPACING="5">
+                            <tr>
+                              <td>&nbsp;&nbsp;&nbsp;Defer&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Accept&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Reject&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Discard&nbsp;&nbsp;&nbsp;</td>
+                            </tr>
+                            <tr>
+                              <td><center><INPUT name="senderaction-other%40example.net" type="RADIO" value="0" CHECKED ><div class=hidden>Defer</div></center></td>
+                              <td><center><INPUT name="senderaction-other%40example.net" type="RADIO" value="1" ><div class=hidden>Accept</div></center></td>
+                              <td><center><INPUT name="senderaction-other%40example.net" type="RADIO" value="2" ><div class=hidden>Reject</div></center></td>
+                              <td><center><INPUT name="senderaction-other%40example.net" type="RADIO" value="3" ><div class=hidden>Discard</div></center></td>
+                            </tr>
+                          </table>
+</td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><label><INPUT name="senderpreserve-other%40example.net" type="CHECKBOX" value="1" >&nbsp;Preserve messages for the site administrator</label></td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><label><INPUT name="senderforward-other%40example.net" type="CHECKBOX" value="1" >&nbsp;Forward messages (individually) to:</label></td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><INPUT name="senderforwardto-other%40example.net" type="TEXT" value="test-owner@localhost.localdomain" size="40" ></td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><label><INPUT name="senderfilterp-other%40example.net" type="CHECKBOX" value="1" >&nbsp;Add <b>other@example.net</b> to one of these sender filters:</label></td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2">
+                          <table CELLPADDING="0" CELLSPACING="5">
+                            <tr>
+                              <td>&nbsp;&nbsp;&nbsp;Accepts&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Holds&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Rejects&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Discards&nbsp;&nbsp;&nbsp;</td>
+                            </tr>
+                            <tr>
+                              <td><center><INPUT name="senderfilter-other%40example.net" type="RADIO" value="6" ><div class=hidden>Accepts</div></center></td>
+                              <td><center><INPUT name="senderfilter-other%40example.net" type="RADIO" value="7" ><div class=hidden>Holds</div></center></td>
+                              <td><center><INPUT name="senderfilter-other%40example.net" type="RADIO" value="2" ><div class=hidden>Rejects</div></center></td>
+                              <td><center><INPUT name="senderfilter-other%40example.net" type="RADIO" value="3" CHECKED ><div class=hidden>Discards</div></center></td>
+                            </tr>
+                          </table>
+</td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><label><INPUT name="senderbanp-other%40example.net" type="CHECKBOX" value="1" >&nbsp;Ban <b>other@example.net</b> from ever subscribing to this
+                    mailing list</label></td>
+                    </tr>
+                  </table>
+</td>
+              <td>
+                  <table BORDER="0">
+                    <tr>
+                      <td COLSPAN="2">Click on the message number to view the individual
+            message, or you can <a href="http://localhost.localdomain/mailman/admindb/test?sender=other%40example.net">view all messages from other@example.net</a></td>
+                    </tr>
+                    <tr>
+                      <td>&nbsp;</td>
+                      <td>&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td>
+                          <table BORDER="0">
+                            <tr>
+                              <td><a href="http://localhost.localdomain/mailman/admindb/test?msgid=3">[1]</a></td>
+                              <td><strong>Subject:</strong></td>
+                              <td>Elsewhere</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Size:</strong></td>
+                              <td>386 bytes</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Reason:</strong></td>
+                              <td>Post by non-member to a members-only list</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Received:</strong></td>
+                              <td><DATE></td>
+                            </tr>
+                            <tr>
+                              <td><INPUT name="other%40example.net" type="hidden" value="3" ></td>
+                            </tr>
+                          </table>
+</td>
+                    </tr>
+                  </table>
+</td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td>
+          <table BORDER="1">
+            <tr>
+              <td COLSPAN="2"><center><strong>From:</strong>stranger@example.org</center></td>
+            </tr>
+            <tr>
+              <td>
+                  <table BORDER="0">
+                    <tr>
+                      <td COLSPAN="2">Action to take on all these held messages:</td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2">
+                          <table CELLPADDING="0" CELLSPACING="5">
+                            <tr>
+                              <td>&nbsp;&nbsp;&nbsp;Defer&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Accept&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Reject&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Discard&nbsp;&nbsp;&nbsp;</td>
+                            </tr>
+                            <tr>
+                              <td><center><INPUT name="senderaction-stranger%40example.org" type="RADIO" value="0" CHECKED ><div class=hidden>Defer</div></center></td>
+                              <td><center><INPUT name="senderaction-stranger%40example.org" type="RADIO" value="1" ><div class=hidden>Accept</div></center></td>
+                              <td><center><INPUT name="senderaction-stranger%40example.org" type="RADIO" value="2" ><div class=hidden>Reject</div></center></td>
+                              <td><center><INPUT name="senderaction-stranger%40example.org" type="RADIO" value="3" ><div class=hidden>Discard</div></center></td>
+                            </tr>
+                          </table>
+</td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><label><INPUT name="senderpreserve-stranger%40example.org" type="CHECKBOX" value="1" >&nbsp;Preserve messages for the site administrator</label></td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><label><INPUT name="senderforward-stranger%40example.org" type="CHECKBOX" value="1" >&nbsp;Forward messages (individually) to:</label></td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><INPUT name="senderforwardto-stranger%40example.org" type="TEXT" value="test-owner@localhost.localdomain" size="40" ></td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><label><INPUT name="senderfilterp-stranger%40example.org" type="CHECKBOX" value="1" >&nbsp;Add <b>stranger@example.org</b> to one of these sender filters:</label></td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2">
+                          <table CELLPADDING="0" CELLSPACING="5">
+                            <tr>
+                              <td>&nbsp;&nbsp;&nbsp;Accepts&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Holds&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Rejects&nbsp;&nbsp;&nbsp;</td>
+                              <td>&nbsp;&nbsp;&nbsp;Discards&nbsp;&nbsp;&nbsp;</td>
+                            </tr>
+                            <tr>
+                              <td><center><INPUT name="senderfilter-stranger%40example.org" type="RADIO" value="6" ><div class=hidden>Accepts</div></center></td>
+                              <td><center><INPUT name="senderfilter-stranger%40example.org" type="RADIO" value="7" ><div class=hidden>Holds</div></center></td>
+                              <td><center><INPUT name="senderfilter-stranger%40example.org" type="RADIO" value="2" ><div class=hidden>Rejects</div></center></td>
+                              <td><center><INPUT name="senderfilter-stranger%40example.org" type="RADIO" value="3" CHECKED ><div class=hidden>Discards</div></center></td>
+                            </tr>
+                          </table>
+</td>
+                    </tr>
+                    <tr>
+                      <td COLSPAN="2"><label><INPUT name="senderbanp-stranger%40example.org" type="CHECKBOX" value="1" >&nbsp;Ban <b>stranger@example.org</b> from ever subscribing to this
+                    mailing list</label></td>
+                    </tr>
+                  </table>
+</td>
+              <td>
+                  <table BORDER="0">
+                    <tr>
+                      <td COLSPAN="2">Click on the message number to view the individual
+            message, or you can <a href="http://localhost.localdomain/mailman/admindb/test?sender=stranger%40example.org">view all messages from stranger@example.org</a></td>
+                    </tr>
+                    <tr>
+                      <td>&nbsp;</td>
+                      <td>&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td>
+                          <table BORDER="0">
+                            <tr>
+                              <td><a href="http://localhost.localdomain/mailman/admindb/test?msgid=1">[1]</a></td>
+                              <td><strong>Subject:</strong></td>
+                              <td>Let me in</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Size:</strong></td>
+                              <td>380 bytes</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Reason:</strong></td>
+                              <td>Post by non-member to a members-only list</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Received:</strong></td>
+                              <td><DATE></td>
+                            </tr>
+                            <tr>
+                              <td><INPUT name="stranger%40example.org" type="hidden" value="1" ></td>
+                            </tr>
+                          </table>
+</td>
+                    </tr>
+                    <tr>
+                      <td>
+                          <table BORDER="0">
+                            <tr>
+                              <td><a href="http://localhost.localdomain/mailman/admindb/test?msgid=2">[2]</a></td>
+                              <td><strong>Subject:</strong></td>
+                              <td>Second try</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Size:</strong></td>
+                              <td>382 bytes</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Reason:</strong></td>
+                              <td>Post by non-member to a members-only list</td>
+                            </tr>
+                            <tr>
+                              <td>&nbsp;</td>
+                              <td><strong>Received:</strong></td>
+                              <td><DATE></td>
+                            </tr>
+                            <tr>
+                              <td><INPUT name="stranger%40example.org" type="hidden" value="2" ></td>
+                            </tr>
+                          </table>
+</td>
+                    </tr>
+                  </table>
+</td>
+            </tr>
+          </table>
+</td>
+    </tr>
+  </table>
+<hr><center><label><INPUT name="discardalldefersp" type="CHECKBOX" value="0" >&nbsp;Discard all messages marked <em>Defer</em></label></center><center><INPUT name="submit" type="SUBMIT" value="Submit All Data" ></center>
+</FORM>
+
+<div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/test/logout"><b>Logout</b></a></font></div>
+<hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

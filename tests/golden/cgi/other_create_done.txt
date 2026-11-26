@@ -1,0 +1,53 @@
+Status: 200
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Mailing list creation results</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td BGCOLOR="#99ccff"><center><strong><font size="+1">Mailing list creation results</font></strong></center></td>
+  </tr>
+  <tr>
+    <td>You have successfully created the mailing list
+    <b>newlist</b> and notification has been sent to the list owner
+    <b>newowner@example.com</b>.  You can now:</td>
+  </tr>
+  <tr>
+    <td>
+        <ul>
+        <li><a href="http://localhost.localdomain/mailman/listinfo/newlist">Visit the list's info page</a>
+        <li><a href="http://localhost.localdomain/mailman/admin/newlist">Visit the list's admin page</a>
+        <li><a href="../create">Create another list</a>
+        </ul>
+</td>
+  </tr>
+</table>
+<hr>Return to the <a href="../listinfo">general list overview</a><br>Return to the <a href="../admin">administrative list overview</a>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+
+</BODY>
+</HTML>

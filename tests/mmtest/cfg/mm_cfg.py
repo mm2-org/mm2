@@ -41,3 +41,8 @@ if os.environ.get('MMTEST_BAD_SHUNT_ARCHIVE_DIRECTORY'):
 # Seconds a CSRF token of a web form is valid (default: an hour).
 if os.environ.get('MMTEST_FORM_LIFETIME'):
     FORM_LIFETIME = int(os.environ['MMTEST_FORM_LIFETIME'])
+# Let list owners delete their lists through the rmlist CGI (default: No,
+# which makes the CGI refuse everybody).
+if os.environ.get('MMTEST_OWNERS_CAN_DELETE_THEIR_OWN_LISTS'):
+    OWNERS_CAN_DELETE_THEIR_OWN_LISTS = int(
+        os.environ['MMTEST_OWNERS_CAN_DELETE_THEIR_OWN_LISTS'])

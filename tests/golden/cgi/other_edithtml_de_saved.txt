@@ -1,0 +1,49 @@
+Status: 200
+Set-Cookie: de+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=iso-8859-1
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<TITLE>De -- html für Allgemeine Informationsseite der Liste bearbeiten</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<h1>De:</h1><h1>Allgemeine Informationsseite der Liste</h1><hr><font size="+1"><a href="../../admin/de">Ansehen oder bearbeiten der Listenkonfiguration.</a></font><br><font size="+1"><a href="../../edithtml/de">Texte und öffentliche HTML-Seiten anpassen</a></font><p><hr>
+<FORM action="../../edithtml/de/listinfo.html" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+<INPUT type="Submit" name="editlang-button" value="Editiere die Schablone für">
+  <Select name="language">
+   <option value="de" Selected> Deutsch </option>
+   <option value="en"> Englisch (USA) </option>
+  </Select><INPUT name="langform" type="HIDDEN" value="True" >
+</FORM>
+<hr>
+<FORM action="../../edithtml/de/listinfo.html" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+<TEXTAREA NAME=html_code ROWS=40 COLS=75 WRAP=soft>&lt;html&gt;&lt;title&gt;Grüße aus Köln&lt;/title&gt;&lt;/html&gt;
+</TEXTAREA><p>Wenn Sie mit den Änderungen fertig sind...<INPUT name="submit" type="SUBMIT" value="Änderungen übermitteln" >
+</FORM>
+<hr><address>Die Mailingliste <a href="../../listinfo/de">De</a> wird betrieben von <a href="mailto:de-owner@localhost.localdomain">de-owner at localhost.localdomain</a><br><a href="../../admin/de">De Schnittstelle zur Administration</a> (Authentifikation erforderlich)<br><a href="../../listinfo">Übersicht aller Mailinglisten auf localhost.localdomain</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

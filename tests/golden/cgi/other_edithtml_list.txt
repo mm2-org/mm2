@@ -1,0 +1,54 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test -- HTML Page Editing</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<h1>Test -- HTML Page Editing</h1><h2>Select page to edit:</h2><font size="+2">
+<ul>
+<li><a href="../edithtml/test/listinfo.html">General list information page</a>
+<li><a href="../edithtml/test/subscribe.html">Subscribe results page</a>
+<li><a href="../edithtml/test/options.html">User specific options page</a>
+<li><a href="../edithtml/test/subscribeack.txt">Welcome email text file</a>
+<li><a href="../edithtml/test/masthead.txt">Digest masthead</a>
+<li><a href="../edithtml/test/postheld.txt">User notice of held post</a>
+<li><a href="../edithtml/test/approve.txt">User notice of held subscription</a>
+<li><a href="../edithtml/test/refuse.txt">Notice of post refused by moderator</a>
+<li><a href="../edithtml/test/invite.txt">Invitation to join list</a>
+<li><a href="../edithtml/test/verify.txt">Request to confirm subscription</a>
+<li><a href="../edithtml/test/unsub.txt">Request to confirm unsubscription</a>
+<li><a href="../edithtml/test/nomoretoday.txt">User notice of autoresponse limit</a>
+<li><a href="../edithtml/test/postack.txt">User post acknowledgement</a>
+<li><a href="../edithtml/test/disabled.txt">Subscription disabled by bounce warning</a>
+<li><a href="../edithtml/test/admlogin.html">Admin/moderator login page</a>
+<li><a href="../edithtml/test/private.html">Private archive login page</a>
+<li><a href="../edithtml/test/userpass.txt">On demand password reminder</a>
+</ul>
+</font><hr><address><a href="../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

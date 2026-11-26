@@ -1,0 +1,29 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: test-owner@localhost.localdomain
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: New subscription request to list Test from newbie@example.com
+from: test-owner@localhost.localdomain
+to: test-owner@localhost.localdomain
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: list
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your authorization is required for a mailing list subscription request
+approval:
+
+    For:  newbie@example.com
+    List: test@localhost.localdomain
+
+At your convenience, visit:
+
+    http://localhost.localdomain/mailman/admindb/test
+
+to process the request.

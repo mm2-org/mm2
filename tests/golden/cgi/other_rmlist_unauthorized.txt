@@ -1,0 +1,83 @@
+Status: 200
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Permanently remove mailing list Test</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td BGCOLOR="#99ccff"><center><strong><font size="+1">Permanently remove mailing list <em>Test</em></font></strong></center></td>
+  </tr>
+  <tr>
+    <td><h3><strong><font color="#ff0000" size="+2">Error: </font><em>You are not authorized to delete this mailing list</em></strong></h3></td>
+  </tr>
+  <tr>
+    <td>This page allows you as the list owner, to permanently
+    remove this mailing list from the system.  <strong>This action is not
+    undoable</strong> so you should undertake it only if you are absolutely
+    sure this mailing list has served its purpose and is no longer necessary.
+
+    <p>Note that no warning will be sent to your list members and after this
+    action, any subsequent messages sent to the mailing list, or any of its
+    administrative addreses will bounce.
+
+    <p>You also have the option of removing the archives for this mailing list
+    at this time.  It is almost always recommended that you do
+    <strong>not</strong> remove the archives, since they serve as the
+    historical record of your mailing list.
+
+    <p>For your safety, you will be asked to reconfirm the list password.
+    </td>
+  </tr>
+  <tr>
+    <td>
+        <FORM action="../rmlist/test" method="POST" >
+
+          <table CELLPADDING="4" WIDTH="100%" CELLSPACING="3" BORDER="0">
+            <tr>
+              <td BGCOLOR="#dddddd"><div align="right">List password:</div></td>
+              <td BGCOLOR="#dddddd"><INPUT name="password" type="PASSWORD" value="" size="40" ></td>
+            </tr>
+            <tr>
+              <td BGCOLOR="#dddddd"><div align="right">Also delete archives?</div></td>
+              <td BGCOLOR="#dddddd">
+                  <table CELLSPACING="5">
+                    <tr>
+                      <td><label><INPUT name="delarchives" type="RADIO" value="0" CHECKED >No</label></td>
+                      <td><label><INPUT name="delarchives" type="RADIO" value="1" >Yes</label></td>
+                    </tr>
+                  </table>
+</td>
+            </tr>
+            <tr>
+              <td COLSPAN="2"><center><a href="../admin/test"><b>Cancel</b> and return to list administration</a></center></td>
+            </tr>
+            <tr>
+              <td COLSPAN="2"><center><INPUT name="doit" type="SUBMIT" value="Delete this list" ></center></td>
+            </tr>
+          </table>
+
+        </FORM>
+</td>
+  </tr>
+</table>
+
+</BODY>
+</HTML>

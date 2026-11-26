@@ -185,6 +185,20 @@ Found by `tests/e2e/test_cgi_admin.py`
 is asserted by the `expectedFailure` test
 `CSRFTest.test_csrf_empty_token_is_refused`.
 
+The admindb CGI crashes in the same way: it reads its form with
+`keep_blank_values=1` and calls `csrf_check` (`admindb.py` line 147) before
+the authentication, so a POST to `admindb/<list>` with `csrf_token=` empty
+and any field outside `adminpw`, `admlogin`, `msgid`, `sender` and `details`
+ends in the "Bug in Mailman" page and an `EOFError` traceback in
+`var/logs/error`, with or without a login cookie.  Found by
+`tests/e2e/test_cgi_admin_other.py`
+`CSRFTest.test_csrf_empty_token_crashes_the_script`; the correct behaviour is
+asserted by the `expectedFailure` test `CSRFTest.test_csrf_empty_token_is_refused`.
+The edithtml CGI is not affected: it reads its form without
+`keep_blank_values`, so an empty `csrf_token` is dropped and counts as a
+missing token, which is refused cleanly
+(`EditHTMLTest.test_edithtml_empty_token_is_refused`, a normal passing test).
+
 ## Private roster: Remind and Unsubscribe pages tell members from non-members
 
 Found by: `tests/e2e/test_cgi_options.py`
@@ -323,3 +337,52 @@ bytes").  Expected: the whole file in the declared charset.  Asserted by
 the `expectedFailure` test
 `LanguageTest.test_config_list_header_is_in_the_declared_charset`.
 `mmtest.case.list_config` reads such output with the cookie replaced.
+
+## Admindb view pages say "Database Updated..."
+
+Found by: `tests/e2e/test_cgi_admin_other.py`
+`ViewTest.test_viewing_says_database_updated`.
+
+`admindb.py` takes any request with a form key as a form submission.  For a
+GET of `admindb/<list>?sender=<address>` or `?msgid=<id>` the keys are
+`sender` or `msgid` (safe parameters for the token check, but still keys), so
+the page is titled "<list> Administrative Database Results" and starts with
+the heading "Database Updated...", although `process_form` did nothing.  The
+overview, `?details=all` and `?details=instructions` do not say it.
+Expected: no such heading for a view.  Asserted by the `expectedFailure` test
+`ViewTest.test_viewing_does_not_say_database_updated`.
+
+## Admindb sender filter without a choice crashes
+
+Found by: `tests/e2e/test_cgi_admin_other.py`
+`SenderActionsTest.test_sender_filter_without_choice_crashes`.
+
+In `process_form`, for a checked "Add <sender> to one of these sender filters"
+box, `which = int(actions.get('senderfilter'))` is guarded by
+`except ValueError` ("Bogus form"), which handles a wrong value.  A request
+with `senderfilterp-<sender>` and no `senderfilter-<sender>` gives
+`int(None)`, a `TypeError`, so the script ends in the "Bug in Mailman" page
+and a traceback in `var/logs/error`, and the other decisions of the same
+submission (processed in dictionary order) may not be saved.  A browser never
+sends this (one radio button is always selected), so it needs a crafted
+request.  Expected: ignored like a bogus value.  Asserted by the
+`expectedFailure` test
+`SenderActionsTest.test_sender_filter_without_choice_is_ignored`.
+
+## Private archive mbox download fails for the longest list name
+
+Found by: `tests/e2e/test_cgi_admin_other.py`
+`PrivateTest.test_private_mbox_of_the_longest_list_name_is_not_found`.
+
+The mbox of a list is fetched from `private/<list>.mbox/<list>.mbox`.
+`Utils.GetPathPieces` (the fix for LP #1780874) cuts the first piece of the
+path to the length of the longest list name (`MAX_LISTNAME_LENGTH` is 0, so
+it is computed), logs "Hostile listname" to `var/logs/mischief` and appends
+"...".  `<list>.mbox` is five characters longer than the list, so for the
+list with the longest name, and for any list whose name is less than five
+characters shorter than the longest, the page is "No such list
+<em>test.mb...</em>" with a 404 and a line in `var/logs/error`.  With a
+longer list on the site the same URL works
+(`PrivateTest.test_private_mbox`).  Expected: the mbox is served for every
+list.  Asserted by the `expectedFailure` test
+`PrivateTest.test_private_mbox_of_the_longest_list_name_is_served`.

@@ -1,0 +1,117 @@
+Status: 200
+Set-Cookie: ja+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=euc-jp
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=euc-jp">
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<h2>メーリングリストに対する管理申請 <em>Ja</em></h2>このページは、承認のために保留されている
+<em>Ja</em>メーリングリストの投稿の一部が表示します。
+現在の表示は: すべての保留メール。
+
+<p>それぞれの管理申請に対する処理を選択してください。
+選択後に、<b>全部送信</b> ボタンをクリックしてください。
+<a href="http://localhost.localdomain/mailman/admindb/ja?details=instructions">詳しい説明</a> もあります。
+
+<p>また、全ての管理申請の <a href="http://localhost.localdomain/mailman/admindb/ja">要約を見る</a>
+こともできます。
+
+<FORM action="http://localhost.localdomain/mailman/admindb/ja" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+<center><INPUT name="submit" type="SUBMIT" value="全部送信" ></center><hr><center><h2>投稿は承認のため保留</h2></center>
+  <table CELLPADDING="0" WIDTH="100%" CELLSPACING="0">
+    <tr>
+      <td ALIGN="right"><strong>発信者:</strong></td>
+      <td>stranger@example.org</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>件名:</strong></td>
+      <td>日本語の件名</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>理由:</strong></td>
+      <td>会員限定リストへの非会員の投稿</td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>受信:</strong></td>
+      <td><DATE></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>処置:</strong></td>
+      <td>
+          <table CELLPADDING="0" CELLSPACING="5">
+            <tr>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;延期&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;承認&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;拒否&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+              <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;破棄&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            </tr>
+            <tr>
+              <td><center><INPUT name="1" type="RADIO" value="0" CHECKED ><div class=hidden>延期</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="1" ><div class=hidden>承認</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="2" ><div class=hidden>拒否</div></center></td>
+              <td><center><INPUT name="1" type="RADIO" value="3" ><div class=hidden>破棄</div></center></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><label><INPUT name="preserve-1" type="CHECKBOX" value="on" >&nbsp;サイト管理者のためにメールを保管する</label></td>
+    </tr>
+    <tr>
+      <td>&nbsp;</td>
+      <td><label><INPUT name="forward-1" type="CHECKBOX" value="on" >&nbsp;さらに、このメールを転送:</label><INPUT name="forward-addr-1" type="TEXT" value="ja-owner@localhost.localdomain" size="47" ></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>この投稿を拒否する場合、<br>その理由 (オプショナル):</strong></td>
+      <td><TEXTAREA NAME=comment-1 ROWS=4 COLS=76 WRAP=soft>会員以外の方はこのリストに投稿できません</TEXTAREA></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>メールヘッダ:</strong></td>
+      <td><TEXTAREA NAME=headers-1 ROWS=10 COLS=76 WRAP=soft READONLY>Content-Type: text/plain; charset=&quot;iso-2022-jp&quot;
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+From: stranger@example.org
+To: ja@localhost.localdomain
+Subject: =?iso-2022-jp?b?GyRCRnxLXDhsJE43b0w+GyhC?=
+Message-ID: &lt;mmtest-0001@example.com&gt;
+Date: <DATE></TEXTAREA></td>
+    </tr>
+    <tr>
+      <td ALIGN="right"><strong>メールの抜書き:</strong></td>
+      <td><TEXTAREA NAME=fulltext-1 ROWS=10 COLS=76 WRAP=soft READONLY>こんにちは、世界。
+テストです。
+</TEXTAREA></td>
+    </tr>
+  </table>
+<p><hr><center><INPUT name="submit" type="SUBMIT" value="全部送信" ></center>
+</FORM>
+
+<div align="right"><font size="+2"><a href="http://localhost.localdomain/mailman/admindb/ja/logout"><b>ログアウト</b></a></font></div>
+<hr><address><a href="../listinfo/ja">Ja</a> リスト管理人 <a href="mailto:ja-owner@localhost.localdomain">ja-owner at localhost.localdomain</a><br><a href="../admin/ja">Ja 管理用ページ</a> (パスワードが必要です)<br><a href="../listinfo">localhost.localdomain の全メーリングリスト一覧</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>

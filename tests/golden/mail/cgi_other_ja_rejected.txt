@@ -1,0 +1,30 @@
+mailfrom: ja-bounces@localhost.localdomain
+rcpttos: stranger@example.org
+mime-version: 1.0
+content-type: text/plain; charset="iso-2022-jp"
+content-transfer-encoding: 7bit
+subject: Ja メーリングリストへの申請は却下されました
+from: ja-owner@localhost.localdomain
+to: stranger@example.org
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: ja@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <ja.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: ja-bounces@localhost.localdomain
+sender: "Ja" <ja-bounces@localhost.localdomain>
+--- part 1 text/plain iso-2022-jp
+Ja メーリングリストに送られた以下の申請は、
+リスト司会者により拒否されました。
+
+    件名 日本語の件名 で投稿されたメール
+
+司会者による拒否の理由は以下の通りです。
+
+"Non-members are not allowed to post messages to this list."
+
+この件に関する質問コメントは以下のリスト管理者宛にお願いします。
+
+    ja-owner@localhost.localdomain

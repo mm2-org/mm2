@@ -1,0 +1,20 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: stranger@example.org
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Your message to Test awaits moderator approval
+from: test-owner@localhost.localdomain
+to: stranger@example.org
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your post "Edited notice" to Test is held. Reason: Post by non-member
+to a members-only list

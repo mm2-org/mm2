@@ -1,0 +1,31 @@
+mailfrom: test-bounces@localhost.localdomain
+rcpttos: other@example.net
+mime-version: 1.0
+content-type: text/plain; charset="us-ascii"
+content-transfer-encoding: 7bit
+subject: Request to mailing list Test rejected
+from: test-owner@localhost.localdomain
+to: other@example.net
+message-id: <VOLATILE>
+date: <VOLATILE>
+precedence: bulk
+x-beenthere: test@localhost.localdomain
+x-mailman-version: <VOLATILE>
+list-id: <test.localhost.localdomain>
+x-list-administrivia: yes
+errors-to: test-bounces@localhost.localdomain
+sender: "Test" <test-bounces@localhost.localdomain>
+--- part 1 text/plain us-ascii
+Your request to the Test mailing list
+
+    Posting of your message titled "Post 2"
+
+has been rejected by the list moderator.  The moderator gave the
+following reason for rejecting your request:
+
+"Non-members are not allowed to post messages to this list."
+
+Any questions or comments should be directed to the list administrator
+at:
+
+    test-owner@localhost.localdomain

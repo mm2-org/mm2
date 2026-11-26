@@ -1,0 +1,187 @@
+Status: 200
+Set-Cookie: test+admin=<TOKEN>; Path=/mailman/; Version=1
+Content-Type: text/html; charset=us-ascii
+
+
+<HTML>
+<HEAD>
+<LINK REL="SHORTCUT ICON" HREF="/icons/mm-icon.png">
+<META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+<TITLE>Test -- Edit html for General list information page</TITLE>
+<style type="text/css">
+    div.hidden
+        {position:absolute;
+        left:-10000px;
+        top:auto;
+        width:1px;
+        height:1px;
+        overflow:hidden;}
+</style>
+
+</HEAD>
+<BODY bgcolor="white"
+dir="ltr">
+<h1>Test:</h1><h1>General list information page</h1><hr><font size="+1"><a href="../../admin/test">View or edit the list configuration information.</a></font><br><font size="+1"><a href="../../edithtml/test">Edit the public HTML pages and text files</a></font><p><hr>
+<FORM action="../../edithtml/test/listinfo.html" method="POST" >
+<input type="hidden" name="csrf_token" value="<TOKEN>">
+<TEXTAREA NAME=html_code ROWS=40 COLS=75 WRAP=soft>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.01 Transitional//EN&quot;&gt;
+&lt;!-- $Revision: 5865 $ --&gt;
+&lt;HTML&gt;
+  &lt;HEAD&gt;
+    &lt;TITLE&gt;&lt;MM-List-Name&gt; Info Page&lt;/TITLE&gt;
+
+  &lt;/HEAD&gt;
+  &lt;BODY BGCOLOR=&quot;#ffffff&quot;&gt;
+
+    &lt;P&gt;
+      &lt;TABLE BORDER=&quot;0&quot; CELLSPACING=&quot;4&quot; CELLPADDING=&quot;5&quot;&gt;
+	&lt;TR&gt;
+	  &lt;TD COLSPAN=&quot;2&quot; WIDTH=&quot;100%&quot; BGCOLOR=&quot;#99CCFF&quot; ALIGN=&quot;CENTER&quot;&gt;
+	    &lt;B&gt;&lt;FONT COLOR=&quot;#000000&quot; SIZE=&quot;+1&quot;&gt;&lt;MM-List-Name&gt; --
+	&lt;MM-List-Description&gt;&lt;/FONT&gt;&lt;/B&gt;
+	  &lt;/TD&gt;
+	&lt;/TR&gt;
+	&lt;tr&gt;
+	    &lt;td colspan=&quot;2&quot;&gt;
+	      &lt;p&gt;&amp;nbsp;
+	    &lt;/td&gt;
+	  &lt;/tr&gt;
+	  &lt;tr&gt;
+	    &lt;TD COLSPAN=&quot;1&quot; WIDTH=&quot;100%&quot; BGCOLOR=&quot;#FFF0D0&quot;&gt;
+	      &lt;B&gt;&lt;FONT COLOR=&quot;#000000&quot;&gt;About &lt;MM-List-Name&gt;&lt;/FONT&gt;&lt;/B&gt;
+	    &lt;/TD&gt;
+            &lt;TD COLSPAN=&quot;1&quot; WIDTH=&quot;100%&quot; BGCOLOR=&quot;#FFF0D0&quot;&gt;
+              &lt;MM-lang-form-start&gt;&lt;MM-displang-box&gt; &lt;MM-list-langs&gt;
+              &lt;MM-form-end&gt;
+            &lt;/TD&gt;
+	  &lt;/TR&gt;
+	    &lt;tr&gt;
+	      &lt;td colspan=&quot;2&quot;&gt;
+		&lt;P&gt;&lt;MM-List-Info&gt;&lt;/P&gt;
+	  &lt;p&gt; To see the collection of prior postings to the list,
+	      visit the &lt;MM-Archive&gt;&lt;MM-List-Name&gt;
+		  Archives&lt;/MM-Archive&gt;.
+	      &lt;MM-Restricted-List-Message&gt;
+	  &lt;/p&gt;
+	&lt;/TD&gt;
+      &lt;/TR&gt;
+      &lt;TR&gt;
+	&lt;TD COLSPAN=&quot;2&quot; WIDTH=&quot;100%&quot; BGCOLOR=&quot;#FFF0D0&quot;&gt;
+	  &lt;B&gt;&lt;FONT COLOR=&quot;#000000&quot;&gt;Using &lt;MM-List-Name&gt;&lt;/FONT&gt;&lt;/B&gt;
+	&lt;/TD&gt;
+      &lt;/TR&gt;
+      &lt;tr&gt;
+	&lt;td colspan=&quot;2&quot;&gt;
+	  To post a message to all the list members, send email to
+	  &lt;A HREF=&quot;mailto:&lt;MM-Posting-Addr&gt;&quot;&gt;&lt;MM-Posting-Addr&gt;&lt;/A&gt;.
+
+	  &lt;p&gt;You can subscribe to the list, or change your existing
+	    subscription, in the sections below.
+	&lt;/td&gt;
+      &lt;/tr&gt;
+      &lt;TR&gt;
+	&lt;TD COLSPAN=&quot;2&quot; WIDTH=&quot;100%&quot; BGCOLOR=&quot;#FFF0D0&quot;&gt;
+	  &lt;B&gt;&lt;FONT COLOR=&quot;#000000&quot;&gt;Subscribing to &lt;MM-List-Name&gt;&lt;/FONT&gt;&lt;/B&gt;
+	&lt;/TD&gt;
+      &lt;/TR&gt;
+      &lt;tr&gt;
+	&lt;td colspan=&quot;2&quot;&gt;
+	  &lt;P&gt;
+	    Subscribe to &lt;MM-List-Name&gt; by filling out the following
+	      form.
+	  &lt;MM-List-Subscription-Msg&gt;
+	  &lt;ul&gt;
+    &lt;MM-Subscribe-Form-Start&gt;
+	      &lt;TABLE BORDER=&quot;0&quot; CELLSPACING=&quot;2&quot; CELLPADDING=&quot;2&quot;
+		WIDTH=&quot;70%&quot;&gt;
+		&lt;TR&gt;
+		  &lt;TD BGCOLOR=&quot;#dddddd&quot; WIDTH=&quot;55%&quot;&gt;Your email address:&lt;/TD&gt;
+		  &lt;TD WIDTH=&quot;33%&quot;&gt;&lt;MM-Subscribe-Box&gt;
+	&lt;/TD&gt;
+	&lt;TD WIDTH=&quot;12%&quot;&gt;&amp;nbsp;&lt;/TD&gt;&lt;/TR&gt;
+      &lt;tr&gt;
+        &lt;td bgcolor=&quot;#dddddd&quot; width=&quot;55%&quot;&gt;Your name (optional):&lt;/td&gt;
+        &lt;td width=&quot;33%&quot;&gt;&lt;mm-fullname-box&gt;&lt;/td&gt;
+	&lt;TD WIDTH=&quot;12%&quot;&gt;&amp;nbsp;&lt;/TD&gt;&lt;/TR&gt;
+      &lt;TR&gt;
+	&lt;TD COLSPAN=&quot;3&quot;&gt;&lt;FONT SIZE=-1&gt;You may enter a
+	    privacy password below. This provides only mild security,
+	    but should prevent others from messing with your
+	    subscription.  &lt;b&gt;Do not use a valuable password&lt;/b&gt; as
+	    it will occasionally be emailed back to you in cleartext.
+
+            &lt;br&gt;&lt;br&gt;If you choose not to enter a password, one will be
+            automatically generated for you, and it will be sent to
+            you once you've confirmed your subscription.  You can
+            always request a mail-back of your password when you edit
+            your personal options.
+	    &lt;MM-Reminder&gt;
+	    &lt;/font&gt;
+	&lt;/TD&gt;
+      &lt;/TR&gt;
+      &lt;TR&gt;
+	&lt;TD BGCOLOR=&quot;#dddddd&quot;&gt;Pick a password:&lt;/TD&gt;
+	&lt;TD&gt;&lt;MM-New-Password-Box&gt;&lt;/TD&gt;
+	&lt;TD&gt;&amp;nbsp;&lt;/TD&gt;&lt;/TR&gt;
+      &lt;TR&gt;
+	&lt;TD BGCOLOR=&quot;#dddddd&quot;&gt;Reenter password to confirm:&lt;/TD&gt;
+	&lt;TD&gt;&lt;MM-Confirm-Password&gt;&lt;/TD&gt;
+	&lt;TD&gt;&amp;nbsp; &lt;/TD&gt;&lt;/TR&gt;
+      &lt;tr&gt;
+        &lt;TD BGCOLOR=&quot;#dddddd&quot;&gt;Which language do you prefer to display your messages?&lt;/TD&gt;
+        &lt;TD&gt; &lt;MM-list-langs&gt;&lt;/TD&gt;
+        &lt;TD&gt;&amp;nbsp; &lt;/TD&gt;&lt;/TR&gt;
+      &lt;mm-digest-question-start&gt;
+      &lt;tr&gt;
+	&lt;td&gt;Would you like to receive list mail batched in a daily
+	  digest?
+	  &lt;/td&gt;
+	&lt;td&gt;&lt;MM-Undigest-Radio-Button&gt; No
+	    &lt;MM-Digest-Radio-Button&gt;  Yes
+	&lt;/TD&gt;
+      &lt;/tr&gt;
+      &lt;mm-digest-question-end&gt;
+      &lt;mm-recaptcha-ui&gt;
+      &lt;mm-captcha-ui&gt;
+      &lt;tr&gt;
+	&lt;td colspan=&quot;3&quot;&gt;
+	  &lt;center&gt;&lt;MM-Subscribe-Button&gt;&lt;/center&gt;
+    &lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;/TABLE&gt;
+    &lt;MM-Form-End&gt;
+    &lt;/ul&gt;
+    &lt;TR&gt;
+      &lt;TD COLSPAN=&quot;2&quot; WIDTH=&quot;100%&quot; BGCOLOR=&quot;#FFF0D0&quot;&gt;
+	&lt;a name=&quot;subscribers&quot;&gt;
+        &lt;B&gt;&lt;FONT COLOR=&quot;#000000&quot;&gt;&lt;MM-List-Name&gt; Subscribers&lt;/FONT&gt;&lt;/B&gt;&lt;/a&gt;
+      &lt;/TD&gt;
+    &lt;/TR&gt;
+    &lt;tr&gt;
+      &lt;TD COLSPAN=&quot;2&quot; WIDTH=&quot;100%&quot;&gt;
+	&lt;MM-Roster-Form-Start&gt;
+	&lt;MM-Roster-Option&gt;
+	    &lt;MM-Form-End&gt;
+	  &lt;p&gt;
+	&lt;MM-Options-Form-Start&gt;
+	&lt;MM-Editing-Options&gt;
+		&lt;MM-Form-End&gt;
+      &lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/table&gt;
+&lt;MM-Mailman-Footer&gt;
+&lt;/BODY&gt;
+&lt;/HTML&gt;
+</TEXTAREA><p>When you are done making changes...<INPUT name="submit" type="SUBMIT" value="Submit Changes" >
+</FORM>
+<hr><address><a href="../../listinfo/test">Test</a> list run by <a href="mailto:test-owner@localhost.localdomain">test-owner at localhost.localdomain</a><br><a href="../../admin/test">Test administrative interface</a> (requires authorization)<br><a href="../../listinfo">Overview of all localhost.localdomain mailing lists</a><p>
+<table WIDTH="100%" BORDER="0">
+  <tr>
+    <td><img src="/icons/mailman.jpg" alt="Delivered by Mailman" border=0><br>version <VERSION></td>
+    <td><img src="/icons/PythonPowered.png" alt="Python Powered" border=0></td>
+    <td><img src="/icons/gnu-head-tiny.jpg" alt="GNU's Not Unix" border=0></td>
+  </tr>
+</table>
+</address>
+</BODY>
+</HTML>
