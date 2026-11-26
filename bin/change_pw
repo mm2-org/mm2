@@ -65,6 +65,8 @@ Options:
         Print this help message and exit.
 """
 
+from __future__ import print_function
+
 import sys
 import getopt
 
@@ -88,9 +90,9 @@ def usage(code, msg=''):
         fd = sys.stderr
     else:
         fd = sys.stdout
-    print >> fd, C_(__doc__)
+    print(C_(__doc__), file=fd)
     if msg:
-        print >> fd, msg
+        print(msg, file=fd)
     sys.exit(code)
 
 
@@ -156,7 +158,7 @@ def main():
                 listnames[name] = 1
 
     if not listnames:
-        print >> sys.stderr, C_('Nothing to do.')
+        print(C_('Nothing to do.'), file=sys.stderr)
         sys.exit(0)
 
     # Set the password on the lists
@@ -178,7 +180,7 @@ def main():
             mlist.Unlock()
 
         # Notification
-        print C_('New %(listname)s password: %(notifypassword)s')
+        print(C_('New %(listname)s password: %(notifypassword)s'))
         if not quiet:
             otrans = i18n.get_translation()
             i18n.set_language(mlist.preferred_language)

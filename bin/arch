@@ -56,6 +56,8 @@ be some path in the archives/private directory.  For example:
 <mbox> is optional.  If it is missing, it is calculated.
 """
 
+from __future__ import print_function
+
 import os
 import sys
 import getopt
@@ -82,9 +84,9 @@ def usage(code, msg=''):
         fd = sys.stderr
     else:
         fd = sys.stdout
-    print >> fd, C_(__doc__)
+    print(C_(__doc__), file=fd)
     if msg:
-        print >> fd, msg
+        print(msg, file=fd)
     sys.exit(code)
 
 
