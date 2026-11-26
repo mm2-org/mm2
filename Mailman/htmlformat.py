@@ -420,7 +420,7 @@ class Center(StdContainer):
 class Form(Container):
     def __init__(self, action='', method='POST', encoding=None, 
                        mlist=None, contexts=None, user=None, *items):
-        apply(Container.__init__, (self,) +  items)
+        Container.__init__(self, *items)
         self.action = action
         self.method = method
         self.encoding = encoding
@@ -524,15 +524,15 @@ class TextArea:
 
 class FileUpload(InputObj):
     def __init__(self, name, rows=None, cols=None, **kws):
-        apply(InputObj.__init__, (self, name, 'FILE', '', 0), kws)
+        InputObj.__init__(self, name, 'FILE', '', 0, **kws)
 
 class RadioButton(InputObj):
     def __init__(self, name, value, checked=0, **kws):
-        apply(InputObj.__init__, (self, name, 'RADIO', value, checked), kws)
+        InputObj.__init__(self, name, 'RADIO', value, checked, **kws)
 
 class CheckBox(InputObj):
     def __init__(self, name, value, checked=0, **kws):
-        apply(InputObj.__init__, (self, name, "CHECKBOX", value, checked), kws)
+        InputObj.__init__(self, name, "CHECKBOX", value, checked, **kws)
 
 class VerticalSpacer:
     def __init__(self, size=10):

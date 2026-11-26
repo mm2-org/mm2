@@ -39,7 +39,10 @@ and the logs are rotated.
 
 showLines = 100         #  lines of log messages to display before truncating
 
-import sys, os, string, time, errno
+import sys
+import os
+import time
+import errno
 import paths
 from Mailman import mm_cfg, Utils
 import fileinput, socket, time, stat
@@ -85,13 +88,13 @@ for log in ( 'error', 'smtp-failures' ):
                         text.append('[... truncated ...]')
                         break
                 linesLeft = linesLeft - 1
-                line = string.rstrip(line)
+                line = line.rstrip()
                 text.append(line)
         text.append('')
 
 #  send message if we've actually found anything
 if textSend:
-        text = string.join(text, '\n') + '\n'
+        text = '\n'.join(text) + '\n'
         siteowner = Utils.get_site_email()
         Utils.SendTextToUser(
                 'Mailman Log Report -- %s' % time.ctime(time.time()),

@@ -39,7 +39,6 @@ the sendmail MTA, and if a message contains a single dot on a line by itself,
 your list members will receive many duplicates.
 """
 
-import string
 import os
 
 from Mailman import mm_cfg
@@ -83,12 +82,12 @@ def process(mlist, msg, msgdata):
         currentchunk.append(r)
         chunklen = chunklen + len(r) + 1
         if chunklen > MAX_CMDLINE:
-            recipchunks.append(string.join(currentchunk))
+            recipchunks.append(' '.join(currentchunk))
             currentchunk = []
             chunklen = 0
     # pick up the last one
     if chunklen:
-        recipchunks.append(string.join(currentchunk))
+        recipchunks.append(' '.join(currentchunk))
     # get all the lines of the message, since we're going to do this over and
     # over again
     msgtext = str(msg)
