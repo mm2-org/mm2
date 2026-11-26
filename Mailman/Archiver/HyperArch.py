@@ -35,8 +35,8 @@ import errno
 import urllib
 import time
 import os
-import HyperDatabase
-import pipermail
+from Mailman.Archiver import HyperDatabase
+from Mailman.Archiver import pipermail
 import weakref
 import binascii
 
