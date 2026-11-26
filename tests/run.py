@@ -64,6 +64,9 @@ def parse_args(argv):
     ap.add_argument('-k', dest='substr', metavar='SUBSTR',
                     help='run only the tests whose id (module.Class.test) '
                     'contains SUBSTR (not for the legacy suite)')
+    ap.add_argument('--coverage', action='store_true',
+                    help='record line coverage in every process and write '
+                    '$BUILD/coverage-report.txt')
     ap.add_argument('--record', action='store_true',
                     help='write the golden files instead of comparing '
                     'with them')
@@ -108,6 +111,8 @@ def make_env(args, worker=1):
     env['PYTHONPATH'] = os.pathsep.join(pypath)
     if args.record:
         env['MMTEST_RECORD'] = '1'
+    if args.coverage:
+        env['MMTEST_COVERAGE_DIR'] = os.path.join(build, 'coverage')
     return env
 
 
@@ -506,6 +511,23 @@ def check_python(args):
 
 
 
+def write_coverage_report(args, env, covdir):
+    if not os.path.isdir(covdir):
+        print('no coverage data recorded')
+        return
+    cmd = [args.python, os.path.join(TESTS, 'tools', 'covreport.py'),
+           '--coverage-dir', covdir]
+    for i in range(1, args.jobs + 1):
+        cmd += ['--prefix', inst_path(args, i)]
+    out = subprocess.check_output(cmd, env=env)
+    report = os.path.join(args.build_dir, 'coverage-report.txt')
+    with open(report, 'wb') as fp:
+        fp.write(out)
+    print(out.decode('utf-8', 'replace'), end='')
+    print('(saved to %s)' % report)
+
+
+
 def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
     env = make_env(args)
@@ -535,12 +557,17 @@ def main(argv=None):
     except StepFailed as e:
         print(e)
         return 1
+    covdir = env.get('MMTEST_COVERAGE_DIR')
+    if covdir and os.path.isdir(covdir):
+        shutil.rmtree(covdir)
     ok = True
     for n in names:
         if args.jobs > 1 and n in PARALLEL_SUITES:
             ok = run_parallel(args, n) and ok
         else:
             ok = run_serial(args, env, n) and ok
+    if covdir:
+        write_coverage_report(args, env, covdir)
     return 0 if ok else 1
 
 

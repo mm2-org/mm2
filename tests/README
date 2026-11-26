@@ -63,16 +63,33 @@ and a second run stops with a message.  Use another --build-dir to run
 two at once.
 
 
+Coverage
+--------
+
+    python3 tests/run.py --coverage
+
+records line coverage in every process Mailman runs as (the commands,
+the queue runners, the CGI scripts and their children) and writes a
+report per subsystem to $BUILD/coverage-report.txt.  To list the lines
+that were not run:
+
+    python2 tests/tools/covreport.py --prefix $BUILD/inst \
+        --coverage-dir $BUILD/coverage --missing
+
+(with --jobs, give --prefix once for each $BUILD/inst-<n>).
+
+
 Layout
 ------
 
     run.py          the runner
     mmtest/         the helpers of the tests (importable as mmtest)
     mmtest/cfg/     the mm_cfg.py installed over the generated one
-    mmtest/site/    sitecustomize.py: the DNS stub
+    mmtest/site/    sitecustomize.py: DNS stub and coverage recorder
     selftest/       tests of mmtest itself
     e2e/            end-to-end tests: Mailman is used only through its
                     commands, scripts, CGIs and the files it writes
+    tools/          covreport.py, the coverage report
     testall.py, test_*.py, TestBase.py, EmailBase.py
                     the legacy tests
     bounces/, msgs/ sample bounces and messages

@@ -71,3 +71,110 @@ def _install_dns_stub():
 
 if os.environ.get('MMTEST_PREFIX'):
     _install_dns_stub()
+
+
+
+def _install_coverage():
+    """Count executed lines of files under MMTEST_PREFIX (not pythonlib/).
+
+    Each process writes MMTEST_COVERAGE_DIR/cov-<pid>-<hex>.pickle holding a
+    dict (filename, lineno) -> count.
+    """
+    import atexit
+    import binascii
+    import pickle
+    import sys
+    import threading
+
+    covdir = os.environ['MMTEST_COVERAGE_DIR']
+    prefix = os.path.abspath(os.environ['MMTEST_PREFIX']) + os.sep
+    skip = os.path.join(prefix, 'pythonlib') + os.sep
+    # filename -> {lineno: count}, mutated in place
+    per_file = {}
+    # co_filename -> local tracer or None
+    tracers = {}
+
+    # Bound now: module globals are already None when teardown code runs.
+    abspath = os.path.abspath
+
+    def make_tracer(counts):
+        def local(frame, event, arg):
+            if event == 'line':
+                n = frame.f_lineno
+                counts[n] = counts.get(n, 0) + 1
+            elif event == 'return' and frame.f_back is None:
+                # The main script finished.  bin/withlist replaces
+                # sys.exitfunc, which silently drops the atexit handler
+                # below, so write the counts (and stop tracing before the
+                # interpreter tears down) here as well.
+                stop_and_dump()
+            return local
+        return local
+
+    def global_trace(frame, event, arg):
+        name = frame.f_code.co_filename
+        try:
+            return tracers[name]
+        except KeyError:
+            pass
+        full = abspath(name)
+        if (not name.startswith('<') and full.startswith(prefix) and
+                not full.startswith(skip)):
+            counts = per_file.setdefault(full, {})
+            tracer = make_tracer(counts)
+        else:
+            tracer = None
+        tracers[name] = tracer
+        return tracer
+
+    def stop_and_dump():
+        # Interpreter teardown runs weakref callbacks after module globals
+        # are cleared; stop tracing so they do not trip over that.
+        sys.settrace(None)
+        threading.settrace(None)
+        dump()
+
+    def dump():
+        data = {}
+        for fn, counts in per_file.items():
+            for n, c in list(counts.items()):
+                data[(fn, n)] = c
+            counts.clear()
+        if not data:
+            return
+        name = 'cov-%d-%s.pickle' % (
+            os.getpid(), binascii.hexlify(os.urandom(4)).decode('ascii'))
+        try:
+            if not os.path.isdir(covdir):
+                os.makedirs(covdir)
+            tmp = os.path.join(covdir, name + '.tmp')
+            with open(tmp, 'wb') as fp:
+                pickle.dump(data, fp, 2)
+            os.rename(tmp, os.path.join(covdir, name))
+        except (OSError, IOError):
+            pass
+
+    real_fork = os.fork
+    real_exit = os._exit
+
+    def fork():
+        pid = real_fork()
+        if pid == 0:
+            # The child must not report the parent's counts again.
+            for counts in per_file.values():
+                counts.clear()
+        return pid
+
+    def _exit(status):
+        dump()
+        real_exit(status)
+
+    os.fork = fork
+    os._exit = _exit
+    atexit.register(stop_and_dump)
+    threading.settrace(global_trace)
+    sys.settrace(global_trace)
+
+
+if os.environ.get('MMTEST_PREFIX') and os.environ.get('MMTEST_COVERAGE_DIR'):
+    _install_coverage()
