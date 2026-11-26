@@ -13,7 +13,8 @@ The .in templates are parsed as they are, without substituting @VAR@.
 tests/PY3-UNPARSED lists the sources that do not parse yet.  It may only
 shrink: a source that does not parse and is not listed, and a listed
 source that parses or is gone, are both failures.  --update rewrites the
-list from the tree.
+list from the tree, keeping the "#" lines directly above an entry that
+is still listed.
 
 tests/tools/py2astdiff.py implements the same sources() rule for Python
 2.7, which cannot import this module; test_py3syntax.py checks that the
@@ -99,6 +100,31 @@ def read_list(root):
 
 
 
+def render_list(old, bad):
+    """The text of tests/PY3-UNPARSED for the sources in bad: HEADER,
+    then one path per line, each with the "#" comment lines that stood
+    directly above it in old (the previous text of the file)."""
+    if old.startswith(HEADER):
+        old = old[len(HEADER):]
+    comments = {}
+    pending = []
+    for line in old.splitlines():
+        line = line.strip()
+        if line.startswith('#'):
+            pending.append(line)
+        else:
+            if line:
+                comments[line] = pending
+            pending = []
+    out = HEADER
+    for rel in sorted(bad):
+        for line in comments.get(rel, []):
+            out += line + '\n'
+        out += rel + '\n'
+    return out
+
+
+
 def check(root, listed):
     """Return the problems: an empty list when the tree matches listed."""
     bad = unparsed(root)
@@ -134,11 +160,13 @@ def main(argv=None):
             print(rel)
         return 0
     if args.update:
-        bad = unparsed(SRC)
-        with open(os.path.join(SRC, LIST), 'w', encoding='utf-8') as fp:
-            fp.write(HEADER)
-            for rel in sorted(bad):
-                fp.write(rel + '\n')
+        path = os.path.join(SRC, LIST)
+        old = ''
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as fp:
+                old = fp.read()
+        with open(path, 'w', encoding='utf-8') as fp:
+            fp.write(render_list(old, unparsed(SRC)))
     if args.verbose:
         for rel, msg in sorted(unparsed(SRC).items()):
             print('%s: %s' % (rel, msg))

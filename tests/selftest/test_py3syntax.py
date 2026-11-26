@@ -8,6 +8,7 @@ import io
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -79,6 +80,33 @@ class Py3SyntaxTest(unittest.TestCase):
     def test_syntax_warning_is_not_a_failure(self):
         write(self.root, 'Mailman/w.py', u"x = '\\d'\n")
         self.assertNotIn('Mailman/w.py', py3syntax.unparsed(self.root))
+
+    def test_update_keeps_comment_above_listed_entry(self):
+        old = (py3syntax.HEADER + '# kept\n# for a reason\n'
+               'Mailman/a.py\n# dropped with its entry\n'
+               'Mailman/ok.py\n\n# detached\nbin/tool\n')
+        new = py3syntax.render_list(
+            old, {'Mailman/a.py': 'x', 'bin/tool': 'y', 'new': 'z'})
+        self.assertEqual(
+            new, py3syntax.HEADER + '# kept\n# for a reason\n'
+            'Mailman/a.py\n# detached\nbin/tool\nnew\n')
+        self.assertEqual(
+            py3syntax.render_list(new, {'Mailman/a.py': 'x'}),
+            py3syntax.HEADER + '# kept\n# for a reason\nMailman/a.py\n')
+
+    def test_update_creates_a_missing_list_file(self):
+        os.makedirs(os.path.join(self.root, 'tests', 'tools'))
+        shutil.copy(os.path.join(TOOLS, 'py3syntax.py'),
+                    os.path.join(self.root, 'tests', 'tools'))
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+        proc = subprocess.run(
+            [sys.executable,
+             os.path.join(self.root, 'tests', 'tools', 'py3syntax.py'),
+             '--update'], stdout=subprocess.PIPE, env=env)
+        listed = os.path.join(self.root, 'tests', 'PY3-UNPARSED')
+        self.assertTrue(os.path.exists(listed), proc.stdout)
+        with open(listed) as fp:
+            self.assertIn('Mailman/a.py\n', fp.read())
 
     def test_real_tree_matches_checked_in_list(self):
         self.assertEqual(
