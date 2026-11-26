@@ -19,11 +19,11 @@
 
 import re
 import email
-import email.Errors
-import email.Iterators
-import email.Parser
+import email.errors
+import email.iterators
+import email.parser
 
-from email.Header import decode_header
+from email.header import decode_header
 
 from Mailman import Utils
 from Mailman.Logging.Syslog import syslog
@@ -97,7 +97,7 @@ def scanbody(msg, numlines=None):
     # the first numlines of body text.
     lines = []
     lineno = 0
-    reader = list(email.Iterators.body_line_iterator(msg, decode=True))
+    reader = list(email.iterators.body_line_iterator(msg, decode=True))
     while numlines is None or lineno < numlines:
         try:
             line = reader.pop(0)
@@ -116,7 +116,7 @@ def scanbody(msg, numlines=None):
 
 
 
-class _ForgivingParser(email.Parser.HeaderParser):
+class _ForgivingParser(email.parser.HeaderParser):
     # Be a little more forgiving about non-header/continuation lines, since
     # we'll just read as much as we can from "header-like" lines in the body.
     #

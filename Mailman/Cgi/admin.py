@@ -28,7 +28,7 @@ import cgi
 import urllib
 import signal
 
-from email.Utils import unquote, parseaddr, formataddr
+from email.utils import unquote, parseaddr, formataddr
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -1712,7 +1712,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
                     mlist.ApprovedDeleteMember(entry, 0, 0)
                 except Errors.NotAMemberError:
                     # This can happen if the address is illegal (i.e. can't be
-                    # parsed by email.Utils.parseaddr()) but for legacy
+                    # parsed by email.utils.parseaddr()) but for legacy
                     # reasons is in the database.  Use a lower level remove to
                     # get rid of this member's entry
                     mlist.removeMember(entry)

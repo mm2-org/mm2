@@ -28,9 +28,9 @@ TBD: This needs to be made more configurable and robust.
 import re
 
 from unicodedata import normalize
-from email.Errors import HeaderParseError
-from email.Header import decode_header
-from email.Utils import parseaddr
+from email.errors import HeaderParseError
+from email.header import decode_header
+from email.utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Errors

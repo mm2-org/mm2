@@ -22,9 +22,9 @@ import re
 import time
 import cPickle
 
-from email.MIMEText import MIMEText
-from email.MIMEMessage import MIMEMessage
-from email.Utils import parseaddr
+from email.mime.text import MIMEText
+from email.mime.message import MIMEMessage
+from email.utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Utils
