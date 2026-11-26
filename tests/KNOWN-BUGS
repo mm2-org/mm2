@@ -1146,3 +1146,40 @@ never gets a failed delivery retried.  Expected: no success line for a
 failed run, and `SomeRecipientsFailed(addresses, [])` so that the
 recipients of the failed chunks are retried.  Asserted by the
 `expectedFailure` test `SendmailTest.test_failure_is_retried`.
+
+## Scrubber never prefers .bin and .txt
+
+Found by: `tests/unit/test_delivery_handlers.py`
+`ScrubberHelpersTest.test_guess_extension_takes_the_first_guess`,
+`test_octet_stream_without_extension_gets_the_first_guess`.
+
+`guess_extension()` in `Handlers/Scrubber.py` means to store an
+`application/octet-stream` attachment as `.bin` and a `text/plain` one
+as `.txt` instead of the first of mimetypes' guesses (`.obj` and `.ksh`
+on Python 2.7), but it compares `ctype.lower`, the method, with the
+type: the comparisons are always false and the first guess is used.
+An attachment without a usable extension in its file name is stored as
+`attachment.obj` (or whatever comes first in the platform's mimetypes
+tables, which differs between Python versions and systems).  Expected:
+`ctype.lower()`, so `.bin` and `.txt`.  Asserted by the
+`expectedFailure` test
+`ScrubberHelpersTest.test_guess_extension_prefers_bin_and_txt`.
+
+## The quarterly and weekly digest volumes start at the wrong time
+
+Found by: `tests/unit/test_delivery_handlers.py`
+`DigestVolumeTest.test_quarterly`, `test_weekly`.
+
+`send_digests()` in `Handlers/ToDigest.py` starts a new volume when the
+period of `digest_volume_frequency` has changed since the last digest.
+For quarterly volumes it compares the months modulo 4, which is not the
+quarter: January and February count as different quarters, January and
+May as the same one, so the volume changes almost every month and
+sometimes not at a new quarter.  For weekly volumes it compares the
+week numbers and, for the new year, `last year > this year`, the wrong
+way round: a digest sent in the first days of January after one sent in
+an earlier week of December (week 0 after week 50) starts no new
+volume.  Expected: the quarter as `(month - 1) // 3`, and a new volume
+when the year has grown.  Asserted by the `expectedFailure` tests
+`DigestVolumeTest.test_quarterly_follows_the_quarters` and
+`test_weekly_across_the_new_year`.
