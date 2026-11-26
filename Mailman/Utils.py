@@ -67,12 +67,6 @@ except ImportError:
     sha_new = sha.new
 
 try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
-try:
     import dns.resolver
     from dns.exception import DNSException
     dns_resolver = True

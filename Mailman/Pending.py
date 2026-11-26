@@ -40,12 +40,6 @@ _ALLKEYS = (SUBSCRIPTION, UNSUBSCRIPTION,
             RE_ENABLE, PROBE_BOUNCE,
             )
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 _missing = []
 

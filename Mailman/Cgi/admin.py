@@ -53,12 +53,6 @@ def D_(s):
 NL = '\n'
 OPTCOLUMNS = 11
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 AUTH_CONTEXTS = (mm_cfg.AuthListAdmin, mm_cfg.AuthSiteAdmin)
 
 

@@ -60,12 +60,6 @@ _ = i18n._
 UEMPTYSTRING = u''
 EMPTYSTRING = ''
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 def to_cset_out(text, lcset):

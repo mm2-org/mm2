@@ -40,12 +40,6 @@ from Mailman.i18n import _
 
 COMMASPACE = ', '
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 class BounceMixin:

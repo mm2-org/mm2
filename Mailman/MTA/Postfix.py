@@ -39,12 +39,6 @@ VIRTFILE = os.path.join(mm_cfg.DATA_DIR, 'virtual-mailman')
 # and check_perms.
 targetmode = S_IFREG | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 def _update_maps():

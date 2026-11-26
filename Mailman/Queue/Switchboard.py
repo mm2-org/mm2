@@ -50,12 +50,6 @@ from Mailman.Utils import sha_new
 # 20 bytes of all bits set, maximum sha.digest() value
 shamax = 0xffffffffffffffffffffffffffffffffffffffffL
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 # This flag causes messages to be written as pickles (when True) or text files
 # (when False).  Pickles are more efficient because the message doesn't need
 # to be re-parsed every time it's unqueued, but pickles are not human readable.

@@ -71,12 +71,6 @@ DEFAULT_LOCK_LIFETIME  = 15
 # Allowable a bit of clock skew
 CLOCK_SLOP = 10
 
-try:
-    True, False
-except NameError:
-    True = 1
-    False = 0
-
 
 
 # Figure out what logfile to use.  This is different depending on whether
