@@ -862,3 +862,61 @@ today (`BounceRunner` and `MimeDel` pass both), so nothing user-visible is
 affected yet.  Expected: the text is kept and only the subject defaults.
 Asserted by the `expectedFailure` test
 `DelivererTest.test_forward_message_without_subject_keeps_the_text`.
+
+## canonstr does not decode named entities outside Latin-1
+
+Found by: `tests/unit/test_utils_more.py`
+`CanonStrMoreTest.test_named_entity_outside_latin1_is_left_as_a_reference`.
+
+`Utils.canonstr()` turns the character references of a name typed into
+a web form into text.  For a named entity it looks the name up in
+`htmlentitydefs.entitydefs`, which holds the character itself for the
+Latin-1 entities and a numeric reference such as `&#8364;` for the
+others.  The code means to decode the latter (it tests for a value that
+starts with `#` and ends with `;`), but the values start with `&`, so
+the test never matches and `&euro;` comes out as the text `&#8364;`
+(the branch would also convert the wrong slice, `ref[1:-1]`).
+Expected: `&euro;` becomes U+20AC.  Asserted by the `expectedFailure`
+test `CanonStrMoreTest.test_named_entity_outside_latin1_is_decoded`.
+
+## is_administrivia does not skip the signature
+
+Found by: `tests/unit/test_utils_more.py`
+`AdministriviaTest.test_signature_is_not_recognised`.
+
+`Utils.is_administrivia()` stops reading the body at the `-- ` line
+that starts a signature, but it compares that line with the lines of
+`email.Iterators.body_line_iterator()`, which keep their newline, so
+`'-- \n'` never equals `'-- '`.  A command word in the signature (a
+line such as `help` or `subscribe` among the first five) makes the
+post count as administrivia, and a list with `administrivia` on holds
+it.  Expected: the signature is not looked at.  Asserted by the
+`expectedFailure` test `AdministriviaTest.test_signature_is_ignored`.
+
+## strip_verbose_pattern breaks an escaped newline
+
+Found by: `tests/unit/test_utils_more.py`
+`VerbosePatternTest.test_escaped_newline_becomes_backslash_n`.
+
+`Utils.strip_verbose_pattern()`, which `versions.py` applies to old
+verbose `header_filter_rules` patterns, keeps the backslash of an
+escape and then writes an escaped newline as `\\n`, so `a\<newline>b`
+becomes `a\\nb`: an escaped backslash and an `n`, which matches the
+text `a\nb` (four characters) instead of `a`, newline, `b`.
+Expected: `a\nb`, which matches the same strings as the verbose
+pattern.  Asserted by the `expectedFailure` test
+`VerbosePatternTest.test_escaped_newline_matches_a_newline`.
+
+## banned_domain looks up the wrong name
+
+Found by: `tests/unit/test_utils_more.py`
+`SpamhausTest.test_banned_domain_looks_up_a_list`.
+
+`Utils.banned_domain()`, which `MailList.AddMember()` calls when
+`BLOCK_SPAMHAUS_LISTED_DBL_SUBSCRIBE` is set, builds the Spamhaus DBL
+query as `'%s.dbl.spamhaus.org' % domain` with the domain from
+`ParseEmail()`, which is a list of labels.  The query name is
+`['spam', 'example'].dbl.spamhaus.org`, which never exists, so no
+address is refused for a listed domain.  Expected: the query is
+`spam.example.dbl.spamhaus.org`.  Asserted by the `expectedFailure`
+test `SpamhausTest.test_banned_domain`.
