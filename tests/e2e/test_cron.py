@@ -5,9 +5,10 @@ The other cron scripts are covered where their subject is: senddigests and
 bumpdigests in test_digest, disabled in test_bounces, nightly_gzip in
 test_archive and cull_bad_shunt in test_delivery_failures.
 
-gate_news needs an NNTP server.  The tests point the list at port 9 of the
-loopback interface, where nothing listens, so that no network is used and
-the connection is refused at once."""
+gate_news needs an NNTP server.  The tests here point the list at port 9
+of the loopback interface, where nothing listens, so that no network is
+used and the connection is refused at once; test_news runs it against a
+fake NNTP server."""
 from __future__ import print_function
 
 import os

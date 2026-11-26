@@ -814,3 +814,35 @@ domain without these addresses, and Postfix rejects mail to them.
 Expected: the addresses of both domains.  Asserted by the
 `expectedFailure` test
 `PostfixVirtualTest.test_loop_address_of_a_domain_that_extends_another_added`.
+
+## gate_news gates articles again after a lost connection
+
+Found by: `tests/e2e/test_news.py`
+`GateNewsDropTest.test_connection_lost`.
+
+`poll_newsgroup()` sets the list's `usenet_watermark` only after its
+loop over the new articles.  If the server closes the connection in the
+middle, nntplib raises `EOFError` (a `socket.error` is possible too),
+which only `NNTPError` is caught for: gate_news fails with a traceback,
+and `process_lists()` saves the list with the old watermark although
+the articles before the failure are already in `qfiles/in`.  The next
+run queues them again and the members get them twice.  Expected: the
+watermark covers every article queued, and none is delivered twice.
+Asserted by the `expectedFailure` test
+`GateNewsDropTest.test_connection_lost_keeps_progress`.
+
+## NewsRunner loses a post on a temporary NNTP error
+
+Found by: `tests/e2e/test_news.py`
+`NewsRunnerFailureTest.test_server_down`, `test_posting_not_allowed`,
+`test_posting_failed`, `test_permanent_failure_is_requeued`.
+
+`NewsRunner._dispose()` catches `nntplib.error_temp` (a 4xx answer such
+as 441 "posting failed") and `socket.error` (the server is down), logs
+them and returns False, so the post is removed from `qfiles/news` and
+never reaches the newsgroup.  Every other exception, including
+`nntplib.error_perm` for a 5xx answer that will not change, makes it
+return True: the message is queued again and retried by every pass of
+the runner, for ever.  Expected: a temporary failure keeps the post for
+a later try.  Asserted by the `expectedFailure` test
+`NewsRunnerFailureTest.test_temporary_failure_keeps_the_message`.

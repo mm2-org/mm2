@@ -4,8 +4,9 @@ Mailman tests
 tests/run.py builds the working tree into a scratch prefix and runs the
 test suites against that install.  Nothing is installed elsewhere: no
 root, network, MTA or web server is needed.  Outgoing mail goes to an
-SMTP server that the tests run on 127.0.0.1, and DNS queries are
-answered by a stub.
+SMTP server that the tests run on 127.0.0.1, the news gateway talks to
+a fake NNTP server run the same way, and DNS queries are answered by a
+stub.
 
 
 Requirements
