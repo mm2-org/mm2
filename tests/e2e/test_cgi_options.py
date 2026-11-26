@@ -1360,3 +1360,232 @@ class AddressFormTest(OptionsBase):
         self.assertNotIn(u'Mitgliedsname erfolgreich ge\xe4ndert.', res.text)
         self.assertEqual(self.info(listname='listde')['name_type'], 'str')
         self.assertEqual(self.error_lines(), [])
+
+
+
+class RequestCheckTest(OptionsBase):
+    def test_head_request_refused(self):
+        # scripts/driver lets HEAD through; the options CGI only takes GET
+        # and POST.
+        self.make_list()
+        res = self.request('options', self.path(), method='HEAD')
+        self.assertEqual(res.status, 405)
+        self.assertIn('Invalid request method: HEAD', res.text)
+        self.assert_page_golden('options_head_request', res)
+
+    def test_post_that_is_not_form_data(self):
+        self.make_list()
+        res = self.request('options', self.path(), method='POST',
+                           params=[('password', MEMBER_PW)],
+                           extra_env={'CONTENT_TYPE': 'text/plain'})
+        self.assertEqual(res.status, 400)
+        self.assertIn('Invalid options to CGI script.', res.text)
+        self.assertEqual(res.cookies, {})
+
+
+
+class AdminOnOptionsPageTest(OptionsBase):
+    """The list administrator's password opens a member's options page, but
+    changes made with it stay on this list."""
+
+    def admin_page(self):
+        res = self.request('options', self.path(), method='POST',
+                           params=[('password', 'adminpw')])
+        self.assertIn('Submit My Changes', res.text)
+        return res.cookies, res
+
+    def names(self, listname):
+        res = self.run_bin('list_members', '-f', listname)
+        self.assert_ok(res)
+        return res.out.strip()
+
+    def test_global_name_change_refused(self):
+        self.make_list()
+        self.make_list('second')
+        cookies, page = self.admin_page()
+        res = self.submit(page, 'change-of-address',
+                          {'fullname': 'Some Member',
+                           'changeaddr-globally': '1'}, cookies=cookies)
+        self.assertIn('The list administrator may not change the names or '
+                      "addresses for this user's other subscriptions.",
+                      self.squashed(res))
+        self.assertIn('Member name successfully changed.', res.text)
+        self.assert_page_golden('options_admin_global_change_refused', res)
+        self.assertEqual(self.names('test'),
+                         'Some Member <member@example.com>')
+        self.assertEqual(self.names('second'), MEMBER)
+        # The member may (positive control).
+        cookies, page = self.login()
+        res = self.submit(page, 'change-of-address',
+                          {'fullname': 'Their Name',
+                           'changeaddr-globally': '1'}, cookies=cookies)
+        self.assertNotIn('may not change', res.text)
+        self.assertEqual(self.names('second'),
+                         'Their Name <member@example.com>')
+
+
+
+class AddressChangeMoreTest(OptionsBase):
+    def request_change(self, new=NEW_ADDR, globally=False, listname='test'):
+        cookies, page = self.login(listname=listname)
+        change = {'new-address': new, 'confirm-address': new}
+        if globally:
+            change['changeaddr-globally'] = '1'
+        res = self.submit(page, 'change-of-address', change, cookies=cookies,
+                          listname=listname)
+        return res
+
+    def cookie(self, to=NEW_ADDR):
+        return self.confirm_cookie(self.only(self.sent(), to))
+
+    def confirm(self, cookie, listname='test'):
+        _, params = self.confirm_form(listname, cookie)
+        return self.request('confirm', listname, method='POST',
+                            params=params + [('submit', 'x')])
+
+    def test_illegal_new_address(self):
+        self.make_list()
+        res = self.request_change('bad|guy@example.com')
+        self.assertIn('Illegal email address provided', res.text)
+        self.assertEqual(self.sent(), [])
+
+    def test_new_address_is_a_member_with_global_change(self):
+        # Refused for this list alone (test_change_address_errors); with a
+        # global change Mailman warns and asks for the confirmation, which
+        # then removes the old address from this list and changes it on
+        # the others.
+        self.make_list()
+        self.make_list('second')
+        self.subscribe('test', OTHER)
+        res = self.request_change(OTHER, globally=True)
+        self.assertIn('The new address you requested %s is already a member '
+                      'of the Test mailing list, however you have also '
+                      'requested a global change of address.' % OTHER,
+                      self.squashed(res))
+        self.assertIn('A confirmation message has been sent to %s.' % OTHER,
+                      res.text)
+        self.assert_page_golden('options_change_address_global_member', res)
+        res = self.confirm(self.cookie(OTHER))
+        self.assertIn('Change of address request confirmed', res.text)
+        self.assertEqual(self.members('test'), [OTHER])
+        self.assertEqual(self.members('second'), [OTHER])
+
+    def test_member_left_before_the_prompt(self):
+        self.make_list()
+        self.subscribe('test', OTHER)
+        self.request_change()
+        cookie = self.cookie()
+        self.assert_ok(self.run_bin('remove_members', 'test', MEMBER))
+        res = self.request('confirm', 'test', params=[('cookie', cookie)])
+        self.assertIn('The address requesting to be changed has been '
+                      'subsequently unsubscribed.', self.squashed(res))
+        self.assert_page_golden('options_change_address_member_gone', res)
+        # The request is dropped.
+        res = self.request('confirm', 'test', params=[('cookie', cookie)])
+        self.assertIn('Invalid confirmation string', res.text)
+        self.assertEqual(self.members('test'), [OTHER])
+
+    def test_new_address_banned_before_the_confirmation(self):
+        self.make_list()
+        self.request_change()
+        cookie = self.cookie()
+        self.configure('test', ban_list=[NEW_ADDR])
+        res = self.confirm(cookie)
+        self.assertIn('%s is banned from subscribing to the' % NEW_ADDR,
+                      self.squashed(res))
+        self.assert_page_golden('options_change_address_banned_later', res)
+        self.assertEqual(self.members('test'), [MEMBER])
+
+    def test_new_address_subscribed_before_the_confirmation(self):
+        # Subscribed as written in the request: the confirmation only
+        # removes the old address.
+        self.make_list()
+        self.request_change()
+        cookie = self.cookie()
+        self.subscribe('test', NEW_ADDR)
+        res = self.confirm(cookie)
+        self.assertIn('Change of address request confirmed', res.text)
+        self.assertEqual(self.members('test'), [NEW_ADDR])
+
+    def case_variant_subscribed_before_confirmation(self):
+        self.make_list()
+        self.request_change()
+        cookie = self.cookie()
+        self.subscribe('test', 'New@example.com')
+        return self.confirm(cookie)
+
+    def test_new_address_subscribed_in_other_case_before_confirmation(self):
+        # Subscribed with another case: the change is refused, but the old
+        # address is gone all the same (see KNOWN-BUGS, entry 'A refused
+        # address change removes the old address').
+        res = self.case_variant_subscribed_before_confirmation()
+        self.assertIn('%s is already a member of the Test list.' % NEW_ADDR,
+                      self.squashed(res))
+        self.assert_page_golden('options_change_address_member_later', res)
+        self.assertEqual(self.members('test'), [NEW_ADDR])
+
+    @unittest.expectedFailure
+    def test_refused_address_change_keeps_the_old_address(self):
+        # See KNOWN-BUGS, entry 'A refused address change removes the old
+        # address'.
+        self.case_variant_subscribed_before_confirmation()
+        self.assertEqual(self.members('test'), [MEMBER, NEW_ADDR])
+
+
+
+class UnsubscribeMoreTest(OptionsBase):
+    def unsub(self):
+        return self.request('options', self.path(), method='POST',
+                            params=[('login-unsub', 'Unsubscribe')])
+
+    def test_second_unsubscription_with_refuse_second_pending(self):
+        # With REFUSE_SECOND_PENDING the second request is refused, with
+        # the message about a pending *subscription*.  (MailList raises
+        # MMAlreadyPending with ``email``, which there is the email
+        # package, as the argument; nothing shows it.)
+        self.env['MMTEST_REFUSE_SECOND_PENDING'] = '1'
+        self.make_list()
+        res = self.unsub()
+        self.assertIn('a confirmation email has been sent', res.text)
+        self.assertEqual([m.rcpttos for m in self.sent()], [[MEMBER]])
+        res = self.unsub()
+        self.assertIn('You already have a subscription pending '
+                      'confirmation', res.text)
+        self.assert_page_golden('options_unsubscribe_already_pending', res)
+        self.assertEqual(self.sent(), [])
+        self.assertEqual(self.members('test'), [MEMBER])
+
+
+
+class OptionsPageNoticesTest(OptionsBase):
+    def test_disabled_notices(self):
+        self.make_list()
+        cases = [('BYADMIN', 'it was disabled by the list administrator'),
+                 ('UNKNOWN', 'it was disabled for unknown reasons')]
+        for status, reason in cases:
+            self.set_delivery_status('test', MEMBER, status)
+            _, page = self.login()
+            self.assertIn('Note: your list delivery is currently disabled; '
+                          + reason, self.squashed(page))
+        self.assert_page_golden('options_disabled_unknown', page)
+
+    def test_bounce_score_notice(self):
+        from mmtest.bounces import BOUNCES, rewrite, sample_bytes
+        self.make_list(bounce_score_threshold=3.0)
+        self.flow('test', rewrite(sample_bytes('postfix_01.txt'), BOUNCES,
+                                  'xxxxx@local.ie', MEMBER),
+                  script='bounces')
+        self.smtp.clear()
+        _, page = self.login()
+        self.assertIn('Your current <em>bounce score</em> is 1.0 out of a '
+                      'maximum of 3.0.', self.squashed(page))
+        self.assertNotIn('currently disabled', page.text)
+
+    def test_language_the_list_does_not_offer(self):
+        # A site language that the list does not offer is not stored.
+        self.make_list()
+        cookies, page = self.login()
+        res = self.submit(page, 'options-submit', {'language': 'de'},
+                          cookies=cookies)
+        self.assertEqual(res.status, 200)
+        self.assertEqual(self.info()['language'], 'en')

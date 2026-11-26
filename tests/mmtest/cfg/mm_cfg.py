@@ -64,3 +64,23 @@ if os.environ.get('MMTEST_VIRTUAL_MAILMAN_LOCAL_DOMAIN'):
 # through the mail wrapper.
 if os.environ.get('MMTEST_USE_MAILDIR'):
     USE_MAILDIR = int(os.environ['MMTEST_USE_MAILDIR'])
+# The secret of the subscribe form's hidden token (default: none), the
+# seconds the form must at least be open (default: five) and the
+# question-answer CAPTCHAs as a Python literal, so that the strings are
+# native ones as in a site's mm_cfg.py: "{'en': [('question', 'regex')]}".
+if os.environ.get('MMTEST_SUBSCRIBE_FORM_SECRET'):
+    SUBSCRIBE_FORM_SECRET = os.environ['MMTEST_SUBSCRIBE_FORM_SECRET']
+if os.environ.get('MMTEST_SUBSCRIBE_FORM_MIN_TIME'):
+    SUBSCRIBE_FORM_MIN_TIME = int(os.environ['MMTEST_SUBSCRIBE_FORM_MIN_TIME'])
+if os.environ.get('MMTEST_CAPTCHAS'):
+    import ast
+    CAPTCHAS = ast.literal_eval(os.environ['MMTEST_CAPTCHAS'])
+# Refuse a second (un)subscription request while one is pending (default:
+# No).
+if os.environ.get('MMTEST_REFUSE_SECOND_PENDING'):
+    REFUSE_SECOND_PENDING = int(os.environ['MMTEST_REFUSE_SECOND_PENDING'])
+# The reCAPTCHA keys (default: none, no reCAPTCHA).
+if os.environ.get('MMTEST_RECAPTCHA_SITE_KEY'):
+    RECAPTCHA_SITE_KEY = os.environ['MMTEST_RECAPTCHA_SITE_KEY']
+if os.environ.get('MMTEST_RECAPTCHA_SECRET_KEY'):
+    RECAPTCHA_SECRET_KEY = os.environ['MMTEST_RECAPTCHA_SECRET_KEY']

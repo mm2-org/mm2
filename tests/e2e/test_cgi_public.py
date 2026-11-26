@@ -14,6 +14,7 @@ ask for one set ``allow_errors`` and assert the logged text.
 from __future__ import print_function
 
 import glob
+import hashlib
 import os
 import re
 import time
@@ -385,6 +386,86 @@ class ConfirmTest(CGIBase):
         res = self.request('confirm', 'test', params=[('cookie', new)])
         self.assertIn('Confirm subscription request', res.text)
 
+    def submit_confirmation(self, cookie, **extra):
+        _, params = self.confirm_form('test', cookie, **extra)
+        return self.request('confirm', 'test', method='POST',
+                            params=params + [('submit', 'Subscribe')])
+
+    def test_confirm_with_invalid_digest_value(self):
+        # A digests value that is not a number keeps what was asked for.
+        self.create_list('test', digest_is_default=1)
+        cookie = self.mail_subscribe('test', NEW)
+        res = self.submit_confirmation(cookie, digests='x')
+        self.assertIn('Subscription request confirmed', res.text)
+        res = self.run_bin('list_members', '-d', 'test')
+        self.assertEqual(res.out.split(), [NEW])
+
+    def test_confirm_after_address_was_banned(self):
+        self.create_list('test')
+        cookie = self.mail_subscribe('test', NEW)
+        self.configure('test', ban_list=[NEW])
+        res = self.submit_confirmation(cookie)
+        self.assertIn('You are currently banned from subscribing to this '
+                      'list.', self.squashed(res))
+        self.assert_page_golden('public_confirm_banned_later', res)
+        self.assertEqual(self.members('test'), [])
+
+    def test_confirm_after_address_was_subscribed(self):
+        self.create_list('test')
+        cookie = self.mail_subscribe('test', NEW)
+        self.subscribe('test', NEW)
+        self.smtp.clear()
+        res = self.submit_confirmation(cookie)
+        self.assertIn('You are already a member of this mailing list!',
+                      res.text)
+        self.assert_page_golden('public_confirm_already_member', res)
+        self.assertEqual(self.members('test'), [NEW])
+
+    def test_confirm_twice_with_the_same_form(self):
+        # The second submission of the form finds no request.
+        self.create_list('test')
+        cookie = self.mail_subscribe('test', NEW)
+        _, params = self.confirm_form('test', cookie)
+        params += [('submit', 'Subscribe')]
+        self.request('confirm', 'test', method='POST', params=params)
+        self.smtp.clear()
+        res = self.request('confirm', 'test', method='POST', params=params)
+        self.assertIn('Invalid confirmation string', res.text)
+        self.assertEqual(self.members('test'), [NEW])
+
+    def language_not_offered(self):
+        # The subscribe CGI takes any language of the site, while the list
+        # offers English only.
+        self.create_list('test', private_roster=0)
+        res = self.request('subscribe', 'test', method='POST', params=[
+            ('email', NEW), ('pw', NEW_PW), ('pw-conf', NEW_PW),
+            ('language', 'de')])
+        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        return self.confirm_cookie(self.only(self.sent(), NEW))
+
+    def test_confirm_prompt_in_a_language_the_list_does_not_offer(self):
+        # Pinned: the prompt raises (see KNOWN-BUGS, entry 'Confirmation
+        # prompt crashes for a language the list does not offer').
+        cookie = self.language_not_offered()
+        self.allow_errors = True
+        res = self.request('confirm', 'test', params=[('cookie', cookie)])
+        self.assertIn('hit a bug', res.text)
+        self.assertIn('ValueError: substring not found', self.log('error'))
+        # The request can still be confirmed by mail.
+        raw = self.raw(u'', sender=NEW, subject=u'confirm ' + cookie,
+                       to='test-request@' + HOST)
+        self.flow('test', raw, script='request')
+        self.assertEqual(self.members('test'), [NEW])
+
+    @unittest.expectedFailure
+    def test_confirm_prompt_for_a_language_the_list_does_not_offer(self):
+        # See KNOWN-BUGS, entry 'Confirmation prompt crashes for a language
+        # the list does not offer'.
+        cookie = self.language_not_offered()
+        self.allow_errors = True
+        res = self.request('confirm', 'test', params=[('cookie', cookie)])
+        self.assertIn('Confirm subscription request', res.text)
+
 
 
 class ConfirmOtherRequestsTest(CGIBase):
@@ -555,6 +636,73 @@ class ConfirmOtherRequestsTest(CGIBase):
         self.assertIn('Invalid confirmation string', res.text)
         self.assertEqual(self.members('test'), ['other@example.com'])
 
+    def test_unsubscription_cancel(self):
+        self.create_list('test')
+        self.subscribe('test', MEMBER)
+        raw = self.raw(u'unsubscribe', sender=MEMBER,
+                       to='test-request@' + HOST, subject=u'')
+        cookie = self.confirm_cookie(self.only(
+            self.flow('test', raw, script='request'), MEMBER))
+        self.smtp.clear()
+        _, params = self.confirm_form('test', cookie)
+        res = self.request('confirm', 'test', method='POST',
+                           params=params + [('cancel', 'Cancel')])
+        self.assertIn('You have canceled your unsubscription request.',
+                      res.text)
+        self.assert_page_golden('public_confirm_unsubscribe_cancelled', res)
+        self.assertEqual(self.members('test'), [MEMBER])
+        res = self.request('confirm', 'test', params=[('cookie', cookie)])
+        self.assertIn('Invalid confirmation string', res.text)
+        self.assertEqual(self.sent(), [])
+
+    def test_held_message_prompt_after_moderator_handled_it(self):
+        cookie = self.held_message()
+        for held in self.held_files():
+            self.assert_ok(self.run_bin('discard', '-q', held))
+        res = self.request('confirm', 'test', params=[('cookie', cookie)])
+        self.assertIn('The held message you were referred to has already '
+                      'been handled by the list administrator.',
+                      self.squashed(res))
+        self.assert_page_golden('public_confirm_held_prompt_gone', res)
+
+    def test_reenable_prompt_after_member_was_enabled(self):
+        # Enabling the member drops the bounce information.  Pinned: the
+        # prompt is then a page with a title and nothing else (see
+        # KNOWN-BUGS, entry 'Re-enable prompt is blank once the bounce
+        # information is gone').
+        cookie = self.disabled_member()
+        self.set_delivery_status('test', MEMBER, 'ENABLED')
+        res = self.request('confirm', 'test', params=[('cookie', cookie)])
+        self.assertIn('<TITLE>Re-enable mailing list membership</TITLE>',
+                      res.text)
+        self.assertEqual(res.forms(), [])
+        self.assertNotIn('sorry', res.text)
+        self.assert_page_golden('public_confirm_reenable_no_bounce_info',
+                                res)
+        self.assertIn(MEMBER, self.members('test'))
+
+    @unittest.expectedFailure
+    def test_reenable_prompt_without_bounce_info_says_why(self):
+        # See KNOWN-BUGS, entry 'Re-enable prompt is blank once the bounce
+        # information is gone'.
+        cookie = self.disabled_member()
+        self.set_delivery_status('test', MEMBER, 'ENABLED')
+        res = self.request('confirm', 'test', params=[('cookie', cookie)])
+        self.assertIn("We're sorry, but you have already been unsubscribed",
+                      self.squashed(res))
+
+    def test_reenable_prompt_shows_the_member_name(self):
+        self.create_list('test')
+        self.configure('test', bounce_score_threshold=1.0)
+        self.subscribe('test', MEMBER, realnames={MEMBER: u'Some Member'})
+        msgs = self.flow('test', rewrite(sample_bytes('postfix_01.txt'),
+                                         BOUNCES, 'xxxxx@local.ie', MEMBER),
+                         script='bounces')
+        cookie = self.confirm_cookie(self.only(msgs, MEMBER))
+        page, _ = self.confirm_form('test', cookie)
+        self.assertIn('Some Member', page.text)
+        self.assertNotIn('not available', page.text)
+
 
 
 class RosterTest(CGIBase):
@@ -700,3 +848,392 @@ class DriverTest(CGIBase):
         self.assert_page_golden('public_driver_bad_method', res)
         # HEAD is allowed (positive control).
         self.assertEqual(self.request('listinfo', method='HEAD').status, 200)
+
+
+# A POST whose body is not form data: cgi.FieldStorage then has no fields
+# and getfirst() raises TypeError, which the CGIs answer with a 400 page.
+NOT_FORM_DATA = {'CONTENT_TYPE': 'text/plain'}
+
+
+
+class BadContentTypeTest(CGIBase):
+    def test_post_that_is_not_form_data(self):
+        self.create_list('test')
+        cookie = self.mail_subscribe('test', NEW)
+        for script, path in (('listinfo', 'test'), ('subscribe', 'test'),
+                             ('confirm', 'test/' + cookie)):
+            res = self.request(script, path, method='POST',
+                               params=[('email', NEW)],
+                               extra_env=NOT_FORM_DATA)
+            self.assertEqual(res.status, 400, script)
+            self.assertIn('Invalid options to CGI script.', res.text)
+            self.assert_page_golden('public_bad_content_type_' + script,
+                                    res)
+        # Nothing happened to the pending subscription.
+        self.assertEqual(self.members('test'), [])
+        _, params = self.confirm_form('test', cookie)
+        res = self.request('confirm', 'test', method='POST',
+                           params=params + [('submit', 'Subscribe')])
+        self.assertEqual(self.members('test'), [NEW])
+
+
+
+class ListinfoMoreTest(CGIBase):
+    def test_overview_without_advertised_lists(self):
+        self.configure('mailman', advertised=0)
+        self.create_list('hidden', advertised=0)
+        res = self.request('listinfo')
+        self.assertIn('There currently are no publicly-advertised',
+                      self.squashed(res))
+        self.assert_page_golden('public_listinfo_overview_none', res)
+
+    def test_overview_skips_lists_of_other_virtual_hosts(self):
+        # VIRTUAL_HOST_OVERVIEW is on by default: a list whose web pages
+        # are on another host is not shown on this host's overview.
+        self.create_list('here', description=u'Here')
+        self.create_list('there', description=u'There',
+                         web_page_url=u'http://lists.example.org/mailman/',
+                         host_name=u'lists.example.org')
+        res = self.request('listinfo')
+        self.assertIn('listinfo/here', res.text)
+        self.assertNotIn('listinfo/there', res.text)
+        self.assertNotIn('lists.example.org', res.text)
+        # The other host sees it, and not this host's lists.
+        res = self.request('listinfo',
+                           extra_env={'SERVER_NAME': 'lists.example.org',
+                                      'HTTP_HOST': 'lists.example.org'})
+        self.assertIn('lists.example.org Mailing Lists', res.text)
+        self.assertIn('listinfo/there', res.text)
+        self.assertNotIn('listinfo/here', res.text)
+
+    def test_list_page_without_digest_choice(self):
+        # A list that is only digested or only non-digested asks no digest
+        # question: the template's question is commented out.
+        for name, attrs in (('digestonly', dict(nondigestable=0)),
+                            ('regularonly', dict(digestable=0))):
+            self.create_list(name, **attrs)
+            res = self.request('listinfo', name)
+            subscribe = [f for f in res.forms()
+                         if f['action'].endswith('/subscribe/' + name)][0]
+            self.assertNotIn('digest', subscribe['fields'])
+            self.assertIn('<!-- ', res.text)
+        self.assert_page_golden('public_listinfo_no_digest_choice', res)
+
+
+SECRET = 'not so secret'
+CAPTCHAS = ("{'en': [('What is two times six?', '(12|twelve)')], "
+            "'de': [('Was ist 3 mal 6?', '(18|achtzehn)')]}")
+
+
+
+def form_token(listname, remote, then, captcha_idx=''):
+    """The sub_form_token listinfo would make at time ``then`` for a
+    client at ``remote``: the last part of the address is left out of the
+    hash (LP: #1447445)."""
+    if '.' in remote:
+        remote = remote.rsplit('.', 1)[0]
+    else:
+        remote = remote.rsplit(':', 1)[0]
+    then = str(int(then))
+    digest = hashlib.sha1(':'.join(
+        [SECRET, then, captcha_idx, listname, remote]).encode(
+            'ascii')).hexdigest()
+    return '%s:%s:%s' % (then, captcha_idx, digest)
+
+
+
+class SubscribeFormTokenTest(CGIBase):
+    """SUBSCRIBE_FORM_SECRET: listinfo puts a hidden token with the time
+    and a hash in the form, and subscribe checks it."""
+
+    # The time in the token (the normaliser masks its hash as <HEX40>).
+    TOKEN_MASK = [(r'(?<=name="sub_form_token" value=")\d+(?=:)', '<TIME>')]
+
+    def setUp(self):
+        super(SubscribeFormTokenTest, self).setUp()
+        self.env['MMTEST_SUBSCRIBE_FORM_SECRET'] = SECRET
+        self.create_list('test', private_roster=0)
+
+    def subscribe_form(self, listname='test', extra_env=None):
+        res = self.request('listinfo', listname, extra_env=extra_env)
+        forms = [f for f in res.forms()
+                 if f['action'].endswith('/subscribe/' + listname)]
+        self.assertEqual(len(forms), 1)
+        return res, forms[0]['fields']
+
+    def post(self, token=None, listname='test', extra_env=None, **extra):
+        params = [('email', NEW), ('fullname', 'New Member'),
+                  ('pw', NEW_PW), ('pw-conf', NEW_PW), ('digest', '0'),
+                  ('email-button', 'Subscribe')]
+        if token is not None:
+            params.append(('sub_form_token', token))
+        params += sorted(extra.items())
+        return self.request('subscribe', listname, method='POST',
+                            params=params, extra_env=extra_env)
+
+    def accepted(self, res):
+        return 'Confirmation from your email address is required' in \
+            self.squashed(res)
+
+    def test_token_in_form(self):
+        page, fields = self.subscribe_form()
+        then, idx, digest = fields['sub_form_token'].split(':')
+        self.assertTrue(abs(int(then) - time.time()) < 60)
+        self.assertEqual(idx, '')
+        self.assertEqual(fields['sub_form_token'],
+                         form_token('test', '127.0.0.1', then))
+        self.assert_page_golden('public_listinfo_form_token', page,
+                                mask=self.TOKEN_MASK)
+
+    def test_form_submitted_too_soon(self):
+        # SUBSCRIBE_FORM_MIN_TIME is five seconds by default.
+        _, fields = self.subscribe_form()
+        res = self.post(fields['sub_form_token'])
+        self.assertIn('Please take a few seconds to fill out the form',
+                      res.text)
+        self.assert_page_golden('public_subscribe_token_too_soon', res)
+        self.assertEqual(self.sent(), [])
+
+    def test_good_token(self):
+        self.env['MMTEST_SUBSCRIBE_FORM_MIN_TIME'] = '0'
+        _, fields = self.subscribe_form()
+        res = self.post(fields['sub_form_token'])
+        self.assertTrue(self.accepted(res), res.text)
+        self.assertEqual([m.rcpttos for m in self.sent()], [[NEW]])
+
+    def test_token_errors(self):
+        self.env['MMTEST_SUBSCRIBE_FORM_MIN_TIME'] = '0'
+        now = time.time()
+        cases = [
+            ('missing', None,
+             'There was no hidden token in your submission'),
+            ('corrupt', 'garbage',
+             'There was no hidden token in your submission'),
+            ('bad_hash', form_token('test', '127.0.0.1', now)[:-1] + 'x',
+             "The hidden token didn't match.  Did your IP change?"),
+            ('other_list', form_token('other', '127.0.0.1', now),
+             "The hidden token didn't match."),
+            ('too_old', form_token('test', '127.0.0.1', now - 3601),
+             'The form is too old.  Please GET it again.'),
+        ]
+        for scenario, token, text in cases:
+            res = self.post(token)
+            self.assertIn(text, res.text, scenario)
+            self.assertFalse(self.accepted(res), scenario)
+            self.assert_page_golden('public_subscribe_token_' + scenario,
+                                    res)
+        res = self.post(None)
+        self.assertIn('You must GET the form before submitting it.',
+                      res.text)
+        self.assertEqual(self.sent(), [])
+
+    def test_token_is_bound_to_the_network_of_the_client(self):
+        self.env['MMTEST_SUBSCRIBE_FORM_MIN_TIME'] = '0'
+        # IPv4: the last octet may change, the rest may not.
+        _, fields = self.subscribe_form()
+        token = fields['sub_form_token']
+        self.assertTrue(self.accepted(self.post(
+            token, extra_env={'REMOTE_ADDR': '127.0.0.200'})))
+        res = self.post(token, extra_env={'REMOTE_ADDR': '127.0.1.1'})
+        self.assertIn("The hidden token didn't match.", res.text)
+        # IPv6: the last group may change.
+        v6 = {'REMOTE_ADDR': '2001:db8::1'}
+        _, fields = self.subscribe_form(extra_env=v6)
+        token = fields['sub_form_token']
+        self.assertEqual(token, form_token('test', '2001:db8::1',
+                                           token.split(':')[0]))
+        self.assertTrue(self.accepted(self.post(
+            token, extra_env={'REMOTE_ADDR': '2001:db8::ffff'})))
+        # The forwarded-for headers of a proxy count before REMOTE_ADDR.
+        proxied = {'REMOTE_ADDR': '10.1.1.1',
+                   'HTTP_X_FORWARDED_FOR': '192.0.2.10'}
+        _, fields = self.subscribe_form(extra_env=proxied)
+        self.assertEqual(fields['sub_form_token'],
+                         form_token('test', '192.0.2.10',
+                                    fields['sub_form_token'].split(':')[0]))
+        res = self.post(fields['sub_form_token'],
+                        extra_env={'REMOTE_ADDR': '10.1.1.1'})
+        self.assertIn("The hidden token didn't match.", res.text)
+
+    def test_captcha(self):
+        self.env['MMTEST_SUBSCRIBE_FORM_MIN_TIME'] = '0'
+        self.env['MMTEST_CAPTCHAS'] = CAPTCHAS
+        page, fields = self.subscribe_form()
+        self.assertIn('What is two times six?', page.text)
+        self.assertIn('captcha_answer', fields)
+        token = fields['sub_form_token']
+        self.assertEqual(token.split(':')[1], 'en-0')
+        self.assert_page_golden('public_listinfo_captcha', page,
+                                mask=self.TOKEN_MASK)
+        # The answer must match the whole regular expression.
+        for wrong in ('', '13', 'twelve!', 'a12'):
+            res = self.post(token, captcha_answer=wrong)
+            self.assertIn('This was not the right answer to the CAPTCHA '
+                          'question.', res.text, wrong)
+        self.assert_page_golden('public_subscribe_captcha_wrong', res)
+        # An index the configuration does not have is wrong whatever the
+        # answer, even with a token that matches.
+        for idx in ('en-1', 'xx-0', 'en'):
+            res = self.post(form_token('test', '127.0.0.1', time.time(),
+                                       idx), captcha_answer='12')
+            self.assertIn('not the right answer', res.text, idx)
+            self.assertNotIn("didn't match", res.text, idx)
+        self.assertEqual(self.sent(), [])
+        res = self.post(token, captcha_answer='twelve')
+        self.assertTrue(self.accepted(res), res.text)
+
+    def test_captcha_in_the_language_of_the_page(self):
+        self.env['MMTEST_SUBSCRIBE_FORM_MIN_TIME'] = '0'
+        self.env['MMTEST_CAPTCHAS'] = CAPTCHAS
+        self.create_list('de', language='de', private_roster=0)
+        self.create_list('fr', language='fr', private_roster=0)
+        page, fields = self.subscribe_form('de')
+        self.assertIn('Was ist 3 mal 6?', page.text)
+        self.assertEqual(fields['sub_form_token'].split(':')[1], 'de-0')
+        # A language without questions falls back to English.
+        page, fields = self.subscribe_form('fr')
+        self.assertIn('What is two times six?', page.text)
+        self.assertEqual(fields['sub_form_token'].split(':')[1], 'en-0')
+        res = self.post(fields['sub_form_token'], listname='fr',
+                        captcha_answer='12')
+        self.assertIn(NEW, res.text)
+        self.assertEqual([m.rcpttos for m in self.sent()], [[NEW]])
+
+    def test_captchas_without_secret_are_ignored(self):
+        del self.env['MMTEST_SUBSCRIBE_FORM_SECRET']
+        self.env['MMTEST_CAPTCHAS'] = CAPTCHAS
+        page, fields = self.subscribe_form()
+        self.assertNotIn('two times six', page.text)
+        self.assertNotIn('sub_form_token', fields)
+        self.assertTrue(self.accepted(self.post()))
+
+
+
+class RecaptchaTest(CGIBase):
+    """reCAPTCHA.  The verification request goes to www.recaptcha.net
+    over HTTPS; the tests send it to a proxy on the discard port, where
+    nothing listens, so that it fails at once without network."""
+
+    def test_widget_on_listinfo_page(self):
+        self.env['MMTEST_RECAPTCHA_SITE_KEY'] = 'site-key-123'
+        self.create_list('test')
+        res = self.request('listinfo', 'test')
+        self.assertIn('data-sitekey="site-key-123"', res.text)
+        self.assertIn('recaptcha/api.js?hl=en', res.text)
+        self.assertIn('This form requires JavaScript.', res.text)
+        self.assert_page_golden('public_listinfo_recaptcha', res)
+
+    def test_verification_fails_without_server(self):
+        self.env['MMTEST_RECAPTCHA_SECRET_KEY'] = 'secret-key-123'
+        self.env['https_proxy'] = 'http://127.0.0.1:9'
+        self.env['no_proxy'] = ''
+        self.create_list('test', private_roster=0)
+        res = self.request('subscribe', 'test', method='POST', params=[
+            ('email', NEW), ('pw', NEW_PW), ('pw-conf', NEW_PW),
+            ('g-recaptcha-response', 'abc')])
+        self.assertIn('reCAPTCHA could not be validated:', res.text)
+        self.assertIn('Connection refused', res.text)
+        self.assert_page_golden('public_subscribe_recaptcha_unreachable',
+                                res)
+        self.assertEqual(self.sent(), [])
+        self.assertEqual(self.members('test'), [])
+
+
+
+class SubscribeMoreTest(CGIBase):
+    def post(self, listname='test', email=NEW, **extra):
+        params = [('email', email), ('fullname', 'New Member'),
+                  ('pw', NEW_PW), ('pw-conf', NEW_PW)]
+        for key in sorted(extra):
+            params = [(k, v) for k, v in params if k != key]
+            if extra[key] is not None:
+                params.append((key, extra[key]))
+        return self.request('subscribe', listname, method='POST',
+                            params=params)
+
+    def digest_members(self, listname):
+        res = self.run_bin('list_members', '-d', listname)
+        self.assert_ok(res)
+        return res.out.split()
+
+    def test_digest_choice(self):
+        # subscribe_policy 0: the subscription takes effect at once.
+        self.create_list('test', subscribe_policy=0, private_roster=0,
+                         digest_is_default=1)
+        cases = [('a@example.com', '1', True),
+                 ('b@example.com', '0', False),
+                 # not a number: regular delivery
+                 ('c@example.com', 'x', False),
+                 # not given: digest_is_default
+                 ('d@example.com', None, True)]
+        for email, digest, expect in cases:
+            res = self.post(email=email, digest=digest)
+            self.assertIn('successfully subscribed', res.text, email)
+            self.assertEqual(email in self.digest_members('test'), expect,
+                             email)
+
+    def test_digest_choice_overridden_by_the_list(self):
+        self.create_list('regular', subscribe_policy=0, private_roster=0,
+                         digestable=0)
+        self.create_list('digest', subscribe_policy=0, private_roster=0,
+                         nondigestable=0)
+        for listname in ('regular', 'digest'):
+            for email, flag in (('a@example.com', '1'),
+                                ('b@example.com', '0')):
+                res = self.post(listname, email=email, digest=flag)
+                self.assertIn('successfully subscribed', res.text)
+        self.assertEqual(self.digest_members('regular'), [])
+        self.assertEqual(sorted(self.digest_members('digest')),
+                         ['a@example.com', 'b@example.com'])
+
+    def test_generated_password(self):
+        self.create_list('test', subscribe_policy=0, private_roster=0)
+        res = self.post(pw='', **{'pw-conf': ''})
+        self.assertIn('successfully subscribed', res.text)
+        self.assertEqual(self.members('test'), [NEW])
+        welcome = to_text(self.only(self.sent(), NEW).data, 'latin-1')
+        mo = re.search(r'unsubscribe without confirmation\.\s+It is:\s+(\S+)',
+                       welcome)
+        self.assertTrue(mo, welcome)
+        self.assertNotEqual(mo.group(1), NEW_PW)
+
+    def test_second_request_while_pending(self):
+        # By default a second request sends a second confirmation ...
+        self.create_list('test', private_roster=0)
+        self.post()
+        self.post()
+        self.assertEqual([m.rcpttos for m in self.sent()], [[NEW], [NEW]])
+
+    def test_subscription_already_pending(self):
+        # ... while REFUSE_SECOND_PENDING refuses it.
+        self.env['MMTEST_REFUSE_SECOND_PENDING'] = '1'
+        self.create_list('test', private_roster=0)
+        self.post()
+        res = self.post()
+        self.assertIn('You already have a subscription pending '
+                      'confirmation', res.text)
+        self.assert_page_golden('public_subscribe_already_pending', res)
+        # Only the first request was mailed.
+        self.assertEqual([m.rcpttos for m in self.sent()], [[NEW]])
+
+    def test_hostile_address(self):
+        self.create_list('test', private_roster=0)
+        res = self.post(email='bad|guy@example.com')
+        self.assertIn('the email address you gave is insecure',
+                      self.squashed(res))
+        self.assert_page_golden('public_subscribe_hostile_address', res)
+        self.assertEqual(self.sent(), [])
+
+    def test_private_roster_hides_the_outcome(self):
+        # With a private roster, an approval, an immediate subscription
+        # and a confirmation request all give the same page.
+        privacy = 'Your subscription request has been received'
+        self.create_list('approve', private_roster=1, subscribe_policy=2)
+        self.create_list('open', private_roster=1, subscribe_policy=0)
+        approve = self.post('approve')
+        self.assertIn(privacy, approve.text)
+        self.assertEqual(self.members('approve'), [])
+        opened = self.post('open')
+        self.assertIn(privacy, opened.text)
+        self.assertEqual(self.members('open'), [NEW])
+        self.assert_page_golden('public_subscribe_private_open', opened)

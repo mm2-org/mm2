@@ -920,3 +920,55 @@ query as `'%s.dbl.spamhaus.org' % domain` with the domain from
 address is refused for a listed domain.  Expected: the query is
 `spam.example.dbl.spamhaus.org`.  Asserted by the `expectedFailure`
 test `SpamhausTest.test_banned_domain`.
+
+## A refused address change removes the old address
+
+Found by: `tests/e2e/test_cgi_options.py`
+`AddressChangeMoreTest.test_new_address_subscribed_in_other_case_before_confirmation`
+(golden `options_change_address_member_later`).
+
+A member asks to change their address to `new@example.com`, and before
+they confirm, `New@example.com` is subscribed.  On confirmation,
+`MailList.ApprovedChangeMemberAddress()` does not take the new address for
+a member's own (its case-preserved form differs) and calls
+`changeMemberAddress()`, which removes the old member first and then fails
+in `addNewMember()` with `MMAlreadyAMember`.  `confirm.py`
+(`addrchange_confirm`) shows "new@example.com is already a member of the
+Test list", but saves the list anyway, so the old address, with its
+password and options, is gone although the page says the change was
+refused.  Expected: a refused change leaves the old address subscribed.
+Asserted by the `expectedFailure` test
+`AddressChangeMoreTest.test_refused_address_change_keeps_the_old_address`.
+
+## Confirmation prompt crashes for a language the list does not offer
+
+Found by: `tests/e2e/test_cgi_public.py`
+`ConfirmTest.test_confirm_prompt_in_a_language_the_list_does_not_offer`.
+
+The subscribe CGI accepts any language the site has in its `language`
+field (`Utils.IsLanguage()`), so a subscription to an English-only list
+can be pending in German.  The confirmation prompt
+(`confirm.py`, `subscription_prompt`) looks the pending language up among
+the list's languages and, when it is not there, falls back with
+`lang.index(mlist.preferred_language)`: `lang` is the language code, not
+the list `langs`, so this raises `ValueError` and the visitor gets the
+"we hit a bug" page.  The request can only be confirmed by mail.
+Expected: the prompt, with the list's preferred language selected.
+Asserted by the `expectedFailure` test
+`ConfirmTest.test_confirm_prompt_for_a_language_the_list_does_not_offer`.
+
+## Re-enable prompt is blank once the bounce information is gone
+
+Found by: `tests/e2e/test_cgi_public.py`
+`ConfirmOtherRequestsTest.test_reenable_prompt_after_member_was_enabled`
+(golden `public_confirm_reenable_no_bounce_info`).
+
+When a member disabled by bounces has been enabled again (which drops the
+bounce information) and then opens the re-enable link of the notice,
+`confirm.py` (`reenable_prompt`) adds "We're sorry, but you have already
+been unsubscribed from this mailing list" to its table and returns before
+the table is added to the page: the visitor sees the title and nothing
+else.  (The text is also wrong for a member who was enabled rather than
+unsubscribed.)  Expected: a page that says why there is nothing to
+re-enable.  Asserted by the `expectedFailure` test
+`ConfirmOtherRequestsTest.test_reenable_prompt_without_bounce_info_says_why`.
