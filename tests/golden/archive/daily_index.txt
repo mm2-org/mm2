@@ -1,0 +1,66 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+  <HEAD>
+     <title>The Test Archives</title>
+     <META NAME="robots" CONTENT="noindex,follow">
+     <META http-equiv="Content-Type" content="text/html; charset=us-ascii">
+  </HEAD>
+  <BODY BGCOLOR="#ffffff">
+     <h1>The Test Archives </h1>
+     <p>
+      You can get <a href="http://localhost.localdomain/mailman/listinfo/test">more information about this list</a>.
+     </p>
+
+\x20\x20\x20\x20\x20	<table border=3>
+          <tr><td>Archive</td>
+          <td>View by:</td>
+          <td>Downloadable version</td></tr>
+
+	    <tr>
+            <td>1 January 2025:</td>
+            <td>
+              <A href="20250101/thread.html">[ Thread ]</a>
+              <A href="20250101/subject.html">[ Subject ]</a>
+              <A href="20250101/author.html">[ Author ]</a>
+              <A href="20250101/date.html">[ Date ]</a>
+            </td>
+            <td><A href="20250101.txt">[ Text <SIZE> ]</a></td>
+            </tr>
+
+	    <tr>
+            <td>1 February 2024:</td>
+            <td>
+              <A href="20240201/thread.html">[ Thread ]</a>
+              <A href="20240201/subject.html">[ Subject ]</a>
+              <A href="20240201/author.html">[ Author ]</a>
+              <A href="20240201/date.html">[ Date ]</a>
+            </td>
+            <td><A href="20240201.txt">[ Text <SIZE> ]</a></td>
+            </tr>
+
+	    <tr>
+            <td>2 January 2024:</td>
+            <td>
+              <A href="20240102/thread.html">[ Thread ]</a>
+              <A href="20240102/subject.html">[ Subject ]</a>
+              <A href="20240102/author.html">[ Author ]</a>
+              <A href="20240102/date.html">[ Date ]</a>
+            </td>
+            <td><A href="20240102.txt">[ Text <SIZE> ]</a></td>
+            </tr>
+
+	    <tr>
+            <td>1 January 2024:</td>
+            <td>
+              <A href="20240101/thread.html">[ Thread ]</a>
+              <A href="20240101/subject.html">[ Subject ]</a>
+              <A href="20240101/author.html">[ Author ]</a>
+              <A href="20240101/date.html">[ Date ]</a>
+            </td>
+            <td><A href="20240101.txt">[ Text <SIZE> ]</a></td>
+            </tr>
+
+              </table>
+
+     </BODY>
+     </HTML>

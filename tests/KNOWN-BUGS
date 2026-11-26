@@ -97,3 +97,18 @@ the member.  (The module also has stray debugging `print 'out 1'` statements,
 which would go to the bounce runner's stdout if it were ever called.)
 Expected: the bounce scores the member it names.  Asserted by the
 `expectedFailure` test `SampleTest.test_sina_bounce_is_scored`.
+
+## bin/arch --wipe adds blank lines
+
+Found by: `tests/e2e/test_archive.py` `TestRebuild.test_bin_arch_rebuild`.
+
+Rebuilding an archive with `bin/arch --wipe <list>` does not reproduce it
+exactly.  For plain text messages whose body is archived as is (not the
+base64 encoded UTF-8 one and not the multipart one) the article page comes
+back with one extra empty line before `</PRE>`, and the period's
+`<period>.txt` file with one extra empty line after the body of every
+message, compared with what was written as the messages arrived.  All other
+pages, the attachments and the file set are identical.  Expected: the same
+files and contents as before the rebuild.  `test_bin_arch_rebuild` pins
+today's behaviour (the extra lines); the `expectedFailure` test
+`TestRebuild.test_rebuild_is_identical` asserts the correct one.

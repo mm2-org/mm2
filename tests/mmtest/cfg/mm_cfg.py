@@ -18,3 +18,11 @@ if os.environ.get('MMTEST_PENDING_REQUEST_LIFE'):
 # Send VERP probes instead of disabling at the bounce threshold.
 if os.environ.get('MMTEST_VERP_PROBES'):
     VERP_PROBES = int(os.environ['MMTEST_VERP_PROBES'])
+# Archive date policy (0: keep the Date: header, 1: always use the arrival
+# time, 2: arrival time only for dates far from now).
+if os.environ.get('MMTEST_CLOBBER_DATE_POLICY'):
+    ARCHIVER_CLOBBER_DATE_POLICY = int(
+        os.environ['MMTEST_CLOBBER_DATE_POLICY'])
+if os.environ.get('MMTEST_ARCHIVER_OBSCURES_EMAILADDRS'):
+    ARCHIVER_OBSCURES_EMAILADDRS = int(
+        os.environ['MMTEST_ARCHIVER_OBSCURES_EMAILADDRS'])
