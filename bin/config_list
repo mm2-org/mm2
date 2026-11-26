@@ -66,7 +66,6 @@ import sys
 import re
 import time
 import getopt
-from types import TupleType
 
 import paths
 from Mailman import mm_cfg
@@ -153,7 +152,7 @@ def do_list_categories(mlist, k, subcat, outfp):
         print >> outfp, '#', line
     print >> outfp
     for data in info[1:]:
-        if not isinstance(data, TupleType):
+        if not isinstance(data, tuple):
             continue
         varname = data[0]
         # Variable could be volatile
@@ -229,7 +228,7 @@ def getPropertyMap(mlist):
             subcats = [(None, None)]
         for subcat, sclabel in subcats:
             for element in gui.GetConfigInfo(mlist, category, subcat):
-                if not isinstance(element, TupleType):
+                if not isinstance(element, tuple):
                     continue
                 propname = element[0]
                 wtype = element[1]

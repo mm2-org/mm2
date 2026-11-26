@@ -16,7 +16,6 @@
 
 """A `safe' dictionary for string interpolation."""
 
-from types import StringType
 from UserDict import UserDict
 
 COMMASPACE = ', '
@@ -32,7 +31,7 @@ class SafeDict(UserDict):
         try:
             return self.data[key]
         except KeyError:
-            if isinstance(key, StringType):
+            if isinstance(key, str):
                 return '%('+key+')s'
             else:
                 return '<Missing key: %s>' % `key`

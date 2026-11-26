@@ -19,7 +19,6 @@
 
 import sys
 import time
-from types import StringType
 
 from email.MIMEText import MIMEText
 from email.MIMEMessage import MIMEMessage
@@ -254,7 +253,7 @@ class Bouncer:
         umsg.set_type('multipart/mixed')
         umsg.attach(
             MIMEText(text, _charset=Utils.GetCharSet(self.preferred_language)))
-        if isinstance(msg, StringType):
+        if isinstance(msg, str):
             umsg.attach(MIMEText(msg))
         else:
             umsg.attach(MIMEMessage(msg))

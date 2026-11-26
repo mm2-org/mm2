@@ -26,7 +26,6 @@ import errno
 import binascii
 import tempfile
 from cStringIO import StringIO
-from types import IntType, StringType
 
 from email.Utils import parsedate
 from email.Parser import HeaderParser
@@ -210,7 +209,7 @@ An embedded and charset-unspecified text was scrubbed...
 Name: %(filename)s
 URL: %(url)s
 """), lcset)
-        elif ctype == 'text/html' and isinstance(sanitize, IntType):
+        elif ctype == 'text/html' and isinstance(sanitize, int):
             if sanitize == 0:
                 if outer:
                     raise DiscardMessage
@@ -380,7 +379,7 @@ URL: %(url)s
                     # if the message charset is bogus, use the list's.
                     t = t.encode(lcset, 'replace')
             # Separation is useful
-            if isinstance(t, StringType):
+            if isinstance(t, str):
                 if not t.endswith('\n'):
                     t += '\n'
                 text.append(t)

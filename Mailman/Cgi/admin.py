@@ -27,7 +27,6 @@ import re
 import cgi
 import urllib
 import signal
-from types import *
 
 from email.Utils import unquote, parseaddr, formataddr
 
@@ -165,7 +164,7 @@ def main():
         # POST methods, even if their actions have a query string, don't get
         # put into FieldStorage's keys :-(
         qs = parsedqs.get('VARHELP')
-        if qs and isinstance(qs, ListType):
+        if qs and isinstance(qs, list):
             varhelp = qs[0]
     if varhelp:
         option_help(mlist, varhelp)
@@ -597,7 +596,7 @@ def show_variables(mlist, category, subcat, cgidata, doc):
     # The very first item in the config info will be treated as a general
     # description if it is a string
     description = options[0]
-    if isinstance(description, StringType):
+    if isinstance(description, str):
         table.AddRow([description])
         table.AddCellInfo(table.GetCurrentRowIndex(), 0, colspan=2)
         options = options[1:]
@@ -614,7 +613,7 @@ def show_variables(mlist, category, subcat, cgidata, doc):
                       width='85%')
 
     for item in options:
-        if type(item) == StringType:
+        if type(item) == str:
             # The very first banner option (string in an options list) is
             # treated as a general description, while any others are
             # treated as section headers - centered and italicized...
@@ -1181,7 +1180,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
     qsenviron = os.environ.get('QUERY_STRING')
     if qsenviron:
         qs = cgi.parse_qs(qsenviron).get('legend')
-        if qs and isinstance(qs, ListType):
+        if qs and isinstance(qs, list):
             qs = qs[0]
         if qs == 'yes':
             addlegend = 'legend=yes&'
@@ -1745,7 +1744,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
     # do the user options for members category
     if 'setmemberopts_btn' in cgidata and 'user' in cgidata:
         user = cgidata['user']
-        if type(user) is ListType:
+        if type(user) is list:
             users = []
             for ui in range(len(user)):
                 users.append(urllib.unquote(user[ui].value))

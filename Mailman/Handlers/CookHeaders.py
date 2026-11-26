@@ -22,7 +22,6 @@ list configuration.
 
 from __future__ import nested_scopes
 import re
-from types import UnicodeType
 
 from email.Charset import Charset
 from email.Header import Header, decode_header, make_header
@@ -42,7 +41,7 @@ MAXLINELEN = 78
 
 
 def _isunicode(s):
-    return isinstance(s, UnicodeType)
+    return isinstance(s, unicode)
 
 nonascii = re.compile('[^\s!-~]')
 

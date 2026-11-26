@@ -25,7 +25,6 @@ import os
 import cgi
 import signal
 import urllib
-from types import ListType
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -347,7 +346,7 @@ def main():
         # POST methods, even if their actions have a query string, don't get
         # put into FieldStorage's keys :-(
         qs = cgi.parse_qs(os.environ['QUERY_STRING']).get('VARHELP')
-        if qs and type(qs) == types.ListType:
+        if qs and type(qs) == list:
             varhelp = qs[0]
     if varhelp:
         # Sanitize the topic name.
@@ -695,7 +694,7 @@ address.  Upon confirmation, any other mailing list containing the address
             # Some topics were selected.  topicnames can actually be a string
             # or a list of strings depending on whether more than one topic
             # was selected or not.
-            if not isinstance(topicnames, ListType):
+            if not isinstance(topicnames, list):
                 # Assume it was a bare string, so listify it
                 topicnames = [topicnames]
             # unquote the topic names

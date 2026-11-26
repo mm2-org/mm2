@@ -20,7 +20,6 @@
 import sys
 import os
 import codecs
-from types import StringType
 
 from Mailman import mm_cfg
 from Mailman.Logging.Utils import _logexc
@@ -85,7 +84,7 @@ class Logger:
             f.flush()
 
     def write(self, msg):
-        if isinstance(msg, StringType):
+        if isinstance(msg, str):
             msg = unicode(msg, self.__encoding, 'replace')
         f = self.__get_f()
         try:
