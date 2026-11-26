@@ -114,10 +114,10 @@ give you directions on how to post to each mailing list.\n"""
 
 try:
         sys.exit(main())
-except SystemExit, argument:
+except SystemExit as argument:
         sys.exit(argument)
 
-except Exception, argument:
+except Exception as argument:
         info = sys.exc_info()
         trace = info[2]
         sys.stderr.write("%s %s\n" % (sys.exc_type, argument))

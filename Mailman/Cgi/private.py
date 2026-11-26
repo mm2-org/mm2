@@ -102,7 +102,7 @@ def main():
 
     try:
         mlist = MailList.MailList(listname, lock=0)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         # Avoid cross-site scripting attacks
         safelistname = Utils.websafe(listname)
         msg = _('No such list <em>%(safelistname)s</em>')

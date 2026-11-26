@@ -242,7 +242,7 @@ def main():
 
     try:
         mlist = MailList.MailList(listname, lock=False)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         print >> sys.stderr, C_('No such list: %(listname)s')
         sys.exit(1)
 

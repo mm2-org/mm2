@@ -170,7 +170,7 @@ def addall(mlist, members, digest, ack, outfp, nomail, invite, invite_msg):
                                        )
         except Errors.MMAlreadyAMember:
             print >> tee, _('Already a member: %(member)s')
-        except Errors.MembershipIsBanned, pattern:
+        except Errors.MembershipIsBanned as pattern:
             print >> tee, ('%s:' %
                            member), _('Banned address (matched %(pattern)s)')
         except Errors.MMBadEmailError:
@@ -203,7 +203,7 @@ def main():
                                     'invite-msg-file=',
                                     'nomail',
                                     'help',])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     if len(args) <> 1:

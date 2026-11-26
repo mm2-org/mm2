@@ -206,7 +206,7 @@ def main():
         opts, args = getopt.getopt(
             sys.argv[1:], 'hlr:qia',
             ['help', 'lock', 'run=', 'quiet', 'interactive', 'all'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     run = None

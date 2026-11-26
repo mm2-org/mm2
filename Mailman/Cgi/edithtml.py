@@ -80,7 +80,7 @@ def main():
     listname = parts[0].lower()
     try:
         mlist = MailList.MailList(listname, lock=0)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         # Avoid cross-site scripting attacks
         safelistname = Utils.websafe(listname)
         doc.AddItem(Header(2, _('No such list <em>%(safelistname)s</em>')))
@@ -260,7 +260,7 @@ must have shell access to your Mailman server.
     try:
         try:
             os.mkdir(langdir, 02775)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.EEXIST: raise
     finally:
         os.umask(omask)

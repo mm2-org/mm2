@@ -110,7 +110,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         dict = {}
         try:
             execfile(filename, dict)
-        except IOError, e:
+        except IOError as e:
             # Ignore missing files, but log other errors
             if e.errno == errno.ENOENT:
                 pass
@@ -568,7 +568,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             if mm_cfg.SYNC_AFTER_WRITE:
                 os.fsync(fp.fileno())
             fp.close()
-        except IOError, e:
+        except IOError as e:
             syslog('error',
                    'Failed config.pck write, retaining old state.\n%s', e)
             if fp is not None:
@@ -579,12 +579,12 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         try:
             # might not exist yet
             os.unlink(fname_last)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT: raise
         try:
             # might not exist yet
             os.link(fname, fname_last)
-        except OSError, e:
+        except OSError as e:
             if e.errno <> errno.ENOENT: raise
         os.rename(fname_tmp, fname)
         # Reset the timestamp
@@ -649,7 +649,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 # File is not newer
                 return None, None
             fp = open(dbfile)
-        except EnvironmentError, e:
+        except EnvironmentError as e:
             if e.errno <> errno.ENOENT: raise
             # The file doesn't exist yet
             return None, e
@@ -660,7 +660,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 if type(dict) <> DictType:
                     return None, 'Load() expected to return a dictionary'
             except (EOFError, ValueError, TypeError, MemoryError,
-                    cPickle.PicklingError, cPickle.UnpicklingError), e:
+                    cPickle.PicklingError, cPickle.UnpicklingError) as e:
                 return None, e
         finally:
             fp.close()
@@ -731,11 +731,11 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # calls if those files exist with different ownership.
             try:
                 os.rename(pfile, pfile + '.corrupt')
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.ENOENT: raise
             try:
                 os.remove(pfile + '.safety')
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.ENOENT: raise
             shutil.copy(file, pfile)
             shutil.copy(file, pfile + '.safety')
@@ -745,11 +745,11 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # calls if those files exist with different ownership.
             try:
                 os.rename(dfile, dfile + '.corrupt')
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.ENOENT: raise
             try:
                 os.remove(dfile + '.safety')
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.ENOENT: raise
             shutil.copy(file, dfile)
             shutil.copy(file, dfile + '.safety')
@@ -1592,7 +1592,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 value = line[i+1:].lstrip()
                 try:
                     cre = re.compile(value, re.IGNORECASE)
-                except re.error, e:
+                except re.error as e:
                     # The regexp was malformed.  BAW: should do a better
                     # job of informing the list admin.
                     syslog('config', '''\
@@ -1708,7 +1708,7 @@ bad regexp in bounce_matching_header line: %s
                     if re.search(pattern, email, re.IGNORECASE):
                         matched = pattern
                         break
-                except re.error, e:
+                except re.error as e:
                     # BAW: we should probably remove this pattern
                     # The GUI won't add a bad regexp, but at least log it.
                     # The following kludge works because the ban_list stuff

@@ -412,7 +412,7 @@ def makedirs(dir):
         def twiddle(arg, dirname, names):
             os.chmod(dirname, 02775)
         os.path.walk(dir, twiddle, None)
-    except OSError, e:
+    except OSError as e:
         if e.errno <> errno.EEXIST: raise
 
 

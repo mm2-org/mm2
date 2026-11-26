@@ -287,7 +287,7 @@ class T:
         # message in the HTML archive now -- Marc
         try:
             os.stat(self.basedir)
-        except os.error, errdata:
+        except os.error as errdata:
             errno, errmsg = errdata
             if errno != 2:
                 raise os.error, errdata
@@ -602,7 +602,7 @@ class T:
         # If the archive directory doesn't exist, create it
         try:
             os.stat(archivedir)
-        except os.error, errdata:
+        except os.error as errdata:
             errno, errmsg = errdata
             if errno == 2:
                 omask = os.umask(0)

@@ -41,14 +41,14 @@ from Mailman.i18n import _
 def makelink(old, new):
     try:
         os.symlink(old, new)
-    except OSError, e:
+    except OSError as e:
         if e.errno <> errno.EEXIST:
             raise
 
 def breaklink(link):
     try:
         os.unlink(link)
-    except OSError, e:
+    except OSError as e:
         if e.errno <> errno.ENOENT:
             raise
 
@@ -88,7 +88,7 @@ class Archiver:
         try:
             try:
                 os.mkdir(self.archive_dir()+'.mbox', 02775)
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.EEXIST: raise
                 # We also create an empty pipermail archive directory into
                 # which we'll drop an empty index.html file into.  This is so
@@ -96,7 +96,7 @@ class Archiver:
                 # /something/ as their index.html, and don't just get a 404.
             try:
                 os.mkdir(self.archive_dir(), 02775)
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.EEXIST: raise
             # See if there's an index.html file there already and if not,
             # write in the empty archive notice.
@@ -104,7 +104,7 @@ class Archiver:
             fp = None
             try:
                 fp = open(indexfile)
-            except IOError, e:
+            except IOError as e:
                 if e.errno <> errno.ENOENT: raise
                 omask = os.umask(002)
                 try:
@@ -163,7 +163,7 @@ class Archiver:
             mbox = self.__archive_file(afn)
             mbox.AppendMessage(post)
             mbox.fp.close()
-        except IOError, msg:
+        except IOError as msg:
             syslog('error', 'Archive file access failure:\n\t%s %s', afn, msg)
             raise
 

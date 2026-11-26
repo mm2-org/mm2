@@ -69,7 +69,7 @@ def main():
     listname = parts[0].lower()
     try:
         mlist = MailList.MailList(listname, lock=0)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         # Avoid cross-site scripting attacks
         safelistname = Utils.websafe(listname)
         title = _('No such list <em>%(safelistname)s</em>')
@@ -161,7 +161,7 @@ def process_request(doc, cgidata, mlist):
         if os.path.islink(dir):
             try:
                 os.unlink(dir)
-            except OSError, e:
+            except OSError as e:
                 if e.errno not in (errno.EACCES, errno.EPERM): raise
                 problems += 1
                 syslog('error',
@@ -170,7 +170,7 @@ def process_request(doc, cgidata, mlist):
         elif os.path.isdir(dir):
             try:
                 shutil.rmtree(dir)
-            except OSError, e:
+            except OSError as e:
                 if e.errno not in (errno.EACCES, errno.EPERM): raise
                 problems += 1
                 syslog('error',

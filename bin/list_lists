@@ -73,7 +73,7 @@ def main():
                                    ['advertised', 'public-archive', 'bare',
                                     'virtual-host-overview=',
                                     'help'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     advertised = 0

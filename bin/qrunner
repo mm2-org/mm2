@@ -107,7 +107,7 @@ def make_qrunner(name, slice, range, once=0):
     modulename = 'Mailman.Queue.' + name
     try:
         __import__(modulename)
-    except ImportError, e:
+    except ImportError as e:
         if AS_SUBPROC:
             # Exit with SIGTERM exit code so mailmanctl won't try to restart us
             print >> sys.stderr, 'Cannot import runner module', modulename
@@ -161,7 +161,7 @@ def main():
         opts, args = getopt.getopt(
             sys.argv[1:], 'hlor:vs',
             ['help', 'list', 'once', 'runner=', 'verbose', 'subproc'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     once = 0

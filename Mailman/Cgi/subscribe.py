@@ -60,7 +60,7 @@ def main():
     listname = parts[0].lower()
     try:
         mlist = MailList.MailList(listname, lock=0)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         # Avoid cross-site scripting attacks
         safelistname = Utils.websafe(listname)
         doc.AddItem(Header(2, _("Error")))
@@ -151,7 +151,7 @@ def process_form(mlist, doc, cgidata, lang):
             if not captcha_response['success']:
                 e_codes = COMMASPACE.join(captcha_response['error-codes'])
                 results.append(_('reCAPTCHA validation failed: %(e_codes)s'))
-        except urllib2.URLError, e:
+        except urllib2.URLError as e:
             e_reason = e.reason
             results.append(_('reCAPTCHA could not be validated: %(e_reason)s'))
 
@@ -280,7 +280,7 @@ Confirmation from your email address is required, to prevent anyone from
 subscribing you without permission.  Instructions are being sent to you at
 %(email)s.  Please note your subscription will not start until you confirm
 your subscription.""")
-    except Errors.MMNeedApproval, x:
+    except Errors.MMNeedApproval as x:
         # Results string depends on whether we have private rosters or not
         if privacy_results:
             results = privacy_results

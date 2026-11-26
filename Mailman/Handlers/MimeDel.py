@@ -245,7 +245,7 @@ def to_plaintext(msg):
         finally:
             try:
                 os.unlink(filename)
-            except OSError, e:
+            except OSError as e:
                 if e.errno <> errno.ENOENT: raise
         # Now replace the payload of the subpart and twiddle the Content-Type:
         del subpart['content-transfer-encoding']

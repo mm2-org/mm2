@@ -68,7 +68,7 @@ def main():
     listname = parts[0].lower()
     try:
         mlist = MailList.MailList(listname, lock=0)
-    except Errors.MMListError, e:
+    except Errors.MMListError as e:
         # Avoid cross-site scripting attacks
         safelistname = Utils.websafe(listname)
         # Send this with a 404 status.
@@ -1519,7 +1519,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             except Errors.MMHostileAddress:
                 subscribe_errors.append(
                     (safeentry, _('Hostile address (illegal characters)')))
-            except Errors.MembershipIsBanned, pattern:
+            except Errors.MembershipIsBanned as pattern:
                 subscribe_errors.append(
                     (safeentry, _('Banned address (matched %(pattern)s)')))
             else:
@@ -1610,7 +1610,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             msg = _('%(schange_from)s is not a member')
         except Errors.MMAlreadyAMember:
             msg = _('%(schange_to)s is already a member')
-        except Errors.MembershipIsBanned, pat:
+        except Errors.MembershipIsBanned as pat:
             spat = Utils.websafe(str(pat))
             msg = _('%(schange_to)s matches banned pattern %(spat)s')
         else:
@@ -1693,7 +1693,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             except Errors.MMHostileAddress:
                 subscribe_errors.append(
                     (safeentry, _('Hostile address (illegal characters)')))
-            except Errors.MembershipIsBanned, pattern:
+            except Errors.MembershipIsBanned as pattern:
                 subscribe_errors.append(
                     (safeentry, _('Banned address (matched %(pattern)s)')))
             else:

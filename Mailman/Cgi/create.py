@@ -209,7 +209,7 @@ def process_request(doc, cgidata):
                              urlhost=hostname)
             finally:
                 os.umask(oldmask)
-        except Errors.EmailAddressError, e:
+        except Errors.EmailAddressError as e:
             if e.args:
                 s = Utils.websafe(e.args[0])
             else:
@@ -222,7 +222,7 @@ def process_request(doc, cgidata):
             request_creation(doc, cgidata,
                              _('List already exists: %(listname)s'))
             return
-        except Errors.BadListNameError, e:
+        except Errors.BadListNameError as e:
             if e.args:
                 s = Utils.websafe(e.args[0])
             else:

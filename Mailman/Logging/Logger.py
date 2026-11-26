@@ -71,7 +71,7 @@ class Logger:
                     self.__fp = f
                 finally:
                     os.umask(ou)
-            except IOError, e:
+            except IOError as e:
                 if self.__nofail:
                     _logexc(self, e)
                     f = self.__fp = sys.__stderr__
@@ -90,7 +90,7 @@ class Logger:
         f = self.__get_f()
         try:
             f.write(msg)
-        except IOError, msg:
+        except IOError as msg:
             _logexc(self, msg)
 
     def writelines(self, lines):

@@ -44,7 +44,7 @@ def process(res, args):
     cookie = args[0]
     try:
         results = mlist.ProcessConfirmation(cookie, res.msg)
-    except Errors.MMBadConfirmation, e:
+    except Errors.MMBadConfirmation as e:
         # Express in approximate days
         days = int(mm_cfg.PENDING_REQUEST_LIFE / mm_cfg.days(1) + 0.5)
         res.results.append(_("""\

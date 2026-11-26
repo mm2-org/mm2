@@ -70,7 +70,7 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hl:e:',
                                    ['help', 'listname=', 'exceptlist='])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     if args:
@@ -105,7 +105,7 @@ def main():
                 # We are unable to predict what exception may occur in digest
                 # processing and we don't want to lose the other digests, so
                 # we catch everything.
-                except Exception, errmsg:
+                except Exception as errmsg:
                     print >> sys.stderr, \
                       'List: %s: problem processing %s:\n%s' % \
                         (listname,

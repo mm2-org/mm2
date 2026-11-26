@@ -62,7 +62,7 @@ def usage(code, msg=''):
 def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'h', ['help'])
-    except getopt.error, msg:
+    except getopt.error as msg:
         usage(1, msg)
 
     for opt, arg in opts:
@@ -82,7 +82,7 @@ def main():
         try:
             # be sure the list is locked
             mlist = MailList.MailList(listname)
-        except Errors.MMListError, e:
+        except Errors.MMListError as e:
             usage(1, _('No such list: %(listname)s'))
         try:
             mlist.bump_digest_volume()

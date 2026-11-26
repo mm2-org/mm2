@@ -111,7 +111,7 @@ def null_to_space(s):
 def sizeof(filename, lang):
     try:
         size = os.path.getsize(filename)
-    except OSError, e:
+    except OSError as e:
         # ENOENT can happen if the .mbox file was moved away or deleted, and
         # an explicit mbox file name was given to bin/arch.
         if e.errno <> errno.ENOENT: raise
@@ -221,7 +221,7 @@ def quick_maketext(templatefile, dict=None, lang=None, mlist=None):
                                     Utils.GetCharSet(lang),
                                     'replace')
                 text = sdict.interpolate(utemplate)
-        except (TypeError, ValueError), e:
+        except (TypeError, ValueError) as e:
             # The template is really screwed up
             syslog('error', 'broken template: %s\n%s', filepath, e)
     # Make sure the text is in the given character set, or html-ify any bogus
@@ -341,7 +341,7 @@ class Article(pipermail.Article):
         if not mlist:
             try:
                 mlist = MailList.MailList(listname, lock=0)
-            except Errors.MMListError, e:
+            except Errors.MMListError as e:
                 syslog('error', 'error opening list: %s\n%s', listname, e)
                 return None
             else:
@@ -1315,7 +1315,7 @@ class HyperArchive(pipermail.T):
             f = open(filename)
             article.loadbody_fromHTML(f)
             f.close()
-        except IOError, e:
+        except IOError as e:
             if e.errno <> errno.ENOENT: raise
             self.message(C_('article file %(filename)s is missing!'))
         article.prev = prev
