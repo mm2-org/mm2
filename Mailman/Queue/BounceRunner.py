@@ -255,7 +255,7 @@ class BounceRunner(Runner, BounceMixin):
                 return
         # If that still didn't return us any useful addresses, then send it on
         # or discard it.
-        addrs = filter(None, addrs)
+        addrs = list(filter(None, addrs))
         if not addrs:
             syslog('bounce',
                    '%s: bounce message w/no discernable addresses: %s',

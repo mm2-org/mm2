@@ -1366,8 +1366,8 @@ def _DMARCProhibited(mlist, email, dmarc_domain, org=False):
         for name in want_names:
             if name not in results_by_name:
                 continue
-            dmarcs = filter(lambda n: n.startswith('v=DMARC1;'),
-                            results_by_name[name])
+            dmarcs = list(filter(lambda n: n.startswith('v=DMARC1;'),
+                                 results_by_name[name]))
             if len(dmarcs) == 0:
                 return 'continue'
             if len(dmarcs) > 1:
@@ -1434,7 +1434,7 @@ fact is returned."""
     recentMemberPostings.setdefault(email,[]).append(now +
                                        float(mlist.member_verbosity_interval)
                                    )
-    x = range(len(recentMemberPostings[email]))
+    x = list(range(len(recentMemberPostings[email])))
     x.reverse()
     for i in x:
         if recentMemberPostings[email][i] < now:
@@ -1443,8 +1443,8 @@ fact is returned."""
     clean_count += 1
     if clean_count >= mm_cfg.VERBOSE_CLEAN_LIMIT:
         clean_count = 0
-        for addr in recentMemberPostings.keys():
-            x = range(len(recentMemberPostings[addr]))
+        for addr in list(recentMemberPostings.keys()):
+            x = list(range(len(recentMemberPostings[addr])))
             x.reverse()
             for i in x:
                 if recentMemberPostings[addr][i] < now:

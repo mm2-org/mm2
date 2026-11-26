@@ -95,7 +95,7 @@ class Pending:
     def __save(self, db):
         evictions = db['evictions']
         now = time.time()
-        for cookie, data in db.items():
+        for cookie, data in list(db.items()):
             if cookie in ('evictions', 'version'):
                 continue
             timestamp = evictions[cookie]
@@ -104,7 +104,7 @@ class Pending:
                 del db[cookie]
                 del evictions[cookie]
         # Clean out any bogus eviction entries.
-        for cookie in evictions.keys():
+        for cookie in list(evictions.keys()):
             if cookie not in db:
                 del evictions[cookie]
         db['version'] = mm_cfg.PENDING_FILE_SCHEMA_VERSION

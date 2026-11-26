@@ -118,7 +118,7 @@ class Switchboard:
         # Always add the metadata schema version number
         data['version'] = mm_cfg.QFILE_SCHEMA_VERSION
         # Filter out volatile entries
-        for k in data.keys():
+        for k in list(data.keys()):
             if k.startswith('_'):
                 del data[k]
         # We have to tell the dequeue() method whether to parse the message
@@ -201,8 +201,7 @@ class Switchboard:
                     key += DELTA
                 times[key] = filebase
         # FIFO sort
-        keys = times.keys()
-        keys.sort()
+        keys = sorted(times.keys())
         return [times[k] for k in keys]
 
     def recover_backup_files(self):

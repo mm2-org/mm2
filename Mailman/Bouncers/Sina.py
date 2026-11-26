@@ -46,4 +46,4 @@ def process(msg):
         mo = acre.match(line)
         if mo:
             addrs[mo.group('addr')] = 1
-    return addrs.keys()
+    return list(addrs.keys())

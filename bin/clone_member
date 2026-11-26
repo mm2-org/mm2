@@ -111,8 +111,7 @@ def dolist(mlist, options):
             newowners[owner] = 1
         if foundp:
             newowners[options.toaddr] = 1 
-        newowners = newowners.keys()
-        newowners.sort()
+        newowners = sorted(newowners.keys())
         if options.modify:
             mlist.owner = newowners
         if not options.quiet:
