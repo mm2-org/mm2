@@ -67,7 +67,17 @@ FILEMODE=	644
 INSTALL_PROGRAM=$(INSTALL) -m $(EXEMODE)
 DIRSETGID=	chmod g+s
 
-DATE = $(shell python -c 'import time; print time.strftime("%d-%b-%Y"),')
+# The directories whose Python files are compiled on install.  The
+# __pycache__ directories are made here with the modes of the other
+# directories, so that the cron jobs, the wrappers and the commands do
+# not make them later with their own umask.
+COMPILEDIRS=	Mailman bin cron scripts
+# The directories from which the bytecode of Python 2 that an earlier
+# version left there is removed: Python 3 would import a .pyc of a
+# module whose source is gone, and fail on it.
+PYCLEANDIRS=	$(COMPILEDIRS) tests
+
+DATE = $(shell $(PYTHON) -c 'import time; print(time.strftime("%d-%b-%Y"))')
 LANGPACK = README-I18N.en templates messages
 EXCLUDES = --exclude=CVS --exclude=.cvsignore --exclude=Makefile* --exclude=*.files --exclude=*.old
 
@@ -124,7 +134,17 @@ doinstall: $(SUBDIRS)
 	do \
 	    (cd $$d; $(MAKE) DESTDIR=$(DESTDIR) install); \
 	done
-	$(PYTHON) -c 'from compileall import *; compile_dir("$(DESTDIR)$(prefix)/Mailman", ddir="$(prefix)/Mailman")'
+	@for d in $(PYCLEANDIRS); \
+	do \
+	    find $(DESTDIR)$(prefix)/$$d -name __pycache__ -prune -o \
+		-name '*.py[co]' -type f -exec rm -f {} + ; \
+	done
+	@for d in $(COMPILEDIRS); \
+	do \
+	    $(PYTHON) -c 'from compileall import *; compile_dir("$(DESTDIR)$(prefix)/'$$d'", ddir="$(prefix)/'$$d'")'; \
+	    find $(DESTDIR)$(prefix)/$$d -name __pycache__ -type d \
+		-exec chmod $(DIRMODE) {} + -exec $(DIRSETGID) {} + ; \
+	done
 
 # Only run bin/update if we aren't installing in DESTDIR, as this
 # means there are probably no lists to deal with, and it wouldn't

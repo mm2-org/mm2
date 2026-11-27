@@ -348,6 +348,34 @@ class RunPyTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn('passed, but in the failing list: build:newlist', out)
 
+    def test_listed_update_step_failing_goes_on(self):
+        args = self.args(['build:update'])
+        self.step(args, 1, 'update')
+        self.assertEqual(args.build_outcomes, {'build:update': 'fail'})
+        rc, out = self.finish(args, {})
+        self.assertEqual(rc, 0, out)
+
+    def test_listed_update_step_succeeding_is_an_error(self):
+        args = self.args(['build:update'])
+        self.step(args, 0, 'update')
+        rc, out = self.finish(args, {})
+        self.assertEqual(rc, 1)
+        self.assertIn('passed, but in the failing list: build:update', out)
+
+    def test_unlisted_update_step_failing_stops_the_build(self):
+        with self.assertRaises(self.run.StepFailed):
+            self.step(self.args(), 1, 'update')
+
+    def test_update_step_log_is_named_like_the_others(self):
+        self.step(self.args(), 0, 'update')
+        self.assertTrue(os.path.exists(
+            os.path.join(self.tmp, 'logs', 'update.log')))
+
+    def test_python_defaults_to_python3(self):
+        self.assertEqual(self.run.parse_args([]).python, '/usr/bin/python3')
+        self.assertEqual(self.run.REQUIRED_MODULES, ('json', 'dns.resolver'))
+        self.assertIn('update', self.run.TOLERATED_STEPS)
+
     def test_unlisted_step_failing_stops_the_build(self):
         args = self.args()
         with self.assertRaises(self.run.StepFailed):
@@ -782,6 +810,29 @@ class InterruptTest(unittest.TestCase):
         write_list(failing, ['build:update', 'build:check_perms',
                              'build:mmsitepass', 'build:newlist'], '')
         return src, failing
+
+    def test_an_interrupted_build_is_not_finished(self):
+        src, failing = self.fake_build()
+        for jobs in (1, 2):
+            build = os.path.join(self.tmp, 'build-%d' % jobs)
+            proc = self.run_standin(BUILD_STANDIN, build, src, str(jobs),
+                                    failing)
+            insts = ([os.path.join(build, 'inst')] if jobs == 1 else
+                     [os.path.join(build, 'inst-%d' % i)
+                      for i in range(1, jobs + 1)])
+            self.wait_for(proc, [i + '.updating' for i in insts])
+            proc.send_signal(signal.SIGTERM)
+            out, err = proc.communicate(timeout=60)
+            out = out.decode()
+            self.assertEqual(proc.returncode, 143, (out, err))
+            self.assertNotIn('failed as listed', out)
+            self.assertIn('build threads left: 0\n', out)
+            self.assertIn('build outcomes: []\n', out)
+            for inst in insts:
+                self.assertFalse(os.path.exists(os.path.join(inst, '.built')),
+                                 out)
+                with open(inst + '.updating') as fp:
+                    self.assertTrue(self.gone(int(fp.read())))
 
     def test_the_build_dir_stays_locked_until_the_children_are_gone(self):
         self.bin = self.tmp

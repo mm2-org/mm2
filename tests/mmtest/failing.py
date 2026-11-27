@@ -11,7 +11,7 @@ are blank or start with '#' are ignored.  The entry forms are:
   setUpClass (unit.test_utils.WebsafeTest)    a class whose setUpClass fails
   build:newlist                               a build step of run.py
 
-This module must run on Python 2.7 and on Python 3.
+Tests that are decorated @expectedFailure or skipped are outside the list.
 """
 from __future__ import print_function
 

@@ -97,10 +97,7 @@ def generate():
                          7*4,               # start of key index
                          7*4+len(keys)*8,   # start of value index
                          0, 0)              # size and offset of hash table
-    table = array.array("i", offsets)
-    # Python 2.7 has no tobytes().
-    output += (table.tobytes() if hasattr(table, 'tobytes')
-               else table.tostring())
+    output += array.array("i", offsets).tobytes()
     output += ids
     output += strs
     return output
@@ -121,7 +118,7 @@ def unquote(l):
             return spell_byte(tok)
         return tok
     def spell_byte(b):
-        return ('\\x%02x' % bytearray(b)[0]).encode('ascii')
+        return ('\\x%02x' % b[0]).encode('ascii')
     l = _TOKEN.sub(spell, l)
     # Every one of the adjacent literals is a bytes literal.
     l = _LITERAL.sub(lambda mo: mo.group(0) if mo.group(1) is None
@@ -191,9 +188,7 @@ def make(filename, outfile):
         else:
             print('Syntax error on %s:%d' % (infile, lno),
                   'before:', file=sys.stderr)
-            if not isinstance(l, str):
-                l = l.decode('latin-1')
-            print(l, file=sys.stderr)
+            print(l.decode('latin-1'), file=sys.stderr)
             sys.exit(1)
     # Add last entry
     if section == STR:

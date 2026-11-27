@@ -32,7 +32,7 @@ MAX_AUTO_JOBS = 32
 FAILING = os.path.join(TESTS, 'PY3-FAILING')
 FAILING_HEADER = '''Tests that are expected to fail; see "Failing list" in
 tests/README.  Written by run.py --update-failing; do not edit by hand.'''
-TOLERATED_STEPS = ('check_perms', 'mmsitepass', 'newlist')
+TOLERATED_STEPS = ('update', 'check_perms', 'mmsitepass', 'newlist')
 TEST_TIMEOUT = 300
 # With the failing list, a runner process that lasts longer than this is
 # killed.  A healthy full run of one suite in one process takes well under
@@ -98,7 +98,7 @@ def parse_jobs(value):
 
 def parse_args(argv):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--python', default='/usr/bin/python2',
+    ap.add_argument('--python', default='/usr/bin/python3',
                     help='the Python that Mailman is built for and run '
                     'with; default %(default)s')
     ap.add_argument('--build-dir',
@@ -454,9 +454,13 @@ def build_worker(args, worker, src, user, group, tmp):
         '--with-urlhost=localhost.localdomain',
         '--without-permcheck'], env, src, quiet)
     step(build, 'make' + sfx, ['make'], env, src, quiet)
-    step(build, 'install' + sfx, ['make', 'install'], env, src, quiet)
-    # As the installation instructions say: make install leaves the
-    # directories without the set-group-id bit that check_perms wants.
+    step(build, 'install' + sfx, ['make', 'doinstall'], env, src, quiet)
+    # make install is doinstall and then update, which runs bin/update.
+    tolerant_step(args, 'update', build, sfx, ['make', 'update'], env, src,
+                  quiet)
+    # As the installation instructions say: make install (doinstall and
+    # update) leaves the directories without the set-group-id bit that
+    # check_perms wants.
     tolerant_step(args, 'check_perms', build, sfx,
                   [args.python, os.path.join(inst, 'bin', 'check_perms'),
                    '-f'], env, inst, quiet)
@@ -837,7 +841,7 @@ def run_parallel(args, name, outcomes=None):
     return ok
 
 
-REQUIRED_MODULES = ('distutils', 'json', 'dns.resolver')
+REQUIRED_MODULES = ('json', 'dns.resolver')
 
 
 

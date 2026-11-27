@@ -667,9 +667,6 @@ SET_MAKE
 INSTALL_DATA
 INSTALL_SCRIPT
 INSTALL_PROGRAM
-KOCODECSPKG
-JACODECSPKG
-EMAILPKG
 MM_VERSION
 PYTHON
 with_python
@@ -2559,8 +2556,10 @@ printf "%s\n" "$ans" >&6; }
 
 if test -z "$with_python"
 then
-        # Extract the first word of "python", so it can be a program name with args.
-set dummy python; ac_word=$2
+        for ac_prog in python3 python
+do
+  # Extract the first word of "$ac_prog", so it can be a program name with args.
+set dummy $ac_prog; ac_word=$2
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
 printf %s "checking for $ac_word... " >&6; }
 if test ${ac_cv_path_with_python+y}
@@ -2591,7 +2590,6 @@ done
   done
 IFS=$as_save_IFS
 
-  test -z "$ac_cv_path_with_python" && ac_cv_path_with_python="/usr/local/bin/python"
   ;;
 esac ;;
 esac
@@ -2605,6 +2603,10 @@ else
 printf "%s\n" "no" >&6; }
 fi
 
+
+  test -n "$with_python" && break
+done
+test -n "$with_python" || with_python="/usr/local/bin/python"
 
 fi
 
@@ -2629,11 +2631,7 @@ printf %s "checking Python version... " >&6; }
 
 cat > conftest.py <<EOF
 import sys
-try:
-    v = sys.hexversion
-except AttributeError:
-    v = 0
-if v >= 0x2040000:
+if sys.hexversion >= 0x30a0000:
     s = sys.version.split()[0]
 else:
     s = ""
@@ -2650,7 +2648,7 @@ then
     as_fn_error $? "
 
 ***** $PYTHON is too old (or broken)
-***** Python 2.4 or newer is required" "$LINENO" 5
+***** Python 3.10 or newer is required" "$LINENO" 5
 fi
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $version" >&5
 printf "%s\n" "$version" >&6; }
@@ -2662,7 +2660,11 @@ printf %s "checking dnspython... " >&6; }
 cat > conftest.py <<EOF
 try:
     import dns.resolver
-    res = 'ok'
+    import dns.version
+    if dns.version.MAJOR >= 2:
+        res = 'ok'
+    else:
+        res = 'no'
 except ImportError:
     res = 'no'
 fp = open("conftest.out", "w")
@@ -2677,40 +2679,13 @@ if test "$havednspython" = "no"
 then
     as_fn_error $? "
 
-***** dnspython <2.0 not found. It is required for the new
+***** dnspython 2.0 or newer not found. It is required for the
 ***** dmarc_moderation_action feature. Get it from
 ***** <http://www.dnspython.org/> or
-***** <https://pypi.python.org/pypi/dnspython/>
-***** You must get a version < 2.0" "$LINENO" 5
+***** <https://pypi.python.org/pypi/dnspython/>" "$LINENO" 5
 fi
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $havednspython" >&5
 printf "%s\n" "$havednspython" >&6; }
-
-# Check the email package version.
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking Python's email package" >&5
-printf %s "checking Python's email package... " >&6; }
-
-cat > conftest.py <<EOF
-import sys
-try:
-    import email
-except ImportError:
-    res = "not ok"
-else:
-    provided = (2, 5, 8)
-    version = tuple(int(v) for v in email.__version__.split('.'))
-    if provided > version:
-        res = "not ok"
-    else:
-        res = "ok"
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-
-$PYTHON conftest.py
-needemailpkg=`cat conftest.out`
-rm -f conftest.out conftest.py
 
 cat > getver.py <<EOF
 from Mailman.Version import VERSION
@@ -2722,125 +2697,6 @@ $PYTHON getver.py
 MM_VERSION=`cat getver.out`
 rm -f getver.out getver.py
 
-
-# Should we rely on Python's own email package or use the pre-packaged version?
-
-if test "$needemailpkg" = "ok"
-then
-    EMAILPKG=""
-else
-    EMAILPKG=email-2.5.8
-fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $needemailpkg" >&5
-printf "%s\n" "$needemailpkg" >&6; }
-
-# Check Japanese codecs.
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking Japanese codecs" >&5
-printf %s "checking Japanese codecs... " >&6; }
-
-cat > conftest.py <<EOF
-try:
-    unicode('OK', 'iso-2022-jp')
-except LookupError:
-    res = "not ok"
-else:
-    res = "ok"
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-
-$PYTHON conftest.py
-needjacodecs=`cat conftest.out`
-rm -f conftest.out conftest.py
-
-# Does Python have Japanese codecs or do we need the pre-packaged version?
-
-if test "$needjacodecs" = "ok"
-then
-    JACODECSPKG=""
-else
-    JACODECSPKG=JapaneseCodecs-1.4.11
-fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $needjacodecs" >&5
-printf "%s\n" "$needjacodecs" >&6; }
-
-# Check Korean codecs.
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking Korean codecs" >&5
-printf %s "checking Korean codecs... " >&6; }
-
-cat > conftest.py <<EOF
-try:
-    unicode('OK', 'euc-kr')
-except LookupError:
-    res = "not ok"
-else:
-    res = "ok"
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-
-$PYTHON conftest.py
-needkocodecs=`cat conftest.out`
-rm -f conftest.out conftest.py
-
-# Does Python have Korean codecs or do we need the pre-packaged version?
-
-if test "$needkocodecs" = "ok"
-then
-    KOCODECSPKG=""
-else
-    KOCODECSPKG=KoreanCodecs-2.0.5
-fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $needkocodecs" >&5
-printf "%s\n" "$needkocodecs" >&6; }
-
-# Make sure distutils is available.  Some Linux Python packages split
-# distutils into the "-devel" package, so they need both.
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking that Python has a working distutils" >&5
-printf %s "checking that Python has a working distutils... " >&6; }
-
-cat > conftest.py <<EOF
-try:
-    import distutils.errors
-    import distutils.sysconfig
-except ImportError:
-    res = "no"
-else:
-    try:
-        distutils.sysconfig.get_config_vars()
-    except distutils.errors.DistutilsPlatformError:
-        res = "no"
-    else:
-        # some RedHat packages put distutils in python, but the C headers
-        # are in python-devel so check for headers too.
-        import os.path
-        pdothpath = distutils.sysconfig.get_python_inc()
-        if os.path.isfile(os.path.join(pdothpath, "Python.h")):
-            res = "yes"
-        else:
-            res = "no"
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-
-$PYTHON conftest.py
-havedistutils=`cat conftest.out`
-rm -f conftest.out conftest.py
-if test "$havedistutils" != "yes"
-then
-    as_fn_error $? "
-
-***** Distutils is not available or is incomplete for $PYTHON
-***** If you installed Python from RPM (or other package manager)
-***** be sure to install the -devel package, or install Python
-***** from source.  See sec. 15.1 of the Installation Manual for
-***** details" "$LINENO" 5
-fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $havedistutils" >&5
-printf "%s\n" "$havedistutils" >&6; }
 
 # Checks for programs.
 
@@ -4340,13 +4196,13 @@ except OSError:
 else:
     mode = statdata[ST_MODE]
     gid = statdata[ST_GID]
-    if mailmangid <> gid:
+    if mailmangid != gid:
         problems.append("Directory must be owned by group " +
                         groupname + ": " + prefix)
-    if (mode & S_ISGID) <> S_ISGID:
+    if (mode & S_ISGID) != S_ISGID:
         problems.append("Set-gid bit must be set for directory: " + prefix)
     perms = S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH
-    if (mode & perms) <> perms:
+    if (mode & perms) != perms:
         problems.append("Permissions should be at least 02775: " + prefix)
 if not problems:
     msg = "okay\n"
@@ -4570,8 +4426,8 @@ cat > conftest.py <<EOF
 from socket import *
 fqdn = getfqdn()
 fp = open('conftest.out', 'w')
-print >> fp, fqdn
-print >> fp, fqdn
+print(fqdn, file=fp)
+print(fqdn, file=fp)
 fp.close()
 EOF
 $PYTHON conftest.py

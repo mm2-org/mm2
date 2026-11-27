@@ -20,10 +20,6 @@ or that it raises a SyntaxWarning (an invalid escape sequence such as
 that happens to parse (print >>fp, x; a bare print).  --update rewrites
 the list from the tree, keeping the "#" lines directly above an entry
 that is still listed.
-
-tests/tools/py2astdiff.py implements the same sources() rule for Python
-2.7, which cannot import this module; test_py3syntax.py checks that the
-two agree.
 """
 from __future__ import print_function
 
