@@ -17,15 +17,24 @@
 """This class mixes in topic feature configuration for mailing lists.
 """
 
+from __future__ import annotations
+
 import re
+from typing import TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman.i18n import _
 
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 
 
-class TopicMgr:
-    def InitVars(self):
+class TopicMgr(_MailListMixin):
+    def InitVars(self) -> None:
         # Configurable
         #
         # `topics' is a list of 4-tuples of the following form:
@@ -45,7 +54,7 @@ class TopicMgr:
         # signal whether a topic entry is new or not (new ones which do not
         # have a name or pattern are not saved when the submit button is
         # pressed).
-        self.topics = []
+        self.topics: list[tuple[str, str, str, bool]] = []
         self.topics_enabled = 0
         self.topics_bodylines_limit = 5
         # Non-configurable
@@ -58,4 +67,4 @@ class TopicMgr:
         # If the user has not selected any topics of interest, then the rule
         # is that they will get all messages, and they will not have an entry
         # in this dictionary.
-        self.topics_userinterest = {}
+        self.topics_userinterest: dict[str, list[str]] = {}

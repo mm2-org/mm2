@@ -32,6 +32,10 @@ number of the list, and then does a .Save(), so the transformations won't be
 run again until another version change is detected.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 
 import os
 import stat
@@ -44,9 +48,12 @@ from Mailman.Bouncer import _BounceInfo
 from Mailman.MemberAdaptor import UNKNOWN
 from Mailman.Logging.Syslog import syslog
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 
 
-def Update(l, stored_state):
+def Update(l: MailList, stored_state: dict[str, Any]) -> None:
     "Dispose of old vars and user options, mapping to new ones when suitable."
     ZapOldVars(l)
     UpdateOldUsers(l)
@@ -59,7 +66,7 @@ def Update(l, stored_state):
 
 
 
-def ZapOldVars(mlist):
+def ZapOldVars(mlist: MailList) -> None:
     for name in ('num_spawns', 'filter_prog', 'clobber_date',
                  'public_archive_file_dir', 'private_archive_file_dir',
                  'archive_directory',
@@ -74,13 +81,14 @@ def ZapOldVars(mlist):
 
 
 
-uniqueval = []
-def UpdateOldVars(l, stored_state):
+uniqueval: list[Any] = []
+def UpdateOldVars(l: MailList, stored_state: dict[str, Any]) -> None:
     """Transform old variable values into new ones, deleting old ones.
     stored_state is last snapshot from file, as opposed to from InitVars()."""
 
-    def PreferStored(oldname, newname, newdefault=uniqueval,
-                     l=l, state=stored_state):
+    def PreferStored(oldname: str, newname: str, newdefault: Any = uniqueval,
+                     l: MailList = l,
+                     state: dict[str, Any] = stored_state) -> None:
         """Use specified old value if new value is not in stored state.
 
         If the old attr does not exist, and no newdefault is specified, the
@@ -300,7 +308,7 @@ def UpdateOldVars(l, stored_state):
         if k.lower() != k:
             l.members[k.lower()] = Utils.LCDomain(k)
             del l.members[k]
-        elif type(l.members[k]) == str and k == l.members[k].lower():
+        elif type(l.members[k]) == str and k == l.members[k].lower():  # type: ignore[union-attr]
             # already converted
             pass
         else:
@@ -310,7 +318,7 @@ def UpdateOldVars(l, stored_state):
             l.digest_members[k.lower()] = Utils.LCDomain(k)
             del l.digest_members[k]
         elif type(l.digest_members[k]) == str and \
-                 k == l.digest_members[k].lower():
+                 k == l.digest_members[k].lower():  # type: ignore[union-attr]
             # already converted
             pass
         else:
@@ -335,9 +343,9 @@ def UpdateOldVars(l, stored_state):
 
 
 
-def NewVars(l):
+def NewVars(l: MailList) -> None:
     """Add defaults for these new variables if they don't exist."""
-    def add_only_if_missing(attr, initval, l=l):
+    def add_only_if_missing(attr: str, initval: Any, l: MailList = l) -> None:
         if not hasattr(l, attr):
             setattr(l, attr, initval)
     # 1.2 beta 1, baw 18-Feb-2000
@@ -462,7 +470,7 @@ def NewVars(l):
 
 
 
-def UpdateOldUsers(mlist):
+def UpdateOldUsers(mlist: MailList) -> None:
     """Transform sense of changed user options."""
     # pre-1.0b11 to 1.0b11.  Force all keys in l.passwords to be lowercase
     passwords = {}
@@ -479,7 +487,7 @@ def UpdateOldUsers(mlist):
 
 
 
-def CanonicalizeUserOptions(l):
+def CanonicalizeUserOptions(l: MailList) -> None:
     """Fix up the user options."""
     # I want to put a flag in the list database which tells this routine to
     # never try to canonicalize the user options again.
@@ -487,7 +495,7 @@ def CanonicalizeUserOptions(l):
         return
     # pre 1.0rc2 to 1.0rc3.  For all keys in l.user_options to be lowercase,
     # but merge options for both cases
-    options = {}
+    options: dict[str, int] = {}
     for k, v in l.user_options.items():
         if k is None:
             continue
@@ -515,7 +523,7 @@ def CanonicalizeUserOptions(l):
 
 
 
-def UpdateRequestsAndPending(l):
+def UpdateRequestsAndPending(l: MailList) -> None:
     """Write the requests and pending databases in today's format.
 
     The list still has the data_version it was stored with here, by
@@ -535,7 +543,7 @@ def UpdateRequestsAndPending(l):
 
 
 
-def RecodeTemplates(l):
+def RecodeTemplates(l: MailList) -> None:
     """Recode the list's own templates of its language to UTF-8 when its
     configuration was recoded (see Storage.load_config()): Mailman
     2.1.18 and older on Python 2 wrote them in the old charset.  This
@@ -549,12 +557,12 @@ def RecodeTemplates(l):
 
 
 
-def recode_templates(dirname, charset):
+def recode_templates(dirname: str, charset: str) -> list[str]:
     """Recode the files in dirname from charset to UTF-8 and return
     their paths.  A file that already is UTF-8 is left, so a second run
     changes nothing; one that cannot be read or written is logged and
     left as it is."""
-    recoded = []
+    recoded: list[str] = []
     try:
         names = sorted(os.listdir(dirname))
     except OSError:
@@ -589,7 +597,7 @@ def recode_templates(dirname, charset):
 
 
 
-def _stored_bytes(mlist, text):
+def _stored_bytes(mlist: MailList, text: str) -> bytes:
     """The byte string that the list's configuration stored for text.
 
     The old `requests' attribute is not in Storage.CONFIG_SCHEMA, so its
@@ -602,7 +610,7 @@ def _stored_bytes(mlist, text):
         return text.encode('utf-8', 'surrogateescape')
 
 
-def NewRequestsDatabase(l):
+def NewRequestsDatabase(l: MailList) -> None:
     """With version 1.2, we use a new pending request database schema."""
     r = getattr(l, 'requests', {})
     if not r:

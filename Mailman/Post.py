@@ -16,18 +16,22 @@
 # along with this program; if not, write to the Free Software 
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
+from __future__ import annotations
+
 import sys
+from typing import Any
 
 from Mailman import mm_cfg
 from Mailman.Queue.sbcache import get_switchboard
 
 
 
-def inject(listname, msg, recips=None, qdir=None):
+def inject(listname: str, msg: bytes, recips: list[str] | None = None,
+           qdir: str | None = None) -> None:
     if qdir is None:
         qdir = mm_cfg.INQUEUE_DIR
     queue = get_switchboard(qdir)
-    kws = {'listname'  : listname,
+    kws: dict[str, Any] = {'listname'  : listname,
            'tolist'    : 1,
            '_plaintext': 1,
            }

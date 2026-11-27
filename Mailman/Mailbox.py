@@ -23,8 +23,12 @@ locks, indexes and rewrites the file, and finds messages by another rule.
 Mailbox reads a file exactly as Python 2's PortableUnixMailbox did.
 """
 
+from __future__ import annotations
+
 import io
 import sys
+from collections.abc import Callable, Iterator
+from typing import IO, TYPE_CHECKING, Any
 
 from email.errors import MessageParseError
 
@@ -32,9 +36,14 @@ from Mailman import mm_cfg
 from Mailman.Message import Generator
 from Mailman.Message import message_from_binary_file
 
+if TYPE_CHECKING:
+    import email.message
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 
 
-def _safeparser(fp):
+def _safeparser(fp: IO[bytes]) -> Message | str:
     try:
         return message_from_binary_file(fp)
     except MessageParseError:
@@ -51,7 +60,9 @@ class Mailbox:
     message from its From_ line on.  next() returns None at the end.
     """
 
-    def __init__(self, fp, factory=_safeparser):
+    # What next() returns is what the factory made of the message.
+    def __init__(self, fp: IO[bytes],
+                 factory: Callable[[IO[bytes]], Any] = _safeparser) -> None:
         # A text file shows itself by its class, by an encoding (as the
         # wrappers of tempfile and codecs do) or by a mode without 'b'.
         mode = getattr(fp, 'mode', 'b')
@@ -64,16 +75,16 @@ class Mailbox:
         self.seekp = 0
         self.factory = factory
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Any]:
         return iter(self.next, None)
 
-    def __next__(self):
+    def __next__(self) -> Any:
         msg = self.next()
         if msg is None:
             raise StopIteration
         return msg
 
-    def next(self):
+    def next(self) -> Any:
         """Return the next message of the mailbox; None at its end."""
         fp = self.fp
         fp.seek(self.seekp)
@@ -97,7 +108,7 @@ class Mailbox:
         return self.factory(io.BytesIO(fp.read(stop - start)))
 
     # msg should be an email.message.Message or a subclass.
-    def AppendMessage(self, msg):
+    def AppendMessage(self, msg: email.message.Message) -> None:
         # Check the last byte of the file and write a newline if it isn't
         # a newline (but not at the beginning of an empty file).
         fp = self.fp
@@ -122,16 +133,18 @@ class Mailbox:
 # This stuff is used by pipermail.py:processUnixMailbox().  It provides an
 # opportunity for the built-in archiver to scrub archived messages of nasty
 # things like attachments and such...
-def _archfactory(mailbox):
+def _archfactory(mailbox: ArchiverMailbox) -> Callable[[IO[bytes]], Any]:
     # The factory gets a file object, but it also needs to have a MailList
     # object, so the clearest <wink> way to do this is to build a factory
     # function that has a reference to the mailbox object, which in turn holds
     # a reference to the mailing list.  Nested scopes would help here, BTW,
     # but we can't rely on them being around (e.g. Python 2.0).
-    def scrubber(fp, mailbox=mailbox):
+    def scrubber(fp: IO[bytes],
+                 mailbox: ArchiverMailbox = mailbox) -> Message | str:
         msg = _safeparser(fp)
         if msg == '':
             return msg
+        assert not isinstance(msg, str)
         return mailbox.scrub(msg)
     return scrubber
 
@@ -141,7 +154,7 @@ class ArchiverMailbox(Mailbox):
     # MailList object.  It is build such that the factory calls back into its
     # scrub() method, giving the scrubber module a chance to do its thing
     # before the message is archived.
-    def __init__(self, fp, mlist):
+    def __init__(self, fp: IO[bytes], mlist: MailList) -> None:
         if mm_cfg.ARCHIVE_SCRUBBER:
             __import__(mm_cfg.ARCHIVE_SCRUBBER)
             self._scrubber = sys.modules[mm_cfg.ARCHIVE_SCRUBBER].process
@@ -150,13 +163,13 @@ class ArchiverMailbox(Mailbox):
         self._mlist = mlist
         Mailbox.__init__(self, fp, _archfactory(self))
 
-    def scrub(self, msg):
+    def scrub(self, msg: Message) -> Message:
         if self._scrubber:
             return self._scrubber(self._mlist, msg)
         else:
             return msg
 
-    def skipping(self, flag):
+    def skipping(self, flag: int) -> None:
         """ This method allows the archiver to skip over messages without
         scrubbing attachments into the attachments directory."""
         if flag:

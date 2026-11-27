@@ -21,6 +21,8 @@
 Mixes in many task-specific classes.
 """
 
+from __future__ import annotations
+
 import sys
 import os
 import time
@@ -33,6 +35,7 @@ from io import BytesIO
 from collections import UserDict
 from urllib.parse import urlparse
 from types import *
+from typing import TYPE_CHECKING, Any
 
 import email.iterators
 from Mailman.Utils import formataddr, getaddresses, parseaddr
@@ -46,7 +49,7 @@ from Mailman import Storage
 from Mailman.UserDesc import UserDesc
 
 # base classes
-from Mailman.Archiver import Archiver
+from Mailman.Archiver.Archiver import Archiver
 from Mailman.Autoresponder import Autoresponder
 from Mailman.Bouncer import Bouncer
 from Mailman.Deliverer import Deliverer
@@ -69,8 +72,15 @@ from Mailman import Site
 from Mailman import i18n
 from Mailman.Logging.Syslog import syslog
 
+if TYPE_CHECKING:
+    import builtins
+    # The member adaptor methods reached through __getattr__().
+    _MemberAdaptorBase = MemberAdaptor.MemberAdaptor
+else:
+    _MemberAdaptorBase = object
+
 _ = i18n._
-def D_(s):
+def D_(s: str) -> str:
     return s
 
 EMPTYSTRING = ''
@@ -81,23 +91,24 @@ OR = '|'
 # Use mixins here just to avoid having any one chunk be too large.
 class MailList(HTMLFormatter, Deliverer, ListAdmin,
                Archiver, Digester, SecurityManager, Bouncer, GatewayManager,
-               Autoresponder, TopicMgr, Pending.Pending):
+               Autoresponder, TopicMgr, Pending.Pending, _MemberAdaptorBase):
 
     #
     # A MailList object's basic Python object model support
     #
-    def __init__(self, name=None, lock=1):
+    def __init__(self, name: str | None = None, lock: int = 1) -> None:
         # No timeout by default.  If you want to timeout, open the list
         # unlocked, then lock explicitly.
         #
         # Only one level of mixin inheritance allowed
         for baseclass in self.__class__.__bases__:
             if hasattr(baseclass, '__init__'):
-                baseclass.__init__(self)
+                baseclass.__init__(self)  # type: ignore[misc]
         # Initialize volatile attributes
         self.InitTempVars(name)
         # Default membership adaptor class
-        self._memberadaptor = OldStyleMemberships(self)
+        self._memberadaptor: MemberAdaptor.MemberAdaptor = \
+            OldStyleMemberships(self)
         # This extension mechanism allows list-specific overrides of any
         # method (well, except __init__(), InitTempVars(), and InitVars()
         # I think).  Note that fullpath() will return None when we're creating
@@ -105,7 +116,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         if name is None:
             return
         filename = os.path.join(self.fullpath(), 'extend.py')
-        dict = {}
+        dict: builtins.dict[str, Any] = {}
         try:
             with open(filename, 'rb') as fp:
                 code = compile(fp.read(), filename, 'exec')
@@ -126,7 +137,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         else:
             self.Load()
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         # Because we're using delegation, we want to be sure that attribute
         # access to a delegated member function gets passed to the
         # sub-objects.  This of course imposes a specific name resolution
@@ -142,7 +153,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             else:
                 raise AttributeError(name)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         if self.Locked():
             status = '(locked)'
         else:
@@ -154,7 +165,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Lock management
     #
-    def Lock(self, timeout=0):
+    def Lock(self, timeout: float = 0) -> None:
         self.__lock.lock(timeout)
         # Must reload our database for consistency.  Watch out for lists that
         # don't exist.
@@ -164,10 +175,10 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             self.Unlock()
             raise
 
-    def Unlock(self):
+    def Unlock(self) -> None:
         self.__lock.unlock(unconditionally=1)
 
-    def Locked(self):
+    def Locked(self) -> bool:
         return self.__lock.locked()
 
 
@@ -175,37 +186,38 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Useful accessors
     #
-    def internal_name(self):
+    def internal_name(self) -> str:
         return self._internal_name
 
-    def fullpath(self):
+    def fullpath(self) -> str:
         return self._full_path
 
-    def getListAddress(self, extra=None):
+    def getListAddress(self, extra: str | None = None) -> str:
         if extra is None:
             return '%s@%s' % (self.internal_name(), self.host_name)
         return '%s-%s@%s' % (self.internal_name(), extra, self.host_name)
 
     # For backwards compatibility
-    def GetBouncesEmail(self):
+    def GetBouncesEmail(self) -> str:
         return self.getListAddress('bounces')
 
-    def GetOwnerEmail(self):
+    def GetOwnerEmail(self) -> str:
         return self.getListAddress('owner')
 
-    def GetRequestEmail(self, cookie=''):
+    def GetRequestEmail(self, cookie: str = '') -> str:
         if mm_cfg.VERP_CONFIRMATIONS and cookie:
             return self.GetConfirmEmail(cookie)
         else:
             return self.getListAddress('request')
 
-    def GetConfirmEmail(self, cookie):
+    def GetConfirmEmail(self, cookie: str) -> str:
         return mm_cfg.VERP_CONFIRM_FORMAT % {
             'addr'  : '%s-confirm' % self.internal_name(),
             'cookie': cookie,
             } + '@' + self.host_name
 
-    def GetConfirmJoinSubject(self, listname, cookie):
+    def GetConfirmJoinSubject(self, listname: str,
+                              cookie: str) -> str | Header:
         if mm_cfg.VERP_CONFIRMATIONS and cookie:
             cset = i18n.get_translation().charset() or \
                        Utils.GetCharSet(self.preferred_language)
@@ -216,7 +228,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         else:
             return 'confirm ' + cookie
 
-    def GetConfirmLeaveSubject(self, listname, cookie):
+    def GetConfirmLeaveSubject(self, listname: str,
+                               cookie: str) -> str | Header:
         if mm_cfg.VERP_CONFIRMATIONS and cookie:
             cset = i18n.get_translation().charset() or \
                        Utils.GetCharSet(self.preferred_language)
@@ -227,10 +240,10 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         else:
             return 'confirm ' + cookie
 
-    def GetListEmail(self):
+    def GetListEmail(self) -> str:
         return self.getListAddress()
 
-    def GetMemberAdminEmail(self, member):
+    def GetMemberAdminEmail(self, member: str) -> str:
         """Usually the member addr, but modified for umbrella lists.
 
         Umbrella lists have other mailing lists as members, and so admin stuff
@@ -246,18 +259,20 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             acct, host = tuple(member.split('@'))
             return "%s%s@%s" % (acct, self.umbrella_member_suffix, host)
 
-    def GetScriptURL(self, scriptname, absolute=0):
+    def GetScriptURL(self, scriptname: str, absolute: int = 0) -> str:
         return Utils.ScriptURL(scriptname, self.web_page_url, absolute) + \
                '/' + self.internal_name()
 
-    def GetOptionsURL(self, user, obscure=0, absolute=0):
+    def GetOptionsURL(self, user: str, obscure: int = 0,
+                      absolute: int = 0) -> str:
         url = self.GetScriptURL('options', absolute)
         if obscure:
             user = Utils.ObscureEmail(user)
         return '%s/%s' % (url, Utils.quote(
             Utils.lower_ascii(user), errors='surrogateescape'))
 
-    def GetDescription(self, cset=None, errors='xmlcharrefreplace'):
+    def GetDescription(self, cset: str | None = None,
+                       errors: str = 'xmlcharrefreplace') -> str:
         # Get list's description in charset specified by cset.
         # If cset is None, it uses charset of context language.
         mcset = Utils.GetCharSet(self.preferred_language)
@@ -285,26 +300,28 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Instance and subcomponent initialization
     #
-    def InitTempVars(self, name):
+    def InitTempVars(  # type: ignore[override]
+            self, name: str | None) -> None:
         """Set transient variables of this and inherited classes."""
         # The timestamp is set whenever we load the state from disk.  If our
         # timestamp is newer than the modtime of the config.pck file, we don't
         # need to reload, otherwise... we do.
-        self.__timestamp = 0
+        self.__timestamp: float = 0
         # The attributes in which the configuration last read held bytes
         # that did not decode, and those of the configuration that
         # CheckVersion() converted.
-        self.__escaped = []
-        self._escaped = []
-        self.__recoded_from = None
-        self._recoded_from = None
-        self._recoded_templates = []
+        self.__escaped: list[str] = []
+        self._escaped: list[str] = []
+        self.__recoded_from: str | None = None
+        self._recoded_from: str | None = None
+        self._recoded_templates: list[str] = []
         self.__lock = LockFile.LockFile(
             os.path.join(mm_cfg.LOCK_DIR, name or '<site>') + '.lock',
             # TBD: is this a good choice of lifetime?
             lifetime = mm_cfg.LIST_LOCK_LIFETIME,
             withlogging = mm_cfg.LIST_LOCK_DEBUGGING)
-        self._internal_name = name
+        # None only for a list Create() has not named yet.
+        self._internal_name: str = name  # type: ignore[assignment]
         if name:
             self._full_path = Site.get_listpath(name)
         else:
@@ -314,14 +331,15 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             if hasattr(baseclass, 'InitTempVars'):
                 baseclass.InitTempVars(self)
         # Now, initialize our gui components
-        self._gui = []
+        self._gui: list[Any] = []
         for component in dir(Gui):
             if component.startswith('_'):
                 continue
             self._gui.append(getattr(Gui, component)())
 
-    def InitVars(self, name=None, admin='', crypted_password='',
-                 urlhost=None):
+    def InitVars(self, name: str | None = None, admin: str = '',
+                 crypted_password: str = '',
+                 urlhost: str | None = None) -> None:
         """Assign default values - some will be overriden by stored state."""
         # Non-configurable list info
         if name:
@@ -332,15 +350,16 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
 
         # Must save this state, even though it isn't configurable
         self.volume = 1
-        self.members = {} # self.digest_members is initted in mm_digest
+        # self.digest_members is initted in mm_digest
+        self.members: dict[str, str | int] = {}
         self.data_version = mm_cfg.DATA_FILE_VERSION
-        self.last_post_time = 0
+        self.last_post_time: float = 0
 
         self.post_id = 1.  # A float so it never has a chance to overflow.
-        self.user_options = {}
-        self.language = {}
-        self.usernames = {}
-        self.passwords = {}
+        self.user_options: dict[str, int] = {}
+        self.language: dict[str, str] = {}
+        self.usernames: dict[str, str] = {}
+        self.passwords: dict[str, str] = {}
         self.new_member_options = mm_cfg.DEFAULT_NEW_MEMBER_OPTIONS
 
         # This stuff is configurable
@@ -354,8 +373,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         self.web_page_url = (
             mm_cfg.DEFAULT_URL or
             mm_cfg.DEFAULT_URL_PATTERN % (urlhost or mm_cfg.DEFAULT_URL_HOST))
-        self.owner = [admin]
-        self.moderator = []
+        self.owner: list[str] = [admin]
+        self.moderator: list[str] = []
         self.reply_goes_to_list = mm_cfg.DEFAULT_REPLY_GOES_TO_LIST
         self.reply_to_address = ''
         self.first_strip_reply_to = mm_cfg.DEFAULT_FIRST_STRIP_REPLY_TO
@@ -376,7 +395,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         self.send_goodbye_msg = mm_cfg.DEFAULT_SEND_GOODBYE_MSG
         self.bounce_matching_headers = \
                 mm_cfg.DEFAULT_BOUNCE_MATCHING_HEADERS
-        self.header_filter_rules = []
+        self.header_filter_rules: list[tuple[str, int, bool]] = []
         self.from_is_list = mm_cfg.DEFAULT_FROM_IS_LIST
         self.anonymous_list = mm_cfg.DEFAULT_ANONYMOUS_LIST
         internalname = self.internal_name()
@@ -394,7 +413,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         self.administrivia = mm_cfg.DEFAULT_ADMINISTRIVIA
         self.drop_cc = mm_cfg.DEFAULT_DROP_CC
         self.preferred_language = mm_cfg.DEFAULT_SERVER_LANGUAGE
-        self.available_languages = []
+        self.available_languages: list[str] = []
         self.include_rfc2369_headers = 1
         self.include_list_post_header = 1
         self.include_sender_header = 1
@@ -412,7 +431,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         self.nondigestable = mm_cfg.DEFAULT_NONDIGESTABLE
         self.personalize = 0
         # New sender-centric moderation (privacy) options
-        self.default_member_moderation = \
+        self.default_member_moderation: int = \
                                        mm_cfg.DEFAULT_DEFAULT_MEMBER_MODERATION
         # Emergency moderation bit
         self.emergency = 0
@@ -431,26 +450,27 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         self.dmarc_none_moderation_action = (
             mm_cfg.DEFAULT_DMARC_NONE_MODERATION_ACTION)
         self.dmarc_moderation_notice = ''
-        self.dmarc_moderation_addresses = []
+        self.dmarc_moderation_addresses: list[str] = []
         self.dmarc_wrapped_message_text = (
             mm_cfg.DEFAULT_DMARC_WRAPPED_MESSAGE_TEXT)
         self.equivalent_domains = (
             mm_cfg.DEFAULT_EQUIVALENT_DOMAINS)
-        self.accept_these_nonmembers = []
-        self.hold_these_nonmembers = []
-        self.reject_these_nonmembers = []
-        self.discard_these_nonmembers = []
+        self.accept_these_nonmembers: list[str] = []
+        self.hold_these_nonmembers: list[str] = []
+        self.reject_these_nonmembers: list[str] = []
+        self.discard_these_nonmembers: list[str] = []
         self.forward_auto_discards = mm_cfg.DEFAULT_FORWARD_AUTO_DISCARDS
         self.generic_nonmember_action = mm_cfg.DEFAULT_GENERIC_NONMEMBER_ACTION
         self.nonmember_rejection_notice = ''
         # Ban lists
-        self.ban_list = []
+        self.ban_list: list[str] = []
         # BAW: This should really be set in SecurityManager.InitVars()
         self.password = crypted_password
         # Max autoresponses per day.  A mapping between addresses and a
         # 2-tuple of the date of the last autoresponse and the number of
         # autoresponses sent on that date.
-        self.hold_and_cmd_autoresponses = {}
+        self.hold_and_cmd_autoresponses: dict[
+            str, tuple[tuple[int, int, int], int]] = {}
         # Only one level of mixin inheritance allowed
         for baseclass in self.__class__.__bases__:
             if hasattr(baseclass, 'InitVars'):
@@ -476,19 +496,19 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Web API support via administrative categories
     #
-    def GetConfigCategories(self):
-        class CategoryDict(UserDict):
-            def __init__(self):
+    def GetConfigCategories(self) -> UserDict[str, tuple[str, Any]]:
+        class CategoryDict(UserDict[str, Any]):
+            def __init__(self) -> None:
                 UserDict.__init__(self)
                 self.keysinorder = mm_cfg.ADMIN_CATEGORIES[:]
-            def keys(self):
+            def keys(self) -> list[str]:  # type: ignore[override]
                 return self.keysinorder
-            def items(self):
+            def items(self) -> list[tuple[str, Any]]:  # type: ignore[override]
                 items = []
                 for k in mm_cfg.ADMIN_CATEGORIES:
                     items.append((k, self.data[k]))
                 return items
-            def values(self):
+            def values(self) -> list[Any]:  # type: ignore[override]
                 values = []
                 for k in mm_cfg.ADMIN_CATEGORIES:
                     values.append(self.data[k])
@@ -501,7 +521,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             categories[k] = (v, gui)
         return categories
 
-    def GetConfigSubCategories(self, category):
+    def GetConfigSubCategories(self, category: str
+                               ) -> list[tuple[str, str]] | None:
         for gui in self._gui:
             if hasattr(gui, 'GetConfigSubCategories'):
                 # Return the first one that knows about the given subcategory
@@ -510,19 +531,22 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                     return subcat
         return None
 
-    def GetConfigInfo(self, category, subcat=None):
+    def GetConfigInfo(self, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         for gui in self._gui:
             if hasattr(gui, 'GetConfigInfo'):
                 value = gui.GetConfigInfo(self, category, subcat)
                 if value:
                     return value
+        return None
 
 
     #
     # List creation
     #
-    def Create(self, name, admin, crypted_password,
-               langs=None, emailhost=None, urlhost=None):
+    def Create(self, name: str, admin: str, crypted_password: str,
+               langs: list[str] | None = None, emailhost: str | None = None,
+               urlhost: str | None = None) -> None:
         assert name == name.lower(), 'List name must be all lower case.'
         if Utils.list_exists(name):
             raise Errors.MMListAlreadyExistsError(name)
@@ -562,7 +586,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Database and filesystem I/O
     #
-    def __save(self, dict):
+    def __save(self, dict: dict[str, Any]) -> None:
         # Save the file as a binary pickle, and rotate the old version to a
         # backup file.  We must guarantee that config.pck is always valid so
         # we never rotate unless the we've successfully written the temp file.
@@ -609,7 +633,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # Reset the timestamp
         self.__timestamp = os.path.getmtime(fname)
 
-    def Save(self):
+    def Save(self) -> None:
         # Refresh the lock, just to let other processes know we're still
         # interested in it.  This will raise a NotLockedError if we don't have
         # the lock (which is a serious problem!).  TBD: do we need to be more
@@ -631,7 +655,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             self.SaveRequestsDb()
         self.CheckHTMLArchiveDir()
 
-    def __load(self, dbfile):
+    def __load(self, dbfile: str
+               ) -> tuple[dict[str, Any] | None, Exception | None]:
         # Attempt to load and unserialize the specified database file.  This
         # could actually be a config.db (for pre-2.1alpha3) or config.pck,
         # i.e. a marshal or a binary pickle.  Actually, it could also be a
@@ -673,8 +698,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # The file doesn't exist yet
             return None, e
         now = int(time.time())
-        escaped = []
-        recoded = []
+        escaped: list[str] = []
+        recoded: list[str] = []
         try:
             try:
                 d = Storage.load_config(fp, marshalled, escaped, recoded)
@@ -695,7 +720,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     # config.pck.last.
     use_last_config = True
 
-    def Load(self, check_version=True):
+    def Load(self, check_version: int = True) -> None:
         if not Utils.list_exists(self.internal_name()):
             raise Errors.MMUnknownListError
         # We first try to load config.pck, which contains the up-to-date
@@ -752,7 +777,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             self.CheckVersion(dict)
             self.CheckValues()
 
-    def __fix_corrupt_pckfile(self, file, pfile, plast, dfile, dlast):
+    def __fix_corrupt_pckfile(self, file: str, pfile: str, plast: str,
+                              dfile: str, dlast: str) -> None:
         if file == plast:
             # Move aside any existing pickle file and delete any existing
             # safety file.  This avoids EPERM errors inside the shutil.copy()
@@ -786,7 +812,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Sanity checks
     #
-    def CheckVersion(self, stored_state):
+    def CheckVersion(self, stored_state: dict[str, Any]) -> None:
         """Auto-update schema if necessary."""
         if self.data_version >= mm_cfg.DATA_FILE_VERSION:
             return
@@ -821,7 +847,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             if not waslocked:
                 self.Unlock()
 
-    def CheckValues(self):
+    def CheckValues(self) -> None:
         """Normalize selected values to known formats."""
         if '' in urlparse(self.web_page_url)[:2]:
             # Either the "scheme" or the "network location" part of the parsed
@@ -867,7 +893,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Membership management front-ends and assertion checks
     #
-    def CheckPending(self, email, unsub=False):
+    def CheckPending(self, email: str, unsub: bool = False) -> bool:
         """Check if there is already an unexpired pending (un)subscription for
         this email.
         """
@@ -889,7 +915,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 return True
         return False
 
-    def InviteNewMember(self, userdesc, text=''):
+    def InviteNewMember(self, userdesc: UserDesc, text: str = '') -> None:
         """Invite a new member to the list.
 
         This is done by creating a subscription pending for the user, and then
@@ -908,7 +934,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # subscription is confirmed.  In those cases, we don't need further
         # admin approval, even if the list is so configured.  The flag is the
         # list name to prevent invitees from cross-subscribing.
-        userdesc.invitation = self.internal_name()
+        userdesc.invitation = (
+            self.internal_name())
         cookie = self.pend_new(Pending.SUBSCRIPTION, userdesc)
         requestaddr = self.getListAddress('request')
         confirmurl = '%s/%s' % (self.GetScriptURL('confirm', absolute=1),
@@ -935,7 +962,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         msg['Auto-Submitted'] = 'auto-generated'
         msg.send(self)
 
-    def AddMember(self, userdesc, remote=None):
+    def AddMember(self, userdesc: UserDesc, remote: str | None = None) -> None:
         """Front end to member subscription.
 
         This method enforces subscription policy, validates values, sends
@@ -1078,8 +1105,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             raise Errors.MMNeedApproval(_(
                 'subscriptions to %(realname)s require moderator approval'))
 
-    def ApprovedAddMember(self, userdesc, ack=None, admin_notif=None, text='',
-                          whence=''):
+    def ApprovedAddMember(self, userdesc: UserDesc, ack: int | None = None,
+                          admin_notif: int | None = None, text: str = '',
+                          whence: str = '') -> None:
         """Add a member right now.
 
         The member's subscription must be approved by what ever policy the
@@ -1169,7 +1197,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             msg = Message.OwnerNotification(self, subject, text)
             msg.send(self)
 
-    def DeleteMember(self, name, whence=None, admin_notif=None, userack=True):
+    def DeleteMember(self, name: str, whence: str | None = None,
+                     admin_notif: int | None = None,
+                     userack: int = True) -> None:
         realname, email = parseaddr(name)
         if self.unsubscribe_policy == 0:
             self.ApprovedDeleteMember(name, whence, admin_notif, userack)
@@ -1178,8 +1208,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             raise Errors.MMNeedApproval(_(
                 'unsubscriptions require moderator approval'))
 
-    def ApprovedDeleteMember(self, name, whence=None,
-                             admin_notif=None, userack=None):
+    def ApprovedDeleteMember(self, name: str, whence: str | None = None,
+                             admin_notif: int | None = None,
+                             userack: int | None = None) -> None:
         if userack is None:
             userack = self.send_goodbye_msg
         if admin_notif is None:
@@ -1212,7 +1243,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         syslog('subscribe', '%s: deleted %s%s',
                self.internal_name(), name, whence)
 
-    def ChangeMemberName(self, addr, name, globally):
+    def ChangeMemberName(self, addr: str, name: str,
+                         globally: int | str | None) -> None:
         self.setMemberName(addr, name)
         if not globally:
             return
@@ -1232,7 +1264,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             finally:
                 mlist.Unlock()
 
-    def ChangeMemberAddress(self, oldaddr, newaddr, globally):
+    def ChangeMemberAddress(self, oldaddr: str, newaddr: str,
+                            globally: int | str | None) -> None:
         # Changing a member address consists of verifying the new address,
         # making sure the new address isn't already a member, and optionally
         # going through the confirmation process.
@@ -1290,7 +1323,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         msg['Reply-To'] = self.GetRequestEmail(cookie)
         msg.send(self)
 
-    def ApprovedChangeMemberAddress(self, oldaddr, newaddr, globally):
+    def ApprovedChangeMemberAddress(self, oldaddr: str, newaddr: str,
+                                    globally: int | str | None) -> None:
         # Check here for banned address in case address was banned after
         # confirmation was mailed. MAS: If it's global change should we just
         # skip this list and proceed to the others? For now we'll throw the
@@ -1348,7 +1382,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             finally:
                 mlist.Unlock()
 
-    def log_and_notify_admin(self, oldaddr, newaddr):
+    def log_and_notify_admin(self, oldaddr: str, newaddr: str) -> None:
         """Log member address change and notify admin if requested."""
         syslog('subscribe', '%s: changed member address from %s to %s',
                self.internal_name(), oldaddr, newaddr)
@@ -1378,7 +1412,10 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Confirmation processing
     #
-    def ProcessConfirmation(self, cookie, context=None):
+    def ProcessConfirmation(
+            self, cookie: str,
+            context: Message.Message | UserDesc | None = None
+            ) -> tuple[Any, ...]:
         global _
         rec = self.pend_confirm(cookie)
         if rec is None:
@@ -1389,7 +1426,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         except ValueError:
             raise Errors.MMBadConfirmation('op-less data %s' % (rec,))
         if op == Pending.SUBSCRIPTION:
-            _ = D_
+            _ = D_  # type: ignore[assignment]
             whence = _('via email confirmation')
             try:
                 userdesc = data[0]
@@ -1418,7 +1455,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                     # Not cool.  The invitee was trying to subscribe to a
                     # different list than they were invited to.  Alert both
                     # list administrators.
-                    self.SendHostileSubscriptionNotice(invitation, addr)
+                    self.SendHostileSubscriptionNotice(
+                        invitation, addr)  # type: ignore[arg-type]
                     raise Errors.HostileSubscriptionError
             elif self.subscribe_policy in (2, 3) and \
                     not self.HasAutoApprovedSender(addr):
@@ -1433,7 +1471,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             addr = data[0]
             # Log file messages don't need to be i18n'd, but this is now in a
             # notice.
-            _ = D_
+            _ = D_  # type: ignore[assignment]
             if isinstance(context, Message.Message):
                 whence = _('email confirmation')
             else:
@@ -1511,7 +1549,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         else:
             assert 0, 'Bad op: %s' % op
 
-    def ConfirmUnsubscription(self, addr, lang=None, remote=None):
+    def ConfirmUnsubscription(self, addr: str, lang: str | None = None,
+                              remote: str | None = None) -> None:
         if self.CheckPending(addr, unsub=True):
             raise Errors.MMAlreadyPending(email)
         if lang is None:
@@ -1552,7 +1591,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     #
     # Miscellaneous stuff
     #
-    def HasExplicitDest(self, msg):
+    def HasExplicitDest(self, msg: Message.Message) -> bool:
         """True if list name or any acceptable_alias is included among the
         addresses in the recipient headers.
         """
@@ -1578,7 +1617,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 return True
             recips.append((addr, localpart))
         # Helper function used to match a pattern against an address.
-        def domatch(pattern, addr):
+        def domatch(pattern: str, addr: str) -> bool:
             try:
                 if re.match(pattern, addr, re.IGNORECASE):
                     return True
@@ -1609,7 +1648,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                     return True
         return False
 
-    def parse_matching_header_opt(self):
+    def parse_matching_header_opt(self
+                                  ) -> list[tuple[str, re.Pattern[str], str]]:
         """Return a list of triples [(field name, regex, line), ...]."""
         # - Blank lines and lines with '#' as first char are skipped.
         # - Leading whitespace in the matchexp is trimmed - you can defeat
@@ -1646,7 +1686,7 @@ bad regexp in bounce_matching_header line: %s
                     all.append((header, cre, line))
         return all
 
-    def hasMatchingHeader(self, msg):
+    def hasMatchingHeader(self, msg: Message.Message) -> str | int:
         """Return true if named header field matches a regexp in the
         bounce_matching_header list variable.
 
@@ -1659,7 +1699,8 @@ bad regexp in bounce_matching_header line: %s
                     return line
         return 0
 
-    def autorespondToSender(self, sender, lang=None):
+    def autorespondToSender(self, sender: str,
+                            lang: str | None = None) -> int:
         """Return true if Mailman should auto-respond to this sender.
 
         This is only consulted for messages sent to the -request address, or
@@ -1708,7 +1749,7 @@ bad regexp in bounce_matching_header line: %s
         self.hold_and_cmd_autoresponses[sender] = (today, count+1)
         return 1
 
-    def GetBannedPattern(self, email):
+    def GetBannedPattern(self, email: str) -> str | None:
         """Returns matched entry in ban_list if email matches.
         Otherwise returns None.
         """
@@ -1716,7 +1757,7 @@ bad regexp in bounce_matching_header line: %s
                 self.GetPattern(email, mm_cfg.GLOBAL_BAN_LIST)
                )
 
-    def HasAutoApprovedSender(self, sender):
+    def HasAutoApprovedSender(self, sender: str) -> bool:
         """Returns True and logs if sender matches address or pattern
         or is a member of a referenced list in subscribe_auto_approval.
         Otherwise returns False.
@@ -1731,7 +1772,8 @@ bad regexp in bounce_matching_header line: %s
                    self.internal_name(), sender)
         return auto_approve
 
-    def GetPattern(self, email, pattern_list, at_list=None):
+    def GetPattern(self, email: str, pattern_list: list[str],
+                   at_list: str | None = None) -> str | None:
         """Returns matched entry in pattern_list if email matches.
         Otherwise returns None.  The at_list argument, if "true",
         says process the @listname syntax and provides the name of
@@ -1797,7 +1839,7 @@ bad regexp in bounce_matching_header line: %s
     #
     # Multilingual (i18n) support
     #
-    def GetAvailableLanguages(self):
+    def GetAvailableLanguages(self) -> list[str]:
         langs = self.available_languages
         # If we don't add this, and the site admin has never added any
         # language support to the list, then the general admin page may have a

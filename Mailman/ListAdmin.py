@@ -23,9 +23,12 @@ Pending subscriptions which are requiring a user's confirmation are handled
 elsewhere.
 """
 
+from __future__ import annotations
+
 import os
 import time
 import errno
+from typing import IO, TYPE_CHECKING, Any
 
 import email
 from Mailman.Utils import getaddresses
@@ -40,8 +43,14 @@ from Mailman.Queue.sbcache import get_switchboard
 from Mailman.Logging.Syslog import syslog
 from Mailman import i18n
 
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 _ = i18n._
-def D_(s):
+def D_(s: str) -> str:
     return s
 
 # Request types requiring admin approval
@@ -60,16 +69,18 @@ NL = '\n'
 
 
 
-class ListAdmin:
-    def InitVars(self):
+class ListAdmin(_MailListMixin):
+    def InitVars(self) -> None:
         # non-configurable data
         self.next_request_id = 1
 
-    def InitTempVars(self):
-        self.__db = None
+    def InitTempVars(self) -> None:
+        # The request database while open (None while closed): keyed by
+        # request id, plus 'version'; __opendb() opens it.
+        self.__db: Any = None
         self.__filename = os.path.join(self.fullpath(), 'request.pck')
 
-    def __opendb(self):
+    def __opendb(self) -> None:
         if self.__db is None:
             assert self.Locked()
             # A database that cannot be read raises
@@ -88,7 +99,7 @@ class ListAdmin:
                 # put version number in new database
                 self.__db['version'] = IGN, mm_cfg.REQUESTS_FILE_SCHEMA_VERSION
 
-    def __closedb(self):
+    def __closedb(self) -> None:
         if self.__db is not None:
             assert self.Locked()
             # Save the version number
@@ -113,7 +124,7 @@ class ListAdmin:
             # Do the dance
             os.rename(tmpfile, self.__filename)
 
-    def __nextid(self):
+    def __nextid(self) -> int:
         assert self.Locked()
         while True:
             next = self.next_request_id
@@ -122,41 +133,43 @@ class ListAdmin:
                 break
         return next
 
-    def SaveRequestsDb(self):
+    def SaveRequestsDb(self) -> None:
         self.__closedb()
 
-    def NumRequestsPending(self):
+    def NumRequestsPending(self) -> int:
         self.__opendb()
         # Subtract one for the version pseudo-entry
         return len(self.__db) - 1
 
-    def __getmsgids(self, rtype):
+    def __getmsgids(self, rtype: int) -> list[int]:
         self.__opendb()
         ids = [k for k, (op, data) in self.__db.items() if op == rtype]
         ids.sort()
         return ids
 
-    def GetHeldMessageIds(self):
+    def GetHeldMessageIds(self) -> list[int]:
         return self.__getmsgids(HELDMSG)
 
-    def GetSubscriptionIds(self):
+    def GetSubscriptionIds(self) -> list[int]:
         return self.__getmsgids(SUBSCRIPTION)
 
-    def GetUnsubscriptionIds(self):
+    def GetUnsubscriptionIds(self) -> list[int]:
         return self.__getmsgids(UNSUBSCRIPTION)
 
-    def GetRecord(self, id):
+    def GetRecord(self, id: int) -> Any:
         self.__opendb()
         type, data = self.__db[id]
         return data
 
-    def GetRecordType(self, id):
+    def GetRecordType(self, id: int) -> int:
         self.__opendb()
         type, data = self.__db[id]
         return type
 
-    def HandleRequest(self, id, value, comment=None, preserve=None,
-                      forward=None, addr=None):
+    def HandleRequest(self, id: int, value: int, comment: str | None = None,
+                      preserve: int | str | None = None,
+                      forward: int | str | None = None,
+                      addr: str | None = None) -> None:
         self.__opendb()
         rtype, data = self.__db[id]
         if rtype == HELDMSG:
@@ -181,7 +194,8 @@ class ListAdmin:
             # id, but we have no way currently of correlating them. :(
             del self.__db[id]
 
-    def HoldMessage(self, msg, reason, msgdata={}):
+    def HoldMessage(self, msg: Message.Message, reason: str,
+                    msgdata: dict[str, Any] = {}) -> int:
         # Make a copy of msgdata so that subsequent changes won't corrupt the
         # request database.  TBD: remove the `filebase' key since this will
         # not be relevant when the message is resurrected.
@@ -233,10 +247,14 @@ class ListAdmin:
         self.__db[id] = (HELDMSG, data)
         return id
 
-    def __handlepost(self, record, value, comment, preserve, forward, addr):
+    def __handlepost(self, record: tuple[Any, ...], value: int,
+                     comment: str | None, preserve: int | str | None,
+                     forward: int | str | None, addr: str | None) -> int:
         # For backwards compatibility with pre 2.0beta3
         ptime, sender, subject, reason, filename, msgdata = record
         path = os.path.join(mm_cfg.DATA_DIR, filename)
+        fp: IO[bytes] | None
+        msg: Message.Message | None
         # Handle message preservation
         if preserve:
             parts = os.path.split(path)[1].split(DASH)
@@ -295,7 +313,8 @@ class ListAdmin:
             # Queue the file for delivery by qrunner.  Trying to deliver the
             # message directly here can lead to a huge delay in web
             # turnaround.  Log the moderation and add a header.
-            msg['X-Mailman-Approved-At'] = email.utils.formatdate(localtime=1)
+            msg['X-Mailman-Approved-At'] = email.utils.formatdate(
+                localtime=1)  # type: ignore[arg-type]
             syslog('vette', '%s: held message approved, message-id: %s',
                    self.internal_name(),
                    msg.get('message-id', 'n/a'))
@@ -337,7 +356,7 @@ class ListAdmin:
                 lang = self.getMemberLanguage(addr)
             else:
                 # Throw away the realnames
-                addr = [a for realname, a in addrs]
+                addr = [a for realname, a in addrs]  # type: ignore[assignment]
                 # Which member language do we attempt to use?  We could use
                 # the first match or the first address, but in the face of
                 # ambiguity, let's just use the list's preferred language
@@ -379,7 +398,8 @@ class ListAdmin:
                 return LOST
         return status
 
-    def HoldSubscription(self, addr, fullname, password, digest, lang):
+    def HoldSubscription(self, addr: str, fullname: str, password: str,
+                         digest: int, lang: str) -> None:
         # Assure that the database is open for writing
         self.__opendb()
         # Get the next unique id
@@ -422,7 +442,8 @@ class ListAdmin:
             # Restore the user's preferred language.
             i18n.set_language(lang)
 
-    def __handlesubscription(self, record, value, comment):
+    def __handlesubscription(self, record: tuple[Any, ...], value: int,
+                             comment: str | None) -> int:
         global _
         stime, addr, fullname, password, digest, lang = record
         if value == mm_cfg.DEFER:
@@ -440,7 +461,7 @@ class ListAdmin:
             # subscribe
             assert value == mm_cfg.SUBSCRIBE
             try:
-                _ = D_
+                _ = D_  # type: ignore[assignment]
                 whence = _('via admin approval')
                 _ = i18n._
                 userdesc = UserDesc(addr, fullname, password, digest, lang)
@@ -453,7 +474,7 @@ class ListAdmin:
             self.__opendb()
         return REMOVE
 
-    def HoldUnsubscription(self, addr):
+    def HoldUnsubscription(self, addr: str) -> None:
         # Assure the database is open for writing
         self.__opendb()
         # Get the next unique id
@@ -481,7 +502,8 @@ class ListAdmin:
                                            self.preferred_language)
             msg.send(self, **{'tomoderators': 1})
 
-    def __handleunsubscription(self, record, value, comment):
+    def __handleunsubscription(self, record: str, value: int,
+                               comment: str | None) -> int:
         addr = record
         if value == mm_cfg.DEFER:
             return DEFER
@@ -501,7 +523,9 @@ class ListAdmin:
                 pass
         return REMOVE
 
-    def __refuse(self, request, recip, comment, origmsg=None, lang=None):
+    def __refuse(self, request: str, recip: str, comment: str | None,
+                 origmsg: Message.Message | None = None,
+                 lang: str | None = None) -> None:
         # As this message is going to the requestor, try to set the language
         # to his/her language choice, if they are a member.  Otherwise use the
         # list's preferred language.
@@ -532,7 +556,7 @@ class ListAdmin:
                                        subject, text, lang)
         msg.send(self)
 
-    def _UpdateRecords(self):
+    def _UpdateRecords(self) -> None:
         # Subscription records have changed since MM2.0.x.  In that family,
         # the records were of length 4, containing the request time, the
         # address, the password, and the digest flag.  In MM2.1a2, they grew
@@ -547,6 +571,7 @@ class ListAdmin:
         # includes the message metadata dictionary on the end of the tuple.
         #
         # In Mailman 2.1.5 we converted these files to pickles.
+        olddb: str | None
         olddb = filename = os.path.join(self.fullpath(), 'request.db')
         try:
             fp = open(filename, 'rb')
@@ -605,7 +630,7 @@ class ListAdmin:
             elif op == HELDMSG:
                 if len(info) == 5:
                     when, sender, subject, reason, text = info
-                    msgdata = {}
+                    msgdata: dict[str, Any] = {}
                 else:
                     assert len(info) == 6, 'Unknown held msg record layout'
                     continue
@@ -620,7 +645,7 @@ class ListAdmin:
 
 
 
-def readMessage(path):
+def readMessage(path: str) -> Message.Message:
     # For backwards compatibility, we must be able to read either a flat text
     # file or a pickle, of Python 2 or 3.  A message that cannot be read
     # raises Storage.CorruptDataError, naming the file.

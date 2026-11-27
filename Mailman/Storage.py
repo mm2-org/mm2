@@ -28,8 +28,12 @@ The raw readers, dump() and dumps() are those of Mailman.SafePickle;
 message_from_raw() is that of Mailman.StoredMessage.
 """
 
+from __future__ import annotations
+
 import codecs
 import importlib
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from typing import IO, TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman.Logging.Syslog import syslog
@@ -40,6 +44,11 @@ from Mailman.SafePickle import (
 from Mailman.StoredMessage import (
     _HEADER_CLASSES, _Py2Header, _is_message, _py3_header, _text,
     message_from_raw)
+
+if TYPE_CHECKING:
+    from typing_extensions import Buffer
+
+    from Mailman.Message import Message
 
 __all__ = [
     'CorruptDataError', 'Instance', 'MAX_DEPTH', 'MAX_INT_BITS',
@@ -69,7 +78,7 @@ _OLD_CHARSETS = {'ro': 'iso-8859-2', 'ru': 'koi8-r'}
 
 
 
-def _old_charset(language, data_version):
+def _old_charset(language: str, data_version: int | None) -> str | None:
     # The charset of the text that a Romanian or Russian list stored
     # before it was recoded to UTF-8, when data_version (of the list
     # that wrote the file) is that old; else None.  2.1.39's update
@@ -83,7 +92,7 @@ def _old_charset(language, data_version):
 
 
 
-def config_charset(language):
+def config_charset(language: str) -> str:
     """Return the charset of a list's text for its preferred language.
 
     ISO-8859-1 stands for US-ASCII, as in Utils.canonstr() (browsers of
@@ -97,7 +106,7 @@ def config_charset(language):
 
 
 
-def _language_charset(language):
+def _language_charset(language: str) -> str | None:
     # None for an unknown language or codec.
     try:
         charset = mm_cfg.LC_DESCRIPTIONS[language][1]
@@ -191,20 +200,22 @@ class _Decoder:
     """Converts raw values to native ones for one file, whose instances
     are of the given classes."""
 
-    def __init__(self, charset, classes=(_BOUNCE_INFO,)):
+    def __init__(self, charset: str | None,
+                 classes: Sequence[tuple[str, str]] = (_BOUNCE_INFO,)
+                 ) -> None:
         self.charset = charset
         self.classes = classes
         # The place being converted, for the error log.
-        self.where = None
+        self.where: str | None = None
         # Set when a string needed surrogate escapes.
         self.escaped = False
         # (id, rule) -> (value, escaped).  A pickle shares strings and
         # containers by reference; converting each reference separately
         # would let a small hostile file take gigabytes.  The raw value
         # stays alive meanwhile, so the ids are not reused.
-        self.memo = {}
+        self.memo: dict[tuple[int, bool], tuple[Any, bool]] = {}
 
-    def decode(self, raw, ascii, depth=0):
+    def decode(self, raw: Any, ascii: bool, depth: int = 0) -> Any:
         t = type(raw)
         if t not in (bytes, list, tuple, dict, Instance):
             return raw
@@ -252,8 +263,9 @@ class _Decoder:
         self.escaped = outer or self.escaped
         return value
 
-    def items(self, raw, keys, values, depth):
-        value = {}
+    def items(self, raw: dict[Any, Any], keys: bool, values: bool,
+              depth: int) -> dict[Any, Any]:
+        value: dict[Any, Any] = {}
         for k, v in raw.items():
             key = self.decode(k, keys, depth)
             if key in value:
@@ -268,7 +280,7 @@ class _Decoder:
 
 
 
-def _py2_recode(v, f, t, seen):
+def _py2_recode(v: Any, f: str, t: str, seen: dict[int, Any]) -> Any:
     # 2.1.39 versions.py's recode() on a raw value: the new value, or
     # None if nothing changed.
     if type(v) is bytes:
@@ -292,7 +304,7 @@ def _py2_recode(v, f, t, seen):
             if nv:
                 changed = True
                 v[i] = nv
-        result = changed and v or None
+        result: Any = changed and v or None
     elif type(v) is tuple:
         items = []
         for x in v:
@@ -315,7 +327,7 @@ def _py2_recode(v, f, t, seen):
 
 
 
-def _ascii_name(raw):
+def _ascii_name(raw: Any) -> str | None:
     if type(raw) is bytes:
         return raw.decode('ascii', 'surrogateescape')
     if type(raw) is str:
@@ -324,7 +336,9 @@ def _ascii_name(raw):
 
 
 
-def load_config(fp, marshalled=False, escaped=None, recoded=None):
+def load_config(fp: IO[bytes], marshalled: bool = False,
+                escaped: list[str] | None = None,
+                recoded: list[str] | None = None) -> dict[str, Any]:
     """Read a list's config.pck (or, with marshalled true, its config.db)
     from the binary file fp and return its attributes as a dict of
     native values.
@@ -348,7 +362,7 @@ def load_config(fp, marshalled=False, escaped=None, recoded=None):
     if type(raw) is not dict:
         # The words that MailList.Load() has always logged for this.
         raise CorruptDataError('Load() expected to return a dictionary')
-    names = {}
+    names: dict[str, list[Any]] = {}
     for name in raw:
         text = _ascii_name(name)
         if text is None or not text.isascii():
@@ -367,7 +381,7 @@ def load_config(fp, marshalled=False, escaped=None, recoded=None):
             and language in _OLD_CHARSETS):
         from Mailman import Utils
         if Utils.GetCharSet(language) == 'utf-8':
-            seen = {}
+            seen: dict[int, Any] = {}
             for name in raw:
                 nv = _py2_recode(raw[name], _OLD_CHARSETS[language],
                                  'utf-8', seen)
@@ -377,7 +391,7 @@ def load_config(fp, marshalled=False, escaped=None, recoded=None):
                     and all(type(name) is bytes for name in raw)):
                 recoded.append(_OLD_CHARSETS[language])
     decoder = _Decoder(config_charset(language))
-    config = {}
+    config: dict[str, Any] = {}
     for text, stored in names.items():
         decoder.where = 'list attribute %s' % text
         if len(stored) > 1:
@@ -396,7 +410,7 @@ def load_config(fp, marshalled=False, escaped=None, recoded=None):
 
 
 
-def config_value(name, raw, charset):
+def config_value(name: str, raw: Any, charset: str) -> Any:
     """Return the native value of the list attribute name for raw, which
     has byte strings where Python 2 had str: decoded as load_config()
     decodes that attribute of a list whose text is in charset (see
@@ -430,7 +444,7 @@ _PENDING_KINDS = frozenset('SUCHEP')
 
 
 
-def _pending_record(decoder, raw):
+def _pending_record(decoder: _Decoder, raw: Any) -> tuple[Any, ...]:
     # Errors never show a cookie or a value: the one confirms the
     # request, the other may be a password.
     if type(raw) is not tuple:
@@ -454,7 +468,8 @@ def _pending_record(decoder, raw):
 
 
 
-def load_pending(fp, language=None, data_version=None):
+def load_pending(fp: IO[bytes], language: str | None = None,
+                 data_version: int | None = None) -> dict[str, Any]:
     """Read a pending database (pending.pck) from the binary file fp and
     return it with native values.
 
@@ -477,7 +492,7 @@ def load_pending(fp, language=None, data_version=None):
     charset = 'ascii' if language is None else (
         _old_charset(language, data_version) or config_charset(language))
     decoder = _Decoder(charset, (_USERDESC,))
-    db = {}
+    db: dict[str, Any] = {}
     for key, value in raw.items():
         cookie = _ascii_name(key)
         if cookie is None:
@@ -512,7 +527,7 @@ def load_pending(fp, language=None, data_version=None):
 
 
 
-def load_pending_subscriptions(fp):
+def load_pending_subscriptions(fp: IO[bytes]) -> dict[int | str, Any]:
     """Read Mailman 2.0's pending_subscriptions.db from the binary file
     fp: a dict of int cookie to (address, password, digest, time) and
     'lastculltime' to an int, strings as str.
@@ -547,11 +562,12 @@ class _QueueDecoder(_Decoder):
     # it there, which the readers of those keys take as well and which
     # Python 3's Header would fold otherwise.
 
-    def decode(self, raw, ascii, depth=0):
+    def decode(self, raw: Any, ascii: bool, depth: int = 0) -> Any:
         if type(raw) is not Instance or (
                 (raw.module, raw.name) not in _HEADER_CLASSES):
             return super().decode(raw, ascii, depth)
         key = (id(raw), ascii)
+        value: Any
         if key not in self.memo:
             if type(raw.state) is dict and '_headerlen' in raw.state:
                 value = _py3_header(raw)
@@ -563,7 +579,7 @@ class _QueueDecoder(_Decoder):
 
 
 
-def queue_metadata_from_raw(raw):
+def queue_metadata_from_raw(raw: Any) -> dict[str, Any]:
     """Return the metadata dict of a queue entry for its raw form (the
     second pickle of the entry, or a pre-2.1.5 .db file) as native
     values: byte strings as ASCII text with surrogate escapes, str as it
@@ -578,7 +594,7 @@ def queue_metadata_from_raw(raw):
 
 
 
-def load_queue_entry(fp):
+def load_queue_entry(fp: IO[bytes]) -> tuple[Message, dict[str, Any]]:
     """Read a queue entry from the binary file fp: return (msg, data),
     a Mailman.Message.Message and the metadata as native values.
 
@@ -593,7 +609,7 @@ def load_queue_entry(fp):
 
 
 
-def _stored_message(raw):
+def _stored_message(raw: Any) -> Message:
     if type(raw) is str:
         # Python 3's pickle of str(msg), as mailman2-python3 queues
         # text: the bytes that were not UTF-8 are surrogate escapes.
@@ -605,7 +621,9 @@ def _stored_message(raw):
 
 
 
-def load_bounce_events(fp):
+def load_bounce_events(fp: IO[bytes]
+                       ) -> Iterator[tuple[str, str, tuple[int, int, int],
+                                           Message]]:
     """Read the rest of the binary file fp now and return an iterator
     over the bounce events in it, each (listname, address, (year, month,
     day), msg), written by Python 2 or with dump().
@@ -617,7 +635,8 @@ def load_bounce_events(fp):
 
 
 
-def _bounce_event(raw):
+def _bounce_event(raw: Any
+                  ) -> tuple[str, str, tuple[int, int, int], Message]:
     if type(raw) is not tuple or len(raw) != 4:
         raise CorruptDataError('bounce event %s' % _short(raw))
     listname, addr, day, msg = raw
@@ -663,7 +682,8 @@ _MSGDATA_TEXT = frozenset(['rejection_notice', 'topichits'])
 
 
 
-def _request(decoder, subjects, notices, entry):
+def _request(decoder: _Decoder, subjects: _Decoder,
+             notices: Callable[[Any], _Decoder], entry: Any) -> Any:
     # Tells the layouts apart as ListAdmin._UpdateRecords() does.
     if type(entry) is not tuple:
         return decoder.decode(entry, _ASCII, 1)
@@ -678,7 +698,9 @@ def _request(decoder, subjects, notices, entry):
 
 
 
-def _request_info(decoder, subjects, notices, op, info):
+def _request_info(decoder: _Decoder, subjects: _Decoder,
+                  notices: Callable[[Any], _Decoder], op: int, info: Any
+                  ) -> Any:
     # notices(msgdata) gives the decoder of the reason and the rejection
     # notice.
     notice = decoder
@@ -702,7 +724,7 @@ def _request_info(decoder, subjects, notices, op, info):
 
 
 
-def _request_msgdata(decoder, notice, raw):
+def _request_msgdata(decoder: _Decoder, notice: _Decoder, raw: Any) -> Any:
     if type(raw) is not dict:
         return decoder.decode(raw, _ASCII, 3)
     msgdata = {}
@@ -718,7 +740,9 @@ def _request_msgdata(decoder, notice, raw):
 
 
 
-def load_requests(fp, language, marshalled=False, data_version=None):
+def load_requests(fp: IO[bytes], language: str, marshalled: bool = False,
+                  data_version: int | None = None
+                  ) -> dict[int | str, Any]:
     """Read a list's request.pck (or, with marshalled true, its
     request.db) from the binary file fp and return its requests as a
     dict of native values.
@@ -745,7 +769,7 @@ def load_requests(fp, language, marshalled=False, data_version=None):
         old or _language_charset(language) or 'us-ascii', ())
     by_charset = {decoder.charset: decoder}
 
-    def notices(msgdata):
+    def notices(msgdata: Any) -> _Decoder:
         lang = None
         if type(msgdata) is dict:
             lang = _ascii_name(msgdata.get(b'lang', msgdata.get('lang')))
@@ -757,7 +781,7 @@ def load_requests(fp, language, marshalled=False, data_version=None):
         by_charset[charset].where = decoder.where
         return by_charset[charset]
 
-    db = {}
+    db: dict[int | str, Any] = {}
     for key, entry in raw.items():
         if type(key) is not int:
             key = _ascii_name(key)
@@ -770,7 +794,7 @@ def load_requests(fp, language, marshalled=False, data_version=None):
 
 
 
-def load_held_message(fp):
+def load_held_message(fp: IO[bytes]) -> Message:
     """Read a pickled held message (heldmsg-<list>-<id>.pck) from the
     binary file fp and return it as a Mailman.Message.Message: the
     message object that Python 2 pickled, flattened to the bytes Python
@@ -790,7 +814,7 @@ class _ObjectDecoder(_QueueDecoder):
     # file are.  Instances become the objects they stand for where one
     # of the readers above makes them, and stay Instances otherwise.
 
-    def decode(self, raw, ascii, depth=0):
+    def decode(self, raw: Any, ascii: bool, depth: int = 0) -> Any:
         if type(raw) is bytes:
             return raw
         if (type(raw) is Instance
@@ -804,7 +828,7 @@ class _ObjectDecoder(_QueueDecoder):
 
 
 
-def load_objects(fp, marshalled=False):
+def load_objects(fp: IO[bytes], marshalled: bool = False) -> Iterator[Any]:
     """Read the binary file fp, a sequence of pickles or, with
     marshalled true, one value marshalled by Python 2, and yield each
     object as it is stored: text as str and a byte string of Python 2 as
@@ -813,6 +837,7 @@ def load_objects(fp, marshalled=False):
     class as an Instance.  Nothing the file names is imported.  Raises
     CorruptDataError at an object that cannot be read.
     """
+    raws: Iterable[Any]
     if marshalled:
         data = fp.read()
         # As marshal.load() at the end of a file: nothing more.
@@ -857,11 +882,12 @@ __all__ += ['ARCHIVE_INDEXES', 'archive_version', 'load_archive_index',
 ARCHIVE_INDEXES = ('date', 'author', 'subject', 'article', 'thread')
 _ARTICLE = ('Mailman.Archiver.HyperArch', 'Article')
 # The article index has plain string keys.
-_KEY_LENGTHS = {'date': 2, 'author': 3, 'subject': 3, 'thread': 2}
+_KEY_LENGTHS: dict[str | None, int] = {
+    'date': 2, 'author': 3, 'subject': 3, 'thread': 2}
 
 
 
-def _archive_file(data):
+def _archive_file(data: bytes) -> tuple[int, Any]:
     # (version, raw value) of an archive database file; version 0 is
     # what Python 2 wrote.  An empty file is an empty dict, as the
     # archiver has always taken it.  No pickle starts as a marshalled
@@ -878,7 +904,7 @@ def _archive_file(data):
 
 
 
-def _archive_decoder(charset, where):
+def _archive_decoder(charset: str, where: str) -> _Decoder:
     try:
         codecs.lookup(charset)
     except (LookupError, TypeError):
@@ -889,7 +915,7 @@ def _archive_decoder(charset, where):
 
 
 
-def archive_version(fp):
+def archive_version(fp: IO[bytes]) -> int:
     """Return the version that the archive database file fp (binary)
     says it has: 0 for a file of Python 2, which has none.  Raises
     CorruptDataError.
@@ -898,7 +924,7 @@ def archive_version(fp):
 
 
 
-def load_pipermail_state(fp):
+def load_pipermail_state(fp: IO[bytes]) -> dict[str, Any]:
     """Read the state of an archive (pipermail.pck) from the binary
     file fp and return it as a dict of native values, byte strings as
     ASCII with surrogate escapes.  An empty file gives an empty dict.
@@ -917,7 +943,7 @@ def load_pipermail_state(fp):
 
 
 
-def loads_article(data, charset):
+def loads_article(data: Buffer, charset: str) -> dict[str, Any]:
     """Return the state of the article pickled in data (a value of an
     article index) for HyperArch.Article.__setstate__(), byte strings as
     text in charset with surrogate escapes.  Raises CorruptDataError.
@@ -931,7 +957,7 @@ def loads_article(data, charset):
 
 
 
-def _index_fault(key, value, index):
+def _index_fault(key: Any, value: Any, index: str | None) -> bool:
     # The indexes are sorted by their keys, which must compare.
     if index == 'article':
         return type(key) is not str or type(value) is not bytes
@@ -943,7 +969,8 @@ def _index_fault(key, value, index):
 
 
 
-def load_archive_index(fp, charset, index=None):
+def load_archive_index(fp: IO[bytes], charset: str,
+                       index: str | None = None) -> dict[Any, Any]:
     """Read the archive index database/<volume>-<index> from the binary
     file fp and return its dict.
 
@@ -958,7 +985,7 @@ def load_archive_index(fp, charset, index=None):
         raise CorruptDataError('archive index %s is not a dict' % _short(raw))
     where = 'archive index %s' % (index or '')
     decoder = _archive_decoder(charset, where)
-    out = {}
+    out: dict[Any, Any] = {}
     for k, v in raw.items():
         key = decoder.decode(k, _TEXT, 1)
         value = v if index == 'article' else decoder.decode(v, _TEXT, 1)

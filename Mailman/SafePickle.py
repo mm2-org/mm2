@@ -49,6 +49,8 @@ dump() and dumps() write with Python 3's pickle, protocol PROTOCOL, and
 raise TypeError for a value of a type the readers refuse.
 """
 
+from __future__ import annotations
+
 import codecs
 import email.errors
 import inspect
@@ -57,6 +59,11 @@ import pickle
 import pickletools
 import reprlib
 import struct
+from collections.abc import Iterator, Sequence
+from typing import IO, TYPE_CHECKING, Any, NoReturn
+
+if TYPE_CHECKING:
+    from typing_extensions import Buffer
 
 __all__ = [
     'CorruptDataError', 'Instance', 'MAX_DEPTH', 'MAX_INT_BITS',
@@ -79,7 +86,7 @@ MAX_INT_BITS = 1024
 
 
 
-def _email_classes():
+def _email_classes() -> list[tuple[str, str]]:
     # Classes of pickled messages: email 2.5/3.0 use capitalised modules
     # (email.Message, email.Errors), email 4 lower-case ones; pickles name
     # the defining module, so email 4's capitalised aliases never occur.
@@ -153,34 +160,34 @@ class Instance:
 
     __slots__ = ('module', 'name', 'state')
 
-    def __init__(self, module, name, state):
+    def __init__(self, module: str, name: str, state: Any) -> None:
         self.module = module
         self.name = name
         self.state = state
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, Instance):
             return NotImplemented
         return ((self.module, self.name, self.state)
                 == (other.module, other.name, other.state))
 
-    __hash__ = None
+    __hash__ = None  # type: ignore[assignment]
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'Instance(%r, %r, %r)' % (self.module, self.name, self.state)
 
-    def __reduce__(self):
+    def __reduce__(self) -> tuple[type[Instance], tuple[str, str, Any]]:
         # Keep copy/deepcopy away from __setstate__, which is for BUILD.
         return (Instance, (self.module, self.name, self.state))
 
-    def __setstate__(self, state):
+    def __setstate__(self, state: Any) -> None:
         # BUILD: merge a dict into the attributes as Python 2 does for a
         # classic instance; keep anything else as the state.  Python 2
         # writes the attribute names as str, Python 3 as text.
         if type(state) is not dict:
             self.state = state
             return
-        names = {}
+        names: dict[str, Any] = {}
         for key, value in state.items():
             if type(key) is bytes:
                 key = key.decode('latin-1')
@@ -207,28 +214,31 @@ class _Global(type):
     # out, and no class of Mailman's data takes arguments but the
     # defects of a message, which are dropped with them.
 
-    def __call__(cls, *args):
+    _module: str
+    _name: str
+
+    def __call__(cls, *args: Any) -> Instance:
         if args and (cls._module, cls._name) not in _DEFECT_CLASSES:
             raise pickle.UnpicklingError(
                 '%s.%s called with arguments' % (cls._module, cls._name))
         return Instance(cls._module, cls._name, {})
 
-    def __setstate__(cls, state):
+    def __setstate__(cls, state: Any) -> NoReturn:
         raise pickle.UnpicklingError(
             'BUILD on the class %s.%s' % (cls._module, cls._name))
 
 
 
-def _global_new(cls, *args):
+def _global_new(cls: _Global, *args: Any) -> Instance:
     return cls(*args)
 
 
 
 class _Unpickler(pickle.Unpickler):
-    def __init__(self, fp):
+    def __init__(self, fp: IO[bytes]) -> None:
         super().__init__(fp, fix_imports=False, encoding='bytes')
 
-    def find_class(self, module, name):
+    def find_class(self, module: str, name: str) -> Any:
         if (module, name) in WHITELIST:
             return _Global(name, (), {'__slots__': (), '__new__': _global_new,
                                       '_module': module, '_name': name})
@@ -241,7 +251,7 @@ _repr.maxstring = _repr.maxother = 40
 
 
 
-def _short(value):
+def _short(value: Any) -> str:
     # For error messages; repr() of a huge int would raise.
     if type(value) is int and value.bit_length() > 64:
         return '<int of %d bits>' % value.bit_length()
@@ -252,7 +262,7 @@ def _short(value):
 
 
 
-def _as_bytes(data):
+def _as_bytes(data: Buffer) -> bytes:
     if type(data) is bytes:
         return data
     return memoryview(data).tobytes()
@@ -267,7 +277,8 @@ class _Frame:
     # of the tallest child container done so far.
     __slots__ = ('obj', 'kind', 'children', 'i', 'n', 'height')
 
-    def __init__(self, obj, kind, children):
+    def __init__(self, obj: Any, kind: type, children: Sequence[Any]
+                 ) -> None:
         self.obj = obj
         self.kind = kind
         self.children = children
@@ -284,10 +295,14 @@ class _Walker:
     Shared containers count towards MAX_DEPTH wherever they occur.
     """
 
-    def fail(self, message):
+    frames: list[_Frame]
+    active: set[int]
+    heights: dict[int, int]
+
+    def fail(self, message: str) -> NoReturn:
         raise CorruptDataError('%s at %s' % (message, self.where()))
 
-    def where(self):
+    def where(self) -> str:
         steps = ['value']
         for f in self.frames:
             c = f.i - 1
@@ -300,8 +315,9 @@ class _Walker:
                 steps.append('[%d]' % c)
         return ''.join(steps)
 
-    def walk(self, value):
-        self.frames = frames = []
+    def walk(self, value: Any) -> None:
+        frames: list[_Frame] = []
+        self.frames = frames
         # ids of the containers being walked
         self.active = set()
         # id -> height of a container done
@@ -320,7 +336,7 @@ class _Walker:
             if frames and frames[-1].height < height:
                 frames[-1].height = height
 
-    def enter(self, value):
+    def enter(self, value: Any) -> None:
         t = type(value)
         if t in _SCALARS:
             if t is int and value.bit_length() > MAX_INT_BITS:
@@ -362,7 +378,7 @@ class _Walker:
 # latin-1, as the unpickler does.  This tests for the argument that came
 # with that change, not for a version.
 if 'encoding' not in inspect.signature(pickletools.read_stringnl).parameters:
-    def _read_stringnl(f):
+    def _read_stringnl(f: IO[bytes]) -> str:
         data = pickletools.read_stringnl(f, decode=False)
         return codecs.escape_decode(data)[0].decode('latin-1')
     pickletools.stringnl.reader = _read_stringnl
@@ -372,7 +388,7 @@ _GETS = frozenset(['GET', 'BINGET', 'LONG_BINGET'])
 
 
 
-def _prescan(data, start):
+def _prescan(data: bytes, start: int) -> int:
     """Return the end of the pickle in data that begins at start.
 
     Python 3's unpickler grows its memo to the largest PUT index and
@@ -382,8 +398,11 @@ def _prescan(data, start):
     """
     fp = io.BytesIO(data)
     fp.seek(start)
-    memo = set()
+    memo: set[int] = set()
     count = 0
+    # an int for the opcodes looked at
+    arg: Any
+    pos: Any
     try:
         for op, arg, pos in pickletools.genops(fp):
             count += 1
@@ -411,7 +430,7 @@ def _prescan(data, start):
 
 
 
-def _load(data, start):
+def _load(data: bytes, start: int) -> tuple[Any, int]:
     end = _prescan(data, start)
     fp = io.BytesIO(data)
     fp.seek(start)
@@ -430,7 +449,7 @@ def _load(data, start):
 
 
 
-def loads_pickle(data):
+def loads_pickle(data: Buffer) -> Any:
     """Return the value of the one pickle in data (bytes-like), in the
     raw form.
 
@@ -447,7 +466,7 @@ def loads_pickle(data):
 
 
 
-def load_pickle(fp):
+def load_pickle(fp: IO[bytes]) -> Any:
     """Read one pickle from the seekable binary file fp, as loads_pickle(),
     leaving fp at the end of the pickle (queue entries hold two).
 
@@ -462,7 +481,7 @@ def load_pickle(fp):
 
 
 
-def load_pickles(fp):
+def load_pickles(fp: IO[bytes]) -> Iterator[Any]:
     """Read the rest of the binary file fp now and return an iterator over
     the raw values of the pickles in it (bounce events are such a stream).
     """
@@ -470,7 +489,7 @@ def load_pickles(fp):
 
 
 
-def _iter_pickles(data):
+def _iter_pickles(data: bytes) -> Iterator[Any]:
     start = 0
     while start < len(data):
         value, start = _load(data, start)
@@ -490,12 +509,12 @@ class _MarshalReader:
     allocated from a length before the data for it has been seen.
     """
 
-    def __init__(self, data):
+    def __init__(self, data: bytes) -> None:
         self.data = data
         self.pos = 0
-        self.interned = []
+        self.interned: list[bytes] = []
 
-    def read(self, n):
+    def read(self, n: int) -> bytes:
         if n < 0 or self.pos + n > len(self.data):
             raise CorruptDataError('marshal data truncated at %d'
                                    % self.pos)
@@ -503,16 +522,16 @@ class _MarshalReader:
         self.pos += n
         return data
 
-    def int32(self):
+    def int32(self) -> int:
         return struct.unpack('<i', self.read(4))[0]
 
-    def count(self):
+    def count(self) -> int:
         n = self.int32()
         if n < 0:
             raise CorruptDataError('negative length at %d' % (self.pos - 4))
         return n
 
-    def scalar(self, code):
+    def scalar(self, code: bytes) -> Any:
         if code == b'N':
             return None
         if code == b'T':
@@ -529,7 +548,7 @@ class _MarshalReader:
                 raise CorruptDataError('long of %d digits (more than %d '
                                        'bits)' % (abs(n), MAX_INT_BITS))
             digits = self.read(2 * abs(n))
-            value = 0
+            value: Any = 0
             for i in range(abs(n) - 1, -1, -1):
                 digit = digits[2 * i] | digits[2 * i + 1] << 8
                 if digit >= 1 << 15:
@@ -569,9 +588,9 @@ class _MarshalReader:
         raise CorruptDataError('unknown or unsupported marshal type %r at %d'
                                % (code, self.pos - 1))
 
-    def load(self):
+    def load(self) -> Any:
         # Frames: (kind, items, count) or (dict, dict, [pending key]).
-        stack = []
+        stack: list[Any] = []
         while True:
             code = self.read(1)
             if code in b'([{':
@@ -586,7 +605,7 @@ class _MarshalReader:
                 if n:
                     stack.append((kind, [], n))
                     continue
-                value = kind()
+                value: Any = kind()
             elif code == b'0':
                 if not stack or stack[-1][0] is not dict \
                         or stack[-1][2][0] is not _NO_KEY:
@@ -622,7 +641,7 @@ _NO_KEY = object()
 
 
 
-def loads_marshal(data):
+def loads_marshal(data: Buffer) -> Any:
     """Return the raw value of the Python 2 marshal blob data (bytes-like,
     version 0 to 2).  Raises CorruptDataError if it cannot be read.
     """
@@ -635,7 +654,7 @@ def loads_marshal(data):
 
 
 
-def load_marshal(fp):
+def load_marshal(fp: IO[bytes]) -> Any:
     """As loads_marshal(), for the rest of the binary file fp."""
     return loads_marshal(fp.read())
 
@@ -651,9 +670,9 @@ class _Pickler(pickle.Pickler):
     # check is by type only: an int beyond MAX_INT_BITS, a container
     # that contains itself, nesting beyond MAX_DEPTH and a whitelisted
     # class stored after one of its instances are written all the same.
-    _class = None
+    _class: type | None = None
 
-    def reducer_override(self, obj):
+    def reducer_override(self, obj: Any) -> Any:
         expected, self._class = self._class, None
         if obj is expected:
             return NotImplemented
@@ -667,7 +686,7 @@ class _Pickler(pickle.Pickler):
 
 
 
-def dumps(value):
+def dumps(value: Any) -> bytes:
     """Return value pickled with Python 3's pickle at protocol PROTOCOL.
 
     Raises TypeError for a value of a type the readers refuse.
@@ -678,6 +697,6 @@ def dumps(value):
 
 
 
-def dump(value, fp):
+def dump(value: Any, fp: IO[bytes]) -> None:
     """As dumps(), written to the binary file fp."""
     _Pickler(fp, PROTOCOL).dump(value)

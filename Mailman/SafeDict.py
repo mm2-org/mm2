@@ -16,18 +16,24 @@
 
 """A `safe' dictionary for string interpolation."""
 
+from __future__ import annotations
+
 from collections import UserDict
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from email.message import Message
 
 COMMASPACE = ', '
 
 
 
-class SafeDict(UserDict):
+class SafeDict(UserDict[str, Any]):
     """Dictionary which returns a default value for unknown keys.
 
     This is used in maketext so that editing templates is a bit more robust.
     """
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> Any:
         try:
             return self.data[key]
         except KeyError:
@@ -36,21 +42,22 @@ class SafeDict(UserDict):
             else:
                 return '<Missing key: %s>' % repr(key)
 
-    def interpolate(self, template):
+    def interpolate(self, template: str) -> str:
         return template % self
 
 
 
 class MsgSafeDict(SafeDict):
-    def __init__(self, msg, dict=None):
+    def __init__(self, msg: Message,
+                 dict: dict[str, Any] | None = None) -> None:
         self.__msg = msg
         SafeDict.__init__(self, dict)
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> Any:
         if key.startswith('msg_'):
             return self.__msg.get(key[4:], 'n/a')
         elif key.startswith('allmsg_'):
-            missing = []
+            missing: list[str] = []
             all = self.__msg.get_all(key[7:], missing)
             if all is missing:
                 return 'n/a'
@@ -58,10 +65,11 @@ class MsgSafeDict(SafeDict):
         else:
             return SafeDict.__getitem__(self, key)
 
-    def copy(self):
+    def copy(self) -> dict[str, Any]:  # type: ignore[override]
         d = self.data.copy()
         for k in self.__msg.keys():
             vals = self.__msg.get_all(k)
+            assert vals is not None
             if len(vals) == 1:
                 d['msg_'+k.lower()] = vals[0]
             else:

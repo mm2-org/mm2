@@ -29,11 +29,22 @@ for python and, recursively, for nested HTML formatting objects.
 
 
 
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, TypeVar
+
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman.i18n import _, get_translation
 
 from Mailman.CSRFcheck import csrf_token
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList as _MailList
+
+_K = TypeVar('_K')
+_V = TypeVar('_V')
 
 SPACE = ' '
 EMPTYSTRING = ''
@@ -42,7 +53,7 @@ NL = '\n'
 
 
 # Format an arbitrary object.
-def HTMLFormatObject(item, indent):
+def HTMLFormatObject(item: object, indent: int) -> str:
     "Return a presentation of an object, invoking their Format method if any."
     if type(item) == type(''):
         return item
@@ -51,7 +62,7 @@ def HTMLFormatObject(item, indent):
     else:
         return item.Format(indent)
 
-def CaseInsensitiveKeyedDict(d):
+def CaseInsensitiveKeyedDict(d: Mapping[str, Any]) -> dict[str, Any]:
     result = {}
     for (k,v) in d.items():
         result[k.lower()] = v
@@ -59,50 +70,52 @@ def CaseInsensitiveKeyedDict(d):
 
 # Given references to two dictionaries, copy the second dictionary into the
 # first one.
-def DictMerge(destination, fresh_dict):
+def DictMerge(destination: dict[_K, _V], fresh_dict: Mapping[_K, _V]) -> None:
     for (key, value) in fresh_dict.items():
         destination[key] = value
 
+# The items of the containers below are text, objects with a Format()
+# method, or any other object, which is shown as its repr().
 class Table:
-    def __init__(self, **table_opts):
-        self.cells = []
-        self.cell_info = {}
-        self.row_info = {}
+    def __init__(self, **table_opts: Any) -> None:
+        self.cells: list[list[Any]] = []
+        self.cell_info: dict[int, dict[int, dict[str, Any]]] = {}
+        self.row_info: dict[int, dict[str, Any]] = {}
         self.opts = table_opts
 
-    def AddOptions(self, opts):
+    def AddOptions(self, opts: Mapping[str, Any]) -> None:
         DictMerge(self.opts, opts)
 
     # Sets all of the cells.  It writes over whatever cells you had there
     # previously.
 
-    def SetAllCells(self, cells):
+    def SetAllCells(self, cells: list[list[Any]]) -> None:
         self.cells = cells
 
     # Add a new blank row at the end
-    def NewRow(self):
+    def NewRow(self) -> None:
         self.cells.append([])
 
     # Add a new blank cell at the end
-    def NewCell(self):
+    def NewCell(self) -> None:
         self.cells[-1].append('')
 
-    def AddRow(self, row):
+    def AddRow(self, row: list[Any]) -> None:
         self.cells.append(row)
 
-    def AddCell(self, cell):
+    def AddCell(self, cell: Any) -> None:
         self.cells[-1].append(cell)
 
-    def AddCellInfo(self, row, col, **kws):
+    def AddCellInfo(self, row: int, col: int, **kws: Any) -> None:
         kws = CaseInsensitiveKeyedDict(kws)
         if row not in self.cell_info:
             self.cell_info[row] = { col : kws }
         elif col in self.cell_info[row]:
-            DictMerge(self.cell_info[row], kws)
+            DictMerge(self.cell_info[row], kws)  # type: ignore[misc]
         else:
             self.cell_info[row][col] = kws
 
-    def AddRowInfo(self, row, **kws):
+    def AddRowInfo(self, row: int, **kws: Any) -> None:
         kws = CaseInsensitiveKeyedDict(kws)
         if row not in self.row_info:
             self.row_info[row] = kws
@@ -110,14 +123,14 @@ class Table:
             DictMerge(self.row_info[row], kws)
 
     # What's the index for the row we just put in?
-    def GetCurrentRowIndex(self):
+    def GetCurrentRowIndex(self) -> int:
         return len(self.cells)-1
 
     # What's the index for the col we just put in?
-    def GetCurrentCellIndex(self):
+    def GetCurrentCellIndex(self) -> int:
         return len(self.cells[-1])-1
 
-    def ExtractCellInfo(self, info):
+    def ExtractCellInfo(self, info: Mapping[str, Any]) -> str:
         valid_mods = ['align', 'valign', 'nowrap', 'rowspan', 'colspan',
                       'bgcolor']
         output = ''
@@ -133,7 +146,7 @@ class Table:
 
         return output
 
-    def ExtractRowInfo(self, info):
+    def ExtractRowInfo(self, info: Mapping[str, Any]) -> str:
         valid_mods = ['align', 'valign', 'bgcolor']
         output = ''
 
@@ -144,7 +157,7 @@ class Table:
 
         return output
 
-    def ExtractTableInfo(self, info):
+    def ExtractTableInfo(self, info: Mapping[str, Any]) -> str:
         valid_mods = ['align', 'width', 'border', 'cellspacing', 'cellpadding',
                       'bgcolor']
 
@@ -161,7 +174,7 @@ class Table:
 
         return output
 
-    def FormatCell(self, row, col, indent):
+    def FormatCell(self, row: int, col: int, indent: int) -> str:
         try:
             my_info = self.cell_info[row][col]
         except:
@@ -175,7 +188,7 @@ class Table:
         output = '%s>%s</td>' % (output, item_format)
         return output
 
-    def FormatRow(self, row, indent):
+    def FormatRow(self, row: int, indent: int) -> str:
         try:
             my_info = self.row_info[row]
         except:
@@ -193,7 +206,7 @@ class Table:
 
         return output
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         output = '\n' + ' '*indent + '<table'
         output = output + self.ExtractTableInfo(self.opts)
         output = output + '>'
@@ -207,12 +220,13 @@ class Table:
 
 
 class Link:
-    def __init__(self, href, text, target=None):
+    def __init__(self, href: Any, text: Any, target: str | None = None
+                 ) -> None:
         self.href = href
         self.text = text
         self.target = target
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         texpr = ""
         if self.target != None:
             texpr = ' target="%s"' % self.target
@@ -222,11 +236,11 @@ class Link:
 
 class FontSize:
     """FontSize is being deprecated - use FontAttr(..., size="...") instead."""
-    def __init__(self, size, *items):
+    def __init__(self, size: int | str, *items: Any) -> None:
         self.items = list(items)
         self.size = size
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         output = '<font size="%s">' % self.size
         for item in self.items:
             output = output + HTMLFormatObject(item, indent)
@@ -235,11 +249,11 @@ class FontSize:
 
 class FontAttr:
     """Present arbitrary font attributes."""
-    def __init__(self, *items, **kw):
+    def __init__(self, *items: Any, **kw: Any) -> None:
         self.items = list(items)
         self.attrs = kw
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         seq = []
         for k, v in self.attrs.items():
             seq.append('%s="%s"' % (k, v))
@@ -251,16 +265,17 @@ class FontAttr:
 
 
 class Container:
-    def __init__(self, *items):
+    def __init__(self, *items: Any) -> None:
+        self.items: list[Any] | tuple[Any, ...]
         if not items:
             self.items = []
         else:
             self.items = items
 
-    def AddItem(self, obj):
-        self.items.append(obj)
+    def AddItem(self, obj: Any) -> None:
+        self.items.append(obj)  # type: ignore[union-attr]
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         output = []
         for item in self.items:
             output.append(HTMLFormatObject(item, indent))
@@ -270,10 +285,10 @@ class Container:
 class Label(Container):
     align = 'right'
 
-    def __init__(self, *items):
+    def __init__(self, *items: Any) -> None:
         Container.__init__(self, *items)
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         return ('<div align="%s">' % self.align) + \
                Container.Format(self, indent) + \
                '</div>'
@@ -283,21 +298,21 @@ class Label(Container):
 # something more abstract would be more work to use...
 
 class Document(Container):
-    title = None
-    language = None
-    bgcolor = mm_cfg.WEB_BG_COLOR
+    title: str | None = None
+    language: str | None = None
+    bgcolor: str = mm_cfg.WEB_BG_COLOR
     suppress_head = 0
 
-    def set_language(self, lang=None):
+    def set_language(self, lang: str | None = None) -> None:
         self.language = lang
 
-    def set_bgcolor(self, color):
+    def set_bgcolor(self, color: str) -> None:
         self.bgcolor = color
 
-    def SetTitle(self, title):
+    def SetTitle(self, title: str) -> None:
         self.title = title
 
-    def Format(self, indent=0, **kws):
+    def Format(self, indent: int = 0, **kws: Any) -> str:
         charset = 'us-ascii'
         if self.language and Utils.IsLanguage(self.language):
             charset = Utils.GetCharSet(self.language)
@@ -345,7 +360,7 @@ class Document(Container):
                 quals.append('%s="%s"' % (k, v))
             output.append('%s<BODY %s' % (tab, SPACE.join(quals)))
             # Language direction
-            direction = Utils.GetDirection(self.language)
+            direction = Utils.GetDirection(self.language)  # type: ignore[arg-type]
             output.append('dir="%s">' % direction)
         # Always do this...
         output.append(Container.Format(self, indent))
@@ -354,7 +369,7 @@ class Document(Container):
             output.append('%s</HTML>' % tab)
         return NL.join(output)
 
-    def addError(self, errmsg, tag=None):
+    def addError(self, errmsg: str, tag: str | None = None) -> None:
         if tag is None:
             tag = _('Error: ')
         self.AddItem(Header(3, Bold(FontAttr(
@@ -368,7 +383,9 @@ class HeadlessDocument(Document):
 
 
 class StdContainer(Container):
-    def Format(self, indent=0):
+    tag: str
+
+    def Format(self, indent: int = 0) -> str:
         # If I don't start a new I ignore indent
         output = '<%s>' % self.tag
         output = output + Container.Format(self, indent)
@@ -377,7 +394,9 @@ class StdContainer(Container):
 
 
 class QuotedContainer(Container):
-    def Format(self, indent=0):
+    tag: str
+
+    def Format(self, indent: int = 0) -> str:
         # If I don't start a new I ignore indent
         output = '<%s>%s</%s>' % (
             self.tag,
@@ -386,7 +405,7 @@ class QuotedContainer(Container):
         return output
 
 class Header(StdContainer):
-    def __init__(self, num, *items):
+    def __init__(self, num: int, *items: Any) -> None:
         self.items = items
         self.tag = 'h%d' % num
 
@@ -418,8 +437,11 @@ class Center(StdContainer):
     tag = 'center'
 
 class Form(Container):
-    def __init__(self, action='', method='POST', encoding=None, 
-                       mlist=None, contexts=None, user=None, *items):
+    def __init__(self, action: str = '', method: str = 'POST',
+                       encoding: str | None = None,
+                       mlist: _MailList | None = None,
+                       contexts: Iterable[int] | None = None,
+                       user: str | None = None, *items: Any) -> None:
         Container.__init__(self, *items)
         self.action = action
         self.method = method
@@ -428,10 +450,10 @@ class Form(Container):
         self.contexts = contexts
         self.user = user
 
-    def set_action(self, action):
+    def set_action(self, action: str) -> None:
         self.action = action
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         spaces = ' ' * indent
         encoding = ''
         if self.encoding:
@@ -441,21 +463,22 @@ class Form(Container):
         if self.mlist:
             output = output + \
                 '<input type="hidden" name="csrf_token" value="%s">\n' \
-                % csrf_token(self.mlist, self.contexts, self.user)
+                % csrf_token(self.mlist, self.contexts, self.user)  # type: ignore[arg-type]
         output = output + Container.Format(self, indent+2)
         output = '%s\n%s</FORM>\n' % (output, spaces)
         return output
 
 
 class InputObj:
-    def __init__(self, name, ty, value, checked, **kws):
+    def __init__(self, name: str, ty: str, value: object, checked: int,
+                 **kws: Any) -> None:
         self.name = name
         self.type = ty
         self.value = value
         self.checked = checked
         self.kws = kws
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         # Characters the charset of the page cannot hold become character
         # references when the page is written out.
         output = ['<INPUT name="%s" type="%s" value="%s"' %
@@ -469,15 +492,18 @@ class InputObj:
 
 
 class SubmitButton(InputObj):
-    def __init__(self, name, button_text):
+    def __init__(self, name: str, button_text: str) -> None:
         InputObj.__init__(self, name, "SUBMIT", button_text, checked=0)
 
 class PasswordBox(InputObj):
-    def __init__(self, name, value='', size=mm_cfg.TEXTFIELDWIDTH):
+    def __init__(self, name: str, value: str = '',
+                 size: int = mm_cfg.TEXTFIELDWIDTH) -> None:
         InputObj.__init__(self, name, "PASSWORD", value, checked=0, size=size)
 
 class TextBox(InputObj):
-    def __init__(self, name, value='', size=mm_cfg.TEXTFIELDWIDTH):
+    def __init__(self, name: str, value: object = '',
+                 size: int = mm_cfg.TEXTFIELDWIDTH) -> None:
+        safevalue: object
         if isinstance(value, str):
             safevalue = Utils.websafe(value)
         else:
@@ -485,12 +511,14 @@ class TextBox(InputObj):
         InputObj.__init__(self, name, "TEXT", safevalue, checked=0, size=size)
 
 class Hidden(InputObj):
-    def __init__(self, name, value=''):
+    def __init__(self, name: str, value: object = '') -> None:
         InputObj.__init__(self, name, 'HIDDEN', value, checked=0)
 
 class TextArea:
-    def __init__(self, name, text='', rows=None, cols=None, wrap='soft',
-                 readonly=0):
+    def __init__(self, name: str, text: object = '', rows: int | None = None,
+                 cols: int | str | None = None, wrap: str | None = 'soft',
+                 readonly: int = 0) -> None:
+        safetext: object
         if isinstance(text, str):
             # Double escape HTML entities in non-readonly areas.
             doubleescape = not readonly
@@ -504,7 +532,7 @@ class TextArea:
         self.wrap = wrap
         self.readonly = readonly
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         # Characters the charset of the page cannot hold become character
         # references when the page is written out.
         output = '<TEXTAREA NAME=%s' % self.name
@@ -520,28 +548,33 @@ class TextArea:
         return output
 
 class FileUpload(InputObj):
-    def __init__(self, name, rows=None, cols=None, **kws):
+    def __init__(self, name: str, rows: int | None = None,
+                 cols: int | str | None = None, **kws: Any) -> None:
         InputObj.__init__(self, name, 'FILE', '', 0, **kws)
 
 class RadioButton(InputObj):
-    def __init__(self, name, value, checked=0, **kws):
+    def __init__(self, name: str, value: object, checked: int = 0,
+                 **kws: Any) -> None:
         InputObj.__init__(self, name, 'RADIO', value, checked, **kws)
 
 class CheckBox(InputObj):
-    def __init__(self, name, value, checked=0, **kws):
+    def __init__(self, name: str, value: object, checked: int = 0,
+                 **kws: Any) -> None:
         InputObj.__init__(self, name, "CHECKBOX", value, checked, **kws)
 
 class VerticalSpacer:
-    def __init__(self, size=10):
+    def __init__(self, size: int = 10) -> None:
         self.size = size
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         output = '<spacer type="vertical" height="%d">' % self.size
         return output
 
 class WidgetArray:
-    Widget = None
+    Widget: Callable[[str, object, int], InputObj] = None  # type: ignore[assignment]
 
-    def __init__(self, name, button_names, checked, horizontal, values):
+    # checked is an index for radio buttons, a list of flags for checkboxes.
+    def __init__(self, name: str, button_names: Sequence[str], checked: Any,
+                 horizontal: int, values: Sequence[object]) -> None:
         self.name = name
         self.button_names = button_names
         self.checked = checked
@@ -551,10 +584,10 @@ class WidgetArray:
         # Don't assert `checked' because for RadioButtons it is a scalar while
         # for CheckedBoxes it is a vector.  Subclasses will assert length.
 
-    def ischecked(self, i):
-        raise NotImplemented
+    def ischecked(self, i: int) -> int:
+        raise NotImplemented  # type: ignore[misc]
 
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         t = Table(cellspacing=5)
         items = []
         for i, name, value in zip(range(len(self.button_names)),
@@ -575,22 +608,24 @@ class WidgetArray:
 class RadioButtonArray(WidgetArray):
     Widget = RadioButton
 
-    def __init__(self, name, button_names, checked=None, horizontal=1,
-                 values=None):
+    def __init__(self, name: str, button_names: Sequence[str],
+                 checked: int | None = None, horizontal: int = 1,
+                 values: Sequence[object] | None = None) -> None:
         if values is None:
             values = range(len(button_names))
         # BAW: assert checked is a scalar...
         WidgetArray.__init__(self, name, button_names, checked, horizontal,
                              values)
 
-    def ischecked(self, i):
+    def ischecked(self, i: int) -> int:
         return self.checked == i
 
 class CheckBoxArray(WidgetArray):
     Widget = CheckBox
 
-    def __init__(self, name, button_names, checked=None, horizontal=0,
-                 values=None):
+    def __init__(self, name: str, button_names: Sequence[str],
+                 checked: list[int] | None = None, horizontal: int = 0,
+                 values: Sequence[object] | None = None) -> None:
         if checked is None:
             checked = [0] * len(button_names)
         else:
@@ -600,11 +635,11 @@ class CheckBoxArray(WidgetArray):
         WidgetArray.__init__(self, name, button_names, checked, horizontal,
                              values)
 
-    def ischecked(self, i):
+    def ischecked(self, i: int) -> int:
         return self.checked[i]
 
 class UnorderedList(Container):
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         spaces = ' ' * indent
         output = '\n%s<ul>\n' % spaces
         for item in self.items:
@@ -614,7 +649,7 @@ class UnorderedList(Container):
         return output
 
 class OrderedList(Container):
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         spaces = ' ' * indent
         output = '\n%s<ol>\n' % spaces
         for item in self.items:
@@ -624,7 +659,7 @@ class OrderedList(Container):
         return output
 
 class DefinitionList(Container):
-    def Format(self, indent=0):
+    def Format(self, indent: int = 0) -> str:
         spaces = ' ' * indent
         output = '\n%s<dl>\n' % spaces
         for dt, dd in self.items:
@@ -652,10 +687,13 @@ PYTHON_POWERED = 'PythonPowered.png'
 GNU_HEAD = 'gnu-head-tiny.jpg'
 
 
-def MailmanLogo():
+def MailmanLogo() -> Table:
     t = Table(border=0, width='100%')
+    mmlink: str | Link
+    pylink: str | Link
+    gnulink: str | Link
     if mm_cfg.IMAGE_LOGOS:
-        def logo(file):
+        def logo(file: str) -> str:
             return mm_cfg.IMAGE_LOGOS + file
         mmlink = '<img src="%s" alt="Delivered by Mailman" border=0>' \
                  '<br>version %s' % (logo(DELIVERED_BY), mm_cfg.VERSION)
@@ -676,8 +714,10 @@ def MailmanLogo():
 
 
 class SelectOptions:
-   def __init__(self, varname, values, legend,
-                selected=0, size=1, multiple=None):
+   def __init__(self, varname: str, values: Sequence[object],
+                legend: Sequence[str],
+                selected: int | tuple[int, ...] | list[int] = 0,
+                size: int = 1, multiple: int | None = None) -> None:
       self.varname  = varname
       self.values   = values
       self.legend   = legend
@@ -694,7 +734,7 @@ class SelectOptions:
          else:
              self.selected = (0,)
 
-   def Format(self, indent=0):
+   def Format(self, indent: int = 0) -> str:
       spaces = " " * indent
       items  = min( len(self.values), len(self.legend) )
 

@@ -16,26 +16,32 @@
 
 """A mutiple sink logger.  Any message written goes to all sub-loggers."""
 
+from __future__ import annotations
+
 import sys
+from collections.abc import Iterable
+from typing import Any
+
 from Mailman.Logging.Utils import _logexc
 
 
 
 class MultiLogger:
-    def __init__(self, *args):
-        self.__loggers = []
+    # The loggers are file-like objects: Loggers or sys.__stderr__.
+    def __init__(self, *args: Any) -> None:
+        self.__loggers: list[Any] = []
         for logger in args:
             self.__loggers.append(logger)
 
-    def add_logger(self, logger):
+    def add_logger(self, logger: Any) -> None:
         if logger not in self.__loggers:
             self.__loggers.append(logger)
 
-    def del_logger(self, logger):
+    def del_logger(self, logger: Any) -> None:
         if logger in self.__loggers:
             self.__loggers.remove(logger)
 
-    def write(self, msg):
+    def write(self, msg: str | bytes) -> None:
         for logger in self.__loggers:
             # you want to be sure that a bug in one logger doesn't prevent
             # logging to all the other loggers
@@ -44,11 +50,11 @@ class MultiLogger:
             except:
                 _logexc(logger, msg)
 
-    def writelines(self, lines):
+    def writelines(self, lines: Iterable[str | bytes]) -> None:
         for line in lines:
             self.write(line)
 
-    def flush(self):
+    def flush(self) -> None:
         for logger in self.__loggers:
             if hasattr(logger, 'flush'):
                 # you want to be sure that a bug in one logger doesn't prevent
@@ -58,7 +64,7 @@ class MultiLogger:
                 except:
                     _logexc(logger)
 
-    def close(self):
+    def close(self) -> None:
         for logger in self.__loggers:
             # you want to be sure that a bug in one logger doesn't prevent
             # logging to all the other loggers
@@ -68,7 +74,7 @@ class MultiLogger:
             except:
                 _logexc(logger)
 
-    def reprime(self):
+    def reprime(self) -> None:
         for logger in self.__loggers:
             try:
                 logger.reprime()

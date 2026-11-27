@@ -15,18 +15,25 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301,
 # USA.
 
+from __future__ import annotations
+
 import ast
 import sys
 import time
 import struct
 import locale
 import gettext
+from typing import TYPE_CHECKING, Any, overload
+
+if TYPE_CHECKING:
+    from gettext import _TranslationsReader
 
 from Mailman import mm_cfg
 from Mailman.SafeDict import SafeDict
 from Mailman.Logging.Syslog import syslog
 
-_translation = None
+# Set by set_language() below, when the module is imported.
+_translation: gettext.NullTranslations = None  # type: ignore[assignment]
 
 
 # See "The Format of GNU MO Files" in the GNU gettext manual.
@@ -45,7 +52,7 @@ class _Translations(gettext.NullTranslations):
     No plural forms or contexts: Mailman uses neither.
     """
 
-    def _parse(self, fp):
+    def _parse(self, fp: _TranslationsReader) -> None:
         filename = getattr(fp, 'name', '')
         buf = fp.read()
         buflen = len(buf)
@@ -72,26 +79,27 @@ class _Translations(gettext.NullTranslations):
             entries.append((buf[moff:moff+mlen], buf[toff:toff+tlen]))
             masteridx += 8
             transidx += 8
-        self.mm_info = {}
-        self.mm_charset = None
+        self.mm_info: dict[str, str] = {}
+        self.mm_charset: str | None = None
         for msg, tmsg in entries:
             if msg == b'':
                 self.mm_read_header(tmsg)
         charset = self.mm_charset or 'ascii'
 
-        def decode(b):
+        def decode(b: bytes) -> str:
             return str(b, charset, 'surrogateescape')
 
+        self.mm_catalog: dict[str, str]
         self.mm_catalog = catalog = {}
         for msg, tmsg in entries:
             catalog[decode(msg)] = decode(tmsg)
 
-    def mm_read_header(self, tmsg):
+    def mm_read_header(self, tmsg: bytes) -> None:
         charset = 'ascii'
         for b_item in tmsg.split(b'\n'):
-            k, sep, v = b_item.partition(b':')
-            if k.strip().lower() == b'content-type' and b'charset=' in v:
-                charset = v.split(b'charset=')[1].strip().decode('ascii')
+            bk, sep, bv = b_item.partition(b':')
+            if bk.strip().lower() == b'content-type' and b'charset=' in bv:
+                charset = bv.split(b'charset=')[1].strip().decode('ascii')
         lastk = None
         for item in str(tmsg, charset, 'surrogateescape').split('\n'):
             item = item.strip()
@@ -109,27 +117,29 @@ class _Translations(gettext.NullTranslations):
             elif lastk:
                 self.mm_info[lastk] += '\n' + item
             if k == 'content-type':
+                assert v is not None
                 self.mm_charset = v.split('charset=')[1]
 
-    def gettext(self, message):
+    def gettext(self, message: str) -> str:
         try:
             return self.mm_catalog[message]
         except KeyError:
             return gettext.NullTranslations.gettext(self, message)
 
-    def info(self):
+    def info(self) -> dict[str, str]:
         return self.mm_info
 
-    def charset(self):
+    def charset(self) -> str | None:
         return self.mm_charset
 
 
-def _get_ctype_charset():
+def _get_ctype_charset() -> str:
     old = locale.setlocale(locale.LC_CTYPE, '')
     charset = locale.nl_langinfo(locale.CODESET)
     locale.setlocale(locale.LC_CTYPE, old)
     return charset
 
+_ctype_charset: str | None
 if not mm_cfg.DISABLE_COMMAND_LOCALE_CSET:
     _ctype_charset = _get_ctype_charset()
 else:
@@ -137,7 +147,7 @@ else:
 
 
 
-def set_language(language=None):
+def set_language(language: str | None = None) -> None:
     global _translation
     if language is not None:
         languages = [language]
@@ -152,19 +162,20 @@ def set_language(language=None):
         _translation = gettext.NullTranslations()
     # The language's charset, which need not be the catalog's, for _().
     # gettext.translation() returns a copy, so this is per language.
-    description = mm_cfg.LC_DESCRIPTIONS.get(language)
+    description = mm_cfg.LC_DESCRIPTIONS.get(language)  # type: ignore[arg-type]
     if description:
-        _translation.mm_language_charset = description[1]
+        _translation.mm_language_charset = description[1]  # type: ignore[attr-defined]
 
-def get_translation():
+def get_translation() -> gettext.NullTranslations:
     return _translation
 
 
-_docstrings = {}
+_docstrings: dict[str, str] = {}
 
 
 
-def docstring(name):
+# Typed str: the modules that call it have a docstring.
+def docstring(name: str) -> str:
     """Return the docstring of the module called name as its source has it.
 
     Translate a module docstring with _(docstring(__name__)), not
@@ -176,15 +187,15 @@ def docstring(name):
     module = sys.modules[name]
     doc = module.__doc__
     if doc is None:
-        return doc
+        return doc  # type: ignore[return-value]
     raw = None
     try:
-        source = module.__loader__.get_source(name)
+        source = module.__loader__.get_source(name)  # type: ignore[union-attr]
     except (AttributeError, ImportError, OSError):
         source = None
     try:
         if source is None:
-            with open(module.__file__, 'rb') as fp:
+            with open(module.__file__, 'rb') as fp:  # type: ignore[arg-type]
                 source = fp.read()
         raw = ast.get_docstring(ast.parse(source), clean=False)
     except (AttributeError, TypeError, OSError, SyntaxError, ValueError):
@@ -196,7 +207,7 @@ def docstring(name):
     _docstrings[name] = raw
     return raw
 
-def set_translation(translation):
+def set_translation(translation: gettext.NullTranslations) -> None:
     global _translation
     _translation = translation
 
@@ -208,7 +219,7 @@ if _translation is None:
 
 
 
-def _(s, frame=1):
+def _(s: str, frame: int = 1) -> str:
     if s == '':
         return s
     assert s
@@ -224,11 +235,11 @@ def _(s, frame=1):
     # original string is 1) locals dictionary, 2) globals dictionary.
     #
     # First, get the frame of the caller
-    frame = sys._getframe(frame)
+    f = sys._getframe(frame)
     # A `safe' dictionary is used so we won't get an exception if there's a
     # missing key in the dictionary.
-    dict = SafeDict(frame.f_globals.copy())
-    dict.update(frame.f_locals)
+    dict = SafeDict(f.f_globals.copy())
+    dict.update(f.f_locals)
     # Byte string values are decoded in the language's charset, keeping
     # the bytes invalid there as surrogate escapes.
     tns = _translation.gettext(s)
@@ -246,7 +257,11 @@ def _(s, frame=1):
 
 
 
-def tolocale(s):
+@overload
+def tolocale(s: str) -> str: ...
+@overload
+def tolocale(s: bytes) -> bytes: ...
+def tolocale(s: str | bytes) -> str | bytes:
     global _ctype_charset
     if _ctype_charset is None:
         return s
@@ -260,12 +275,12 @@ def tolocale(s):
 if mm_cfg.DISABLE_COMMAND_LOCALE_CSET:
     C_ = _
 else:
-    def C_(s):
+    def C_(s: str) -> str:  # type: ignore[misc]
         return tolocale(_(s, 2))
 
     
 
-def ctime(date):
+def ctime(date: str | float) -> str:
     # Don't make these module globals since we have to do runtime translation
     # of the strings anyway.
     daysofweek = [
@@ -278,6 +293,14 @@ def ctime(date):
         _('Jul'), _('Aug'), _('Sep'), _('Oct'), _('Nov'), _('Dec')
         ]
 
+    # The fields of a date given as text are parsed as str, then made int.
+    year: Any
+    mon: Any
+    day: Any
+    hh: Any
+    mm: Any
+    ss: Any
+    wday: Any
     tzname = _('Server Local Time')
     if isinstance(date, str):
         try:

@@ -17,9 +17,12 @@
 
 """Mixin class with list-digest handling methods and settings."""
 
+from __future__ import annotations
+
 import os
 from stat import ST_SIZE
 import errno
+from typing import TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -27,10 +30,16 @@ from Mailman import Errors
 from Mailman.Handlers import ToDigest
 from Mailman.i18n import _
 
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 
 
-class Digester:
-    def InitVars(self):
+class Digester(_MailListMixin):
+    def InitVars(self) -> None:
         # Configurable
         self.digestable = mm_cfg.DEFAULT_DIGESTABLE
         self.digest_is_default = mm_cfg.DEFAULT_DIGEST_IS_DEFAULT
@@ -42,12 +51,12 @@ class Digester:
         self.digest_footer = mm_cfg.DEFAULT_DIGEST_FOOTER
         self.digest_volume_frequency = mm_cfg.DEFAULT_DIGEST_VOLUME_FREQUENCY
         # Non-configurable.
-        self.one_last_digest = {}
-        self.digest_members = {}
+        self.one_last_digest: dict[str, str | int] = {}
+        self.digest_members: dict[str, str | int] = {}
         self.next_digest_number = 1
-        self.digest_last_sent_at = 0
+        self.digest_last_sent_at: float = 0
 
-    def send_digest_now(self):
+    def send_digest_now(self) -> int:
         # Note: Handler.ToDigest.send_digests() handles bumping the digest
         # volume and issue number.
         digestmbox = os.path.join(self.fullpath(), 'digest.mbox')
@@ -68,6 +77,6 @@ class Digester:
             return 0
         return 1
 
-    def bump_digest_volume(self):
+    def bump_digest_volume(self) -> None:
         self.volume += 1
         self.next_digest_number = 1

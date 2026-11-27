@@ -17,8 +17,12 @@
 
 """File-based logger, writes to named category files in mm_cfg.LOG_DIR."""
 
+from __future__ import annotations
+
 import sys
 import os
+from typing import Any, TextIO, overload
+from collections.abc import Iterable
 
 from Mailman import mm_cfg
 from Mailman.Logging.Utils import _logexc
@@ -33,7 +37,8 @@ LOG_ENCODING = 'utf-8'
 
 
 class Logger:
-    def __init__(self, category, nofail=1, immediate=0):
+    def __init__(self, category: str, nofail: int = 1,
+                 immediate: int = 0) -> None:
         """nofail says to fallback to sys.__stderr__ if write fails to
         category file - a complaint message is emitted, but no exception is
         raised.  Set nofail=0 if you want to handle the error in your code,
@@ -43,19 +48,20 @@ class Logger:
         Otherwise, the file is created only when there are writes pending.
         """
         self.__filename = os.path.join(mm_cfg.LOG_DIR, category)
-        self.__fp = None
+        self.__fp: TextIO | None = None
         self.__nofail = nofail
         self.__encoding = LOG_ENCODING or sys.getdefaultencoding()
         if immediate:
             self.__get_f()
 
-    def __del__(self):
+    def __del__(self) -> None:
         self.close()
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return '<%s to %s>' % (self.__class__.__name__, repr(self.__filename))
 
-    def __get_f(self):
+    def __get_f(self) -> TextIO:
+        f: TextIO | None
         if self.__fp:
             return self.__fp
         else:
@@ -78,14 +84,19 @@ class Logger:
                     f = self.__fp = sys.__stderr__
                 else:
                     raise
+            assert f is not None
             return f
 
-    def flush(self):
+    def flush(self) -> None:
         f = self.__get_f()
         if hasattr(f, 'flush'):
             f.flush()
 
-    def _text(self, msg):
+    @overload
+    def _text(self, msg: str | bytes) -> str: ...
+    @overload
+    def _text(self, msg: Any) -> Any: ...
+    def _text(self, msg: Any) -> Any:
         """Return msg as text, with undecodable bytes (also as surrogate
         escapes) as backslash escapes."""
         if isinstance(msg, bytes):
@@ -99,7 +110,7 @@ class Logger:
                 pass
         return msg
 
-    def write(self, msg):
+    def write(self, msg: str | bytes) -> None:
         msg = self._text(msg)
         f = self.__get_f()
         try:
@@ -107,11 +118,11 @@ class Logger:
         except IOError as msg:
             _logexc(self, msg)
 
-    def writelines(self, lines):
+    def writelines(self, lines: Iterable[str | bytes]) -> None:
         for l in lines:
             self.write(l)
 
-    def close(self):
+    def close(self) -> None:
         if not self.__fp:
             return
         self.__get_f().close()

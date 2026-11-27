@@ -22,11 +22,14 @@ mechanism (eg, pipermail) should be pointed to the right places, to do the
 archival.
 """
 
+from __future__ import annotations
+
 import os
 import errno
 import traceback
 import re
 from io import BytesIO
+from typing import IO, TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman import Mailbox
@@ -36,16 +39,25 @@ from Mailman.SafeDict import SafeDict
 from Mailman.Logging.Syslog import syslog
 from Mailman.i18n import _
 
+if TYPE_CHECKING:
+    from Mailman.Message import Message
+
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 
 
-def makelink(old, new):
+def makelink(old: str, new: str) -> None:
     try:
         os.symlink(old, new)
     except OSError as e:
         if e.errno != errno.EEXIST:
             raise
 
-def breaklink(link):
+def breaklink(link: str) -> None:
     try:
         os.unlink(link)
     except OSError as e:
@@ -54,12 +66,12 @@ def breaklink(link):
 
 
 
-class Archiver:
+class Archiver(_MailListMixin):
     #
     # Interface to Pipermail.  HyperArch.py uses this method to get the
     # archive directory for the mailing list
     #
-    def InitVars(self):
+    def InitVars(self) -> None:
         # Configurable
         self.archive = mm_cfg.DEFAULT_ARCHIVE
         # 0=public, 1=private:
@@ -101,7 +113,7 @@ class Archiver:
             # See if there's an index.html file there already and if not,
             # write in the empty archive notice.
             indexfile = os.path.join(self.archive_dir(), 'index.html')
-            fp = None
+            fp: IO[bytes] | None = None
             try:
                 fp = open(indexfile, 'rb')
             except IOError as e:
@@ -124,20 +136,21 @@ class Archiver:
         finally:
             os.umask(omask)
 
-    def archive_dir(self):
+    def archive_dir(self) -> str:
         return Site.get_archpath(self.internal_name())
 
-    def ArchiveFileName(self):
+    def ArchiveFileName(self) -> str:
         """The mbox name where messages are left for archive construction."""
         return os.path.join(self.archive_dir() + '.mbox',
                             self.internal_name() + '.mbox')
 
-    def GetBaseArchiveURL(self):
+    def GetBaseArchiveURL(self) -> str:
         url = self.GetScriptURL('private', absolute=1) + '/'
         if self.archive_private:
             return url
         else:
-            hostname = re.match('[^:]*://([^/]*)/.*', url).group(1)\
+            hostname = re.match(  # type: ignore[union-attr]
+                '[^:]*://([^/]*)/.*', url).group(1)\
                        or mm_cfg.DEFAULT_URL_HOST
             url = mm_cfg.PUBLIC_ARCHIVE_URL % {
                 'listname': self.internal_name(),
@@ -147,7 +160,7 @@ class Archiver:
                 url += '/'
             return url
 
-    def __archive_file(self, afn):
+    def __archive_file(self, afn: str) -> Mailbox.Mailbox:
         """Open (creating, if necessary) the named archive file."""
         omask = os.umask(0o02)
         try:
@@ -159,7 +172,7 @@ class Archiver:
     # old ArchiveMail function, retained under a new name
     # for optional archiving to an mbox
     #
-    def __archive_to_mbox(self, post):
+    def __archive_to_mbox(self, post: Message) -> None:
         """Retain a text copy of the message in an mbox file."""
         try:
             afn = self.ArchiveFileName()
@@ -170,14 +183,14 @@ class Archiver:
             syslog('error', 'Archive file access failure:\n\t%s %s', afn, msg)
             raise
 
-    def ExternalArchive(self, ar, txt):
+    def ExternalArchive(self, ar: str, txt: bytes) -> None:
         d = SafeDict({'listname': self.internal_name(),
                       'hostname': self.host_name,
                       })
         cmd = ar % d
         extarch = os.popen(cmd, 'w')
         # txt is the message's bytes; nothing goes through the text layer.
-        extarch.buffer.write(txt)
+        extarch.buffer.write(txt)  # type: ignore[attr-defined]
         status = extarch.close()
         if status:
             syslog('error', 'external archiver non-zero exit status: %d\n',
@@ -186,7 +199,7 @@ class Archiver:
     #
     # archiving in real time  this is called from list.post(msg)
     #
-    def ArchiveMail(self, msg):
+    def ArchiveMail(self, msg: Message) -> None:
         """Store postings in mbox and/or pipermail archive, depending."""
         # Fork so archival errors won't disrupt normal list delivery
         if mm_cfg.ARCHIVE_TO_MBOX == -1:
@@ -205,9 +218,13 @@ class Archiver:
         # should we use the internal or external archiver?
         private_p = self.archive_private
         if mm_cfg.PUBLIC_EXTERNAL_ARCHIVER and not private_p:
-            self.ExternalArchive(mm_cfg.PUBLIC_EXTERNAL_ARCHIVER, txt)
+            self.ExternalArchive(
+                mm_cfg.PUBLIC_EXTERNAL_ARCHIVER,  # type: ignore[arg-type]
+                txt)
         elif mm_cfg.PRIVATE_EXTERNAL_ARCHIVER and private_p:
-            self.ExternalArchive(mm_cfg.PRIVATE_EXTERNAL_ARCHIVER, txt)
+            self.ExternalArchive(
+                mm_cfg.PRIVATE_EXTERNAL_ARCHIVER,  # type: ignore[arg-type]
+                txt)
         else:
             # use the internal archiver
             f = BytesIO(txt)
@@ -220,7 +237,7 @@ class Archiver:
     #
     # called from MailList.MailList.Save()
     #
-    def CheckHTMLArchiveDir(self):
+    def CheckHTMLArchiveDir(self) -> None:
         # We need to make sure that the archive directory has the right perms
         # for public vs private.  If it doesn't exist, or some weird
         # permissions errors prevent us from stating the directory, it's

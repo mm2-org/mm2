@@ -21,12 +21,22 @@ gateway and cron/gate_news for the news->mail gateway.
 
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from Mailman import mm_cfg
 from Mailman.i18n import _
 
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 
-class GatewayManager:
-    def InitVars(self):
+class GatewayManager(_MailListMixin):
+    def InitVars(self) -> None:
         # Configurable
         self.nntp_host = mm_cfg.DEFAULT_NNTP_HOST
         self.linked_newsgroup = ''

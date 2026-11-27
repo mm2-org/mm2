@@ -26,10 +26,10 @@
 
 import os
 
-def seconds(s): return s
-def minutes(m): return m * 60
-def hours(h): return h * 60 * 60
-def days(d): return d * 60 * 60 * 24
+def seconds(s: int) -> int: return s
+def minutes(m: int) -> int: return m * 60
+def hours(h: int) -> int: return h * 60 * 60
+def days(d: int) -> int: return d * 60 * 60 * 24
 
 # Some convenient constants
 Yes = yes = On = on = True
@@ -118,7 +118,7 @@ FORM_LIFETIME = hours(1)
 # dynamically generated to include the hidden data.  See the code block
 # beginning with "if mm_cfg.SUBSCRIBE_FORM_SECRET:" in Mailman/Cgi/listinfo.py
 # for the details of the hidden data.
-SUBSCRIBE_FORM_SECRET = None
+SUBSCRIBE_FORM_SECRET: str | None = None
 
 # If SUBSCRIBE_FORM_SECRET is not None, this is the minimum time the user must
 # take after retrieving the form before submitting it.  Set to 0 to skip this
@@ -147,8 +147,8 @@ CAPTCHAS = None
 # Use Google reCAPTCHA to protect the subscription form from spam bots.  The
 # following must be set to a pair of keys issued by the reCAPTCHA service at
 # https://www.google.com/recaptcha/admin
-RECAPTCHA_SITE_KEY = None
-RECAPTCHA_SECRET_KEY = None
+RECAPTCHA_SITE_KEY: str | None = None
+RECAPTCHA_SECRET_KEY: str | None = None
 
 # Installation wide ban list.  This is a list of email addresses and regexp
 # patterns (beginning with ^) which are not allowed to subscribe to any lists
@@ -156,7 +156,7 @@ RECAPTCHA_SECRET_KEY = None
 # For example, to ban xxx@aol.com and any @gmail.com address beginning with
 # yyy, set
 # GLOBAL_BAN_LIST = ['xxx@aol\.com', '^yyy.*@gmail\.com$']
-GLOBAL_BAN_LIST = []
+GLOBAL_BAN_LIST: list[str] = []
 
 # If the following is set to Yes, and a web subscribe comes from an IPv4
 # address and the IP is listed in Spamhaus SBL, CSS or XBL, the subscription
@@ -210,7 +210,7 @@ DISABLE_COMMAND_LOCALE_CSET = No
 # Use add_virtualhost() call to add new mappings.  The keys are strings as
 # determined by Utils.get_domain(), the values are as appropriate for
 # DEFAULT_HOST_NAME.
-VIRTUAL_HOSTS = {}
+VIRTUAL_HOSTS: dict[str, str] = {}
 
 # When set to Yes, the listinfo and admin overviews of lists on the machine
 # will be confined to only those lists whose web_page_url configuration option
@@ -227,7 +227,7 @@ VIRTUAL_HOST_OVERVIEW = On
 # VIRTUAL_HOSTS['www.dom.ain']
 # ==> 'dom.ain'
 #
-def add_virtualhost(urlhost, emailhost=None):
+def add_virtualhost(urlhost: str, emailhost: str | None = None) -> None:
     DOT = '.'
     if emailhost is None:
         emailhost = DOT.join(urlhost.split(DOT)[1:])
@@ -255,7 +255,7 @@ add_virtualhost(DEFAULT_URL_HOST, DEFAULT_EMAIL_HOST)
 # Note that the more searching done, the slower the whole process gets.  Spam
 # detection is run against all messages coming to either the list, or the
 # -owners address, unless the message is explicitly approved.
-KNOWN_SPAMMERS = []
+KNOWN_SPAMMERS: list[tuple[str, str]] = []
 
 # The header_filter_rules in Privacy options... -> Spam filters are matched as
 # normalized unicodes against normalized unicode headers.  This setting
@@ -332,7 +332,7 @@ BROKEN_BROWSER_REPLACEMENTS = {'\x8b': '&#8249;',  # single left angle quote
 # SSENDER -> Default to grouped and sorted by sender.
 # SSENDERTIME -> Default to grouped by sender and sorted by time.
 # STIME -> Default to ungrouped and sorted by time.
-DISPLAY_HELD_SUMMARY_SORT_BUTTONS = No
+DISPLAY_HELD_SUMMARY_SORT_BUTTONS: int = No
 #
 # Shall the default for the admin Mass Subscription function be Invite rather
 # than Subscribe?  Set to Yes in mm_cfg.py to make the default be Invite.
@@ -397,8 +397,8 @@ DEFAULT_DIGEST_VOLUME_FREQUENCY = 1
 # Note that if you set one of these variables, you should set both of them
 # (they can be the same string).  This will mean your external archiver will
 # be used regardless of whether public or private archives are selected.
-PUBLIC_EXTERNAL_ARCHIVER = No
-PRIVATE_EXTERNAL_ARCHIVER = No
+PUBLIC_EXTERNAL_ARCHIVER: str | bool = No
+PRIVATE_EXTERNAL_ARCHIVER: str | bool = No
 
 # A filter module that converts from multipart messages to "flat" messages
 # (i.e. containing a single payload).  This is required for Pipermail, and you
@@ -475,7 +475,7 @@ ARCHIVER_ALLOWABLE_SANE_DATE_SKEW = days(15)
 # Some view this as a goldmine for spam harvesters.  Set this to Yes to
 # moderately obscure email addresses, but note that this breaks mailto: URLs
 # in the archives too.
-ARCHIVER_OBSCURES_EMAILADDRS = Yes
+ARCHIVER_OBSCURES_EMAILADDRS: int = Yes
 
 # Pipermail assumes that message bodies contain US-ASCII text.
 # Change this option to define a different character set to be used as
@@ -528,7 +528,7 @@ SMTPLIB_DEBUG_LEVEL = 0
 # standard out (or send an email to the site list owner) for manual twiddling
 # of an /etc/aliases style file.  Use 'Postfix' if you are using the Postfix
 # MTA -- but then also see POSTFIX_STYLE_VIRTUAL_DOMAINS.
-MTA = 'Manual'
+MTA: str | None = 'Manual'
 
 # If you set MTA='Postfix', then you also want to set the following variable,
 # depending on whether you're using virtual domains in Postfix, and which
@@ -542,7 +542,7 @@ MTA = 'Manual'
 # ['dom2.ain', 'dom3.ain'].  Matches are done against the host_name attribute
 # of the mailing lists.  See the Postfix section of the installation manual
 # for details.
-POSTFIX_STYLE_VIRTUAL_DOMAINS = []
+POSTFIX_STYLE_VIRTUAL_DOMAINS: list[str] = []
 
 # If you specify any virtual domains in the above list, Mailman will generate
 # a virtual-mailman file containing virtual mappings of the form
@@ -565,7 +565,7 @@ POSTFIX_STYLE_VIRTUAL_DOMAINS = []
 #
 # Whatever string value you set will be literally appended with an '@' to the
 # listaddress local parts on the right hand side.
-VIRTUAL_MAILMAN_LOCAL_DOMAIN = None
+VIRTUAL_MAILMAN_LOCAL_DOMAIN: str | None = None
 
 # These variables describe the program to use for regenerating the aliases.db
 # and virtual-mailman.db files, respectively, from the associated plain text
@@ -666,7 +666,7 @@ NNTP_REWRITE_DUPLICATE_HEADERS = [
 #                 to from_is_list or dmarc_moderation_action.
 # 2 -> always remove headers.
 # 3 -> always remove, rename and preserve original DKIM headers.
-REMOVE_DKIM_HEADERS = No
+REMOVE_DKIM_HEADERS: int = No
 
 # If the following is set to a non-empty string, that string is the name of a
 # header that will be added to personalized and VERPed deliveries with value
@@ -831,7 +831,7 @@ VERP_REGEXP = r'^(?P<bounces>[^+]+?)\+(?P<mailbox>[^=]+)=(?P<host>[^@]+)@.*$'
 VERP_PROBE_FORMAT = '%(bounces)s+%(token)s'
 VERP_PROBE_REGEXP = r'^(?P<bounces>[^+]+?)\+(?P<token>[^@]+)@.*$'
 # Set this Yes to activate VERP probe for disabling by bounce
-VERP_PROBES = No
+VERP_PROBES: int = No
 
 # A perfect opportunity for doing VERP is the password reminders, which are
 # already addressed individually to each recipient.  Set this to Yes to enable
@@ -951,7 +951,7 @@ QRUNNERS = [
 # qrunner as root, or you will get permission problems.
 #
 # NOTE: Maildir delivery is experimental for Mailman 2.1.
-USE_MAILDIR = No
+USE_MAILDIR: int = No
 # NOTE: If you set USE_MAILDIR = Yes, add the following line to your mm_cfg.py
 # file (uncommented of course!)
 # QRUNNERS.append(('MaildirRunner', 1))
@@ -987,7 +987,7 @@ BAD_SHUNT_STALE_AFTER = days(7)
 # The pathname of a directory (searchable and writable by the Mailman cron
 # user) to which the culled qfiles/bad and qfiles/shunt entries will be
 # moved.  Set to None to simply delete the culled entries.
-BAD_SHUNT_ARCHIVE_DIRECTORY = None
+BAD_SHUNT_ARCHIVE_DIRECTORY: str | None = None
 
 # This flag causes Mailman to fsync() its data files after writing and
 # flushing its contents.  While this ensures the data is written to disk,
@@ -1046,7 +1046,7 @@ ADMINDB_PAGE_TEXT_LIMIT = 4096
 # lists.  You may not want to give them this power, in which case, setting
 # this variable to No instead requires list removal to be done by the site
 # administrator, via the command line script bin/rmlist.
-OWNERS_CAN_DELETE_THEIR_OWN_LISTS = No
+OWNERS_CAN_DELETE_THEIR_OWN_LISTS: int = No
 
 # Set this variable to Yes to allow list owners to set the "personalized"
 # flags on their mailing lists.  Turning these on tells Mailman to send
@@ -1126,7 +1126,7 @@ ANONYMOUS_LIST_KEEP_HEADERS = ['^(?!x-)', '^x-mailman-',
 # side to this is if a subscriber loses or doesn't receive the confirmation
 # request email, she has to wait PENDING_REQUEST_LIFE (default 3 days) before
 # she can request another.  This setting also applies to repeated unsubscribes.
-REFUSE_SECOND_PENDING = No
+REFUSE_SECOND_PENDING: int = No
 # Mailbombing of a list member of a list with private rosters can occur with
 # repeated subscribe attempts resulting in repeated user warnings.  Set the
 # following to No to supress the user warnings.
@@ -1238,7 +1238,7 @@ DMARC_RESOLVER_LIFETIME = seconds(5)
 # Organizational Domains for DMARC policy lookup purposes.  This can be
 # anything handled by the Python urllib2.urlopen function.  See
 # https://publicsuffix.org/list/ for info.
-DMARC_ORGANIZATIONAL_DOMAIN_DATA_URL = \
+DMARC_ORGANIZATIONAL_DOMAIN_DATA_URL: str | None = \
 'https://publicsuffix.org/list/public_suffix_list.dat'
 
 # Should the list server auto-moderate members who post too frequently
@@ -1304,8 +1304,8 @@ DEFAULT_UMBRELLA_LIST = No
 DEFAULT_UMBRELLA_MEMBER_ADMIN_SUFFIX = "-owner"
 
 # Exclude/include (sibling) lists for non-digest delivery.
-DEFAULT_REGULAR_EXCLUDE_LISTS = []
-DEFAULT_REGULAR_INCLUDE_LISTS = []
+DEFAULT_REGULAR_EXCLUDE_LISTS: list[str] = []
+DEFAULT_REGULAR_INCLUDE_LISTS: list[str] = []
 DEFAULT_REGULAR_EXCLUDE_IGNORE = True
 ALLOW_CROSS_DOMAIN_SIBLING = False
 
@@ -1370,7 +1370,7 @@ ALLOW_OPEN_SUBSCRIBE = No
 
 # This is the default list of addresses and regular expressions (beginning
 # with ^) that are exempt from approval if SUBSCRIBE_POLICY is 2 or 3.
-DEFAULT_SUBSCRIBE_AUTO_APPROVAL = []
+DEFAULT_SUBSCRIBE_AUTO_APPROVAL: list[str] = []
 
 # The default policy for unsubscriptions.  0 (unmoderated unsubscribes) is
 # highly recommended!
@@ -1412,7 +1412,7 @@ DEFAULT_FILTER_CONTENT = No
 # list of strings of the format "maintype/subtype" or simply "maintype".
 # E.g. "text/html" strips all html attachments while "image" strips all image
 # types regardless of subtype (jpeg, gif, etc.).
-DEFAULT_FILTER_MIME_TYPES = []
+DEFAULT_FILTER_MIME_TYPES: list[str] = []
 
 # DEFAULT_PASS_MIME_TYPES is a list of MIME types to be passed through.
 # Format is the same as DEFAULT_FILTER_MIME_TYPES
@@ -1432,7 +1432,7 @@ DEFAULT_FILTER_FILENAME_EXTENSIONS = [
 
 # DEFAULT_PASS_FILENAME_EXTENSIONS is a list of filename extensions to be
 # passed through. Format is the same as DEFAULT_FILTER_FILENAME_EXTENSIONS.
-DEFAULT_PASS_FILENAME_EXTENSIONS = []
+DEFAULT_PASS_FILENAME_EXTENSIONS: list[str] = []
 
 # Replace multipart/alternative with its first alternative.
 DEFAULT_COLLAPSE_ALTERNATIVES = Yes
@@ -1788,12 +1788,13 @@ from Mailman.Version import *
 # element being the description, as described in the catalogs, and second
 # element is the language charset.  I have chosen code from /usr/share/locale
 # in my GNU/Linux. :-)
-def _(s):
+def _(s: str) -> str:
     return s
 
-LC_DESCRIPTIONS = {}
+LC_DESCRIPTIONS: dict[str, tuple[str, str, str]] = {}
 
-def add_language(code, description, charset, direction='ltr'):
+def add_language(code: str, description: str, charset: str,
+                 direction: str = 'ltr') -> None:
     LC_DESCRIPTIONS[code] = (description, charset, direction)
 
 add_language('ar',    _('Arabic'),              'utf-8',       'rtl')

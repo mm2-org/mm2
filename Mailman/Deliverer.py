@@ -18,6 +18,10 @@
 
 """Mixin class with message delivery routines."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from email.mime.message import MIMEMessage
 
 from Mailman import mm_cfg
@@ -28,12 +32,19 @@ from Mailman import i18n
 from Mailman import Pending
 from Mailman.Logging.Syslog import syslog
 
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 _ = i18n._
 
 
 
-class Deliverer:
-    def SendSubscribeAck(self, name, password, digest, text=''):
+class Deliverer(_MailListMixin):
+    def SendSubscribeAck(self, name: str, password: str, digest: int,
+                         text: str = '') -> None:
         pluser = self.getMemberLanguage(name)
         # Need to set this here to get the proper l10n of the Subject:
         i18n.set_language(pluser)
@@ -74,7 +85,7 @@ your membership administrative address, %(addr)s.'''))
         msg['X-No-Archive'] = 'yes'
         msg.send(self, verp=mm_cfg.VERP_PERSONALIZED_DELIVERIES)
 
-    def SendUnsubscribeAck(self, addr, lang):
+    def SendUnsubscribeAck(self, addr: str, lang: str) -> None:
         realname = self.real_name
         i18n.set_language(lang)
         msg = Message.UserNotification(
@@ -83,7 +94,7 @@ your membership administrative address, %(addr)s.'''))
             Utils.wrap(self.goodbye_msg), lang)
         msg.send(self, verp=mm_cfg.VERP_PERSONALIZED_DELIVERIES)
 
-    def MailUserPassword(self, user):
+    def MailUserPassword(self, user: str) -> None:
         listfullname = '%s@%s' % (self.real_name, self.host_name)
         requestaddr = self.GetRequestEmail()
         # find the lowercased version of the user's address
@@ -138,13 +149,15 @@ your membership administrative address, %(addr)s.'''))
         msg['X-No-Archive'] = 'yes'
         msg.send(self, verp=mm_cfg.VERP_PERSONALIZED_DELIVERIES)
 
-    def ForwardMessage(self, msg, text=None, subject=None, tomoderators=True):
+    def ForwardMessage(self, msg: Message.Message, text: str | None = None,
+                       subject: str | None = None,
+                       tomoderators: int = True) -> None:
         # Wrap the message as an attachment
         if text is None:
             text = _('No reason given')
         if subject is None:
             text = _('(no subject)')
-        text = Message.text_part(Utils.wrap(text),
+        text = Message.text_part(Utils.wrap(text),  # type: ignore[assignment]
                                  Utils.GetCharSet(self.preferred_language))
         attachment = MIMEMessage(msg, policy=Message.mailman_policy)
         notice = Message.OwnerNotification(
@@ -155,7 +168,8 @@ your membership administrative address, %(addr)s.'''))
         notice.attach(attachment)
         notice.send(self)
 
-    def SendHostileSubscriptionNotice(self, listname, address):
+    def SendHostileSubscriptionNotice(self, listname: str,
+                                      address: str) -> None:
         # Some one was invited to one list but tried to confirm to a different
         # list.  We inform both list owners of the bogosity, but be careful
         # not to reveal too much information.
@@ -193,7 +207,7 @@ is required.""")))
         finally:
             i18n.set_translation(otrans)
 
-    def sendProbe(self, member, msg):
+    def sendProbe(self, member: str, msg: Message.Message) -> None:
         listname = self.real_name
         # Put together the substitution dictionary.
         d = {'listname': listname,
@@ -224,7 +238,8 @@ is required.""")))
         outer = Message.UserNotification(member, probeaddr, subject,
                                          lang=ulang)
         outer.set_type('multipart/mixed')
-        text = Message.text_part(text, Utils.GetCharSet(ulang))
+        text = Message.text_part(  # type: ignore[assignment]
+            text, Utils.GetCharSet(ulang))
         outer.attach(text)
         outer.attach(MIMEMessage(msg, policy=Message.mailman_policy))
         # Turn off further VERP'ing in the final delivery step.  We set

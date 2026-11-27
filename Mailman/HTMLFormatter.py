@@ -18,8 +18,11 @@
 
 """Routines for presentation of list-specific HTML text."""
 
+from __future__ import annotations
+
 import time
 import re
+from typing import TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -30,6 +33,15 @@ from Mailman.i18n import _
 
 from Mailman.CSRFcheck import csrf_token
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 
 EMPTYSTRING = ''
 BR = '<br>'
@@ -38,8 +50,8 @@ COMMASPACE = ', '
 
 
 
-class HTMLFormatter:
-    def GetMailmanFooter(self):
+class HTMLFormatter(_MailListMixin):
+    def GetMailmanFooter(self) -> str:
         ownertext = Utils.ObscureEmail(self.GetOwnerEmail(), 1)
         # Remove the .Format() when htmlformat conversion is done.
         realname = self.real_name
@@ -61,7 +73,8 @@ class HTMLFormatter:
                          _('Overview of all %(hostname)s mailing lists')),
                     '<p>', MailmanLogo()))).Format()
 
-    def FormatUsers(self, digest, lang=None, list_hidden=False):
+    def FormatUsers(self, digest: int, lang: str | None = None,
+                    list_hidden: bool = False) -> str:
         if lang is None:
             lang = self.preferred_language
         conceal_sub = mm_cfg.ConcealSubscription
@@ -95,7 +108,7 @@ class HTMLFormatter:
             realname = Utils.uncanonstr(self.getMemberName(person), lang)
             if realname and mm_cfg.ROSTER_DISPLAY_REALNAME:
                 showing += " (%s)" % Utils.websafe(realname)
-            got = Link(url, showing)
+            got: Link | Italic = Link(url, showing)
             if self.getDeliveryStatus(person) != MemberAdaptor.ENABLED:
                 got = Italic('(', got, ')')
             items.append(got)
@@ -103,7 +116,7 @@ class HTMLFormatter:
         # converting everything to htmlformat...
         return concealed + UnorderedList(*tuple(items)).Format()
 
-    def FormatOptionButton(self, option, value, user):
+    def FormatOptionButton(self, option: int, value: int, user: str) -> str:
         if option == mm_cfg.DisableDelivery:
             optval = self.getDeliveryStatus(user) != MemberAdaptor.ENABLED
         else:
@@ -125,14 +138,14 @@ class HTMLFormatter:
         return '<input type=radio name="%s" value="%d"%s>' % (
             name, value, checked)
 
-    def FormatDigestButton(self):
+    def FormatDigestButton(self) -> str:
         if self.digest_is_default:
             checked = ' CHECKED'
         else:
             checked = ''
         return '<input type=radio name="digest" value="1"%s>' % checked
 
-    def FormatDisabledNotice(self, user):
+    def FormatDisabledNotice(self, user: str) -> str:
         status = self.getDeliveryStatus(user)
         reason = None
         info = self.getBounceInfo(user)
@@ -175,7 +188,7 @@ class HTMLFormatter:
         else:
             return ''
 
-    def FormatUmbrellaNotice(self, user, type):
+    def FormatUmbrellaNotice(self, user: str, type: str) -> str:
         addr = self.GetMemberAdminEmail(user)
         if self.umbrella_list:
             return _("(Note - you are subscribing to a list of mailing lists, "
@@ -184,7 +197,7 @@ class HTMLFormatter:
         else:
             return ""
 
-    def FormatSubscriptionMsg(self):
+    def FormatSubscriptionMsg(self) -> str:
         msg = ''
         also = ''
         if self.subscribe_policy == 1:
@@ -225,28 +238,28 @@ class HTMLFormatter:
             `%(sfx)s' account for your address.)""")
         return msg
 
-    def FormatUndigestButton(self):
+    def FormatUndigestButton(self) -> str:
         if self.digest_is_default:
             checked = ''
         else:
             checked = ' CHECKED'
         return '<input type=radio name="digest" value="0"%s>' % checked
 
-    def FormatMimeDigestsButton(self):
+    def FormatMimeDigestsButton(self) -> str:
         if self.mime_is_default_digest:
             checked = ' CHECKED'
         else:
             checked = ''
         return '<input type=radio name="mime" value="1"%s>' % checked
 
-    def FormatPlainDigestsButton(self):
+    def FormatPlainDigestsButton(self) -> str:
         if self.mime_is_default_digest:
             checked = ''
         else:
             checked = ' CHECKED'
         return '<input type=radio name="plain" value="1"%s>' % checked
 
-    def FormatEditingOption(self, lang):
+    def FormatEditingOption(self, lang: str) -> str:
         if self.private_roster == 0:
             either = _('<b><i>either</i></b> ')
         else:
@@ -270,7 +283,7 @@ class HTMLFormatter:
         your email address''')
         return text
 
-    def RestrictedListMessage(self, which, restriction):
+    def RestrictedListMessage(self, which: str, restriction: int) -> str:
         if not restriction:
             return ''
         elif restriction == 1:
@@ -281,10 +294,10 @@ class HTMLFormatter:
             return _('''(<i>%(which)s is only available to the list
             administrator.</i>)''')
 
-    def FormatRosterOptionForUser(self, lang):
+    def FormatRosterOptionForUser(self, lang: str) -> str:
         return self.RosterOption(lang).Format()
 
-    def RosterOption(self, lang):
+    def RosterOption(self, lang: str) -> Container:
         container = Container()
         container.AddItem(Hidden('language', lang))
         if not self.private_roster:
@@ -319,26 +332,29 @@ class HTMLFormatter:
             container.AddItem("</center>")
         return container
 
-    def FormatFormStart(self, name, extra='',
-                        mlist=None, contexts=None, user=None):
+    def FormatFormStart(self, name: str, extra: str = '',
+                        mlist: MailList | None = None,
+                        contexts: list[int] | None = None,
+                        user: str | None = None) -> str:
         base_url = self.GetScriptURL(name)
         if extra:
             full_url = "%s/%s" % (base_url, extra)
         else:
             full_url = base_url
         if mlist:
+            assert contexts is not None
             return ("""<form method="POST" action="%s">
 <input type="hidden" name="csrf_token" value="%s">""" 
                 % (full_url, csrf_token(mlist, contexts, user)))
         return ('<FORM Method=POST ACTION="%s">' % full_url)
 
-    def FormatArchiveAnchor(self):
+    def FormatArchiveAnchor(self) -> str:
         return '<a href="%s">' % self.GetBaseArchiveURL()
 
-    def FormatFormEnd(self):
+    def FormatFormEnd(self) -> str:
         return '</FORM>'
 
-    def FormatBox(self, name, size=20, value=''):
+    def FormatBox(self, name: str, size: int = 20, value: str = '') -> str:
         if isinstance(value, str):
             safevalue = Utils.websafe(value)
         else:
@@ -346,19 +362,20 @@ class HTMLFormatter:
         return '<INPUT type="Text" name="%s" size="%d" value="%s">' % (
             name, size, safevalue)
 
-    def FormatSecureBox(self, name):
+    def FormatSecureBox(self, name: str) -> str:
         return '<INPUT type="Password" name="%s" size="15">' % name
 
-    def FormatButton(self, name, text='Submit'):
+    def FormatButton(self, name: str, text: str = 'Submit') -> str:
         return '<INPUT type="Submit" name="%s" value="%s">' % (name, text)
 
-    def FormatReminder(self, lang):
+    def FormatReminder(self, lang: str) -> str:
         if self.send_reminders:
             return _('Once a month, your password will be emailed to you as'
                      ' a reminder.')
         return ''
 
-    def ParseTags(self, template, replacements, lang=None):
+    def ParseTags(self, template: str, replacements: dict[str, str],
+                  lang: str | None = None) -> str:
         if lang is None:
             charset = 'us-ascii'
         else:
@@ -383,7 +400,8 @@ class HTMLFormatter:
 
     # This needs to wait until after the list is inited, so let's build it
     # when it's needed only.
-    def GetStandardReplacements(self, lang=None):
+    def GetStandardReplacements(self,
+                                lang: str | None = None) -> dict[str, str]:
         dmember_len = len(self.getDigestMemberKeys())
         member_len = len(self.getRegularMemberKeys())
         # If only one language is enabled for this mailing list, omit the
@@ -427,7 +445,8 @@ class HTMLFormatter:
             d['<mm-favicon>'] = mm_cfg.IMAGE_LOGOS + mm_cfg.SHORTCUT_ICON
         return d
 
-    def GetAllReplacements(self, lang=None, list_hidden=False):
+    def GetAllReplacements(self, lang: str | None = None,
+                           list_hidden: bool = False) -> dict[str, str]:
         """
         returns standard replaces plus formatted user lists in
         a dict just like GetStandardReplacements.
@@ -439,7 +458,8 @@ class HTMLFormatter:
                   "<mm-digest-users>": self.FormatUsers(1, lang, list_hidden)})
         return d
 
-    def GetLangSelectBox(self, lang=None, varname='language'):
+    def GetLangSelectBox(self, lang: str | None = None,
+                         varname: str = 'language') -> SelectOptions:
         if lang is None:
             lang = self.preferred_language
         # Figure out the available languages

@@ -17,13 +17,20 @@
 
 """ Cross-Site Request Forgery checker """
 
+from __future__ import annotations
+
 import time
 import urllib.parse
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from Mailman import mm_cfg
 from Mailman.Logging.Syslog import syslog
 from Mailman.SecurityManager import make_cookie_value, read_cookie_value
 from Mailman.Utils import UnobscureEmail, lower_ascii, sha_new
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
 
 keydict = {
     'user':      mm_cfg.AuthUser,
@@ -35,7 +42,8 @@ keydict = {
 
 
 
-def csrf_token(mlist, contexts, user=None):
+def csrf_token(mlist: MailList, contexts: Iterable[int],
+               user: str | None = None) -> str | None:
     """ create token by mailman cookie generation algorithm """
 
     if user:
@@ -56,10 +64,11 @@ def csrf_token(mlist, contexts, user=None):
     token = make_cookie_value(issued, keymac)
     return token
 
-def csrf_check(mlist, token, cgi_user=None):
+def csrf_check(mlist: MailList, token: str | None,
+               cgi_user: str | None = None) -> bool:
     """ check token by mailman cookie validation algorithm """
     try:
-        data = read_cookie_value(token)
+        data = read_cookie_value(token)  # type: ignore[arg-type]
         if data is None:
             return False
         issued, keymac = data
@@ -97,9 +106,9 @@ def csrf_check(mlist, token, cgi_user=None):
                        cgi_user, raw_user)
                 return False
         context = keydict.get(key)
-        key, secret = mlist.AuthContextInfo(context, user)
+        key, secret = mlist.AuthContextInfo(context, user)  # type: ignore[assignment, arg-type]
         assert key
-        mac = sha_new(secret + repr(issued)).hexdigest()
+        mac = sha_new(secret + repr(issued)).hexdigest()  # type: ignore[operator]
         if (mac == received_mac 
             and 0 < time.time() - issued < mm_cfg.FORM_LIFETIME):
             return True

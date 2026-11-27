@@ -20,6 +20,8 @@ This should be considered experimental for Mailman 2.1.  The default
 implementation should work for standard Mailman.
 """
 
+from __future__ import annotations
+
 import os
 import errno
 
@@ -27,7 +29,7 @@ from Mailman import mm_cfg
 
 
 
-def _makedir(path):
+def _makedir(path: str) -> None:
     try:
         omask = os.umask(0)
         try:
@@ -43,7 +45,8 @@ def _makedir(path):
 
 # BAW: We don't really support domain<>None yet.  This will be added in a
 # future version.  By default, Mailman will never pass in a domain argument.
-def get_listpath(listname, domain=None, create=0):
+def get_listpath(listname: str, domain: str | None = None,
+                 create: int = 0) -> str:
     """Return the file system path to the list directory for the named list.
 
     If domain is given, it is the virtual domain for the named list.  The
@@ -63,7 +66,8 @@ def get_listpath(listname, domain=None, create=0):
 
 # BAW: We don't really support domain<>None yet.  This will be added in a
 # future version.  By default, Mailman will never pass in a domain argument.
-def get_archpath(listname, domain=None, create=False, public=False):
+def get_archpath(listname: str, domain: str | None = None,
+                 create: bool = False, public: bool = False) -> str:
     """Return the file system path to the list's archive directory for the
     named list in the named virtual domain.
 
@@ -91,7 +95,7 @@ def get_archpath(listname, domain=None, create=False, public=False):
 
 # BAW: We don't really support domain<>None yet.  This will be added in a
 # future version.  By default, Mailman will never pass in a domain argument.
-def get_listnames(domain=None):
+def get_listnames(domain: str | None = None) -> list[str]:
     """Return the names of all the known lists for the given domain.
 
     If domain is given, it is the virtual domain for the named list.  The

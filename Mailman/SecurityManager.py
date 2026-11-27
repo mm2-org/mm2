@@ -19,6 +19,7 @@
 """Handle passwords and sanitize approved messages."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 # There are current 5 roles defined in Mailman, as codified in Defaults.py:
 # user, list-creator, list-moderator, list-admin, site-admin.
@@ -59,6 +60,8 @@ import binascii
 import marshal
 import urllib.parse
 from urllib.parse import urlparse
+from collections.abc import Container, Iterable
+from typing import TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -67,15 +70,21 @@ from Mailman import Storage
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import md5_new, sha_new
 
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 
 
 # crypt(3), for list passwords Mailman 2.0 stored crypt()ed (the crypt
 # module is gone): False until first needed, None when there is none.
-_libcrypt = False
+_libcrypt: Any = False
 
 
 
-def _load_libcrypt():
+def _load_libcrypt() -> Any:
     # libcrypt, or else the C library itself (musl has crypt() there).
     name = ctypes.util.find_library('crypt')
     try:
@@ -88,7 +97,7 @@ def _load_libcrypt():
 
 
 
-def _crypt(word, salt):
+def _crypt(word: str, salt: str) -> str | None:
     """Return crypt(3) of word with salt, as Python 2's crypt.crypt()
     did, or None if there is no crypt(3) or it fails.
     """
@@ -98,11 +107,13 @@ def _crypt(word, salt):
     if _libcrypt is None:
         return None
     try:
-        word = word.encode('utf-8', 'surrogateescape')
-        salt = salt.encode('utf-8', 'surrogateescape')
+        word = word.encode(  # type: ignore[assignment]
+            'utf-8', 'surrogateescape')
+        salt = salt.encode(  # type: ignore[assignment]
+            'utf-8', 'surrogateescape')
     except UnicodeEncodeError:
         return None
-    if b'\0' in word or b'\0' in salt:
+    if b'\0' in word or b'\0' in salt:  # type: ignore[operator]
         return None
     result = _libcrypt(word, salt)
     if result is None:
@@ -111,7 +122,7 @@ def _crypt(word, salt):
 
 
 
-def make_cookie_value(issued, mac):
+def make_cookie_value(issued: int, mac: str) -> str:
     """Return the value of an authentication cookie or CSRF token, the
     hex of the marshal data of (issued, mac) exactly as Python 2 made it.
     """
@@ -121,7 +132,7 @@ def make_cookie_value(issued, mac):
 
 
 
-def read_cookie_value(value):
+def read_cookie_value(value: str) -> tuple[float, str] | None:
     """Return (issued, mac) from a value make_cookie_value() or Python 2
     made, or None.  Unlike Python 2, trailing data is refused.
     """
@@ -144,13 +155,14 @@ class _SimpleCookie(http.cookies.SimpleCookie):
     # empty value (the one ZapCookie() sets) without quotes, and the
     # secure flag in lower case.  Neither keys nor values that Mailman
     # sets can contain "; ", so only the flag can produce "; Secure".
-    def value_encode(self, val):
+    def value_encode(self, val: Any) -> tuple[str, str]:
         strval, codedval = http.cookies.SimpleCookie.value_encode(self, val)
         if strval == '':
             codedval = ''
         return strval, codedval
 
-    def output(self, attrs=None, header='Set-Cookie:', sep='\r\n'):
+    def output(self, attrs: Container[str] | None = None,
+               header: str = 'Set-Cookie:', sep: str = '\r\n') -> str:
         return http.cookies.SimpleCookie.output(
             self, attrs, header, sep).replace('; Secure', '; secure')
 
@@ -158,18 +170,20 @@ class _SimpleCookie(http.cookies.SimpleCookie):
 
 
 
-class SecurityManager:
-    def InitVars(self):
+class SecurityManager(_MailListMixin):
+    def InitVars(self) -> None:
         # We used to set self.password here, from a crypted_password argument,
         # but that's been removed when we generalized the mixin architecture.
         # self.password is really a SecurityManager attribute, but it's set in
         # MailList.InitVars().
-        self.mod_password = None
-        self.post_password = None
+        self.mod_password: str | None = None
+        self.post_password: str | None = None
         # Non configurable
-        self.passwords = {}
+        self.passwords: dict[str, str] = {}
 
-    def AuthContextInfo(self, authcontext, user=None):
+    def AuthContextInfo(
+            self, authcontext: int, user: str | None = None
+            ) -> tuple[str, str | None] | tuple[None, None]:
         # authcontext may be one of AuthUser, AuthListModerator,
         # AuthListAdmin, AuthSiteAdmin.  Not supported is the AuthCreator
         # context.
@@ -218,7 +232,7 @@ class SecurityManager:
             return None, None
         return key, secret
 
-    def _typed_forms(self, response, charset):
+    def _typed_forms(self, response: str, charset: str | None) -> list[str]:
         # The stored forms (see Utils.stored_password()) to compare: in
         # charset, or else in UTF-8 and then in the list's charset.
         if charset is not None:
@@ -230,7 +244,9 @@ class SecurityManager:
             forms.append(form)
         return forms
 
-    def Authenticate(self, authcontexts, response, user=None, charset=None):
+    def Authenticate(self, authcontexts: Iterable[int], response: str,
+                     user: str | None = None,
+                     charset: str | None = None) -> int:
         # Given a list of authentication contexts, check to see if the
         # response matches one of the passwords.  authcontexts must be a
         # sequence, and if it contains the context AuthUser, then the user
@@ -255,7 +271,7 @@ class SecurityManager:
                     if Utils.check_global_password(form):
                         return mm_cfg.AuthSiteAdmin
             elif ac == mm_cfg.AuthListAdmin:
-                def cryptmatchp(response, secret):
+                def cryptmatchp(response: str, secret: str | bytes) -> bool:
                     # Python 2 passed the first two characters as the salt,
                     # so only traditional DES crypt() passwords ever
                     # matched; None from _crypt() matches nothing.
@@ -336,8 +352,9 @@ class SecurityManager:
                 raise ValueError('Bad authcontext: %s' % ac)
         return mm_cfg.UnAuthorized
 
-    def WebAuthenticate(self, authcontexts, response, user=None,
-                        charset=None):
+    def WebAuthenticate(self, authcontexts: Iterable[int], response: str,
+                        user: str | None = None,
+                        charset: str | None = None) -> bool:
         # Given a list of authentication contexts, check to see if the cookie
         # contains a matching authorization, falling back to checking whether
         # the response matches one of the passwords.  authcontexts must be a
@@ -357,7 +374,8 @@ class SecurityManager:
             return True
         return False
 
-    def MakeCookie(self, authcontext, user=None):
+    def MakeCookie(self, authcontext: int,
+                   user: str | None = None) -> _SimpleCookie:
         key, secret = self.AuthContextInfo(authcontext, user)
         if key is None or secret is None or not isinstance(secret, str):
             raise ValueError
@@ -382,12 +400,14 @@ class SecurityManager:
         c[key]['version'] = 1
         return c
 
-    def ZapCookie(self, authcontext, user=None):
+    def ZapCookie(self, authcontext: int,
+                  user: str | None = None) -> _SimpleCookie:
         # We can throw away the secret.
         key, secret = self.AuthContextInfo(authcontext, user)
         # Logout of the session by zapping the cookie.  For safety both set
         # max-age=0 (as per RFC2109) and set the cookie data to the empty
         # string.
+        assert key is not None
         c = _SimpleCookie()
         c[key] = ''
         # The path to all Mailman stuff, minus the scheme and host,
@@ -399,7 +419,7 @@ class SecurityManager:
         c[key]['version'] = 1
         return c
 
-    def CheckCookie(self, authcontext, user=None):
+    def CheckCookie(self, authcontext: int, user: str | None = None) -> bool:
         # Two results can occur: we return 1 meaning the cookie authentication
         # succeeded for the authorization context, we return 0 meaning the
         # authentication failed.
@@ -442,7 +462,8 @@ class SecurityManager:
         else:
             return self.__checkone(c, authcontext, user)
 
-    def __checkone(self, c, authcontext, user):
+    def __checkone(self, c: dict[str, str], authcontext: int,
+                   user: str | None) -> bool:
         # Do the guts of the cookie check, for one authcontext/user
         # combination.
         try:
@@ -485,8 +506,8 @@ class SecurityManager:
 
 splitter = re.compile(r';\s*')
 
-def parsecookie(s):
-    c = {}
+def parsecookie(s: str) -> dict[str, str]:
+    c: dict[str, str] = {}
     for line in s.splitlines():
         for p in splitter.split(line):
             try:

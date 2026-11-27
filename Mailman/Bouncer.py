@@ -17,8 +17,11 @@
 
 """Handle delivery bounces."""
 
+from __future__ import annotations
+
 import sys
 import time
+from typing import TYPE_CHECKING, Any
 
 from email.mime.message import MIMEMessage
 
@@ -31,6 +34,15 @@ from Mailman.Errors import MMUnknownListError
 from Mailman.Logging.Syslog import syslog
 from Mailman import i18n
 
+if TYPE_CHECKING:
+    from Mailman.Errors import RejectMessage
+
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 EMPTYSTRING = ''
 
 # This constant is supposed to represent the day containing the first midnight
@@ -38,7 +50,7 @@ EMPTYSTRING = ''
 # for time.mktime().
 ZEROHOUR_PLUSONEDAY = time.localtime(mm_cfg.days(1))[:3]
 
-def D_(s): return s
+def D_(s: str) -> str: return s
 _ = D_
 
 REASONS = {MemberAdaptor.BYBOUNCE: _('due to excessive bounces'),
@@ -52,18 +64,20 @@ _ = i18n._
 
 
 class _BounceInfo:
-    def __init__(self, member, score, date, noticesleft):
+    def __init__(self, member: str, score: float, date: tuple[int, int, int],
+                 noticesleft: int) -> None:
         self.member = member
-        self.cookie = None
+        self.cookie: str | None = None
         self.reset(score, date, noticesleft)
 
-    def reset(self, score, date, noticesleft):
+    def reset(self, score: float, date: tuple[int, int, int],
+              noticesleft: int) -> None:
         self.score = score
         self.date = date
         self.noticesleft = noticesleft
         self.lastnotice = ZEROHOUR_PLUSONEDAY
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         # For debugging
         return """\
 <bounce info for member %(member)s
@@ -76,8 +90,8 @@ class _BounceInfo:
 
 
 
-class Bouncer:
-    def InitVars(self):
+class Bouncer(_MailListMixin):
+    def InitVars(self) -> None:
         # Configurable...
         self.bounce_processing = mm_cfg.DEFAULT_BOUNCE_PROCESSING
         self.bounce_score_threshold = mm_cfg.DEFAULT_BOUNCE_SCORE_THRESHOLD
@@ -100,11 +114,14 @@ class Bouncer:
         # member address, and the value is an object containing the bounce
         # score, the date of the last received bounce, and a count of the
         # notifications left to send.
-        self.bounce_info = {}
+        self.bounce_info: dict[str, _BounceInfo] = {}
         # New style delivery status
-        self.delivery_status = {}
+        self.delivery_status: dict[str, tuple[int, float]] = {}
 
-    def registerBounce(self, member, msg, weight=1.0, day=None, sibling=False):
+    def registerBounce(self, member: str, msg: Message.Message,
+                       weight: float = 1.0,
+                       day: tuple[int, int, int] | None = None,
+                       sibling: bool = False) -> None:
         if not self.isMember(member):
             # check regular_include_lists, only one level
             if not self.regular_include_lists or sibling:
@@ -203,7 +220,8 @@ class Bouncer:
         if self.isMember(member):
             self.setBounceInfo(member, info)
 
-    def disableBouncingMember(self, member, info, msg):
+    def disableBouncingMember(self, member: str, info: _BounceInfo,
+                              msg: Message.Message | str) -> None:
         # Initialize their confirmation cookie.  If we do it when we get the
         # first bounce, it'll expire by the time we get the disabling bounce.
         cookie = self.pend_new(Pending.RE_ENABLE, self.internal_name(), member)
@@ -224,7 +242,9 @@ class Bouncer:
         if self.bounce_notify_owner_on_disable:
             self.__sendAdminBounceNotice(member, msg)
 
-    def __sendAdminBounceNotice(self, member, msg, did=None):
+    def __sendAdminBounceNotice(self, member: str,
+                                msg: Message.Message | str,
+                                did: str | None = None) -> None:
         # BAW: This is a bit kludgey, but we're not providing as much
         # information in the new admin bounce notices as we used to (some of
         # it was of dubious value).  However, we'll provide empty, strange, or
@@ -265,7 +285,7 @@ class Bouncer:
             umsg.attach(MIMEMessage(msg))
         umsg.send(self)
 
-    def sendNextNotification(self, member):
+    def sendNextNotification(self, member: str) -> None:
         global _
         info = self.getBounceInfo(member)
         if info is None:
@@ -333,7 +353,8 @@ class Bouncer:
         # the list, we need to tell it to update
         self.setBounceInfo(member, info)
 
-    def BounceMessage(self, msg, msgdata, e=None):
+    def BounceMessage(self, msg: Message.Message, msgdata: dict[str, Any],
+                      e: RejectMessage | None = None) -> None:
         # Bounce a message back to the sender, with an error message if
         # provided in the exception argument.
         sender = msg.get_sender()

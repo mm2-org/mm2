@@ -14,8 +14,11 @@
 # along with this program; if not, write to the Free Software 
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
+from __future__ import annotations
+
 import os
 import time
+from collections.abc import Iterable
 
 from Mailman.Logging.Logger import Logger
 
@@ -40,8 +43,9 @@ class StampedLogger(Logger):
     instead.
 
     """
-    def __init__(self, category, label=None, manual_reprime=0, nofail=1,
-                 immediate=1):
+    def __init__(self, category: str, label: str | None = None,
+                 manual_reprime: int = 0, nofail: int = 1,
+                 immediate: int = 1) -> None:
         """If specified, optional label is included after timestamp.
         Other options are passed to the Logger class initializer.
         """
@@ -51,11 +55,11 @@ class StampedLogger(Logger):
         self.__bol = 1
         Logger.__init__(self, category, nofail, immediate)
 
-    def reprime(self):
+    def reprime(self) -> None:
         """Reset so timestamp will be included with next write."""
         self.__primed = 1
 
-    def write(self, msg):
+    def write(self, msg: str | bytes) -> None:
         msg = self._text(msg)
         if not self.__bol:
             prefix = ""
@@ -77,11 +81,11 @@ class StampedLogger(Logger):
         else:
             self.__bol = 0
 
-    def _join(self, prefix, msg):
+    def _join(self, prefix: str, msg: str) -> str:
         # prefix is "" for a write that continues a line
         return "%s %s" % (prefix, msg)
 
-    def writelines(self, lines):
+    def writelines(self, lines: Iterable[str | bytes]) -> None:
         first = 1
         for l in lines:
             l = self._text(l)
@@ -104,12 +108,12 @@ class StderrLogger(StampedLogger):
     line once, whatever writes it came in, and adds no space between pieces.
     """
 
-    def _join(self, prefix, msg):
+    def _join(self, prefix: str, msg: str) -> str:
         if not prefix:
             return msg
         return StampedLogger._join(self, prefix, msg)
 
-    def write(self, msg):
+    def write(self, msg: str | bytes) -> None:
         lines = self._text(msg).split('\n')
         for line in lines[:-1]:
             StampedLogger.write(self, line + '\n')

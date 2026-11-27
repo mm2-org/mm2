@@ -17,13 +17,23 @@
 """MailList mixin class managing the autoresponder.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from Mailman import mm_cfg
 from Mailman.i18n import _
 
+if TYPE_CHECKING:
+    # The mixin reaches MailList attributes; see MailList.py.
+    _MailListMixin = Any
+else:
+    _MailListMixin = object
+
 
 
-class Autoresponder:
-    def InitVars(self):
+class Autoresponder(_MailListMixin):
+    def InitVars(self) -> None:
         # configurable
         self.autorespond_postings = 0
         self.autorespond_admin = 0
@@ -37,7 +47,7 @@ class Autoresponder:
         self.autoresponse_request_text = ''
         self.autoresponse_graceperiod = 90 # days
         # non-configurable
-        self.postings_responses = {}
-        self.admin_responses = {}
-        self.request_responses = {}
+        self.postings_responses: dict[str, float] = {}
+        self.admin_responses: dict[str, float] = {}
+        self.request_responses: dict[str, float] = {}
 

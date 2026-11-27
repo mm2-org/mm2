@@ -46,6 +46,14 @@ For any writeable method not supported, a NotImplementedError exception should
 be raised.
 """
 
+from __future__ import annotations
+
+from collections.abc import Container, Iterable
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.Bouncer import _BounceInfo
+
 # Delivery statuses
 ENABLED  = 0                                      # enabled
 UNKNOWN  = 1                                      # legacy disabled
@@ -59,36 +67,37 @@ class MemberAdaptor:
     #
     # The readable interface
     #
-    def getMembers(self):
+    def getMembers(self) -> list[str]:
         """Get the LCE for all the members of the mailing list."""
         raise NotImplementedError
 
-    def getRegularMemberKeys(self):
+    def getRegularMemberKeys(self) -> list[str]:
         """Get the LCE for all regular delivery members (i.e. non-digest)."""
         raise NotImplementedError
 
-    def getDigestMemberKeys(self):
+    def getDigestMemberKeys(self) -> list[str]:
         """Get the LCE for all digest delivery members."""
         raise NotImplementedError
 
-    def isMember(self, member):
+    def isMember(self, member: str) -> int:  # type: ignore[empty-body]
         """Return 1 if member KEY/LCE is a valid member, otherwise 0."""
 
-    def getMemberKey(self, member):
+    def getMemberKey(self, member: str) -> str:
         """Return the KEY for the member KEY/LCE.
 
         If member does not refer to a valid member, raise NotAMemberError.
         """
         raise NotImplementedError
 
-    def getMemberCPAddress(self, member):
+    def getMemberCPAddress(self, member: str) -> str:
         """Return the CPE for the member KEY/LCE.
 
         If member does not refer to a valid member, raise NotAMemberError.
         """
         raise NotImplementedError
 
-    def getMemberCPAddresses(self, members):
+    def getMemberCPAddresses(self, members: Iterable[str]
+                             ) -> list[str | None]:
         """Return a sequence of CPEs for the given sequence of members.
 
         The returned sequence will be the same length as members.  If any of
@@ -98,7 +107,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def authenticateMember(self, member, response):
+    def authenticateMember(self, member: str, response: str) -> str | int:
         """Authenticate the member KEY/LCE with the given response.
 
         If the response authenticates the member, return a secret that is
@@ -115,7 +124,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getMemberPassword(self, member):
+    def getMemberPassword(self, member: str) -> str:
         """Return the member's password.
 
         If the member KEY/LCE is not a member of the list, raise
@@ -123,7 +132,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getMemberLanguage(self, member):
+    def getMemberLanguage(self, member: str) -> str:
         """Return the preferred language for the member KEY/LCE.
 
         The language returned must be a key in mm_cfg.LC_DESCRIPTIONS and the
@@ -134,7 +143,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getMemberOption(self, member, flag):
+    def getMemberOption(self, member: str, flag: int) -> bool:
         """Return the boolean state of the member option for member KEY/LCE.
 
         Option flags are defined in Defaults.py.
@@ -143,7 +152,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getMemberName(self, member):
+    def getMemberName(self, member: str) -> str | None:
         """Return the full name of the member KEY/LCE.
 
         None is returned if the member has no registered full name.  The
@@ -153,14 +162,14 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getMemberTopics(self, member):
+    def getMemberTopics(self, member: str) -> list[str]:
         """Return the list of topics this member is interested in.
 
         The return value is a list of strings which name the topics.
         """
         raise NotImplementedError
 
-    def getDeliveryStatus(self, member):
+    def getDeliveryStatus(self, member: str) -> int:
         """Return the delivery status of this member.
 
         Value is one of the module constants:
@@ -178,7 +187,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getDeliveryStatusChangeTime(self, member):
+    def getDeliveryStatusChangeTime(self, member: str) -> float:
         """Return the time of the last disabled delivery status change.
 
         If the current delivery status is ENABLED, the status change time will
@@ -187,8 +196,9 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getDeliveryStatusMembers(self,
-                                 status=(UNKNOWN, BYUSER, BYADMIN, BYBOUNCE)):
+    def getDeliveryStatusMembers(
+            self, status: Container[int] = (UNKNOWN, BYUSER, BYADMIN, BYBOUNCE)
+            ) -> list[str]:
         """Return the list of members with a matching delivery status.
 
         Optional `status' if given, must be a sequence containing one or more
@@ -197,7 +207,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getBouncingMembers(self):
+    def getBouncingMembers(self) -> list[str]:
         """Return the list of members who have outstanding bounce information.
 
         This list of members doesn't necessarily overlap with
@@ -206,7 +216,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def getBounceInfo(self, member):
+    def getBounceInfo(self, member: str) -> _BounceInfo | None:
         """Return the member's bounce information.
 
         A value of None means there is no bounce information registered for
@@ -223,7 +233,7 @@ class MemberAdaptor:
     #
     # The writeable interface
     #
-    def addNewMember(self, member, **kws):
+    def addNewMember(self, member: str, **kws: Any) -> None:
         """Subscribes a new member to the mailing list.
 
         member is the case-preserved address to subscribe.  The LCE is
@@ -247,14 +257,15 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def removeMember(self, memberkey):
+    def removeMember(self, memberkey: str) -> None:
         """Unsubscribes the member from the mailing list.
 
         Raise NotAMemberError if member is not subscribed to the list.
         """
         raise NotImplementedError
 
-    def changeMemberAddress(self, memberkey, newaddress, nodelete=0):
+    def changeMemberAddress(self, memberkey: str, newaddress: str,
+                            nodelete: int = 0) -> None:
         """Change the address for the member KEY.
 
         memberkey will be a KEY, not an LCE.  newaddress should be the
@@ -269,7 +280,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def setMemberPassword(self, member, password):
+    def setMemberPassword(self, member: str, password: str) -> None:
         """Set the password for member LCE/KEY.
 
         If member does not refer to a valid member, raise NotAMemberError.
@@ -278,7 +289,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def setMemberLanguage(self, member, language):
+    def setMemberLanguage(self, member: str, language: str) -> None:
         """Set the language for the member LCE/KEY.
 
         If member does not refer to a valid member, raise NotAMemberError.
@@ -287,7 +298,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def setMemberOption(self, member, flag, value):
+    def setMemberOption(self, member: str, flag: int, value: int) -> None:
         """Set the option for the given member to value.
 
         member is an LCE/KEY, flag is one of the option flags defined in
@@ -299,7 +310,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def setMemberName(self, member, realname):
+    def setMemberName(self, member: str, realname: str) -> None:
         """Set the member's full name.
 
         member is an LCE/KEY and realname is an arbitrary string.  It should
@@ -308,7 +319,8 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def setMemberTopics(self, member, topics):
+    def setMemberTopics(self, member: str,
+                        topics: list[str] | None) -> None:
         """Add list of topics to member's interest.
 
         member is an LCE/KEY and realname is an arbitrary string.
@@ -317,7 +329,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def setDeliveryStatus(self, member, status):
+    def setDeliveryStatus(self, member: str, status: int) -> None:
         """Set the delivery status of the member's address.
 
         Status must be one of the module constants:
@@ -338,7 +350,7 @@ class MemberAdaptor:
         """
         raise NotImplementedError
 
-    def setBounceInfo(self, member, info):
+    def setBounceInfo(self, member: str, info: _BounceInfo | None) -> None:
         """Set the member's bounce information.
 
         When info is None, any bounce info for the member is cleared.

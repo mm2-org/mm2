@@ -16,13 +16,19 @@
 
 """User description class/structure, for ApprovedAddMember and friends."""
 
+from __future__ import annotations
+
 
 
 
 
 class UserDesc:
-    def __init__(self, address=None, fullname=None, password=None,
-                 digest=None, lang=None):
+    # Set by MailList.InviteNewMember(), read with getattr().
+    invitation: str
+
+    def __init__(self, address: str | None = None,
+                 fullname: str | None = None, password: str | None = None,
+                 digest: int | None = None, lang: str | None = None) -> None:
         if address is not None:
             self.address = address
         if fullname is not None:
@@ -34,7 +40,7 @@ class UserDesc:
         if lang is not None:
             self.language = lang
 
-    def __iadd__(self, other):
+    def __iadd__(self, other: UserDesc) -> UserDesc:
         if getattr(other, 'address', None) is not None:
             self.address = other.address
         if getattr(other, 'fullname', None) is not None:
@@ -47,7 +53,7 @@ class UserDesc:
             self.language = other.language
         return self
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         address = getattr(self, 'address', 'n/a')
         fullname = getattr(self, 'fullname', 'n/a')
         password = getattr(self, 'password', 'n/a')

@@ -17,6 +17,8 @@
 
 """Rebuild the messages stored in pickles."""
 
+from __future__ import annotations
+
 import binascii
 import codecs
 import email.charset
@@ -25,11 +27,16 @@ import email.header
 import email.message
 import random
 import re
+from collections.abc import Callable, Sequence
 from email.utils import unquote
+from typing import TYPE_CHECKING, Any
 
 from Mailman.Logging.Syslog import syslog
 from Mailman.SafePickle import (
     _POLICY_CLASSES, WHITELIST, CorruptDataError, Instance, _short)
+
+if TYPE_CHECKING:
+    from Mailman.Message import Message
 
 __all__ = ['message_from_raw']
 
@@ -45,7 +52,7 @@ __all__ = ['message_from_raw']
 
 
 
-def message_from_raw(obj):
+def message_from_raw(obj: Any) -> Message:
     """Return the Mailman.Message.Message for a stored message in the raw
     form: its text (bytes) or an Instance of a message class, pickled
     by Python 2 or by Python 3.
@@ -62,13 +69,15 @@ def message_from_raw(obj):
     try:
         if type(obj) is bytes:
             return _parse(obj)
+        assert isinstance(obj, Instance)
+        top: _Py2Message | _Py3Message
         if type(obj.state) is dict and 'policy' in obj.state:
-            top = _Py3Message(obj, _MessageContext())
-            msg = top.msg
+            top = py3 = _Py3Message(obj, _MessageContext())
+            msg = py3.msg
         else:
-            top = _Py2Message(obj, _MessageContext())
-            msg = _parse(_flatten(top))
-            _unfold(msg, top)
+            top = py2 = _Py2Message(obj, _MessageContext())
+            msg = _parse(_flatten(py2))
+            _unfold(msg, py2)
     except RecursionError as e:
         raise CorruptDataError('message parts nested too deeply for the '
                                'stack') from e
@@ -85,7 +94,7 @@ def message_from_raw(obj):
 
 
 
-def _unfold(msg, top):
+def _unfold(msg: Message, top: _Py2Message) -> None:
     """Give the top headers of the parsed msg their stored values back.
 
     Python 2 folded a 7-bit string every time it wrote the message, and
@@ -109,7 +118,7 @@ def _unfold(msg, top):
 
 
 
-def _parse(text):
+def _parse(text: bytes) -> Message:
     # The parser raises on some undecodable parameters (e.g. an RFC 2231
     # boundary in a non-ASCII charset name).
     from Mailman import Message
@@ -131,21 +140,22 @@ _CHARSET_CLASSES = frozenset([('email.Charset', 'Charset'),
 
 
 
-def _is_message(inst):
+def _is_message(inst: Instance) -> bool:
     return ((inst.module, inst.name) in WHITELIST
             and (inst.module in _MESSAGE_MODULES
                  or inst.module.startswith(('email.MIME', 'email.mime.'))))
 
 
 
-def _is_defect(inst):
+def _is_defect(inst: Any) -> bool:
     return (isinstance(inst, Instance)
             and (inst.module, inst.name) in WHITELIST
             and inst.module in ('email.Errors', 'email.errors'))
 
 
 
-def _state(inst, required, optional):
+def _state(inst: Instance, required: Sequence[str],
+           optional: Sequence[str]) -> dict[str, Any]:
     state = inst.state
     what = '%s.%s' % (inst.module, inst.name)
     if type(state) is not dict:
@@ -161,7 +171,7 @@ def _state(inst, required, optional):
 
 
 
-def _py2_str(value):
+def _py2_str(value: Any) -> bytes:
     # As Python 2 wrote it: unicode only if ASCII (implicit encoding).
     if type(value) is bytes:
         return value
@@ -175,7 +185,7 @@ def _py2_str(value):
 
 
 
-def _text(value):
+def _text(value: Any) -> str:
     if type(value) is bytes:
         return value.decode('ascii', 'surrogateescape')
     if type(value) is str:
@@ -198,16 +208,17 @@ _MESSAGE_RESERVED = frozenset(['policy'])
 
 
 class _MessageContext:
-    def __init__(self):
-        self.seen = set()
-        self.dropped = []
+    def __init__(self) -> None:
+        self.seen: set[int] = set()
+        self.dropped: list[str] = []
 
 
 
 class _Py2Message:
     """A checked message of Python 2's email package."""
 
-    def __init__(self, inst, context, depth=0):
+    def __init__(self, inst: Instance, context: _MessageContext,
+                 depth: int = 0) -> None:
         if depth > _MAX_PARTS_DEPTH:
             raise CorruptDataError('message parts nested deeper than %d '
                                    'levels' % _MAX_PARTS_DEPTH)
@@ -235,7 +246,7 @@ class _Py2Message:
         headers = state['_headers']
         if type(headers) is not list:
             raise CorruptDataError('message headers %s' % _short(headers))
-        self.headers = []
+        self.headers: list[tuple[Any, Any]] = []
         for item in headers:
             if type(item) is not tuple or len(item) != 2:
                 raise CorruptDataError('message header %s' % _short(item))
@@ -289,12 +300,13 @@ class _Py2Message:
         self.extra = _carried(state)
 
     @staticmethod
-    def part(inst, context, depth):
+    def part(inst: Any, context: _MessageContext, depth: int
+             ) -> _Py2Message:
         if not isinstance(inst, Instance) or not _is_message(inst):
             raise CorruptDataError('message part %s' % _short(inst))
         return _Py2Message(inst, context, depth + 1)
 
-    def handler(self):
+    def handler(self) -> bytes:
         # As Python 2.7's Generator._dispatch().
         main, sub = self.content_type().split(b'/')
         specific = (main + b'_' + sub).replace(b'-', b'_')
@@ -302,7 +314,7 @@ class _Py2Message:
             return specific
         return main.replace(b'-', b'_')
 
-    def flattened_parts(self):
+    def flattened_parts(self) -> list[_Py2Message]:
         handler = self.handler()
         payload = self.payload
         if handler in (b'multipart', b'multipart_signed'):
@@ -315,14 +327,14 @@ class _Py2Message:
             return payload[:1] if type(payload) is list else []
         return []
 
-    def get(self, name, failobj=None):
+    def get(self, name: bytes, failobj: Any = None) -> Any:
         name = name.lower()
         for h, v in self.headers:
             if _py2_str(h).lower() == name:
                 return v
         return failobj
 
-    def content_type(self):
+    def content_type(self) -> bytes:
         # Python 2.7's get_content_type(), which failed on a non-string.
         missing = object()
         value = self.get(b'content-type', missing)
@@ -337,7 +349,7 @@ class _Py2Message:
             return b'text/plain'
         return ctype
 
-    def boundary(self):
+    def boundary(self) -> bytes | None:
         # Python 2.7's get_boundary() with collapse_rfc2231_value(), as
         # bytes.
         missing = object()
@@ -357,10 +369,10 @@ class _Py2Message:
             return _param_bytes(unquote(value)).rstrip()
         return _py2_str(unquote(value).rstrip())
 
-    def set_boundary(self, boundary):
+    def set_boundary(self, boundary: bytes) -> None:
         # Like Message.set_boundary(), every Content-Type header gets
         # the first one's parameters with the new boundary.
-        def set_boundary(helper):
+        def set_boundary(helper: email.message.Message) -> Any:
             helper.set_boundary(boundary.decode('ascii'))
             return helper.get('content-type')
         value = self._with_ctype(set_boundary)
@@ -369,7 +381,8 @@ class _Py2Message:
         self.headers = [(h, value if _py2_str(h).lower() == b'content-type'
                          else v) for h, v in self.headers]
 
-    def _with_ctype(self, function):
+    def _with_ctype(self, function: Callable[[email.message.Message], Any]
+                    ) -> Any:
         # Python 3's parameter parsing is the same as Python 2's.
         from Mailman.Message import mailman_policy
         helper = email.message.Message(policy=mailman_policy)
@@ -382,7 +395,7 @@ class _Py2Message:
                                    ) from e
 
     @staticmethod
-    def _encode(value):
+    def _encode(value: str) -> bytes:
         try:
             return value.encode('ascii', 'surrogateescape')
         except UnicodeEncodeError:
@@ -391,9 +404,9 @@ class _Py2Message:
 
 
 
-def _carried(state):
+def _carried(state: dict[str, Any]) -> dict[str, Any]:
     # The attributes of a notification that are kept: recips, _sender.
-    extra = {}
+    extra: dict[str, Any] = {}
     if 'recips' in state:
         recips = state['recips']
         if type(recips) not in (list, tuple):
@@ -419,12 +432,12 @@ class _Py3Message:
     is flattened to the same bytes.  Defects are left out.
     """
 
-    def __init__(self, inst, context):
+    def __init__(self, inst: Instance, context: _MessageContext) -> None:
         self.context = context
         self.msg = self.build(inst, 0)
         self.extra = _carried(inst.state)
 
-    def build(self, inst, depth):
+    def build(self, inst: Any, depth: int) -> Message:
         from Mailman import Message
         if not isinstance(inst, Instance) or not _is_message(inst):
             raise CorruptDataError('message part %s' % _short(inst))
@@ -484,7 +497,7 @@ class _Py3Message:
 
 
 
-def _py3_charset(inst):
+def _py3_charset(inst: Any) -> email.charset.Charset:
     if not (isinstance(inst, Instance)
             and (inst.module, inst.name) in _CHARSET_CLASSES):
         raise CorruptDataError('charset %s' % _short(inst))
@@ -500,7 +513,7 @@ def _py3_charset(inst):
 
 
 
-def _py3_header(inst):
+def _py3_header(inst: Instance) -> email.header.Header:
     # The Header of Python 3's email package for its raw form.
     if (inst.module, inst.name) not in _HEADER_CLASSES:
         raise CorruptDataError('header value %s.%s'
@@ -514,11 +527,14 @@ def _py3_header(inst):
     for chunk in chunks:
         if type(chunk) is not tuple or len(chunk) != 2:
             raise CorruptDataError('header chunk %s' % _short(chunk))
-        h._chunks.append((_text(chunk[0]), _py3_charset(chunk[1])))
+        h._chunks.append(  # type: ignore[attr-defined]
+            (_text(chunk[0]), _py3_charset(chunk[1])))
     if state.get('_charset') is not None:
-        h._charset = _py3_charset(state['_charset'])
+        h._charset = _py3_charset(  # type: ignore[attr-defined]
+            state['_charset'])
     if '_continuation_ws' in state:
-        h._continuation_ws = _text(state['_continuation_ws'])
+        h._continuation_ws = _text(  # type: ignore[attr-defined]
+            state['_continuation_ws'])
     for attr in ('_maxlinelen', '_headerlen'):
         if attr in state:
             value = state[attr]
@@ -529,7 +545,7 @@ def _py3_header(inst):
 
 
 
-def _param_bytes(text):
+def _param_bytes(text: str) -> bytes:
     # Python 3 gives %-escaped RFC 2231 bytes as Latin-1 characters.
     try:
         return text.encode('latin-1', 'surrogateescape')
@@ -548,24 +564,25 @@ _EMBEDDED_HEADER = re.compile(rb'\n[^ \t]+:')
 
 
 
-def _fix_eols(s):
+def _fix_eols(s: bytes) -> bytes:
     s = re.sub(rb'(?<!\r)\n', b'\r\n', s)
     return re.sub(rb'\r(?!\n)', b'\r\n', s)
 
 
 
-def _base64_len(s):
+def _base64_len(s: bytes) -> int:
     groups, leftover = divmod(len(s), 3)
     return groups * 4 + (4 if leftover else 0)
 
 
 
-def _header_quopri_len(s):
+def _header_quopri_len(s: bytes) -> int:
     return sum([1 if c in _HEADER_QP_SAFE else 3 for c in s])
 
 
 
-def _max_append(lines, s, maxlen, extra=b''):
+def _max_append(lines: list[bytes], s: bytes, maxlen: int,
+                extra: bytes = b'') -> None:
     if not lines:
         lines.append(s.lstrip())
     elif len(lines[-1]) + len(s) <= maxlen:
@@ -575,10 +592,10 @@ def _max_append(lines, s, maxlen, extra=b''):
 
 
 
-def _qp_header_encode(header, charset):
+def _qp_header_encode(header: bytes, charset: bytes) -> bytes:
     if not header:
         return header
-    quoted = []
+    quoted: list[bytes] = []
     for c in _fix_eols(header):
         if c == 32:
             piece = b'_'
@@ -591,7 +608,7 @@ def _qp_header_encode(header, charset):
 
 
 
-def _base64_header_encode(header, charset):
+def _base64_header_encode(header: bytes, charset: bytes) -> bytes:
     if not header:
         return header
     header = _fix_eols(header)
@@ -607,14 +624,14 @@ def _base64_header_encode(header, charset):
 
 
 # email's pseudo charset 8bit: Python 2 left such strings alone.
-_NO_CODEC = object()
+_NO_CODEC: Any = object()
 # Codecs of the JapaneseCodecs and KoreanCodecs packages that early 2.1
 # releases installed, mapped to Python 3's codecs of the same names.
 _PACKAGE_CODECS = ('japanese.', 'korean.')
 
 
 
-def _codec(value):
+def _codec(value: Any) -> str | None:
     if value is None:
         return None
     name = _ascii_charset_name(value)
@@ -630,7 +647,7 @@ def _codec(value):
 
 
 
-def _py2_utf8_errors(exc):
+def _py2_utf8_errors(exc: UnicodeError) -> tuple[str | bytes, int]:
     # Python 2's UTF-8 codec took encoded surrogates for characters and
     # wrote lone surrogates; anything else that does not decode becomes
     # U+FFFD, as with 'replace'.
@@ -654,7 +671,7 @@ codecs.register_error('mailman.storage.py2utf8', _py2_utf8_errors)
 
 
 
-def _ascii_charset_name(value):
+def _ascii_charset_name(value: Any) -> str:
     try:
         return _py2_str(value).decode('ascii')
     except UnicodeDecodeError:
@@ -665,7 +682,7 @@ def _ascii_charset_name(value):
 class _Py2Charset:
     """A Charset of Python 2's email package."""
 
-    def __init__(self, inst):
+    def __init__(self, inst: Instance) -> None:
         state = _state(inst, ('input_charset', 'header_encoding',
                               'body_encoding', 'output_charset',
                               'input_codec', 'output_codec'), ())
@@ -681,26 +698,28 @@ class _Py2Charset:
         self.input_codec = _codec(state['input_codec'])
         self.output_codec = _codec(state['output_codec'])
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         return self.input_charset.lower() == other
 
-    def get_output_charset(self):
+    def get_output_charset(self) -> bytes:
         return (self.output_charset or self.input_charset).encode('ascii')
 
-    def to_splittable(self, s):
+    def to_splittable(self, s: Any) -> bytes | str:
         codec = self.input_codec
         if type(s) is str or codec is None or codec is _NO_CODEC:
             return s
         return self._recode(s.decode, codec)
 
-    def from_splittable(self, ustr, to_output=True):
+    def from_splittable(self, ustr: bytes | str, to_output: bool = True
+                        ) -> bytes | str:
         codec = self.output_codec if to_output else self.input_codec
         if type(ustr) is not str or codec is None or codec is _NO_CODEC:
             return ustr
         return self._recode(ustr.encode, codec)
 
     @staticmethod
-    def _recode(method, codec):
+    def _recode(method: Callable[[str, str], bytes | str], codec: str
+                ) -> bytes | str:
         errors = 'replace'
         if codecs.lookup(codec).name == 'utf-8':
             errors = 'mailman.storage.py2utf8'
@@ -710,7 +729,7 @@ class _Py2Charset:
             raise CorruptDataError('cannot recode a header in %s: %s'
                                    % (codec, e)) from e
 
-    def encoded_header_len(self, s):
+    def encoded_header_len(self, s: bytes | str) -> int:
         s = _py2_str(s)
         cset = self.get_output_charset()
         if self.header_encoding == _BASE64:
@@ -722,7 +741,7 @@ class _Py2Charset:
                     + _MISC_LEN)
         return len(s)
 
-    def header_encode(self, s):
+    def header_encode(self, s: bytes | str) -> bytes:
         s = _py2_str(s)
         cset = self.get_output_charset()
         if self.header_encoding == _BASE64:
@@ -749,7 +768,8 @@ _MAX_HEADER_LINES = 1000
 
 
 
-def _split_ascii(s, firstlen, restlen, cws, splitchars):
+def _split_ascii(s: bytes, firstlen: int, restlen: int, cws: bytes,
+                 splitchars: str) -> list[bytes]:
     # Mailman.Message._split_ascii() on bytes, minus the empty last line
     # it gives where Python 2's str.splitlines() gives none.
     from Mailman.Message import _split_ascii as split_text
@@ -768,14 +788,15 @@ class _Py2Header:
     (Python 3's Header joins and folds the chunks differently).
     """
 
-    def __init__(self, chunks, firstlinelen, maxlinelen, cws):
+    def __init__(self, chunks: list[tuple[bytes | str, _Py2Charset]],
+                 firstlinelen: int, maxlinelen: int, cws: bytes) -> None:
         self.chunks = chunks
         self.firstlinelen = firstlinelen
         self.maxlinelen = maxlinelen
         self.cws = cws
 
     @classmethod
-    def from_state(cls, inst):
+    def from_state(cls, inst: Instance) -> _Py2Header:
         state = _state(inst, ('_chunks', '_continuation_ws',
                               '_firstlinelen', '_maxlinelen'), ('_charset',))
         default = state.get('_charset')
@@ -810,10 +831,11 @@ class _Py2Header:
                    cws)
 
     @classmethod
-    def from_value(cls, value, name, maxlinelen):
+    def from_value(cls, value: Any, name: bytes, maxlinelen: int
+                   ) -> _Py2Header:
         # Header(value, maxlinelen=maxlinelen, header_name=name).
         if type(value) is bytes:
-            chunk = (value, _USASCII)
+            chunk: tuple[bytes, dict[str, Any]] = (value, _USASCII)
         elif value.isascii():
             chunk = (value.encode('ascii'), _USASCII)
         else:
@@ -822,7 +844,8 @@ class _Py2Header:
         return cls([(chunk[0], charset)], maxlinelen - len(name) - 2,
                    maxlinelen - 1, b' ')
 
-    def _split(self, s, charset, maxlinelen, splitchars):
+    def _split(self, s: bytes | str, charset: _Py2Charset, maxlinelen: int,
+               splitchars: str) -> list[tuple[bytes | str, _Py2Charset]]:
         # Header._split() as a loop; Python 2 recursed once per line and
         # failed beyond about a thousand lines, so this fails there too.
         out = []
@@ -864,7 +887,8 @@ class _Py2Header:
             maxlinelen = self.maxlinelen
 
     @staticmethod
-    def _binsplit(splittable, charset, maxlinelen):
+    def _binsplit(splittable: bytes | str, charset: _Py2Charset,
+                  maxlinelen: int) -> tuple[bytes | str, bytes | str]:
         # No prefix longer than maxlinelen can fit, so start the search
         # there; same result as Python 2's.
         i = 0
@@ -879,8 +903,8 @@ class _Py2Header:
         return (charset.from_splittable(splittable[:i], False),
                 charset.from_splittable(splittable[i:], False))
 
-    def encode(self, splitchars=';, '):
-        newchunks = []
+    def encode(self, splitchars: str = ';, ') -> bytes:
+        newchunks: list[tuple[bytes | str, _Py2Charset]] = []
         maxlinelen = self.firstlinelen
         lastlen = 0
         for s, charset in self.chunks:
@@ -894,7 +918,7 @@ class _Py2Header:
             lastchunk, lastcharset = newchunks[-1]
             lastlen = lastcharset.encoded_header_len(lastchunk)
         # Header._encode_chunks()
-        chunks = []
+        chunks: list[bytes] = []
         for header, charset in newchunks:
             if not header:
                 continue
@@ -915,9 +939,9 @@ class _Py2Header:
 
 
 
-def _flatten(top):
+def _flatten(top: _Py2Message) -> bytes:
     # Deepest parts first, without recursion.
-    texts = {}
+    texts: dict[int, bytes] = {}
     stack = [(top, False)]
     while stack:
         msg, ready = stack.pop()
@@ -936,21 +960,21 @@ class _Py2Generator:
     folded at 78 columns, part headers not at all, nothing mangled.
     texts holds the already flattened parts, by id."""
 
-    def __init__(self, top, texts):
+    def __init__(self, top: bool, texts: dict[int, bytes]) -> None:
         self.top = top
         self.texts = texts
 
-    def flatten(self, msg):
+    def flatten(self, msg: _Py2Message) -> bytes:
         # An empty envelope header (Python 2 made one up) is left out.
-        out = []
+        out: list[bytes] = []
         if self.top and msg.unixfrom:
             out.append(_py2_str(msg.unixfrom) + b'\n')
         self.write(msg, out)
         return b''.join(out)
 
-    def write(self, msg, out):
+    def write(self, msg: _Py2Message, out: list[bytes]) -> None:
         # The body first: a new boundary goes into the headers.
-        body = []
+        body: list[bytes] = []
         self.dispatch(msg, body)
         for name, value in msg.headers:
             name = _py2_str(name)
@@ -974,7 +998,7 @@ class _Py2Generator:
         out.append(b'\n')
         out.extend(body)
 
-    def dispatch(self, msg, out):
+    def dispatch(self, msg: _Py2Message, out: list[bytes]) -> None:
         handler = msg.handler()
         if handler in (b'multipart', b'multipart_signed'):
             self.multipart(msg, out)
@@ -985,7 +1009,7 @@ class _Py2Generator:
         else:
             self.text(msg, out)
 
-    def text(self, msg, out):
+    def text(self, msg: _Py2Message, out: list[bytes]) -> None:
         if msg.payload is None:
             return
         if type(msg.payload) not in (bytes, str):
@@ -993,10 +1017,10 @@ class _Py2Generator:
                                    'Python 2 wanted one')
         out.append(_py2_str(msg.payload))
 
-    def child(self, msg):
+    def child(self, msg: _Py2Message) -> bytes:
         return self.texts[id(msg)]
 
-    def multipart(self, msg, out):
+    def multipart(self, msg: _Py2Message, out: list[bytes]) -> None:
         subparts = msg.payload
         if subparts is None:
             subparts = []
@@ -1022,7 +1046,7 @@ class _Py2Generator:
         if msg.epilogue is not None:
             out.append(_py2_str(msg.epilogue))
 
-    def delivery_status(self, msg, out):
+    def delivery_status(self, msg: _Py2Message, out: list[bytes]) -> None:
         if type(msg.payload) is not list:
             raise CorruptDataError('a message/delivery-status payload that '
                                    'is not a list of parts')
@@ -1036,7 +1060,7 @@ class _Py2Generator:
                 blocks.append(text)
         out.append(b'\n'.join(blocks))
 
-    def message(self, msg, out):
+    def message(self, msg: _Py2Message, out: list[bytes]) -> None:
         payload = msg.payload
         if type(payload) is list:
             if not payload:
@@ -1051,7 +1075,7 @@ class _Py2Generator:
 
 
 
-def _make_boundary(text):
+def _make_boundary(text: bytes) -> bytes:
     # As Python 2.7's email.generator._make_boundary().
     token = random.randrange(2 ** 63 - 1)
     boundary = b'=' * 15 + b'%019d' % token + b'=='

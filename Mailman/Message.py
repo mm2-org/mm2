@@ -21,8 +21,12 @@ This is a subclass of email.message.Message but provides a slightly extended
 interface which is more convenient for use inside Mailman.
 """
 
+from __future__ import annotations
+
 import re
+from collections.abc import Sequence
 from io import StringIO
+from typing import IO, TYPE_CHECKING, Any, TypeVar, overload
 
 import email
 import email.errors
@@ -41,6 +45,13 @@ from Mailman.SafePickle import Instance, _short
 from Mailman.StoredMessage import _Py2Charset, _Py2Header
 from Mailman.Logging.Syslog import syslog
 
+if TYPE_CHECKING:
+    from _typeshed import SupportsWrite
+    from typing_extensions import Self
+    from Mailman.MailList import MailList
+
+_T = TypeVar('_T')
+
 COMMASPACE = ', '
 
 # Raw 8-bit bytes in text, as the surrogateescape error handler gives them.
@@ -57,7 +68,7 @@ _fieldname_re = re.compile('[\041-\176]+:$')
 
 
 
-def _surrogates_to_latin1(text):
+def _surrogates_to_latin1(text: str) -> str:
     # The email package gives the value of an RFC 2231 parameter as text
     # in which a byte is the Latin-1 character of the same number; raw
     # 8-bit bytes in the header come as surrogate escapes instead.
@@ -67,7 +78,8 @@ def _surrogates_to_latin1(text):
 
 
 
-def _collapse_rfc2231_value(value):
+def _collapse_rfc2231_value(
+        value: str | tuple[str | None, str | None, str]) -> str:
     # Python 2.7's email.utils.collapse_rfc2231_value() for a value from
     # Message.get_param(): an RFC 2231 value in a charset that cannot be
     # used (one unknown to Python, or whose name has raw 8-bit bytes) is
@@ -86,7 +98,8 @@ def _collapse_rfc2231_value(value):
 
 
 
-def _rfc2231_latin1(value):
+# value is what get_param() returned: a parameter value or the failobj.
+def _rfc2231_latin1(value: Any) -> Any:
     if isinstance(value, tuple) and len(value) == 3:
         charset, language, text = value
         return (charset, language, _surrogates_to_latin1(text))
@@ -102,13 +115,13 @@ class MailmanPolicy(email.policy.Compat32):
     stripped when parsed.
     """
 
-    def header_source_parse(self, sourcelines):
+    def header_source_parse(self, sourcelines: list[str]) -> tuple[str, str]:
         """Return (name, value) of a header as it stands in the source."""
         name, value = sourcelines[0].split(':', 1)
         value = value.lstrip(_WHITESPACE) + ''.join(sourcelines[1:])
         return (name, value.rstrip('\r\n'))
 
-    def header_fetch_parse(self, name, value):
+    def header_fetch_parse(self, name: str, value: str) -> str:
         """Return the stored value of a header unchanged."""
         return value
 
@@ -116,7 +129,8 @@ mailman_policy = MailmanPolicy()
 
 
 
-def _split_ascii(s, firstlen, restlen, continuation_ws, splitchars):
+def _split_ascii(s: str, firstlen: int, restlen: int, continuation_ws: str,
+                 splitchars: str) -> list[str]:
     # Python 2's email.header._split_ascii(), which split long ASCII header
     # values on ';', ',' or whitespace.  Mailman.StoredMessage uses it to write
     # Header objects pickled by Python 2 as Python 2.7 wrote them: check
@@ -144,7 +158,7 @@ def _split_ascii(s, firstlen, restlen, continuation_ws, splitchars):
         joiner = eol + ' '
         joinlen = len(joiner)
         wslen = len(continuation_ws.replace('\t', ' ' * 8))
-        this = []
+        this: list[str] = []
         linelen = 0
         for part in cre.split(line):
             curlen = linelen + max(0, len(this)-1) * joinlen
@@ -175,7 +189,7 @@ def _split_ascii(s, firstlen, restlen, continuation_ws, splitchars):
 
 
 
-def _fold_ascii(name, value, maxlinelen, linesep):
+def _fold_ascii(name: str, value: str, maxlinelen: int, linesep: str) -> str:
     # What Python 2's Header(value, maxlinelen=maxlinelen,
     # header_name=name).encode() gave for an ASCII value: the value as it
     # is when it fits, else split on ';', ',' or whitespace and joined
@@ -186,7 +200,7 @@ def _fold_ascii(name, value, maxlinelen, linesep):
         lines = [value]
     else:
         lines = _split_ascii(value, firstlen - 1, restlen, ' ', ';, ')
-    chunks = []
+    chunks: list[str] = []
     for line in lines:
         if not line:
             continue
@@ -212,11 +226,11 @@ _HEADER_ATTRIBUTES = ('_chunks', '_maxlinelen', '_headerlen',
                       '_continuation_ws')
 # Whether Python 3's Header has the attributes py2_header_text() reads:
 # None until it is first used.
-_header_attributes_ok = None
+_header_attributes_ok: bool | None = None
 
 
 
-def py2_header_text(h):
+def py2_header_text(h: Header) -> str:
     """Return the text that str() gave in Python 2 of a Header built as h.
 
     Python 3's Header joins and folds the chunks otherwise, so they are
@@ -236,11 +250,11 @@ def py2_header_text(h):
                    'them', ', '.join(_HEADER_ATTRIBUTES))
     if not _header_attributes_ok:
         return h.encode()
-    if any(str(charset) == 'unknown-8bit' for text, charset in h._chunks):
+    if any(str(charset) == 'unknown-8bit' for text, charset in h._chunks):  # type: ignore[attr-defined]
         return h.encode()
     try:
         chunks = []
-        for text, charset in h._chunks:
+        for text, charset in h._chunks:  # type: ignore[attr-defined]
             state = {}
             for name in _CHARSET_STATE:
                 v = getattr(charset, name)
@@ -250,11 +264,11 @@ def py2_header_text(h):
                 text = text.encode(codec, 'surrogateescape')
             chunks.append((text, _Py2Charset(
                 Instance('email.charset', 'Charset', state))))
-        maxlinelen = h._maxlinelen
-        if maxlinelen == email.header.MAXLINELEN:
+        maxlinelen = h._maxlinelen  # type: ignore[attr-defined]
+        if maxlinelen == email.header.MAXLINELEN:  # type: ignore[attr-defined]
             maxlinelen = _PY2_MAXLINELEN
-        cws = h._continuation_ws
-        text = _Py2Header(chunks, maxlinelen - h._headerlen,
+        cws = h._continuation_ws  # type: ignore[attr-defined]
+        text = _Py2Header(chunks, maxlinelen - h._headerlen,  # type: ignore[attr-defined]
                           maxlinelen - len(cws.replace('\t', ' ' * 8)),
                           cws.encode('ascii')).encode()
         return text.decode('ascii', 'surrogateescape')
@@ -274,19 +288,24 @@ class Generator(email.generator.Generator):
        them: only a long ASCII header value is folded, and bodies keep
        their line ends and raw 8-bit bytes (as surrogate escapes).
     """
-    def __init__(self, outfp, mangle_from_=True,
-                 maxheaderlen=78, children_maxheaderlen=0):
+    # Attributes of the base class that its stub does not declare.
+    _NL: str
+    _mangle_from_: bool
+
+    def __init__(self, outfp: SupportsWrite[str], mangle_from_: bool = True,
+                 maxheaderlen: int = 78, children_maxheaderlen: int = 0
+                 ) -> None:
         email.generator.Generator.__init__(self, outfp,
                 mangle_from_=mangle_from_, maxheaderlen=maxheaderlen)
         self.__children_maxheaderlen = children_maxheaderlen
 
-    def clone(self, fp):
+    def clone(self, fp: SupportsWrite[str]) -> Self:
         """Clone this generator with maxheaderlen set for children"""
         return self.__class__(fp, self._mangle_from_,
                 self.__children_maxheaderlen, self.__children_maxheaderlen)
 
-    def _write_headers(self, msg):
-        maxlinelen = self.policy.max_line_length
+    def _write_headers(self, msg: email.message.Message) -> None:
+        maxlinelen = self.policy.max_line_length  # type: ignore[union-attr]
         for h, v in msg.raw_items():
             if not isinstance(v, str):
                 # A Header object folds itself, to its own line length, as
@@ -313,10 +332,10 @@ class Generator(email.generator.Generator):
         # A blank line always separates headers from body
         self.write(self._NL)
 
-    def _handle_text(self, msg):
+    def _handle_text(self, msg: email.message.Message) -> None:
         # The base class would recode a body with raw 8-bit bytes into the
         # transfer encoding of its charset.
-        payload = msg._payload
+        payload = msg._payload  # type: ignore[attr-defined]
         if payload is None:
             return
         if not isinstance(payload, str):
@@ -327,13 +346,19 @@ class Generator(email.generator.Generator):
 
     _writeBody = _handle_text
 
-    def _write_lines(self, lines):
+    def _write_lines(self, lines: str) -> None:
         # The base class would turn every line end into its own.
         self.write(lines)
 
 
 
-class Message(email.message.Message):
+if TYPE_CHECKING:
+    _MessageBase = email.message.Message[str, str | Header]
+else:
+    _MessageBase = email.message.Message
+
+
+class Message(_MessageBase):
     """A message, flattened as Python 2's Mailman wrote it.
 
     as_string() mangles From_ lines, as_bytes() does not (as in the email
@@ -341,24 +366,33 @@ class Message(email.message.Message):
     Where Python 2 wrote str(msg) out, write bytes(msg); where it wrote
     msg.as_string(), write msg.as_bytes(mangle_from_=True).  Parse with
     this module's message_from_*() functions, which use Mailman's policy.
+
+    Header values read back are typed str: a parsed message has only text
+    values, though a Header that was set is returned as it is.
     """
 
-    def __init__(self):
+    # Attributes of the base class that its stub does not declare.
+    _headers: list[tuple[str, str | Header]]
+    _payload: Any
+    _charset: Charset | None
+    _default_type: str
+
+    def __init__(self) -> None:
         email.message.Message.__init__(self, policy=mailman_policy)
 
     # BAW: For debugging w/ bin/dumpdb.  Apparently pprint uses repr.
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
-    def __str__(self):
+    def __str__(self) -> str:
         # Like as_string(), with the envelope header.
         return self.as_string(unixfrom=True)
 
-    def __bytes__(self):
+    def __bytes__(self) -> bytes:
         # The email package's bytes(msg) has no envelope header.
         return self.__str__().encode('ascii', 'surrogateescape')
 
-    def __setstate__(self, d):
+    def __setstate__(self, d: dict[str, Any]) -> None:
         # The base class attributes have changed over time.  Which could
         # affect Mailman if messages are sitting in the queue at the time of
         # upgrading the email package.  We shouldn't burden email with this,
@@ -381,20 +415,21 @@ class Message(email.message.Message):
             if isinstance(v, Header):
                 chunks = []
                 cchanged = 0
-                for s, charset in v._chunks:
+                for s, charset in v._chunks:  # type: ignore[attr-defined]
                     if isinstance(charset, str):
                         charset = Charset(charset)
                         cchanged = 1
                     chunks.append((s, charset))
                 if cchanged:
-                    v._chunks = chunks
+                    v._chunks = chunks  # type: ignore[attr-defined]
                     hchanged = 1
             headers.append((k, v))
         if hchanged:
             self._headers = headers
 
     # I think this method ought to eventually be deprecated
-    def get_sender(self, use_envelope=None, preserve_case=0):
+    def get_sender(self, use_envelope: int | None = None,
+                   preserve_case: int = 0) -> str:
         """Return the address considered to be the author of the email.
 
         This can return either the From: header, the Sender: header or the
@@ -417,7 +452,7 @@ class Message(email.message.Message):
         This method differs from get_senders() in that it returns one and only
         one address, and uses a different search order.
         """
-        senderfirst = mm_cfg.USE_ENVELOPE_SENDER
+        senderfirst: int = mm_cfg.USE_ENVELOPE_SENDER
         if use_envelope is not None:
             senderfirst = use_envelope
         if senderfirst:
@@ -458,7 +493,9 @@ class Message(email.message.Message):
             return Utils.lower_ascii(address)
         return address
 
-    def get_senders(self, preserve_case=0, headers=None):
+    def get_senders(self, preserve_case: int = 0,
+                    headers: Sequence[str | None] | None = None
+                    ) -> list[str]:
         """Return a list of addresses representing the author of the email.
 
         The list will contain the following addresses (in order)
@@ -502,11 +539,15 @@ class Message(email.message.Message):
             authors.append(address)
         return authors
 
-    def get_filename(self, failobj=None):
+    @overload
+    def get_filename(self, failobj: None = None) -> str | None: ...
+    @overload
+    def get_filename(self, failobj: _T) -> str | _T: ...
+    def get_filename(self, failobj: Any = None) -> Any:
         """Some MUA have bugs in RFC2231 filename encoding and cause
         Mailman to stop delivery in Scrubber.py (called from ToDigest.py).
         """
-        missing = object()
+        missing: Any = object()
         try:
             filename = self.get_param('filename', missing,
                                       'content-disposition')
@@ -519,8 +560,16 @@ class Message(email.message.Message):
             return failobj
 
 
-    def get_param(self, param, failobj=None, header='content-type',
-                  unquote=True):
+    @overload
+    def get_param(self, param: str, failobj: None = None,
+                  header: str = 'content-type', unquote: bool = True
+                  ) -> str | tuple[str | None, str | None, str] | None: ...
+    @overload
+    def get_param(self, param: str, failobj: _T,
+                  header: str = 'content-type', unquote: bool = True
+                  ) -> str | tuple[str | None, str | None, str] | _T: ...
+    def get_param(self, param: str, failobj: Any = None,
+                  header: str = 'content-type', unquote: bool = True) -> Any:
         """Like email.message.Message.get_param().
 
         But raw 8-bit bytes in an RFC 2231 value are given as the Latin-1
@@ -530,7 +579,14 @@ class Message(email.message.Message):
         return _rfc2231_latin1(email.message.Message.get_param(
             self, param, failobj, header, unquote))
 
-    def get_params(self, failobj=None, header='content-type', unquote=True):
+    @overload
+    def get_params(self, failobj: None = None, header: str = 'content-type',
+                   unquote: bool = True) -> list[tuple[str, str]] | None: ...
+    @overload
+    def get_params(self, failobj: _T, header: str = 'content-type',
+                   unquote: bool = True) -> list[tuple[str, str]] | _T: ...
+    def get_params(self, failobj: Any = None, header: str = 'content-type',
+                   unquote: bool = True) -> Any:
         """Like email.message.Message.get_params(), see get_param()."""
         params = email.message.Message.get_params(self, failobj, header,
                                                   unquote)
@@ -538,7 +594,11 @@ class Message(email.message.Message):
             return params
         return [(k, _rfc2231_latin1(v)) for k, v in params]
 
-    def get_boundary(self, failobj=None):
+    @overload
+    def get_boundary(self, failobj: None = None) -> str | None: ...
+    @overload
+    def get_boundary(self, failobj: _T) -> str | _T: ...
+    def get_boundary(self, failobj: Any = None) -> Any:
         """Like email.message.Message.get_boundary().
 
         But an RFC 2231 value is collapsed as Python 2 did it (see
@@ -546,13 +606,16 @@ class Message(email.message.Message):
         for a charset name with raw 8-bit bytes, also when it parses or
         flattens the message.
         """
-        missing = object()
+        missing: Any = object()
         boundary = self.get_param('boundary', missing)
         if boundary is missing:
             return failobj
         return _collapse_rfc2231_value(boundary).rstrip()
 
-    def get_payload(self, i=None, decode=False):
+    # The payload's type depends on the message: a list of parts, text, or
+    # with decode true bytes.
+    def get_payload(self, i: int | None = None,
+                    decode: bool = False) -> Any:
         """Like email.message.Message.get_payload().
 
         But a body with raw 8-bit bytes is returned as it is, with the
@@ -561,9 +624,10 @@ class Message(email.message.Message):
         """
         if i is None and not decode and isinstance(self._payload, str):
             return self._payload
-        return email.message.Message.get_payload(self, i, decode)
+        return email.message.Message.get_payload(self, i, decode)  # type: ignore[call-overload]
 
-    def as_string(self, unixfrom=False, mangle_from_=True):
+    def as_string(self, unixfrom: bool = False,  # type: ignore[override]
+                  mangle_from_: bool = True) -> str:
         """Return entire formatted message as a string using
         Mailman.Message.Generator.
 
@@ -577,12 +641,13 @@ class Message(email.message.Message):
         g.flatten(self, unixfrom=unixfrom)
         return fp.getvalue()
 
-    def as_bytes(self, unixfrom=False, mangle_from_=False):
+    def as_bytes(self, unixfrom: bool = False,  # type: ignore[override]
+                 mangle_from_: bool = False) -> bytes:
         """Return the bytes of as_string(), not mangled by default."""
         return self.as_string(unixfrom, mangle_from_).encode(
             'ascii', 'surrogateescape')
 
-    def as_stored_bytes(self):
+    def as_stored_bytes(self) -> bytes:
         """Return the message as bytes to be stored and parsed back.
 
         From_ lines in the body are not mangled, and the envelope header
@@ -595,13 +660,13 @@ class Message(email.message.Message):
 
 
 
-def message_from_bytes(data):
+def message_from_bytes(data: bytes) -> Message:
     """Parse bytes into a Mailman.Message.Message with Mailman's policy."""
-    return email.message_from_bytes(data, Message, policy=mailman_policy)
+    return email.message_from_bytes(data, Message, policy=mailman_policy)  # type: ignore[return-value]
 
 
 
-def message_from_binary_file(fp):
+def message_from_binary_file(fp: IO[bytes]) -> Message:
     """Parse the rest of a binary file, keeping its line ends (the email
     package's function reads it with universal newlines).
     """
@@ -609,24 +674,24 @@ def message_from_binary_file(fp):
 
 
 
-def text_part(text, charset):
+def text_part(text: str, charset: str) -> MIMENonMultipart:
     """MIMEText(text, _charset=charset) as on Python 2, but characters
     charset cannot hold become '?' instead of an error.
     """
-    charset = Charset(charset)
+    cset = Charset(charset)
     # Labelled with the input charset first, as MIMEText does: for euc-jp
     # setting the payload relabels it iso-2022-jp, which moves the
     # Content-Type header after MIME-Version.
     part = MIMENonMultipart('text', 'plain', policy=mailman_policy,
-                            charset=str(charset))
-    Utils.set_text_payload(part, text, charset)
+                            charset=str(cset))
+    Utils.set_text_payload(part, text, cset)
     return part
 
 
 
-def message_from_string(text):
+def message_from_string(text: str) -> Message:
     """Parse text, with raw 8-bit bytes as surrogate escapes."""
-    return email.message_from_string(text, Message, policy=mailman_policy)
+    return email.message_from_string(text, Message, policy=mailman_policy)  # type: ignore[return-value]
 
 
 
@@ -634,7 +699,9 @@ def message_from_string(text):
 class UserNotification(Message):
     """Class for internally crafted messages."""
 
-    def __init__(self, recip, sender, subject=None, text=None, lang=None):
+    def __init__(self, recip: str | list[str], sender: str,
+                 subject: str | None = None, text: str | None = None,
+                 lang: str | None = None) -> None:
         Message.__init__(self)
         charset = None
         if lang is not None:
@@ -656,7 +723,8 @@ class UserNotification(Message):
             self['To'] = recip
             self.recips = [recip]
 
-    def send(self, mlist, noprecedence=False, **_kws):
+    def send(self, mlist: MailList, noprecedence: int = False,
+             **_kws: Any) -> None:
         """Sends the message by enqueuing it to the `virgin' queue.
 
         This is used for all internally crafted messages.
@@ -668,7 +736,7 @@ class UserNotification(Message):
             self['Message-ID'] = Utils.unique_message_id(mlist)
         # Ditto for Date: which is required by RFC 2822
         if 'date' not in self:
-            self['Date'] = email.utils.formatdate(localtime=1)
+            self['Date'] = email.utils.formatdate(localtime=1)  # type: ignore[arg-type]
         # UserNotifications are typically for admin messages, and for messages
         # other than list explosions.  Send these out as Precedence: bulk, but
         # don't override an existing Precedence: header.
@@ -681,7 +749,7 @@ class UserNotification(Message):
                 self['Precedence'] = 'bulk'
         self._enqueue(mlist, **_kws)
 
-    def _enqueue(self, mlist, **_kws):
+    def _enqueue(self, mlist: MailList, **_kws: Any) -> None:
         # Not imported at module scope to avoid import loop
         from Mailman.Queue.sbcache import get_switchboard
         virginq = get_switchboard(mm_cfg.VIRGINQUEUE_DIR)
@@ -698,7 +766,8 @@ class UserNotification(Message):
 class OwnerNotification(UserNotification):
     """Like user notifications, but this message goes to the list owners."""
 
-    def __init__(self, mlist, subject=None, text=None, tomoderators=1):
+    def __init__(self, mlist: MailList, subject: str | None = None,
+                 text: str | None = None, tomoderators: int = 1) -> None:
         recips = mlist.owner[:]
         if tomoderators:
             recips.extend(mlist.moderator)
@@ -718,7 +787,7 @@ class OwnerNotification(UserNotification):
         # (LP: #1313146)
         self['Precedence'] = 'list'
 
-    def _enqueue(self, mlist, **_kws):
+    def _enqueue(self, mlist: MailList, **_kws: Any) -> None:
         # Not imported at module scope to avoid import loop
         from Mailman.Queue.sbcache import get_switchboard
         virginq = get_switchboard(mm_cfg.VIRGINQUEUE_DIR)

@@ -20,44 +20,52 @@
 This might eventually be replaced by a syslog based logger, hence the name.
 """
 
+from __future__ import annotations
+
 import quopri
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from Mailman.Logging.StampedLogger import StampedLogger
 
 
 
 # Global, shared logger instance.  All clients should use this object.
-syslog = None
+syslog: _Syslog
 
 
 
 class _DecodedMapping:
     """Look keys up in a mapping and pass the values through decode()."""
 
-    def __init__(self, mapping, decode):
+    def __init__(self, mapping: Mapping[str, Any],
+                 decode: Callable[[Any], Any]) -> None:
         self.__mapping = mapping
         self.__decode = decode
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> Any:
         return self.__decode(self.__mapping[key])
 
 
 
 # Don't instantiate except below.
 class _Syslog:
-    def __init__(self):
-        self._logfiles = {}
+    def __init__(self) -> None:
+        self._logfiles: dict[str, StampedLogger] = {}
 
-    def __del__(self):
+    def __del__(self) -> None:
         self.close()
 
-    def write(self, kind, msg, *args, **kws):
+    def write(self, kind: str, msg: str | bytes, *args: Any,
+              **kws: Any) -> None:
         self.write_ex(kind, msg, args, kws)
 
     # We need this because SMTPDirect tries to pass in a special dict-like
     # object, which is not a concrete dictionary.  This is not allowed by
     # Python's extended call syntax. :(
-    def write_ex(self, kind, msg, args=None, kws=None):
+    def write_ex(self, kind: str, msg: str | bytes,
+                 args: Sequence[Any] | None = None,
+                 kws: Mapping[str, Any] | None = None) -> None:
         logf = self._logfiles.get(kind)
         if not logf:
             logf = self._logfiles[kind] = StampedLogger(kind)
@@ -83,7 +91,7 @@ class _Syslog:
     # For the ultimate in convenience
     __call__ = write
 
-    def close(self):
+    def close(self) -> None:
         for kind, logger in self._logfiles.items():
             logger.close()
         self._logfiles.clear()

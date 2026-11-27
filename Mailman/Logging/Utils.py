@@ -14,17 +14,27 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
+from __future__ import annotations
+
 import sys
 import traceback
+from typing import TYPE_CHECKING, TextIO
+
+if TYPE_CHECKING:
+    from Mailman.Logging.MultiLogger import MultiLogger
+    from Mailman.Logging.StampedLogger import StderrLogger
 
 
-def _logexc(logger=None, msg=''):
+def _logexc(logger: object = None, msg: object = '') -> None:
+    assert sys.__stderr__ is not None
     sys.__stderr__.write('Logging error: %s\n' % logger)
     traceback.print_exc(file=sys.__stderr__)
     sys.__stderr__.write('Original log message:\n%s\n' % msg)
 
 
-def LogStdErr(category, label, manual_reprime=1, tee_to_real_stderr=1):
+def LogStdErr(category: str, label: str, manual_reprime: int = 1,
+              tee_to_real_stderr: int = 1
+              ) -> StderrLogger | MultiLogger | None:
     """Establish a StampedLogger on sys.stderr if possible.
 
     The logger is a StderrLogger, which gives every line of a traceback
@@ -38,11 +48,13 @@ def LogStdErr(category, label, manual_reprime=1, tee_to_real_stderr=1):
     from Mailman.Logging.StampedLogger import StderrLogger
     from Mailman.Logging.MultiLogger import MultiLogger
     try:
+        logger: StderrLogger | MultiLogger
         logger = StderrLogger(category,
                               label=label,
                               manual_reprime=manual_reprime,
                               nofail=0)
         if tee_to_real_stderr:
+            stderr: TextIO | None
             if hasattr(sys, '__stderr__'):
                 stderr = sys.__stderr__
             else:

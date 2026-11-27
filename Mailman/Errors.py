@@ -18,6 +18,13 @@
 
 """Shared mailman errors and messages."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 
 # exceptions for problems related to opening a list
 class MMListError(Exception): pass
@@ -54,15 +61,15 @@ class MMInvalidCookieError(MMCookieError): pass
 class MMMustDigestError(Exception): pass
 class MMCantDigestError(Exception): pass
 class MMNeedApproval(Exception):
-    def __init__(self, message=None):
+    def __init__(self, message: str | None = None) -> None:
         self.message = message
-    def __str__(self):
+    def __str__(self) -> str:
         return self.message or ''
 class MMSubscribeNeedsConfirmation(Exception): pass
 class MMBadConfirmation(Exception):
-    def __init__(self, message=None):
+    def __init__(self, message: str | None = None) -> None:
         self.message = message
-    def __str__(self):
+    def __str__(self) -> str:
         return self.message or ''
 class MMAlreadyDigested(Exception): pass
 class MMAlreadyUndigested(Exception): pass
@@ -109,7 +116,7 @@ class LostHeldMessage(MailmanError):
 
 
 
-def _(s):
+def _(s: str) -> str:
     return s
 
 # Exceptions for the Handler subsystem
@@ -122,13 +129,13 @@ class HoldMessage(HandlerError):
     # funky spelling is necessary to break import loops
     reason = _('For some unknown reason')
 
-    def reason_notice(self):
+    def reason_notice(self) -> str:
         return self.reason
 
     # funky spelling is necessary to break import loops
     rejection = _('Your message was rejected')
 
-    def rejection_notice(self, mlist):
+    def rejection_notice(self, mlist: MailList) -> str:
         return self.rejection
 
 class DiscardMessage(HandlerError):
@@ -136,7 +143,8 @@ class DiscardMessage(HandlerError):
 
 class SomeRecipientsFailed(HandlerError):
     """Delivery to some or all recipients failed"""
-    def __init__(self, tempfailures, permfailures):
+    def __init__(self, tempfailures: list[str],
+                 permfailures: list[str]) -> None:
         HandlerError.__init__(self)
         self.tempfailures = tempfailures
         self.permfailures = permfailures
@@ -147,7 +155,7 @@ class LoopError(DiscardMessage, MMLoopingPost):
 
 class RejectMessage(HandlerError):
     """The message will be bounced back to the sender"""
-    def __init__(self, notice=None):
+    def __init__(self, notice: str | None = None) -> None:
         if notice is None:
             notice = _('Your message was rejected')
         if notice.endswith('\n\n'):
@@ -158,7 +166,7 @@ class RejectMessage(HandlerError):
             notice += '\n\n'
         self.__notice = notice
 
-    def notice(self):
+    def notice(self) -> str:
         return self.__notice
 
 
