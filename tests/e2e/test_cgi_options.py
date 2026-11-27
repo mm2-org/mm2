@@ -344,13 +344,13 @@ class ChangeOptionsTest(OptionsBase):
         res = self.submit(page, 'options-submit', {'language': 'de'},
                           cookies=cookies)
         self.assertEqual(res.status, 200)
-        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        self.assertIn('utf-8', res.header('Content-Type').lower())
         self.assertEqual(self.info()['language'], 'de')
         self.assertEqual(self.main_form(res)['fields']['language'], 'de')
         self.assert_page_golden('options_changed_language_de', res)
         # The member's stored language is used for later requests ...
         later = self.request('options', self.path(), cookies=cookies)
-        self.assertIn('iso-8859-1', later.header('Content-Type').lower())
+        self.assertIn('utf-8', later.header('Content-Type').lower())
         # ... unless the request names another one.
         res = self.request('options', self.path(), cookies=cookies,
                            params=[('language', 'en')])
@@ -1297,7 +1297,7 @@ class AddressFormTest(OptionsBase):
                            charset=charset)
             self.set_member_password(listname, MEMBER, MEMBER_PW)
             cookies, page = self.login(listname=listname)
-            self.assertIn(charset, page.header('Content-Type').lower())
+            self.assertIn('utf-8', page.header('Content-Type').lower())
             self.assertEqual(self.main_form(page)['fields']['fullname'],
                              name)
             self.assertIn(u'member at example.com, ' + name, page.text)
@@ -1305,14 +1305,14 @@ class AddressFormTest(OptionsBase):
             self.assert_name(listname, name)
             # The unchanged form changes nothing.
             res = self.submit(page, 'change-of-address', cookies=cookies,
-                              listname=listname, encoding=charset)
+                              listname=listname, encoding='utf-8')
             self.assertNotIn(changed, res.text)
             self.assert_name(listname, name)
             # Change it, the form sent in the charset of the page.
             new = name + u'-' + name[:1]
             res = self.submit(res, 'change-of-address', {'fullname': new},
                               cookies=cookies, listname=listname,
-                              encoding=charset)
+                              encoding='utf-8')
             self.assertEqual(res.status, 200)
             self.assertEqual(self.main_form(res)['fields']['fullname'], new)
             self.assert_name(listname, new)
@@ -1334,7 +1334,7 @@ class AddressFormTest(OptionsBase):
         self.set_member_password('listde', MEMBER, MEMBER_PW)
         cookies, page = self.login(listname='listde')
         res = self.submit(page, 'change-of-address', cookies=cookies,
-                          listname='listde', encoding='iso-8859-1')
+                          listname='listde', encoding='utf-8')
         self.assertNotIn(u'Mitgliedsname erfolgreich ge\xe4ndert.', res.text)
         self.assertEqual(self.info(listname='listde')['name_type'], 'str')
         self.assertEqual(self.error_lines(), [])

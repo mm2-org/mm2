@@ -185,8 +185,8 @@ class ScrubberCharsetTest(ScrubberTestCase):
                          JOERG_UTF8 + b'\n' + SEP + JOERG_UTF8 + b'\n')
 
     def test_no_text_part_uses_the_charset_of_the_list(self):
-        for lang, charset in (('en', 'us-ascii'), ('de', 'iso-8859-1'),
-                              ('ja', 'iso-2022-jp')):
+        for lang, charset in (('en', 'us-ascii'), ('de', 'utf-8'),
+                              ('ja', 'utf-8')):
             mlist = self.speak(lang)
             msg, res = self.scrub(multipart_raw([png_part()]), mlist=mlist)
             self.assertEqual(self.parts(msg), [('text/plain', charset)])
@@ -530,7 +530,7 @@ class DecorateTestCase(MessageTestCase):
         # The list holds its attributes as text: bytes in its charset,
         # with what does not decode kept as surrogate escapes.
         from Mailman import Utils
-        charset = Utils.GetCharSet(mlist.preferred_language)
+        charset = Utils.language_charset(mlist.preferred_language)
         mlist.msg_header = header.decode(charset, 'surrogateescape')
         mlist.msg_footer = footer.decode(charset, 'surrogateescape')
         msg = self.parse(raw)
@@ -621,9 +621,9 @@ class DecorateSelectionTest(DecorateTestCase):
         msg = self.decorate(
             self.plain(b'body\n', b'us-ascii'), b'', b'%(user_name)s\n',
             {'personalize': 1, 'recips': ['member@example.com']})
-        self.assertEqual(msg.get_content_charset(), 'iso-8859-1')
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
         self.assertEqual(msg.get_payload(decode=True),
-                         b'body\n' + JOERG_LATIN1 + b'\n')
+                         b'body\n' + JOERG_TEXT.encode('utf-8') + b'\n')
 
     def test_personalisation_for_a_non_member_adds_no_data(self):
         msg = self.decorate(
@@ -667,20 +667,13 @@ class DecoratePlainCharsetTest(DecorateTestCase):
         self.assertEqual(msg.get_payload(decode=True),
                          JOERG_UTF8 + b'\nfoot\n')
 
-    def test_latin1_footer_in_a_german_list_turns_utf8_body_into_latin1(self):
-        msg = self.decorate(self.plain(JOERG_UTF8 + b'\n', b'utf-8'),
-                            b'', JOERG_LATIN1 + b'\n', lang='de')
-        self.assertEqual(msg.get_content_charset(), 'iso-8859-1')
-        self.assertEqual(msg.get_payload(decode=True),
-                         JOERG_LATIN1 + b'\n' + JOERG_LATIN1 + b'\n')
-
     def test_latin1_body_and_footer_in_a_german_list(self):
         msg = self.decorate(self.plain(JOERG_LATIN1 + b'\n', b'iso-8859-1'),
                             b'', JOERG_LATIN1 + b'\n', lang='de')
-        self.assertEqual(msg.get_content_charset(), 'iso-8859-1')
-        self.assertEqual(msg['content-transfer-encoding'], 'quoted-printable')
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
+        self.assertEqual(msg['content-transfer-encoding'], 'base64')
         self.assertEqual(msg.get_payload(decode=True),
-                         JOERG_LATIN1 + b'\n' + JOERG_LATIN1 + b'\n')
+                         (JOERG_TEXT + u'\n').encode('utf-8') * 2)
 
     def test_text_the_list_charset_cannot_hold_keeps_the_body_charset(self):
         body = u'ж\n'.encode('utf-8')
@@ -694,16 +687,16 @@ class DecoratePlainCharsetTest(DecorateTestCase):
         msg = self.decorate(self.plain(KONN_JIS + b'\n', b'iso-2022-jp',
                                        b'7bit'),
                             b'', KONN_EUCJP + b'\n', lang='ja')
-        self.assertEqual(msg.get_content_charset(), 'iso-2022-jp')
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
         self.assertEqual(msg.get_payload(decode=True),
-                         KONN_JIS + b'\n' + KONN_JIS + b'\n')
+                         (KONN_TEXT + u'\n').encode('utf-8') * 2)
 
     def test_eucjp_body_in_a_japanese_list(self):
         msg = self.decorate(self.plain(KONN_EUCJP + b'\n', b'euc-jp'),
                             b'', b'ascii footer\n', lang='ja')
-        self.assertEqual(msg.get_content_charset(), 'iso-2022-jp')
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
         self.assertEqual(msg.get_payload(decode=True),
-                         KONN_JIS + b'\nascii footer\n')
+                         KONN_TEXT.encode('utf-8') + b'\nascii footer\n')
 
     def test_quoted_printable_and_base64_bodies_are_decoded(self):
         body = b'J=C3=B6rg\n'
@@ -730,9 +723,9 @@ class DecoratePlainCharsetTest(DecorateTestCase):
                             b'%(name)s\n',
                             {'decoration-data': {'name': JOERG_TEXT}},
                             lang='de')
-        self.assertEqual(msg.get_content_charset(), 'iso-8859-1')
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
         self.assertEqual(msg.get_payload(decode=True),
-                         b'body\n' + JOERG_LATIN1 + b'\n')
+                         b'body\n' + JOERG_TEXT.encode('utf-8') + b'\n')
 
     def test_unknown_body_charset_wraps_the_message(self):
         msg = self.decorate(self.plain(b'body\n', b'no-such-charset'),
@@ -773,17 +766,18 @@ class DecorateMimeTest(DecorateTestCase):
                             lang='de')
         head, body, foot = msg.get_payload()
         for part in (head, foot):
-            self.assertEqual(part.get_content_charset(), 'iso-8859-1')
+            self.assertEqual(part.get_content_charset(), 'utf-8')
             self.assertEqual(part.get_payload(decode=True),
-                             JOERG_LATIN1 + b'\n')
+                             JOERG_TEXT.encode('utf-8') + b'\n')
         self.assertEqual(body.get_content_charset(), 'utf-8')
 
     def test_japanese_header_in_a_multipart(self):
         raw = multipart_raw([text_part(KONN_EUCJP + b'\n', b'euc-jp')])
         msg = self.decorate(raw, KONN_EUCJP + b'\n', b'', lang='ja')
         head = msg.get_payload()[0]
-        self.assertEqual(head.get_content_charset(), 'iso-2022-jp')
-        self.assertEqual(head.get_payload(decode=True), KONN_JIS + b'\n')
+        self.assertEqual(head.get_content_charset(), 'utf-8')
+        self.assertEqual(head.get_payload(decode=True),
+                         KONN_TEXT.encode('utf-8') + b'\n')
 
     def test_other_content_is_wrapped_in_a_multipart(self):
         raw = mime_raw([], b'<p>J\xc3\xb6rg</p>\n',

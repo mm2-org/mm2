@@ -1554,7 +1554,7 @@ class CommandRunnerTest(QueueTestCase):
         results = self.results(self.raw_command(
             b'echo a\xa0b  c\x85d\n',
             b'Content-Type: text/plain; charset=iso-8859-1\n'))
-        self.assertIn(b'\n    echo a\xa0b c\x85d\n', results)
+        self.assertIn(u'\n    echo a\xa0b c\x85d\n'.encode('utf-8'), results)
 
     def test_subject_with_raw_bytes_is_ignored(self):
         # Python 2 could not decode it as ASCII and ignored it.

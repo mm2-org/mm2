@@ -1,7 +1,7 @@
 mailfrom: ja-bounces@localhost.localdomain
 rcpttos: a@example.com, b@example.com
-content-transfer-encoding: 7bit
-content-type: text/plain; charset="iso-2022-jp"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: ja-bounces@localhost.localdomain
 from: b@example.com
@@ -19,7 +19,7 @@ subject: [Ja] 日本語の件名その二
 to: ja@localhost.localdomain
 x-beenthere: ja@localhost.localdomain
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-2022-jp
+--- part 1 text/plain utf-8
 こんにちは、世界。
 --
 Ja mailing list

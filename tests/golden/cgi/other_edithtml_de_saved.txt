@@ -1,12 +1,12 @@
 Status: 200
 Set-Cookie: de+admin=<TOKEN>; Path=/mailman/; Version=1
-Content-Type: text/html; charset=iso-8859-1
+Content-Type: text/html; charset=utf-8
 
 
 <HTML>
 <HEAD>
 <LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
-<META content="text/html; charset=iso-8859-1" http-equiv="Content-Type">
+<META content="text/html; charset=utf-8" http-equiv="Content-Type">
 <TITLE>De -- html für Allgemeine Informationsseite der Liste bearbeiten</TITLE>
 <style type="text/css">
     div.hidden

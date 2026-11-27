@@ -1,8 +1,8 @@
 mailfrom: de-bounces@localhost.localdomain
 rcpttos: new@example.com
 auto-submitted: auto-generated
-content-transfer-encoding: quoted-printable
-content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: de-bounces@localhost.localdomain
 from: de-request@localhost.localdomain
@@ -17,16 +17,16 @@ to: new@example.com
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Abonnementsbestätigung für die Mailingliste De
 
 Wir haben einen Auftrag  von 127.0.0.1 zur Aufnahme Ihrer
 E-Mail-Adresse "new@example.com" in die Mailingliste
 de@localhost.localdomain erhalten.
 
-Um sicherzustellen, dass Sie diese Mailingliste tatsächlich abonnieren
-möchten, antworten Sie bitte einfach auf diese E-Mail und achten Sie
-bitte darauf, dass der Betreff intakt bleibt.
+Um sicherzustellen, dass Sie diese Mailingliste tatsächlich
+abonnieren möchten, antworten Sie bitte einfach auf diese E-Mail und
+achten Sie bitte darauf, dass der Betreff intakt bleibt.
 
 Alternativ können Sie auch die folgende Webseite besuchen:
 

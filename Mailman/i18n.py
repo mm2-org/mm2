@@ -131,9 +131,13 @@ class _Translations(gettext.NullTranslations):
         return self.mm_info
 
     def charset(self) -> str | None:
-        return self.mm_charset
+        # The charset the texts go out in (see Utils.GetCharSet()).
+        from Mailman import Utils
+        if self.mm_charset is None:
+            return None
+        return Utils.output_charset(self.mm_charset)
 
-
+
 def _get_ctype_charset() -> str:
     old = locale.setlocale(locale.LC_CTYPE, '')
     charset = locale.nl_langinfo(locale.CODESET)
@@ -165,7 +169,7 @@ def set_language(language: str | None = None) -> None:
     # gettext.translation() returns a copy, so this is per language.
     description = mm_cfg.LC_DESCRIPTIONS.get(language)  # type: ignore[arg-type]
     if description:
-        _translation.mm_language_charset = description[1]  # type: ignore[attr-defined]
+        setattr(_translation, 'mm_language_charset', description[1])
 
 def get_translation() -> gettext.NullTranslations:
     return _translation
@@ -246,7 +250,7 @@ def _(s: str, frame: int = 1) -> str:
     tns = _translation.gettext(s)
     charset = getattr(_translation, 'mm_language_charset', None)
     if not charset:
-        charset = _translation.charset() or 'us-ascii'
+        charset = getattr(_translation, 'mm_charset', None) or 'us-ascii'
     for k, v in dict.items():
         if isinstance(v, bytes):
             dict[k] = v.decode(charset, 'surrogateescape')

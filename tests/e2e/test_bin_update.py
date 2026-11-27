@@ -926,59 +926,66 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertIn(u'    unknown file in the way, moving\n        %s\n'
                       u'    to\n        %s\n' % (pub, away), out)
 
-    def test_site_templates_recoded_from_before_2_1_19(self):
-        # Mailman 2.1.18 and older wrote Russian in KOI8-R and Romanian
-        # in ISO-8859-2; the site's own templates of those languages
-        # are recoded to UTF-8 when the site comes from such a release.
-        # Files that are UTF-8 already, and other languages, are left.
+    def test_site_templates_recoded_to_utf8(self):
+        # Mailman 2.1 kept the site's own templates in the charset of
+        # their language, Russian in KOI8-R and Romanian in ISO-8859-2
+        # before 2.1.19; they are recoded to UTF-8.  Files that are
+        # UTF-8 already are left.
         ru = u'<p>Добро пожаловать</p>\n'
         ro = u'<p>Bine aţi venit, Ştefan</p>\n'
         de = u'<p>Grüße</p>\n'
+        ja = u'<p>ようこそ</p>\n'
         files = {
-            ('site', 'ru', 'listinfo.html'): ru.encode('koi8-r'),
-            ('site', 'ru', 'utf8.html'): ru.encode('utf-8'),
+            ('site', 'ru', 'listinfo.html'): (ru, 'koi8-r'),
+            ('site', 'ru', 'utf8.html'): (ru, 'utf-8'),
             ('lists.example.com', 'ro', 'subscribe.html'):
-                ro.encode('iso-8859-2'),
-            ('site', 'de', 'listinfo.html'): de.encode('iso-8859-1'),
+                (ro, 'iso-8859-2'),
+            ('site', 'de', 'listinfo.html'): (de, 'iso-8859-1'),
+            ('lists.example.com', 'ja', 'listinfo.html'): (ja, 'euc-jp'),
         }
         for top in ('site', 'lists.example.com'):
             self.remove_later(self.prefix('templates', top))
         lmv = self.var('data', 'last_mailman_version')
 
-        def install(version):
+        def update(version):
             self.write(lmv, version + u'\n')
-            for parts, data in files.items():
-                self.write(self.prefix('templates', *parts), data, 0o664)
+            for parts, (text, charset) in files.items():
+                self.write(self.prefix('templates', *parts),
+                           text.encode(charset), 0o664)
+            res, text = self.update()
+            self.assertEqual(res.rc, 0, text)
+            return text
 
-        def read(*parts):
+        def recoded(*parts):
+            # Whether the file is files[parts] recoded to UTF-8.
             with open(self.prefix('templates', *parts), 'rb') as f:
-                return f.read()
-        # 2.1.19 and later: nothing says what the files are.
-        install(hex_version('2.1.19'))
-        res, text = self.update()
-        self.assertEqual(res.rc, 0, text)
-        self.assertNotIn(u'Recoded', text)
-        for parts, data in files.items():
-            self.assertEqual(read(*parts), data)
+                data = f.read()
+            text, charset = files[parts]
+            self.assertIn(data, (text.encode(charset), text.encode('utf-8')))
+            return data != text.encode(charset)
+        # 2.1.19 and later: Russian and Romanian are UTF-8 already.
+        text = update(hex_version('2.1.19'))
+        self.assertEqual([parts for parts in sorted(files)
+                          if recoded(*parts)],
+                         [('lists.example.com', 'ja', 'listinfo.html'),
+                          ('site', 'de', 'listinfo.html')])
+        self.assertEqual(text.count(u'Recoded'), 2, text)
         # 2.1.18.
-        install(hex_version('2.1.18'))
-        res, text = self.update()
-        self.assertEqual(res.rc, 0, text)
-        self.assertEqual(read('site', 'ru', 'listinfo.html'),
-                         ru.encode('utf-8'))
-        self.assertEqual(read('lists.example.com', 'ro', 'subscribe.html'),
-                         ro.encode('utf-8'))
-        for parts in (('site', 'ru', 'utf8.html'),
-                      ('site', 'de', 'listinfo.html')):
-            self.assertEqual(read(*parts), files[parts])
+        text = update(hex_version('2.1.18'))
+        self.assertEqual([parts for parts in sorted(files)
+                          if recoded(*parts)],
+                         [parts for parts in sorted(files)
+                          if parts[2] != 'utf8.html'])
         mode = os.stat(self.prefix('templates', 'site', 'ru',
                                    'listinfo.html')).st_mode
         self.assertEqual(stat.S_IMODE(mode), 0o664)
-        self.assertEqual(text.count(u'Recoded'), 2, text)
+        self.assertEqual(text.count(u'Recoded'), 4, text)
         self.assertIn(u'templates/site/ru/listinfo.html from koi8-r to '
                       u'utf-8', text)
         self.assertIn(u'templates/lists.example.com/ro/subscribe.html from '
                       u'iso-8859-2 to utf-8', text)
+        self.assertIn(u'templates/lists.example.com/ja/listinfo.html from '
+                      u'euc-jp to utf-8', text)
         # No temporary file is left.
         self.assertEqual(sorted(os.listdir(self.prefix('templates', 'site',
                                                        'ru'))),
@@ -987,8 +994,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         res, text = self.update('-f')
         self.assertEqual(res.rc, 0, text)
         self.assertNotIn(u'Recoded', text)
-        self.assertEqual(read('site', 'ru', 'listinfo.html'),
-                         ru.encode('utf-8'))
+        self.assertTrue(recoded('site', 'ru', 'listinfo.html'))
 
     def test_b4_templates_left_alone(self):
         # templates/<list>/ of <= 2.0b4: a template that the list has

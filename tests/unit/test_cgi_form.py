@@ -87,7 +87,7 @@ class DecodingTest(FormTestCase):
         form = self.post(b'name=Jos%E9+%26amp%3B', charset='us-ascii')
         self.assertEqual(form.canonstr(form.getfirst('name'), 'en'),
                          'Jos\xe9 &')
-        form = self.post(b'name=%A4%B3', charset='euc-jp')
+        form = self.post(b'name=%E3%81%93', charset='utf-8')
         self.assertEqual(form.canonstr(form.getfirst('name'), 'ja'),
                          'こ')
 

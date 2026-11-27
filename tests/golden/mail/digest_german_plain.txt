@@ -1,7 +1,7 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: plain@example.com
-content-transfer-encoding: quoted-printable
-content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: test-bounces@localhost.localdomain
 from: test-request@localhost.localdomain
@@ -20,7 +20,7 @@ subject: Test Nachrichtensammlung, Band 1, Eintrag 1
 to: test@localhost.localdomain
 x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Um E-Mails an die Liste Test zu schicken, nutzen Sie bitte die Adresse
 
     test@localhost.localdomain

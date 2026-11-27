@@ -235,14 +235,22 @@ class SecurityManager(_MailListMixin):
 
     def _typed_forms(self, response: str, charset: str | None) -> list[str]:
         # The stored forms (see Utils.stored_password()) to compare: in
-        # charset, or else in UTF-8 and then in the list's charset.
+        # charset, or else in UTF-8 and then in the list's charset; last
+        # in the charset of the pages on which Mailman 2.1 got the
+        # passwords (see Utils.GetCharSet()), KOI8-R and ISO-8859-2 for
+        # Russian and Romanian before 2.1.19.
+        lang = self.preferred_language
         if charset is not None:
-            return [Utils.stored_password(response, charset)]
-        forms = [Utils.stored_password(response, 'utf-8')]
-        form = Utils.stored_password(response,
-                                     Utils.GetCharSet(self.preferred_language))
-        if form != forms[0]:
-            forms.append(form)
+            charsets = [charset]
+        else:
+            charsets = ['utf-8', Utils.GetCharSet(lang)]
+        charsets.append(Storage.py2_charset(lang, 0)
+                        or Utils.language_charset(lang))
+        forms: list[str] = []
+        for cs in charsets:
+            form = Utils.stored_password(response, cs)
+            if form not in forms:
+                forms.append(form)
         return forms
 
     def Authenticate(self, authcontexts: Iterable[int], response: str,

@@ -1,7 +1,6 @@
 mailfrom: de-bounces@localhost.localdomain
 rcpttos: a@example.com, b@example.com
-content-transfer-encoding: base64
-content-type: text/plain; charset="utf-8"
+content-type: multipart/mixed; boundary=<BOUNDARY>
 date: <VOLATILE>
 errors-to: de-bounces@localhost.localdomain
 from: a@example.com
@@ -19,7 +18,9 @@ subject: [De] x
 to: de@localhost.localdomain
 x-beenthere: de@localhost.localdomain
 x-mailman-version: <VOLATILE>
---- part 1 text/plain utf-8
-Preis: 5 €
+--- part 1 text/plain iso-8859-1
+GrÃ¼Ãe
+
+--- part 2 text/plain utf-8
 --
 Fußzeile über De

@@ -150,12 +150,14 @@ class Tee:
 
     def write(self, msg: str) -> None:
         # The terminal gets what 2.1.39 wrote to it: the bytes of the
-        # text in the charset of the list, converted for the locale by
-        # tolocale() (which leaves those of an English list as they are,
-        # so that a name shows as it was read from the file).
+        # text in the charset of the list's pages, converted for the
+        # locale by tolocale() (which leaves those of an English list,
+        # in the charset of the list, as they are, so that a name shows
+        # as it was read from the file).
+        charset = i18n.get_translation().charset() or self.__charset
         sys.stdout.flush()
         sys.stdout.buffer.write(
-            i18n.tolocale(Utils.encode_text(msg, self.__charset)))
+            i18n.tolocale(Utils.encode_text(msg, charset)))
         sys.stdout.buffer.flush()
         self.__outfp.write(msg)
 

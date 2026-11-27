@@ -1,6 +1,6 @@
 Status: 200
 Set-Cookie: listde+user+member--at--example.com=<TOKEN>; Path=/mailman/; Version=1
-Content-Type: text/html; charset=iso-8859-1
+Content-Type: text/html; charset=utf-8
 
 <!-- $Revision: 6820 $ -->
 <html>

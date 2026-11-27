@@ -111,16 +111,26 @@ UPGRADING FROM 2.1.x ON PYTHON 2 TO 2.3.0mm2 ON PYTHON 3
       stores what the browser made of them (as a rule a replacement
       character) in their place.
 
-      "Recoded <file> from koi8-r to utf-8" (iso-8859-2 for Romanian)
-      names a template that Mailman 2.1.18 or older wrote in the old
-      charset of Russian or Romanian, which are UTF-8 since 2.1.19: a
-      template a list edited (lists/<listname>/ru/ or ro/), when Python 2
-      last saved the list before 2.1.19, and on a site that comes from
-      2.1.18 or older those under templates/site/ and templates/<domain>/.
-      A file that is UTF-8 already is left.  The templates of a site or
-      list that 2.1.19 or later ran are left as they are, since nothing
-      says which charset they are in; if you never recoded those, do it
-      by hand (iconv -f koi8-r -t utf-8).
+      Every language but English now sends its pages and mail in UTF-8:
+      Japanese mail goes out in UTF-8, no longer in ISO-2022-JP, and the
+      pages of a German list in UTF-8, no longer in ISO-8859-1; English
+      stays US-ASCII.  Text that the old charset of a language
+      lacked is no longer lost, and since the wrapping of text counts
+      bytes, lines of such text wrap a little earlier.  Passwords set on
+      the old pages still match.  bin/add_members and bin/sync_members
+      read the names in a file in the charset Mailman 2.1 gave the
+      list's language, as before.
+
+      "Recoded <file> from <charset> to utf-8" names a template that a
+      site of Mailman 2.1 edited in the charset of its language, which is
+      UTF-8 now (KOI8-R and ISO-8859-2 for Russian and Romanian before
+      2.1.19, which made them UTF-8): a template a list edited
+      (lists/<listname>/<language>/), when Python 2 last saved the list,
+      and those under templates/site/ and templates/<domain>/.  A file
+      that is UTF-8 already is left.  Russian and Romanian templates
+      of a site or list that 2.1.19 or later ran are left as they are,
+      since nothing says which charset they are in; if you never recoded
+      those, do it by hand (iconv -f koi8-r -t utf-8).
 
       "Warning!  Cannot read <file>, leaving it in place" names a file
       that is damaged or holds something Mailman does not accept.  A queue

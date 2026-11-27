@@ -71,6 +71,9 @@ LMVFILE = os.path.join(mm_cfg.DATA_DIR, 'last_mailman_version')
 PROGRAM = sys.argv[0]
 # The first release (2.1.19a0) with Romanian and Russian in UTF-8.
 RECODED_SINCE = 0x20113a0
+# The releases after Mailman 2.1, mailman2-python3's 2.2 and this 2.3,
+# keep the templates of every language in UTF-8.
+AFTER_21 = 0x2020000
 
 # The lists that were left with a file that cannot be read, once for
 # each time one was counted as an error.
@@ -219,8 +222,7 @@ def dolist(listname: str) -> int:
     for name in mlist._escaped:
         print(C_('Warning!  List %(listname)s: %(name)s holds bytes that '
                  'are not %(charset)s text; they are kept as they are'))
-    oldcharset = mlist._recoded_from
-    for path in mlist._recoded_templates:
+    for path, oldcharset in mlist._recoded_templates:
         print(C_('Recoded %(path)s from %(oldcharset)s to utf-8'))
     try:
         mlist.Lock(0.5)
@@ -807,24 +809,23 @@ def update_pending() -> int:
 
 
 def recode_site_templates() -> None:
-    # Mailman 2.1.18 and older wrote Romanian and Russian in their old
-    # charsets; the templates of a list are recoded with its
-    # configuration (versions.RecodeTemplates()).  A later release left
-    # its site's templates as they were, so nothing says which they are.
-    if lastversion >= RECODED_SINCE:
+    # Mailman 2.1 kept the templates its site and domains edited in the
+    # charset of their language, KOI8-R and ISO-8859-2 for Russian and
+    # Romanian before 2.1.19; the templates of a list are recoded with
+    # its configuration (versions.RecodeTemplates()).  The releases
+    # after it keep them in UTF-8.
+    if lastversion >= AFTER_21:
         return
+    data_version = 0 if lastversion < RECODED_SINCE else \
+        Storage._RECODED_BEFORE
     try:
         dirs = sorted(os.listdir(mm_cfg.TEMPLATE_DIR))
     except OSError:
         return
-    for lang in sorted(Storage._OLD_CHARSETS):
-        oldcharset = Storage._old_charset(lang, 0)
-        if not oldcharset:
-            continue
-        for d in dirs:
-            for path in versions.recode_templates(
-                    os.path.join(mm_cfg.TEMPLATE_DIR, d, lang), oldcharset):
-                print(C_('Recoded %(path)s from %(oldcharset)s to utf-8'))
+    for d in dirs:
+        for path, oldcharset in versions.recode_languages(
+                os.path.join(mm_cfg.TEMPLATE_DIR, d), data_version):
+            print(C_('Recoded %(path)s from %(oldcharset)s to utf-8'))
 
 
 

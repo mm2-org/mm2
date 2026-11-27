@@ -1514,10 +1514,9 @@ def change_options(mlist: MailList.MailList, category: str,
     # BAW: We handle the membership page special... for now.
     if category != 'members':
         # The settings are text of the list, which for an English list is
-        # ISO-8859-1 (Storage.config_charset()), not the us-ascii of its
-        # pages.
+        # ISO-8859-1, not the us-ascii of its pages.
         charset = cgidata.charset
-        cgidata.set_charset(Storage.config_charset(mlist.preferred_language))
+        cgidata.set_charset(Utils.form_charset(mlist.preferred_language))
         try:
             gui.handleForm(mlist, category, subcat, cgidata, doc)
         finally:

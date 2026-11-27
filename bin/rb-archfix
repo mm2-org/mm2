@@ -90,7 +90,7 @@ def charset(filename: str) -> str:
         mlist = MailList.MailList(listname, lock=False)
     except Errors.MMListError:
         return 'us-ascii'
-    return Utils.GetCharSet(mlist.preferred_language)
+    return Utils.language_charset(mlist.preferred_language)
 
 
 

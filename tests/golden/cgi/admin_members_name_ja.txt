@@ -1,12 +1,12 @@
 Status: 200
 Set-Cookie: ja+admin=<TOKEN>; Path=/mailman/; Version=1
-Content-Type: text/html; charset=euc-jp
+Content-Type: text/html; charset=utf-8
 
 
 <HTML>
 <HEAD>
 <LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
-<META content="text/html; charset=euc-jp" http-equiv="Content-Type">
+<META content="text/html; charset=utf-8" http-equiv="Content-Type">
 <TITLE>Ja 管理 (会員管理...)</TITLE>
 <style type="text/css">
     div.hidden

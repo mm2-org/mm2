@@ -70,13 +70,20 @@ Here is a history of user visible changes to Mailman.
       that are not <charset> text; they are kept as they are", and the
       error log gets a line.  See UPGRADING.
 
-    - The Romanian and Russian templates that Mailman 2.1.18 or older
-      wrote in ISO-8859-2 and KOI8-R are recoded to UTF-8: those a list
-      edited, when its configuration (stored by Python 2 before
-      data_version 108) is converted, and on a site that comes from
-      2.1.18 or older those under templates/site/ and
-      templates/<domain>/.  bin/update prints "Recoded <file> from koi8-r
-      to utf-8" for each.  Files that are UTF-8 already are left.
+    - Every language but English sends its pages and mail in UTF-8:
+      Japanese mail is no longer ISO-2022-JP, the pages of a German list
+      no longer ISO-8859-1.  English stays US-ASCII, as all its mail would
+      be encoded otherwise.  The templates and catalogs of the
+      distribution are read in the charset of their language, and stored
+      data does not depend on a charset.  The templates that a
+      site of Mailman 2.1 edited are recoded to UTF-8 from the charset of
+      their language (ISO-8859-2 and KOI8-R for Romanian and Russian
+      before 2.1.19): those a list edited, when its configuration, stored
+      by Python 2, is converted, and those under templates/site/ and
+      templates/<domain>/.  bin/update prints "Recoded <file> from
+      <charset> to utf-8" for each.  Files that are UTF-8 already are
+      left.  Passwords set on the pages of Mailman 2.1 match what is
+      typed on the new ones.
 
     - Since stored text no longer depends on a charset, the text settings
       of a list stay what they were when its preferred language is

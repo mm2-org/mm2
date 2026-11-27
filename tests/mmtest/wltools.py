@@ -173,7 +173,7 @@ def _charset_text(mlist, value):
     from Mailman import Utils
     if value is None or not isinstance(value, bytes):
         return value
-    charset = Utils.GetCharSet(mlist.preferred_language)
+    charset = Utils.language_charset(mlist.preferred_language)
     try:
         return value.decode(charset)
     except (UnicodeError, LookupError):
@@ -363,6 +363,14 @@ def pending_cookies(mlist):
              if cookie not in ('evictions', 'version')]
     for line in sorted(found):
         print(line)
+
+
+
+def send_digest_now(mlist):
+    """Send the list's pending digest (cron/senddigests sends only those of
+    lists with digest_send_periodic set)."""
+    mlist.send_digest_now()
+    mlist.Save()
 
 
 

@@ -1,8 +1,8 @@
 mailfrom: de-bounces@localhost.localdomain
 rcpttos: c@example.com
 cc: de@localhost.localdomain
-content-transfer-encoding: quoted-printable
-content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: de-bounces@localhost.localdomain
 from: a@example.com
@@ -20,7 +20,7 @@ subject: [De] Hello
 to: Jörg Müller <c@example.com>
 x-beenthere: de@localhost.localdomain
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Body
 --
 Sent to c@example.com (Jörg Müller)

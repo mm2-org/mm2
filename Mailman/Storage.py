@@ -85,10 +85,17 @@ def _old_charset(language: str, data_version: int | None) -> str | None:
     # recodes the configuration of a list, not its other files.
     if (type(data_version) is int and data_version < _RECODED_BEFORE
             and language in _OLD_CHARSETS):
-        from Mailman import Utils
-        if Utils.GetCharSet(language) == 'utf-8':
+        if _language_charset(language) == 'utf-8':
             return _OLD_CHARSETS[language]
     return None
+
+
+
+def py2_charset(language: str, data_version: int | None) -> str | None:
+    """Return the charset in which Mailman 2.1 of data_version kept the
+    text of language, and the templates its site and lists edited in
+    it; None for an unknown language or codec."""
+    return _old_charset(language, data_version) or _language_charset(language)
 
 
 
@@ -338,7 +345,7 @@ def _ascii_name(raw: Any) -> str | None:
 
 def load_config(fp: IO[bytes], marshalled: bool = False,
                 escaped: list[str] | None = None,
-                recoded: list[str] | None = None) -> dict[str, Any]:
+                py2: list[Any] | None = None) -> dict[str, Any]:
     """Read a list's config.pck (or, with marshalled true, its config.db)
     from the binary file fp and return its attributes as a dict of
     native values.
@@ -352,9 +359,9 @@ def load_config(fp: IO[bytes], marshalled: bool = False,
     Mailman.Bouncer._BounceInfo objects.  Russian and Romanian lists
     older than data_version 108 are first recoded to UTF-8 exactly as
     2.1.39's versions.py does (2.1.39 never recoded Chinese and Catalan,
-    so neither does this); when Python 2 wrote such a file (its
-    attribute names are byte strings), the old charset is appended to
-    the list recoded, if given: the list's own templates are in it too
+    so neither does this).  When Python 2 wrote the file (its attribute
+    names are byte strings), its data_version is appended to the list
+    py2, if given: the list's own templates are in py2_charset() then
     (see versions.RecodeTemplates()).  Raises CorruptDataError.
     """
     data = fp.read()
@@ -379,17 +386,15 @@ def load_config(fp: IO[bytes], marshalled: bool = False,
         version = raw[names['data_version'][0]]
     if (type(version) is int and version < _RECODED_BEFORE
             and language in _OLD_CHARSETS):
-        from Mailman import Utils
-        if Utils.GetCharSet(language) == 'utf-8':
+        if _language_charset(language) == 'utf-8':
             seen: dict[int, Any] = {}
             for name in raw:
                 nv = _py2_recode(raw[name], _OLD_CHARSETS[language],
                                  'utf-8', seen)
                 if nv:
                     raw[name] = nv
-            if (recoded is not None
-                    and all(type(name) is bytes for name in raw)):
-                recoded.append(_OLD_CHARSETS[language])
+    if py2 is not None and all(type(name) is bytes for name in raw):
+        py2.append(version)
     decoder = _Decoder(config_charset(language))
     config: dict[str, Any] = {}
     for text, stored in names.items():

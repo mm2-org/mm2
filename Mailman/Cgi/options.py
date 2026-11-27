@@ -34,7 +34,6 @@ from Mailman import Utils
 from Mailman import MailList
 from Mailman import Errors
 from Mailman import MemberAdaptor
-from Mailman import Storage
 from Mailman import i18n
 from Mailman.htmlformat import *
 from Mailman.Logging.Syslog import syslog
@@ -730,7 +729,7 @@ address.  Upon confirmation, any other mailing list containing the address
                 # Assume it was a bare string, so listify it
                 topicnames = [topicnames]
             # unquote the topic names: the bytes are text of the list
-            charset = Storage.config_charset(mlist.preferred_language)
+            charset = Utils.form_charset(mlist.preferred_language)
             topicnames = [urllib.parse.unquote_plus(
                               n, encoding=charset,
                               errors='surrogateescape')

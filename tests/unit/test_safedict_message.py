@@ -773,24 +773,15 @@ class UserNotificationTest(MessageTestCase):
         self.assertEqual(msg.get_payload(), 'J?rg')
         self.assertEqual(msg['content-transfer-encoding'], '7bit')
 
-    def test_german_text_is_latin1_quoted_printable(self):
-        msg = self.notify('Hello', JOERG_TEXT, 'de')
-        self.assertEqual(msg.get_content_charset(), 'iso-8859-1')
-        self.assertEqual(msg['content-transfer-encoding'],
-                         'quoted-printable')
-        self.assertEqual(msg.get_payload(), 'J=F6rg')
-
-    def test_german_text_goes_out_as_before(self):
-        msg = self.notify(u'Gr\xfc\xdfe J\xf6rg',
-                          u'Hallo J\xf6rg,\nsch\xf6ne Gr\xfc\xdfe.\n', 'de')
-        self.assertEqual(
-            msg.as_bytes(),
-            b'MIME-Version: 1.0\n'
-            b'Content-Type: text/plain; charset="iso-8859-1"\n'
-            b'Content-Transfer-Encoding: quoted-printable\n'
-            b'Subject: =?iso-8859-1?q?Gr=FC=DFe_J=F6rg?=\n'
-            b'From: u-bounces@h\nTo: a@b.c\n\n'
-            b'Hallo J=F6rg,\nsch=F6ne Gr=FC=DFe.\n')
+    def test_german_and_japanese_text_goes_out_in_utf8(self):
+        # Every language but English is sent in UTF-8, as Russian has
+        # been since 2.1.19.
+        for lang in ('de', 'ja'):
+            msg = self.notify(u'Gr\xfc\xdfe', u'J\xf6rg \u3053\n', lang)
+            self.assertEqual(msg.get_content_charset(), 'utf-8')
+            self.assertEqual(self.subject(msg), '=?utf-8?b?R3LDvMOfZQ==?=')
+            self.assertEqual(msg.get_payload(decode=True),
+                             u'J\xf6rg \u3053\n'.encode('utf-8'))
 
     def test_russian_text_goes_out_as_before(self):
         privet = u'\u041f\u0440\u0438\u0432\u0435\u0442'
@@ -806,19 +797,20 @@ class UserNotificationTest(MessageTestCase):
 
     def test_subject_characters_the_charset_cannot_hold_are_replaced(self):
         star = u'J\xf6rg \u2605'
-        msg = self.notify(star, 'x', 'de')
-        self.assertEqual(self.subject(msg), '=?iso-8859-1?q?J=F6rg_=3F?=')
         for lang in ('en', None):
             msg = self.notify(star, 'x', lang)
             self.assertEqual(self.subject(msg), 'J?rg ?')
-        self.assertEqual(self.subject(self.notify(star, 'x', 'ru')),
-                         '=?utf-8?b?SsO2cmcg4piF?=')
+        # UTF-8 holds them all.
+        for lang in ('de', 'ru'):
+            self.assertEqual(self.subject(self.notify(star, 'x', lang)),
+                             '=?utf-8?b?SsO2cmcg4piF?=')
 
     def test_body_characters_the_charset_cannot_hold_are_replaced(self):
         # Raw bytes next to them go out as they are.
         text = u'J\xf6rg \u2605 ' + b'\xff'.decode('ascii', 'surrogateescape')
         msg = self.notify('x', text, 'de')
-        self.assertEqual(msg.get_payload(), 'J=F6rg ? =FF')
+        self.assertEqual(msg.get_payload(decode=True),
+                         u'J\xf6rg \u2605 '.encode('utf-8') + b'\xff')
         msg = self.notify('x', text, 'en')
         self.assertTrue(msg.as_bytes().endswith(b'\n\nJ?rg ? \xff'))
 
@@ -834,10 +826,9 @@ class UserNotificationTest(MessageTestCase):
         msg = self.notify('x', text, None)
         self.assertEqual(msg.get_payload(), text)
         self.assertTrue(msg.as_bytes().endswith(b'\n\nJ\xc3\xb6rg\xff'))
-        msg = self.notify('x', text, 'de')
-        self.assertEqual(msg.get_payload(), 'J=C3=B6rg=FF')
-        msg = self.notify('x', text, 'ru')
-        self.assertTrue(msg.as_bytes().endswith(b'\n\nSsO2cmf/\n'))
+        for lang in ('de', 'ru'):
+            msg = self.notify('x', text, lang)
+            self.assertTrue(msg.as_bytes().endswith(b'\n\nSsO2cmf/\n'))
 
     def test_raw_bytes_in_an_english_subject_are_kept(self):
         text = JOERG_UTF8.decode('ascii', 'surrogateescape')
@@ -848,56 +839,13 @@ class UserNotificationTest(MessageTestCase):
         # Raw bytes in the subject are encoded as if they were in the
         # charset of the language.
         text = JOERG_UTF8.decode('ascii', 'surrogateescape')
-        self.assertIn(b'\nSubject: =?iso-8859-1?q?J=C3=B6rg?=\n',
-                      self.notify(text, 'x', 'de').as_bytes())
-        self.assertIn(b'\nSubject: =?utf-8?b?SsO2cmc=?=\n',
-                      self.notify(text, 'x', 'ru').as_bytes())
+        for lang in ('de', 'ru'):
+            self.assertIn(b'\nSubject: =?utf-8?b?SsO2cmc=?=\n',
+                          self.notify(text, 'x', lang).as_bytes())
 
     def test_german_ascii_subject_is_still_encoded(self):
         msg = self.notify('Hello', 'plain', 'de')
-        self.assertEqual(self.subject(msg), '=?iso-8859-1?q?Hello?=')
-
-    def test_japanese_euc_jp_text_goes_out_as_iso_2022_jp(self):
-        konn = KONN_EUCJP.decode('euc-jp')
-        msg = self.notify(u'S' + konn, konn, 'ja')
-        self.assertEqual(msg.get_content_charset(), 'iso-2022-jp')
-        self.assertEqual(msg['content-transfer-encoding'], '7bit')
-        self.assertEqual(msg.get_payload(), u'\x1b$B$3$s\x1b(B')
-        self.assertEqual(self.subject(msg), '=?iso-2022-jp?b?UxskQiQzJHMbKEI=?=')
-        self.assertIsInstance(msg.get_payload(), text_type)
-
-    def test_japanese_text_iso_2022_jp_cannot_hold_is_replaced(self):
-        konn = KONN_EUCJP.decode('euc-jp')
-        msg = self.notify('x', JOERG_TEXT + konn, 'ja')
-        self.assertEqual(msg.get_payload(), u'J?rg\x1b$B$3$s\x1b(B')
-        self.assertEqual(msg['content-transfer-encoding'], '7bit')
-        # So are raw bytes that are not EUC-JP, in a 7bit charset.
-        text = (b'J\xff' + KONN_EUCJP).decode('ascii', 'surrogateescape')
-        msg = self.notify('x', text, 'ja')
-        self.assertEqual(msg.get_payload(), u'J?\x1b$B$3$s\x1b(B')
-
-    def test_raw_bytes_in_a_japanese_body_are_taken_to_be_euc_jp(self):
-        # UTF-8 bytes happen to be valid EUC-JP: they become other
-        # characters.
-        text = JOERG_UTF8.decode('ascii', 'surrogateescape')
-        msg = self.notify('x', text, 'ja')
-        self.assertEqual(msg.get_payload(), u'J\x1b$BC6\x1b(Brg')
-
-    def test_long_japanese_subject_is_folded_as_before(self):
-        # Python 2 split a chunk in euc-jp after decoding it as EUC-JP;
-        # each encoded word ends in ASCII mode.
-        msg = self.notify(u'日本語メーリングリスト まとめ読み, 12 巻, 345 号',
-                          'x', 'ja')
-        self.assertIn(
-            b'Subject: =?iso-2022-jp?b?'
-            b'GyRCRnxLXDhsJWEhPCVqJXMlMCVqJTklSBsoQiA=?=\n'
-            b' =?iso-2022-jp?b?'
-            b'GyRCJF4kSCRhRkkkXxsoQiwgMTIgGyRCNCwbKEIsIDM0NSA=?=\n'
-            b' =?iso-2022-jp?b?GyRCOWYbKEI=?=\n', msg.as_bytes())
-
-    def test_text_subject_is_encoded_in_the_language_charset(self):
-        msg = self.notify(JOERG_TEXT, 'x', 'de')
-        self.assertEqual(self.subject(msg), '=?iso-8859-1?q?J=F6rg?=')
+        self.assertEqual(self.subject(msg), '=?utf-8?q?Hello?=')
 
 
 
@@ -932,7 +880,8 @@ class SendTest(MessageTestCase):
             queued['message-id'].endswith('.u@localhost.localdomain>'))
         self.assertTrue(queued['date'])
         self.assertEqual(queued['precedence'], 'bulk')
-        self.assertEqual(queued.get_payload(), u'\x1b$B$3$s\x1b(B')
+        self.assertEqual(queued.get_payload(decode=True),
+                         KONN_EUCJP.decode('euc-jp').encode('utf-8'))
         self.assertEqual(data['recips'], ['a@b.c'])
         self.assertEqual(data['listname'], 'u')
         self.assertEqual(data['nodecorate'], 1)
@@ -1001,9 +950,9 @@ class OwnerNotificationTest(SendTest):
         self.assertEqual(msg['to'], 'u-owner@localhost.localdomain')
         self.assertEqual(msg['from'], 'mailman-bounces@localhost.localdomain')
         self.assertEqual(msg['precedence'], 'list')
-        self.assertEqual(msg.get_content_charset(), 'iso-2022-jp')
-        self.assertEqual(self.subject(msg), '=?iso-2022-jp?b?UxskQiQzJHMbKEI=?=')
-        self.assertEqual(msg.get_payload(), u'\x1b$B$3$s\x1b(B')
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
+        self.assertEqual(self.subject(msg), '=?utf-8?b?U+OBk+OCkw==?=')
+        self.assertEqual(msg.get_payload(decode=True), konn.encode('utf-8'))
 
     def test_moderators_can_be_left_out(self):
         msg = self.Message.OwnerNotification(self.mlist, 'S', 't',
@@ -1014,9 +963,9 @@ class OwnerNotificationTest(SendTest):
         self.mlist.preferred_language = 'de'
         msg = self.Message.OwnerNotification(self.mlist, JOERG_TEXT,
                                              JOERG_TEXT)
-        self.assertEqual(msg.get_content_charset(), 'iso-8859-1')
-        self.assertEqual(self.subject(msg), '=?iso-8859-1?q?J=F6rg?=')
-        self.assertEqual(msg.get_payload(), 'J=F6rg')
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
+        self.assertEqual(self.subject(msg), '=?utf-8?b?SsO2cmc=?=')
+        self.assertEqual(msg.get_payload(decode=True), JOERG_UTF8)
 
     def test_send_uses_the_bounce_address_as_envelope_sender(self):
         msg = self.Message.OwnerNotification(self.mlist, 'S', 't')

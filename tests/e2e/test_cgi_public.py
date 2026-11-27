@@ -70,7 +70,7 @@ class ListinfoTest(CGIBase):
         self.create_list(
             'ja', language='ja',
             description=u'\u65e5\u672c\u8a9e\u306e\u30ea\u30b9\u30c8')
-        charsets = {'en': 'us-ascii', 'de': 'iso-8859-1', 'ja': 'euc-jp'}
+        charsets = {'en': 'us-ascii', 'de': 'utf-8', 'ja': 'utf-8'}
         for name in ('en', 'de', 'ja'):
             res = self.request('listinfo', name)
             self.assertEqual(res.status, 200)
@@ -102,17 +102,17 @@ class ListinfoTest(CGIBase):
         res = self.request('listinfo', 'test')
         self.assertIn(b'\t' + raw + b' d</FONT>', res.body)
         self.assertIn(b'<!---->' + raw + b' <b>i</b><!---->', res.body)
-        # In another language's page the description is text of the
-        # list's charset, us-ascii, in which the bytes are not valid.
+        # In another language's page (UTF-8) the description is text of
+        # the list's charset, us-ascii, in which the bytes are not valid.
         res = self.request('listinfo', 'test', params=[('language', 'de')])
-        self.assertIn(b'\tCaf&#65533; &#65533; d</FONT>', res.body)
+        self.assertIn(b'\tCaf\xef\xbf\xbd \xef\xbf\xbd d</FONT>', res.body)
         self.assertIn(b'<!---->' + raw + b' <b>i</b><!---->', res.body)
 
     def test_listinfo_language_parameter(self):
         self.create_list('test')
         res = self.request('listinfo', 'test', params=[('language', 'de')])
         self.assertEqual(res.status, 200)
-        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        self.assertIn('utf-8', res.header('Content-Type').lower())
         self.assert_page_golden('public_listinfo_language_de', res)
         # An unknown language falls back to the list's own.
         res = self.request('listinfo', 'test', params=[('language', 'xx')])
@@ -272,8 +272,8 @@ class SubscribeTest(CGIBase):
         self.create_list('de', language='de', private_roster=0)
         # A browser sends the form in the charset of the page.
         res = self.post_subscribe('de', fullname=u'J\xfcrgen'.encode(
-            'iso-8859-1'))
-        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+            'utf-8'))
+        self.assertIn('utf-8', res.header('Content-Type').lower())
         self.assert_page_golden('public_subscribe_non_ascii', res)
         msgs = self.sent()
         cookie = self.confirm_cookie(self.only(msgs, NEW))
@@ -458,7 +458,7 @@ class ConfirmTest(CGIBase):
         res = self.request('subscribe', 'test', method='POST', params=[
             ('email', NEW), ('pw', NEW_PW), ('pw-conf', NEW_PW),
             ('language', 'de')])
-        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        self.assertIn('utf-8', res.header('Content-Type').lower())
         return self.confirm_cookie(self.only(self.sent(), NEW))
 
     def test_confirm_prompt_in_a_language_the_list_does_not_offer(self):
@@ -863,13 +863,13 @@ class DriverTest(CGIBase):
         # Python 2 had the CGI environment as bytes and wrote them out
         # as they were, whatever the charset of the page.  Here the
         # request path holds UTF-8 bytes (c3 a9) and a Latin-1 byte (e9),
-        # and the admin login page of a German list (ISO-8859-1) puts the
+        # and the admin login page of a German list (UTF-8) puts the
         # path into its form action.  (Text with surrogate escapes is
         # what the environment of the driver gets as those bytes.)
         self.create_list('de', language='de')
         uri = u'/mailman/admin/de/caf\udcc3\udca9-\udce9'
         res = self.request('admin', 'de', extra_env={'REQUEST_URI': uri})
-        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        self.assertIn('utf-8', res.header('Content-Type').lower())
         self.assertIn(b'ACTION="/mailman/admin/de/caf\xc3\xa9-\xe9"',
                       res.body)
 

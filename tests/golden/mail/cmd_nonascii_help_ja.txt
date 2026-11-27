@@ -14,7 +14,7 @@ to: new@example.com
 x-beenthere: ja@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-2022-jp
+--- part 1 text/plain utf-8
 メールコマンドの結果は以下のとおりです。
 また、送信されたコマンドメールを添付します。
 

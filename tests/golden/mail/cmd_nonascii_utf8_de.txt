@@ -14,12 +14,12 @@ to: new@example.com
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
-Das Ergebnis Ihres Kommandos ist unten aufgeführt. Angehängt ist Ihre
-ursprüngliche Nachricht.
+--- part 1 text/plain utf-8
+Das Ergebnis Ihres Kommandos ist unten aufgeführt. Angehängt ist
+Ihre ursprüngliche Nachricht.
 
 - Ergebnis:
-    echo Grüße ?
+    echo Grüße €
 
 - Erledigt.
 

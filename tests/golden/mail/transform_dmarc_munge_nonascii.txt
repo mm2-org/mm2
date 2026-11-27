@@ -1,7 +1,7 @@
 mailfrom: test-bounces@localhost.localdomain
 rcpttos: a@example.com, b@example.com
-content-transfer-encoding: quoted-printable
-content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: test-bounces@localhost.localdomain
 from: Jörg Müller via Test <test@localhost.localdomain>
@@ -20,7 +20,7 @@ subject: [Test] Hello
 to: test@localhost.localdomain
 x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Body
 --
 Test mailing list

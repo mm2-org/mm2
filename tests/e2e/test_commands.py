@@ -961,8 +961,7 @@ class NonAsciiCommandTest(CommandBase):
         self.golden_each('nonascii_info_de', msgs, 1)
         self.create_list('ja', language='ja')
         msgs = self.command('ja', u'help')
-        self.assertIn(b'charset="iso-2022-jp"', msgs[0].data)
-        self.assertIn(b'\x1b$B', msgs[0].data)
+        self.assertIn(b'charset="utf-8"', msgs[0].data)
         self.golden_each('nonascii_help_ja', msgs, 1)
 
     def test_non_ascii_real_name_in_who(self):

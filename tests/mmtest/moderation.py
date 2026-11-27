@@ -30,7 +30,16 @@ class ModerationBase(MailFlowMixin, MailmanTestCase):
         return msg['subject']
 
     def raw_str(self, captured):
-        return to_text(captured.data, 'utf-8', errors='replace')
+        """The message as it was sent, then the text of its text parts
+        (which UTF-8 sends in base64)."""
+        msg = email.message_from_bytes(captured.data)
+        texts = [to_text(captured.data, 'utf-8', errors='replace')]
+        for part in msg.walk():
+            if part.get_content_maintype() == 'text':
+                texts.append(to_text(part.get_payload(decode=True),
+                                     part.get_content_charset() or 'utf-8',
+                                     errors='replace'))
+        return '\n'.join(texts)
 
     def assert_posted(self, msgs, members=('a@example.com',
                                            'b@example.com')):

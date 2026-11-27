@@ -546,10 +546,10 @@ class HyperArchTest(ArchiveTestCase):
 
     def test_quick_maketext_retries_with_a_text_template(self):
         # A template with 8-bit characters and a text value: the template
-        # is read as text in the language's charset, and the result holds
-        # only characters of that charset.
+        # is read as text in the charset of the pages, and the result
+        # holds only characters of that charset.
         self.speak('de')
-        self.list_template('de', b'Gr\xfc\xdfe %(archive)s')
+        self.list_template('de', u'Gr\xfc\xdfe %(archive)s'.encode('utf-8'))
         text = self.HyperArch.quick_maketext(
             'archtocentry.html', {'archive': u'J\xf6rg'}, mlist=self.mlist)
         self.assertEqual(text, u'Gr\xfc\xdfe J\xf6rg')
@@ -1082,23 +1082,45 @@ class Python2ArchiveTest(ArchiveTestCase):
                     from Mailman import Utils
                     charset = Utils.GetCharSet(SNAPSHOT_LANGUAGES[listname])
                     self.assertEqual(sorted(now), sorted(pages))
+                    recoded = []
                     for name, was in pages.items():
                         try:
                             for part in was if type(was) is list else [was]:
                                 if '/' not in name:
                                     part.decode(charset)
                         except UnicodeDecodeError:
-                            # Pages in KOI8-R of the Russian list, UTF-8
-                            # since 2.1.19: Python 2 too wrote the
-                            # entries anew in UTF-8 and the text of an
-                            # article as character references.
+                            # Pages in the charset of the language, which
+                            # is UTF-8 now (KOI8-R of the Russian list,
+                            # UTF-8 since 2.1.19; ISO-8859-1 of the
+                            # German one): the entries are written anew
+                            # in UTF-8, and so is the text of an article
+                            # whose page is rewritten, read in the
+                            # charset that page declares.  2.1.3 kept
+                            # that text in the database (html_body),
+                            # where the bytes of the Russian list are not
+                            # text in its charset: they become character
+                            # references, as with Python 2.
+                            oldcs = ('koi8-r' if listname == 'russian'
+                                   else Utils.language_charset(
+                                       SNAPSHOT_LANGUAGES[listname]))
                             if type(was) is list:
                                 self.assertEqual([e[:11] for e in now[name]],
                                                  [e[:11] for e in was], name)
-                            else:
+                            elif release == '2.1.3' and oldcs == 'koi8-r':
                                 self.assertIn(b'&#240;&#207;', now[name])
+                            else:
+                                recoded.append(name)
+                                self.assertEqual(
+                                    now[name],
+                                    was.decode(oldcs).encode(charset),
+                                    name)
                             continue
                         self.assertEqual(now[name], was, name)
+                    self.assertEqual(
+                        bool(recoded),
+                        listname == 'rich'
+                        or listname == 'russian'
+                        and release in ('2.1.5', '2.1.9', '2.1.14'))
                     db = HyperDatabase.HyperDatabase(
                         self.mlist.archive_dir(), self.mlist)
                     try:

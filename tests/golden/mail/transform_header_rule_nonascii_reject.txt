@@ -14,7 +14,7 @@ to: a@example.com
 x-beenthere: test@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Nachricht wurde durch Filter-Regeln blockiert
 
 

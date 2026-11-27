@@ -1,7 +1,7 @@
 mailfrom: ja-bounces@localhost.localdomain
 rcpttos: stranger@example.org
-content-transfer-encoding: 7bit
-content-type: text/plain; charset="iso-2022-jp"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: ja-bounces@localhost.localdomain
 from: ja-owner@localhost.localdomain
@@ -15,7 +15,7 @@ to: stranger@example.org
 x-beenthere: ja@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-2022-jp
+--- part 1 text/plain utf-8
 Ja メーリングリストに送られた以下の申請は、
 リスト司会者により拒否されました。
 
@@ -26,5 +26,6 @@ Ja メーリングリストに送られた以下の申請は、
 "Non-members are not allowed to post messages to this list."
 
 この件に関する質問コメントは以下のリスト管理者宛にお願いします。
+
 
     ja-owner@localhost.localdomain

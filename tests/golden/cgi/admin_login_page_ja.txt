@@ -1,5 +1,5 @@
 Status: 200
-Content-type: text/html; charset=euc-jp
+Content-type: text/html; charset=utf-8
 
 
 <html> <head>
@@ -16,7 +16,8 @@ METHOD=POST name="f">
       </TD>
     </TR>
     <tr>
-      <TD><div ALIGN="Right">リスト 管理者 パスワード:</div></TD>
+      <TD><div ALIGN="Right">リスト 管理者
+パスワード:</div></TD>
       <TD><INPUT NAME="adminpw" SIZE="30" TYPE="password"></TD>
     </tr>
     <tr>
@@ -28,11 +29,15 @@ METHOD=POST name="f">
   </TABLE>
       <p><strong><em>重要:</em></strong>
       ここから先はブラウザのクッキーを有効にしてください。
+
       クッキーが無効だと管理設定を変更できません。
 
       <p>管理インターフェースでの管理操作をするたびに認証が要求
+
       されないように、セッションクッキーを発行します。
+
       このクッキーはブラウザの終了時か、明示的に<em>ログアウト</em>
+
       した時に自動的に失効します。
       (認証が完了すると、<em>他の管理項目</em>の下に
       ログアウトのリンクが表示されます)。

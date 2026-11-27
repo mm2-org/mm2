@@ -414,24 +414,26 @@ class IndexTest(ArchiveTestCase):
             self.assertIn(b'<I>J&#246;rg M&#252;ller\n</I>', page)
             self.assertIn(b'<I>b at example.com\n</I>', page)
 
-    def test_german_list_pages_are_latin1(self):
+    def test_german_list_pages_are_utf8(self):
         self.archive([
             post(JOERG_MUELLER_B64 + b' <a@example.com>', GRUESSE_Q,
                  msgid=b'<1@x>', date=day(15))], lang='de')
         page = self.read('2023-January', 'date.html')
-        self.assertIn(b'charset=iso-8859-1', page)
+        self.assertIn(b'charset=utf-8', page)
         self.assertEqual(
             self.entries(page),
-            [(b'000000.html', b'Gr\xfc\xdfe', b'J\xf6rg M\xfcller')])
+            [(b'000000.html', u'Gr\xfc\xdfe'.encode('utf-8'),
+              u'J\xf6rg M\xfcller'.encode('utf-8'))])
 
-    def test_japanese_list_pages_are_eucjp(self):
+    def test_japanese_list_pages_are_utf8(self):
         self.archive([
             post(KONN_JIS_WORD + b' <a@example.com>', KONN_JIS_WORD,
                  msgid=b'<1@x>', date=day(15))], lang='ja')
         page = self.read('2023-January', 'date.html')
-        self.assertIn(b'charset=euc-jp', page)
+        self.assertIn(b'charset=utf-8', page)
         self.assertEqual(self.entries(page),
-                         [(b'000000.html', KONN_EUCJP, KONN_EUCJP)])
+                         [(b'000000.html', KONN_TEXT.encode('utf-8'),
+                           KONN_TEXT.encode('utf-8'))])
 
     def test_entries_of_every_index_in_their_order(self):
         self.archive([
@@ -528,11 +530,11 @@ class IndexTest(ArchiveTestCase):
                       page)
         self.assertIn(u'<A href="2023-January.txt">[ Text <SIZE> ]</a>', page)
 
-    def test_japanese_table_of_contents_is_eucjp(self):
+    def test_japanese_table_of_contents_is_utf8(self):
         self.archive([post(b'a@example.com', b'one', msgid=b'<1@x>',
                            date=day(15))], lang='ja')
         page = self.read('index.html')
-        self.assertIn(b'charset=euc-jp', page)
+        self.assertIn(b'charset=utf-8', page)
         self.assertIn(b'2023', page)
 
     def test_volumes_by_year_and_day(self):
@@ -615,35 +617,37 @@ class ArticlePageTest(ArchiveTestCase):
             b'iso-8859-1%3Fq%3FGr%3DFC%3DDFe%3F%3D&In-Reply-To=%3C1%40x%3E',
             page)
 
-    def test_article_page_of_a_german_list_is_latin1(self):
+    def test_article_page_of_a_german_list_is_utf8(self):
         self.archive([post(
             JOERG_MUELLER_B64 + b' <a@example.com>', GRUESSE_Q,
             body=JOERG_LATIN1 + b' <b>\n', ctype=b'text/plain; '
             b'charset=iso-8859-1', cte=b'8bit', msgid=b'<1@x>',
             date=day(15))], lang='de')
         page = self.page()
-        self.assertIn(b'charset=iso-8859-1', page)
-        self.assertIn(b'<TITLE> Gr\xfc\xdfe\n', page)
-        self.assertIn(b'<B>J\xf6rg M\xfcller</B>', page)
-        self.assertIn(b'<PRE>J\xf6rg &lt;b&gt;\n', page)
+        self.assertIn(b'charset=utf-8', page)
+        self.assertIn(b'<TITLE> ' + u'Gr\xfc\xdfe'.encode('utf-8') + b'\n',
+                      page)
+        self.assertIn(b'<B>' + u'J\xf6rg M\xfcller'.encode('utf-8') + b'</B>',
+                      page)
+        self.assertIn(b'<PRE>' + JOERG_UTF8 + b' &lt;b&gt;\n', page)
 
-    def test_utf8_body_in_a_german_list_is_converted(self):
+    def test_utf8_body_in_a_german_list_is_kept(self):
         self.archive([post(
             b'a@example.com', b'hi', body=JOERG_UTF8 + b'\n',
             ctype=b'text/plain; charset=utf-8', cte=b'8bit',
             msgid=b'<1@x>', date=day(15))], lang='de')
-        self.assertIn(b'<PRE>J\xf6rg\n', self.page())
+        self.assertIn(b'<PRE>' + JOERG_UTF8 + b'\n', self.page())
 
-    def test_japanese_article_page_is_eucjp(self):
+    def test_japanese_article_page_is_utf8(self):
         self.archive([post(
             KONN_JIS_WORD + b' <a@example.com>', KONN_JIS_WORD,
             body=KONN_JIS + b'\n', ctype=b'text/plain; '
             b'charset=iso-2022-jp', cte=b'7bit', msgid=b'<1@x>',
             date=day(15))], lang='ja')
         page = self.page()
-        self.assertIn(b'charset=euc-jp', page)
-        self.assertIn(b'<TITLE> ' + KONN_EUCJP + b'\n', page)
-        self.assertIn(b'<PRE>' + KONN_EUCJP + b'\n', page)
+        self.assertIn(b'charset=utf-8', page)
+        self.assertIn(b'<TITLE> ' + KONN_TEXT.encode('utf-8') + b'\n', page)
+        self.assertIn(b'<PRE>' + KONN_TEXT.encode('utf-8') + b'\n', page)
 
     def test_eucjp_body_in_an_english_list_uses_references(self):
         self.archive([post(

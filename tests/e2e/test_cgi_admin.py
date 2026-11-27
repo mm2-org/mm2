@@ -1851,17 +1851,18 @@ class LanguageTest(AdminBase):
             self.subscribe(language, MEMBER,
                            realnames={MEMBER: names[language]},
                            charset=charset)
+            # (add_members reads the names in the charset of the language.)
             # The login page, the category pages and the members page are
             # in the language and charset of the list.
             res = self.request('admin', language)
-            self.assertIn('charset=' + charset,
+            self.assertIn('charset=utf-8',
                           res.header('Content-Type').lower())
             self.assert_page_golden('admin_login_page_' + language, res)
             for path in ('general', 'members/list', 'privacy/sender',
                          'passwords'):
                 res = self.get(path, cookies, language)
                 self.assertEqual(res.status, 200, path)
-                self.assertIn('charset=' + charset,
+                self.assertIn('charset=utf-8',
                               res.header('Content-Type').lower(), path)
                 self.assertNotIn(u'Configuration Categories', res.text, path)
                 self.assertNotIn('Traceback', res.text)
@@ -1876,16 +1877,16 @@ class LanguageTest(AdminBase):
                              {'de': DE_DESCRIPTION,
                               'ja': JA_DESCRIPTION}[language])
             description = {'de': DE_DESCRIPTION,
-                           'ja': JA_DESCRIPTION}[language].encode(charset)
+                           'ja': JA_DESCRIPTION}[language].encode('utf-8')
             self.assertIn(description, res.body)
             # So is the name of the member on the members page.
             res = self.get('members/list', cookies, language)
             self.assertEqual(
                 self.form(res)['fields']['member%40example.com_realname'],
                 names[language])
-            self.assertIn(names[language].encode(charset), res.body)
+            self.assertIn(names[language].encode('utf-8'), res.body)
             # The raw bytes are all valid in that charset.
-            res.body.decode(charset)
+            res.body.decode('utf-8')
 
     def test_headings_are_translated(self):
         de = self.make_lang_list('de')
@@ -1911,12 +1912,13 @@ class LanguageTest(AdminBase):
             page = self.get('general', cookies, language)
             res = self.post_form(page, {'description': text,
                                         'subject_prefix': text + u' '},
-                                 cookies, charset=charset)
+                                 cookies, charset='utf-8')
             self.assertEqual(res.status, 200, language)
             self.assertEqual(self.error_texts(res), [], language)
             self.assertNotIn('Traceback', res.text)
             config = self.list_config(language)
-            # config_list writes the text of the list in its charset.
+            # config_list writes the text of the list in the charset of
+            # its language.
             self.assertEqual(to_text(config['description'], charset), text)
             self.assertEqual(to_text(config['subject_prefix'], charset),
                              text + u' ')
@@ -1925,7 +1927,7 @@ class LanguageTest(AdminBase):
             fields = self.form(page)['fields']
             self.assertEqual(fields['description'], text)
             self.assertEqual(fields['subject_prefix'], text + u' ')
-            self.assertIn(text.encode(charset), page.body)
+            self.assertIn(text.encode('utf-8'), page.body)
 
     def test_address_pattern_is_stored_as_the_bytes_posted(self):
         # An option of addresses holds no text: what is not ASCII in it is
@@ -1987,8 +1989,8 @@ class LanguageTest(AdminBase):
 
     def test_change_member_name_non_ascii(self):
         for language, charset, name in [
-                ('de', 'iso-8859-1', u'Jos\xe9 M\xfcller'),
-                ('ja', 'euc-jp', u'鈴木一郎')]:
+                ('de', 'utf-8', u'Jos\xe9 M\xfcller'),
+                ('ja', 'utf-8', u'鈴木一郎')]:
             cookies = self.make_list(language, language=language)
             self.subscribe(language, MEMBER, charset=charset)
             page = self.get('members/list', cookies, language)
@@ -2018,12 +2020,12 @@ class LanguageTest(AdminBase):
                              if k == 'preferred_language'])
         res = self.post_form(page, {'preferred_language': 'de'}, cookies)
         self.assertEqual(self.list_config('test')['preferred_language'], 'de')
-        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        self.assertIn('utf-8', res.header('Content-Type').lower())
         self.assertIn(u'Sprach-Optionen', res.text)
         self.assert_page_golden('admin_changed_language_de', res)
         # The next pages are in German too, and back.
         res = self.get('language', cookies)
-        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        self.assertIn('utf-8', res.header('Content-Type').lower())
         res = self.post_form(res, {'preferred_language': 'en'}, cookies)
         self.assertEqual(self.list_config('test')['preferred_language'], 'en')
         self.assertIn('us-ascii', self.get('general', cookies)
@@ -2034,7 +2036,7 @@ class LanguageTest(AdminBase):
         res = self.request('admin', 'de', method='POST',
                            params=[('adminpw', 'wrong')])
         self.assertEqual(res.status, 401)
-        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        self.assertIn('utf-8', res.header('Content-Type').lower())
         self.assert_page_golden('admin_login_wrong_password_de', res)
 
     def test_config_list_of_a_japanese_list_is_utf8(self):

@@ -280,10 +280,10 @@ class SmallHelpersTest(UtilsTestCase):
 
     def test_language_tables(self):
         u = self.Utils
-        self.assertEqual(u.GetCharSet('en'), 'us-ascii')
-        self.assertEqual(u.GetCharSet('de'), 'iso-8859-1')
-        self.assertEqual(u.GetCharSet('fr'), 'iso-8859-1')
-        self.assertEqual(u.GetCharSet('ja'), 'euc-jp')
+        self.assertEqual(u.language_charset('en'), 'us-ascii')
+        self.assertEqual(u.language_charset('de'), 'iso-8859-1')
+        self.assertEqual(u.language_charset('fr'), 'iso-8859-1')
+        self.assertEqual(u.language_charset('ja'), 'euc-jp')
         self.assertEqual(u.GetLanguageDescr('ja'), 'Japanese')
         self.assertEqual(u.GetDirection('de'), 'ltr')
         self.assertTrue(u.IsLanguage('ja'))
@@ -360,14 +360,7 @@ class WrapTest(UtilsTestCase):
 
     # Python 2.7 with 2.1.39's wrap() on the bytes of the text in the
     # catalog's charset gave these results.
-    JA = u'日本語の長い文章 '
     PY2_CASES = [
-        ('ja', u'メールコマンドの結果は以下のとおりです。\n'
-         u'また、送信されたコマンドメールを添付します。\n',
-         u'メールコマンドの結果は以下のとおりです。\n'
-         u'また、送信されたコマンドメールを添付します。\n'),
-        ('ja', JA * 6 + u'\n',
-         JA * 3 + JA.rstrip() + u'\n' + JA * 2 + u'\n'),
         ('ru', u'Результаты выполнения ваших команд приведены ниже. '
          u'Прилагается ваше исходное сообщение.\n',
          u'Результаты выполнения ваших команд\n'
@@ -421,30 +414,12 @@ class WrapTest(UtilsTestCase):
 
     # The masthead of a digest, filled and wrapped by maketext() with
     # these values: what Python 2.7 gave with 2.1.39's wrap() on the
-    # template's bytes (EUC-JP and UTF-8).
+    # template's bytes (UTF-8).
     MASTHEAD_DICT = {
         'real_name': 'Test', 'got_list_email': 'test@example.com',
         'got_listinfo_url': 'http://example.com/mailman/listinfo/test',
         'got_request_email': 'test-request@example.com',
         'got_owner_email': 'test-owner@example.com'}
-    MASTHEAD_JA = (
-        'Test メーリングリストへの投稿は以下のアドレスに送ってください。\n'
-        '\ttest@example.com\n'
-        '\n'
-        'Webブラウザを使って入退会するには以下のURLにどうぞ。\n'
-        '\thttp://example.com/mailman/listinfo/test\n'
-        'メールを使う場合、件名(Subject:)または本文に help と書いて以下の\n'
-        'アドレスに送信してください。\n'
-        '\ttest-request@example.com\n'
-        '\n'
-        'メーリングリストの管理者への連絡は、以下のアドレスにお願いします。\n'
-        '\ttest-owner@example.com\n'
-        '\n'
-        '返信する場合、件名を書き直して内容がわかるようにしてください。\n'
-        'そのままだと、以下のようになってしまいます。 "Re: Test まとめ読み, XX\n'
-        '巻 XX 号"\n'
-        ''
-    )
     MASTHEAD_RU = (
         'Сообщения, предназначенные для списка\n'
         'рассылки Test, отправляйте по адресу\n'
@@ -474,8 +449,7 @@ class WrapTest(UtilsTestCase):
         saved = i18n.get_translation()
         self.addCleanup(i18n.set_translation, saved)
         i18n.set_language('en')
-        for lang, expected in (('ja', self.MASTHEAD_JA),
-                               ('ru', self.MASTHEAD_RU)):
+        for lang, expected in (('ru', self.MASTHEAD_RU),):
             text = self.Utils.maketext('masthead.txt', self.MASTHEAD_DICT,
                                        lang=lang)
             self.assertEqual(text, u''.join(expected), lang)
@@ -516,29 +490,24 @@ class CanonStrTest(UtilsTestCase):
         self.assertIsInstance(un(KONN_TEXT, 'ja'), text_type)
 
     def test_uncanonstr_text_partly_outside_the_charset_is_all_quoted(self):
-        self.assertEqual(self.Utils.uncanonstr(u'\xf6' + KONN_TEXT, 'de'),
+        self.assertEqual(self.Utils.uncanonstr(u'\xf6' + KONN_TEXT, 'en'),
                          '&#246;&#12371;&#12435;')
 
     def test_uncanonstr_uses_references_for_unencodable_text(self):
         un = self.Utils.uncanonstr
         self.assertEqual(un(u'\xf6'), '&#246;')
         self.assertEqual(un(u'\xf6', 'en'), '&#246;')
-        self.assertEqual(un(KONN_TEXT, 'de'), '&#12371;&#12435;')
 
     def test_uncanonstr_bytes_valid_in_the_charset_are_decoded(self):
         un = self.Utils.uncanonstr
-        self.assertEqual(un(JOERG_LATIN1, 'de'), JOERG_TEXT)
-        # Latin-1 accepts any byte, so UTF-8 bytes are "valid" too.
-        self.assertEqual(un(JOERG_UTF8, 'de'), u'J\xc3\xb6rg')
-        self.assertEqual(un(KONN_EUCJP, 'ja'), KONN_TEXT)
+        self.assertEqual(un(JOERG_UTF8, 'de'), JOERG_TEXT)
+        self.assertEqual(un(KONN_TEXT.encode('utf-8'), 'ja'), KONN_TEXT)
 
     def test_uncanonstr_bytes_invalid_in_the_charset_are_quoted(self):
         un = self.Utils.uncanonstr
         self.assertEqual(un(JOERG_LATIN1), 'J&#246;rg')
         self.assertEqual(un(JOERG_UTF8, 'en'), 'J&#195;&#182;rg')
         self.assertEqual(un(JOERG_LATIN1, 'ja'), 'J&#246;rg')
-        self.assertEqual(un(u'\xe3\x81\x93'.encode('latin-1'), 'ja'),
-                         '&#227;&#129;&#147;')
 
     def test_uncanonstr_bytes_partly_invalid_keep_their_characters(self):
         # The bytes are decoded first, so the characters that decode are
@@ -546,7 +515,6 @@ class CanonStrTest(UtilsTestCase):
         # (Python 2 quoted every byte: '&#164;&#179;&#246;' and
         # 'J&#195;&#182;rg&#255;'.)
         un = self.Utils.uncanonstr
-        self.assertEqual(un(KONN_EUCJP[:2] + b'\xf6', 'ja'), '&#12371;&#246;')
         self.assertEqual(un(JOERG_UTF8 + b'\xff', 'ru'), 'J&#246;rg&#255;')
 
     def test_uncanonstr_surrogate_escapes_are_quoted_as_bytes(self):
@@ -564,16 +532,14 @@ class CanonStrTest(UtilsTestCase):
         cs = self.Utils.canonstr
         self.assertEqual(cs(JOERG_LATIN1), JOERG_TEXT)
         self.assertEqual(cs(JOERG_LATIN1, 'en'), JOERG_TEXT)
-        self.assertEqual(cs(JOERG_LATIN1, 'de'), JOERG_TEXT)
         # UTF-8 bytes come out as mojibake, not an error.
         self.assertEqual(cs(JOERG_UTF8), u'J\xc3\xb6rg')
-        self.assertEqual(cs(JOERG_UTF8, 'de'), u'J\xc3\xb6rg')
 
     def test_canonstr_decodes_bytes_in_the_charset_of_the_language(self):
         cs = self.Utils.canonstr
-        self.assertEqual(cs(KONN_EUCJP, 'ja'), KONN_TEXT)
-        # Bytes that are not valid there are replaced.  (Python 2's EUC-JP
-        # codec took the following byte with the invalid one: u'J\ufffdg'.)
+        self.assertEqual(cs(KONN_TEXT.encode('utf-8'), 'ja'), KONN_TEXT)
+        self.assertEqual(cs(JOERG_UTF8, 'de'), JOERG_TEXT)
+        # Bytes that are not valid there are replaced.
         self.assertEqual(cs(JOERG_LATIN1, 'ja'), u'J\ufffdrg')
         self.assertEqual(cs(JOERG_LATIN1, 'ru'), u'J\ufffdrg')
 
@@ -1227,7 +1193,7 @@ class TemplateTest(UtilsTestCase):
         os.mkdir(os.path.join(mlist.fullpath(), 'de'))
         path = os.path.join(mlist.fullpath(), 'de', self.NAME)
         with io.open(path, 'wb') as fp:
-            fp.write(b'Eigene Vorlage f\xfcr %(listname)s\n')
+            fp.write(u'Eigene Vorlage f\xfcr %(listname)s\n'.encode('utf-8'))
         text, found = self.Utils.findtext(self.NAME, {'listname': u'u'},
                                           mlist=mlist, raw=True)
         self.assertEqual(found, path)
@@ -1240,6 +1206,70 @@ class TemplateTest(UtilsTestCase):
         self.assertNotEqual(raw, wrapped)
         self.assertIsInstance(wrapped, text_type)
         self.assertEqual(wrapped.split(), raw.split())
+
+    def test_charset_of_the_site_and_list_templates(self):
+        # The site's and the list's templates are in the charset of the
+        # pages, and byte values are decoded like the template.
+        mlist = self.make_list()
+        mlist.preferred_language = 'de'
+        os.mkdir(os.path.join(mlist.fullpath(), 'de'))
+        path = os.path.join(mlist.fullpath(), 'de', self.NAME)
+        with io.open(path, 'wb') as fp:
+            fp.write(u'Vorlage f\xfcr %(listname)s \u20ac\n'.encode('utf-8'))
+        text, found = self.Utils.findtext(self.NAME,
+                                          {'listname': b'K\xc3\xb6ln'},
+                                          mlist=mlist, raw=True)
+        self.assertEqual(found, path)
+        self.assertEqual(text, u'Vorlage f\xfcr K\xf6ln \u20ac\n')
+        # The distribution's German templates keep ISO-8859-1.
+        text = self.Utils.maketext(self.NAME, {}, lang='de', raw=True)
+        self.assertIn(u'F\xfcr:', text)
+        site_dir = os.path.join(self.mm_cfg.TEMPLATE_DIR, 'site', 'de')
+        if not os.path.isdir(site_dir):
+            os.makedirs(site_dir)
+        site = os.path.join(site_dir, 'utf8-site.txt')
+        with io.open(site, 'wb') as fp:
+            fp.write(u'Gr\xfc\xdfe\n'.encode('utf-8'))
+        self.addCleanup(os.remove, site)
+        self.assertEqual(
+            self.Utils.maketext('utf8-site.txt', lang='de', raw=True),
+            u'Gr\xfc\xdfe\n')
+
+
+
+class CharsetTest(UtilsTestCase):
+    """GetCharSet(): every language but English is UTF-8."""
+
+    def test_every_language_but_english_is_utf8(self):
+        self.assertEqual(self.Utils.GetCharSet('de'), 'utf-8')
+        self.assertEqual(self.Utils.GetCharSet('ja'), 'utf-8')
+        self.assertEqual(self.Utils.GetCharSet('ru'), 'utf-8')
+        self.assertEqual(self.Utils.GetCharSet('en'), 'us-ascii')
+        # What Mailman 2.1 stored is read in the charsets of the
+        # languages.
+        self.assertEqual(self.Utils.language_charset('de'), 'iso-8859-1')
+        from Mailman import Storage
+        self.assertEqual(Storage.config_charset('de'), 'iso-8859-1')
+        # An unknown language is still an error.
+        self.assertRaises(KeyError, self.Utils.GetCharSet, 'xx')
+
+    def test_form_charset(self):
+        # Forms post the text of an English list as ISO-8859-1.
+        self.assertEqual(self.Utils.form_charset('en'), 'iso-8859-1')
+        self.assertEqual(self.Utils.form_charset('de'), 'utf-8')
+
+    def test_catalogs(self):
+        from Mailman import i18n
+        saved = i18n.get_translation()
+        self.addCleanup(i18n.set_translation, saved)
+        i18n.set_language('de')
+        self.assertEqual(i18n.get_translation().charset(), 'utf-8')
+        i18n.set_language('en')
+        self.assertIsNone(i18n.get_translation().charset())
+        i18n.set_language('de')
+        # Byte values of _() are in the charset of the language.
+        x = b'K\xf6ln'
+        self.assertEqual(i18n._('%(x)s'), u'K\xf6ln')
 
 
 

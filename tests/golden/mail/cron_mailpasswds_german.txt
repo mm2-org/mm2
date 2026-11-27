@@ -1,8 +1,8 @@
 mailfrom: mailman-bounces@localhost.localdomain
 rcpttos: solo@example.com
 auto-submitted: auto-generated
-content-transfer-encoding: quoted-printable
-content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: mailman-bounces@localhost.localdomain
 from: mailman-owner@localhost.localdomain
@@ -17,15 +17,15 @@ x-beenthere: mailman@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
 x-no-archive: yes
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 In dieser regelmäßigen E-Mail erhalten Sie monatlich eine Übersicht
-Über Ihre Abonnements bei localhost.localdomain und den dazugehörigen
-Informationen.
+Über Ihre Abonnements bei localhost.localdomain und den
+dazugehörigen Informationen.
 
 Sie können auf den untenstehenden Seiten Ihre Einstellungen ändern
-oder ein Abonnement kündigen. In Ihren Einstellungen können Sie bspw.
-die Art der E-Mail-Zustellung ändern oder die Zustellung deaktivieren
-(z. B. wenn Sie in Urlaub sind).
+oder ein Abonnement kündigen. In Ihren Einstellungen können Sie
+bspw. die Art der E-Mail-Zustellung ändern oder die Zustellung
+deaktivieren (z. B. wenn Sie in Urlaub sind).
 
 Zusätzlich zu den Internetseiten können Sie Ihre Einstellungen auch
 direkt per E-Mail vornehmen. Eine Anleitung dazu erhalten Sie, indem

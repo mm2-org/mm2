@@ -14,7 +14,7 @@ to: de-owner@localhost.localdomain
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Eine E-Mail an eine Mailingliste wurde nicht verteilt und benötigt
 eine Freigabe durch Sie als Listenmoderator:
 
@@ -42,22 +42,22 @@ to: de@localhost.localdomain
 Bitte freischalten: äöü
 
 --- embedded message
-content-transfer-encoding: quoted-printable
-content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 from: de-request@localhost.localdomain
 message-id: <VOLATILE>
 mime-version: 1.0
 sender: de-request@localhost.localdomain
 subject: confirm <CONFIRM>
---- part 3 text/plain iso-8859-1
+--- part 3 text/plain utf-8
 Wenn Sie auf diese Nachricht anworten und die Betreffzeile unberührt
-lassen, wird Mailman die zurückgehaltene Nachricht LÖSCHEN. Machen Sie
-davon bei unerwünschten Nachrichten Gebrauch. Mailprofis können beim
-Beanworten dieser Nachricht auch einen 'Approved:'-Header einfügen,
-der das Passwort der Mailingliste enthält. Dann wird die Nachricht zur
-Veröffentlichung auf der Liste freigeschaltet. Die 'Approved:'-Zeile
-darf auch als erste Zeile des Nachrichtentextes erscheinen. Wer mit
-'Approved'-Headern nichts anfangen kann, dem wird empfohlen
-stattdessen die Nachricht einfach über den oben genannten Weblink
-freizuschalten!
+lassen, wird Mailman die zurückgehaltene Nachricht LÖSCHEN. Machen
+Sie davon bei unerwünschten Nachrichten Gebrauch. Mailprofis können
+beim Beanworten dieser Nachricht auch einen 'Approved:'-Header
+einfügen, der das Passwort der Mailingliste enthält. Dann wird die
+Nachricht zur Veröffentlichung auf der Liste freigeschaltet. Die
+'Approved:'-Zeile darf auch als erste Zeile des Nachrichtentextes
+erscheinen. Wer mit 'Approved'-Headern nichts anfangen kann, dem wird
+empfohlen stattdessen die Nachricht einfach über den oben genannten
+Weblink freizuschalten!

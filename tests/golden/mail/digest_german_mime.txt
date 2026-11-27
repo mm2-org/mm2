@@ -19,7 +19,7 @@ subject: Test Nachrichtensammlung, Band 1, Eintrag 1
 to: test@localhost.localdomain
 x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Um E-Mails an die Liste Test zu schicken, nutzen Sie bitte die Adresse
 
     test@localhost.localdomain
@@ -44,7 +44,7 @@ Wenn Sie antworten editieren bitte Sie die Betreffzeile auf einen
 sinnvollen Inhalt der spezifischer ist als "Re: Contents of Test
 digest..."
 
---- part 2 text/plain iso-8859-1
+--- part 2 text/plain utf-8
 Meldungen des Tages:
 
    1. Grüße (a@example.com)
@@ -65,7 +65,7 @@ to: test@localhost.localdomain
 Schöne Grüße
 
 
---- part 4 text/plain iso-8859-1
+--- part 4 text/plain utf-8
 Test mailing list
 Test@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/test

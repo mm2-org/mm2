@@ -38,6 +38,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 
+import codecs
 import os
 import stat
 
@@ -545,16 +546,40 @@ def UpdateRequestsAndPending(l: MailList) -> None:
 
 
 def RecodeTemplates(l: MailList) -> None:
-    """Recode the list's own templates of its language to UTF-8 when its
-    configuration was recoded (see Storage.load_config()): Mailman
-    2.1.18 and older on Python 2 wrote them in the old charset.  This
-    must come before the list is saved; after that nothing says how old
-    the templates are.  bin/update reports the files recoded, which
-    _recoded_templates holds."""
-    if l._recoded_from:
-        l._recoded_templates = recode_templates(
-            os.path.join(l.fullpath(), l.preferred_language),
-            l._recoded_from)
+    """Recode the list's own templates when Python 2 wrote its
+    configuration (see Storage.load_config()): Mailman 2.1 wrote them in
+    the charset of their language, which its data_version gives.  This
+    must come before the list is saved; after that nothing says where
+    the templates come from.  bin/update reports the files recoded,
+    which _recoded_templates holds."""
+    if l._py2:
+        l._recoded_templates = recode_languages(l.fullpath(), l._py2[0])
+
+
+
+def recode_languages(top: str, data_version: int | None
+                     ) -> list[tuple[str, str]]:
+    """Recode the templates in the language directories of top from the
+    charset in which Mailman 2.1 of data_version kept their language
+    (Storage.py2_charset()) to UTF-8, for the languages whose pages are
+    UTF-8 (Utils.GetCharSet()); return their paths with that charset."""
+    recoded: list[tuple[str, str]] = []
+    for lang in sorted(mm_cfg.LC_DESCRIPTIONS):
+        old = Storage.py2_charset(lang, data_version)
+        if (old is None or _codec(old) in ('utf-8', 'ascii')
+                or _codec(Utils.GetCharSet(lang)) != 'utf-8'):
+            continue
+        for path in recode_templates(os.path.join(top, lang), old):
+            recoded.append((path, old))
+    return recoded
+
+
+
+def _codec(charset: str) -> str | None:
+    try:
+        return codecs.lookup(charset).name
+    except LookupError:
+        return None
 
 
 

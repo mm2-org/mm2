@@ -31,6 +31,7 @@ from __future__ import nested_scopes
 from __future__ import print_function
 from __future__ import annotations
 
+import codecs
 import sys
 import re
 import errno
@@ -109,7 +110,7 @@ def uncanonstr(s: str, lang: str | None = None) -> str:
     charset of lang: with a character reference for each 8-bit byte.
     """
     if s and _escapes.search(s):
-        charset = Utils.GetCharSet(lang) if lang else 'us-ascii'
+        charset = Utils.language_charset(lang) if lang else 'us-ascii'
         try:
             return Utils.uquote(s.encode(charset, 'surrogateescape'))
         except (UnicodeError, LookupError):
@@ -301,8 +302,9 @@ class Article(pipermail.Article):
         assert message is not None and mlist is not None
         self.prev: Article | None = None
         self.next: Article | None = None
-        # The raw headers and the body as text in the list's charset.
-        cset = Utils.GetCharSet(mlist.preferred_language)
+        # The raw headers and the body as text in the charset of the
+        # list's language, whatever charset the pages are written in.
+        cset = Utils.language_charset(mlist.preferred_language)
         for attr in ('subject', 'author', 'email', 'msgid', 'in_reply_to',
                      '_in_reply_to', '_references', '_message_id',
                      'datestr'):
@@ -364,7 +366,7 @@ class Article(pipermail.Article):
                 body = message.get_payload(decode=True)
             except binascii.Error:
                 body = None
-            if body and charset != Utils.GetCharSet(self._lang):
+            if body and charset != Utils.language_charset(self._lang):
                 # decode body
                 try:
                     body = body.decode(charset)
@@ -453,8 +455,8 @@ class Article(pipermail.Article):
         # are text: the list's (see HyperDatabase).
         mlist = getattr(self, '_mlist', None)
         if mlist is not None:
-            return Utils.GetCharSet(mlist.preferred_language)
-        return Utils.GetCharSet(self._lang)
+            return Utils.language_charset(mlist.preferred_language)
+        return Utils.language_charset(self._lang)
 
     def quote(self, buf: str) -> str:
         return html_quote(buf, self._lang)
@@ -515,7 +517,7 @@ class Article(pipermail.Article):
     def decode_charset(self, field: str) -> str:
         # TK: This function was rewritten for unifying to Unicode.
         # Convert 'field' into Unicode one line string.
-        cset = Utils.GetCharSet(self._mlist.preferred_language)
+        cset = Utils.language_charset(self._mlist.preferred_language)
         # The bytes that Python 2 had.
         raw = Utils.encode_text(field, cset)
         try:
@@ -679,7 +681,9 @@ class Article(pipermail.Article):
         self.fromdate = time.ctime(int(self.date))
 
     def loadbody_fromHTML(self, fileobj: IO[bytes]) -> None:
-        # fileobj is the article's page, opened in binary mode.
+        # fileobj is the article's page, opened in binary mode, in the
+        # charset its head declares: a page of another release need not
+        # be in today's.
         cset = Utils.GetCharSet(self._lang)
         self.body = []
         begin = 0
@@ -688,6 +692,13 @@ class Article(pipermail.Article):
             line = fileobj.readline()
             if not line:
                 break
+            if not begin:
+                mo = re.search(br'charset=["\']?([-\w]+)', line, re.I)
+                if mo:
+                    try:
+                        cset = codecs.lookup(mo.group(1).decode()).name
+                    except LookupError:
+                        pass
             line = line.decode(cset, 'surrogateescape')
             if not begin:
                 if line.strip() == '<!--beginarticle-->':

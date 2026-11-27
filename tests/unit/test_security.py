@@ -493,7 +493,8 @@ class TypedPasswordTest(SecurityTestCase):
     """Authenticate() compares a typed password over the bytes Python 2
     had: those in the charset of the page it was typed on; without a
     charset, the UTF-8 bytes first and those of the charset of the
-    list's language next."""
+    list's language next; and those of the charset that Mailman 2.1 gave
+    the list's language."""
 
     def setUp(self):
         SecurityTestCase.setUp(self)
@@ -571,6 +572,34 @@ class TypedPasswordTest(SecurityTestCase):
         self.assertEqual(self.auth([self.member], 'caf\xe9',
                                    'ann@example.com', charset='iso-8859-1'),
                          self.no)
+
+    def test_password_typed_on_a_page_of_mailman_2_1(self):
+        # Mailman 2.1 sent the pages of a French list in ISO-8859-1 and
+        # stored the bytes typed there; mm2 sends them in UTF-8, and the
+        # same text still matches.
+        self.patch(self.mlist, 'preferred_language', 'fr')
+        self.mlist.password = self.sha(b'caf\xe9')
+        self.mlist.mod_password = self.sha('caf\xe9 \u20ac'.encode(
+            'iso-8859-1', 'xmlcharrefreplace'))
+        self.mlist.setMemberPassword('ann@example.com', 'caf\udce9')
+        self.assertEqual(self.auth([self.admin], 'caf\xe9', charset='utf-8'),
+                         self.admin)
+        self.assertEqual(self.auth([self.moderator], 'caf\xe9 \u20ac',
+                                   charset='utf-8'), self.moderator)
+        self.assertEqual(self.auth([self.member], 'caf\xe9',
+                                   'ann@example.com', charset='utf-8'),
+                         self.member)
+        self.assertEqual(self.auth([self.admin], 'cafe', charset='utf-8'),
+                         self.no)
+        # Russian was KOI8-R before 2.1.19, which made it UTF-8.
+        self.patch(self.mlist, 'preferred_language', 'ru')
+        typed = u'\u043f\u0430\u0440\u043e\u043b\u044c'
+        self.mlist.password = self.sha(typed.encode('koi8-r'))
+        self.assertEqual(self.auth([self.admin], typed, charset='utf-8'),
+                         self.admin)
+        self.mlist.password = self.sha(typed.encode('utf-8'))
+        self.assertEqual(self.auth([self.admin], typed, charset='utf-8'),
+                         self.admin)
 
     def test_existing_8bit_member_password(self):
         # A KOI8-R password stored by Python 2 is read back as surrogate

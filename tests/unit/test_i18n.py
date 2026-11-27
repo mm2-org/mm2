@@ -43,9 +43,12 @@ class I18nTestCase(UnitTestCase):
 
 class SetLanguageTest(I18nTestCase):
     def test_charsets_of_the_installed_languages(self):
+        # The catalogs keep the charsets of Mailman 2.1; their texts go
+        # out in UTF-8.
         for lang, charset in (('de', 'ISO-8859-1'), ('ja', 'EUC-JP')):
             self.i18n.set_language(lang)
-            self.assertEqual(self.i18n.get_translation().charset(), charset)
+            self.assertEqual(self.i18n.get_translation().mm_charset, charset)
+            self.assertEqual(self.i18n.get_translation().charset(), 'utf-8')
 
     def test_catalogs_whose_header_is_not_utf_8_load(self):
         # A translator's name in the catalog's own charset.
@@ -57,7 +60,7 @@ class SetLanguageTest(I18nTestCase):
                 ('sv', 'iso-8859-1', '(help)', b'(hj\xe4lp)')):
             self.i18n.set_language(lang)
             tr = self.i18n.get_translation()
-            self.assertEqual(tr.charset().lower(), charset)
+            self.assertEqual(tr.mm_charset.lower(), charset)
             if msgid:
                 self.assertEqual(tr.gettext(msgid), raw.decode(charset))
 
@@ -317,21 +320,22 @@ class ToLocaleTest(I18nTestCase):
         self.assertEqual(self.i18n.tolocale(b'M\xc3\xa4rz'), b'M\xc3\xa4rz')
 
     def test_converts_from_the_language_charset_to_the_locale_charset(self):
-        self.patch(self.i18n, '_ctype_charset', 'utf-8')
+        self.patch(self.i18n, '_ctype_charset', 'iso-8859-1')
         self.i18n.set_language('de')
-        res = self.i18n.tolocale(b'M\xe4rz')
-        self.assertEqual(res, b'M\xc3\xa4rz')
+        res = self.i18n.tolocale(b'M\xc3\xa4rz')
+        self.assertEqual(res, b'M\xe4rz')
         self.assertIsInstance(res, bytes)
+        self.patch(self.i18n, '_ctype_charset', 'euc-jp')
         self.i18n.set_language('ja')
-        self.assertEqual(self.i18n.tolocale(KONN_EUCJP),
-                         b'\xe3\x81\x93\xe3\x82\x93')
+        self.assertEqual(self.i18n.tolocale(b'\xe3\x81\x93\xe3\x82\x93'),
+                         KONN_EUCJP)
 
     def test_bytes_in_another_charset_are_misread_not_rejected(self):
         self.patch(self.i18n, '_ctype_charset', 'utf-8')
         self.i18n.set_language('de')
-        # UTF-8 bytes read as ISO-8859-1 come out double encoded.
-        self.assertEqual(self.i18n.tolocale(b'M\xc3\xa4rz'),
-                         b'M\xc3\x83\xc2\xa4rz')
+        # ISO-8859-1 bytes read as UTF-8 come out replaced.
+        self.assertEqual(self.i18n.tolocale(b'M\xe4rz'),
+                         b'M\xef\xbf\xbdrz')
 
     def test_characters_missing_in_the_locale_charset_are_replaced(self):
         self.patch(self.i18n, '_ctype_charset', 'us-ascii')

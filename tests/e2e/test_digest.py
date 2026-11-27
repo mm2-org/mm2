@@ -3,6 +3,7 @@
 threshold, cron/senddigests, cron/bumpdigests, digest header and footer."""
 from __future__ import print_function
 
+import email
 import io
 import os
 
@@ -149,10 +150,10 @@ class DigestContentTest(DigestBase):
                        accept_these_nonmembers=[A])
         self.assertEqual(self.flow('test', raw), [])
         mime, plain = self.digests(self.send_digests())
-        self.assertIn(b'charset="iso-8859-1"', plain.data)
-        self.assertIn(b'Content-Transfer-Encoding: quoted-printable',
-                      plain.data)
-        self.assertIn(b'Sch=F6ne Gr=FC=DFe', plain.data)
+        msg = email.message_from_bytes(plain.data)
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
+        self.assertIn(u'Sch\u00f6ne Gr\u00fc\u00dfe'.encode('utf-8'),
+                      msg.get_payload(decode=True))
         self.assert_delivered_golden('digest_german_mime', mime)
         self.assert_delivered_golden('digest_german_plain', plain)
 

@@ -1,7 +1,7 @@
 mailfrom: de-bounces@localhost.localdomain
 rcpttos: de-owner@localhost.localdomain
-content-transfer-encoding: quoted-printable
-content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: de-bounces@localhost.localdomain
 from: de-bounces@localhost.localdomain
@@ -15,7 +15,7 @@ to: de-owner@localhost.localdomain
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Die Mailingliste De@localhost.localdomain hat 1 offene Anfragen, die
 auf Ihre Bearbeitung warten. Bitte nehmen Sie sich dieser Anfragen
 unter der Adresse

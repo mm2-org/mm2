@@ -804,14 +804,17 @@ class FirstLoadTest(VersionsTestCase):
         self.assertIn(u'bad: pending database not updated: ', log)
 
     def test_templates_recoded_with_the_configuration(self):
-        # A list that Python 2 stored before data_version 108 had its own
-        # templates of its language in KOI8-R (Russian) or ISO-8859-2
-        # (Romanian); they are recoded with its configuration.  A file
-        # that is UTF-8 already is left.  Nothing else says how old the
-        # files are, so for a list stored since, a list of another
-        # language or a file that Python 3 wrote, they are left too.
+        # A list that Python 2 stored had its own templates in the
+        # charset of their language, KOI8-R for Russian and ISO-8859-2
+        # for Romanian before data_version 108; they are recoded to
+        # UTF-8 with its configuration, those of every language it has.
+        # A file that is UTF-8 already is left.
+        # Nothing else says where the files come from, so for a list
+        # that Python 3 wrote (mm2) they are left too.
         ru = u'<p>Добро пожаловать</p>\n'
         ro = u'<p>Bine aţi venit</p>\n'
+        ja = u'<p>ようこそ</p>\n'
+        de = u'<p>Willkommen in Köln</p>\n'
         cases = (
             # name, language, data_version, Python 2, dir, text, charset,
             # recoded
@@ -820,37 +823,48 @@ class FirstLoadTest(VersionsTestCase):
             ('r3', 'ru', 107, True, 'ru', ru, 'utf-8', False),
             ('r4', 'ru', 108, True, 'ru', ru, 'koi8-r', False),
             ('r5', 'ru', 107, False, 'ru', ru, 'koi8-r', False),
-            ('r6', 'en', 107, True, 'ru', ru, 'koi8-r', False),
+            ('r6', 'en', 107, True, 'ru', ru, 'koi8-r', True),
+            ('j1', 'ja', 112, True, 'ja', ja, 'euc-jp', True),
+            ('j2', 'ja', 112, False, 'ja', ja, 'euc-jp', False),
+            ('d1', 'en', 112, True, 'de', de, 'iso-8859-1', True),
         )
         for (name, language, version, python2, lang, text, charset,
              recoded) in cases:
             with self.subTest(name=name):
-                dirname = self.python2_list(name, language, version, b'N')
-                if python2:
-                    # Python 2 pickled the attribute names as str,
-                    # which Python 3 reads as bytes.
-                    path = os.path.join(dirname, 'config.pck')
-                    with open(path, 'rb') as fp:
-                        config = pickle.load(fp)
-                    with open(path, 'wb') as fp:
-                        pickle.dump(dict((k.encode('ascii'), v)
-                                         for k, v in config.items()), fp, 3)
-                os.mkdir(os.path.join(dirname, lang))
-                path = os.path.join(dirname, lang, 'listinfo.html')
-                with open(path, 'wb') as fp:
-                    fp.write(text.encode(charset))
+                path = self.list_with_template(name, language, version,
+                                               python2, lang, text, charset)
                 mlist = self.load(name)
                 with open(path, 'rb') as fp:
                     data = fp.read()
                 self.assertEqual(data, text.encode(
                     'utf-8' if recoded else charset))
-                self.assertEqual(os.listdir(os.path.join(dirname, lang)),
+                self.assertEqual(os.listdir(os.path.dirname(path)),
                                  ['listinfo.html'])
                 self.assertEqual(mlist._recoded_templates,
-                                 [path] if recoded else [])
+                                 [(path, charset)] if recoded else [])
         self.assertEqual(self.error_log(), u'')
         # Loaded again, nothing changes.
         self.assertEqual(self.load('r1')._recoded_templates, [])
+
+    def list_with_template(self, name, language, version, python2, lang,
+                           text, charset):
+        # The path of listinfo.html, in charset, in the directory lang of
+        # a new list.
+        dirname = self.python2_list(name, language, version, b'N')
+        if python2:
+            # Python 2 pickled the attribute names as str, which
+            # Python 3 reads as bytes.
+            path = os.path.join(dirname, 'config.pck')
+            with open(path, 'rb') as fp:
+                config = pickle.load(fp)
+            with open(path, 'wb') as fp:
+                pickle.dump(dict((k.encode('ascii'), v)
+                                 for k, v in config.items()), fp, 3)
+        os.mkdir(os.path.join(dirname, lang))
+        path = os.path.join(dirname, lang, 'listinfo.html')
+        with open(path, 'wb') as fp:
+            fp.write(text.encode(charset))
+        return path
 
     def test_pending_database_without_evictions_is_left(self):
         dirname = self.python2_list('noev', 'en', 112, b'Name')

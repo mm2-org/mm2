@@ -979,13 +979,12 @@ class NonAsciiTest(AdminDBBase):
                        subject=u'Größe ☃', body=u'Größe ☃ und Ärger\n')
         res = self.admindb(cookies, 'details=all', 'de')
         self.assertEqual(res.status, 200)
-        self.assertIn('charset=iso-8859-1', res.header('Content-Type'))
-        # The page is in the list's charset.
-        self.assertIn(u'Grüße aus Köln'.encode('iso-8859-1'), res.body)
+        self.assertIn('charset=utf-8', res.header('Content-Type'))
+        # The page is in the list's charset, which holds both.
+        self.assertIn(u'Grüße aus Köln'.encode('utf-8'), res.body)
         self.assertIn(u'Schöne Grüße, Käse und Brötchen'.encode(
-            'iso-8859-1'), res.body)
-        # What does not exist in it is replaced.
-        self.assertIn(u'Gr\xf6\xdfe ? und \xc4rger'.encode('iso-8859-1'),
+            'utf-8'), res.body)
+        self.assertIn(u'Gr\xf6\xdfe \u2603 und \xc4rger'.encode('utf-8'),
                       res.body)
         self.assert_page_golden('other_admindb_de_details', res)
         res = self.admindb(cookies, '', 'de')
@@ -1004,12 +1003,12 @@ class NonAsciiTest(AdminDBBase):
                        body=u'こんにちは、世界。\nテストです。\n')
         res = self.admindb(cookies, 'details=all', 'ja')
         self.assertEqual(res.status, 200)
-        self.assertIn('charset=euc-jp', res.header('Content-Type'))
-        self.assertIn(u'日本語の件名'.encode('euc-jp'), res.body)
-        self.assertIn(u'こんにちは、世界。'.encode('euc-jp'), res.body)
+        self.assertIn('charset=utf-8', res.header('Content-Type'))
+        self.assertIn(u'日本語の件名'.encode('utf-8'), res.body)
+        self.assertIn(u'こんにちは、世界。'.encode('utf-8'), res.body)
         self.assert_page_golden('other_admindb_ja_details', res)
         res = self.admindb(cookies, '', 'ja')
-        self.assertIn(u'日本語の件名'.encode('euc-jp'), res.body)
+        self.assertIn(u'日本語の件名'.encode('utf-8'), res.body)
         res = self.send_form(res, {
             sender_field('senderaction', STRANGER): '2'}, cookies)
         self.assertEqual(self.held_files('ja'), [])
@@ -1026,13 +1025,13 @@ class NonAsciiTest(AdminDBBase):
         self.smtp.clear()
         res = self.admindb(cookies, '', 'de')
         self.assertEqual(res.status, 200)
-        self.assertIn(u'Zoë Müller'.encode('iso-8859-1'), res.body)
+        self.assertIn(u'Zoë Müller'.encode('utf-8'), res.body)
         self.assert_page_golden('other_admindb_de_subscription', res)
         # A reason with non-ASCII characters is sent in the list's charset
         # (the form is posted in it).
         form = self.form(res)
         pairs = edit(form['pairs'], {'1': '2', 'comment-1': u'Nö, danke'})
-        pairs = [(k, v.encode('iso-8859-1')) for k, v in pairs]
+        pairs = [(k, v.encode('utf-8')) for k, v in pairs]
         res = self.request('admindb', 'de', method='POST', params=pairs,
                            cookies=cookies)
         self.assertEqual(res.status, 200)
@@ -1133,15 +1132,15 @@ class EditHTMLTest(AdminDBBase):
         # A German list is edited in its charset.
         cookies = self.make_list('de', language='de')
         page = self.edit_request('listinfo.html', cookies, 'de')
-        self.assertIn('charset=iso-8859-1', page.header('Content-Type'))
+        self.assertIn('charset=utf-8', page.header('Content-Type'))
         code = u'<html><title>Grüße aus Köln</title></html>\n'
-        res = self.save(page, code, cookies, charset='iso-8859-1')
+        res = self.save(page, code, cookies, charset='utf-8')
         self.assertEqual(res.status, 200)
         self.assertEqual(self.read_template('listinfo.html', 'de', 'de'),
-                         code.encode('iso-8859-1'))
+                         code.encode('utf-8'))
         again = self.edit_request('listinfo.html', cookies, 'de')
-        self.assertIn(u'Grüße aus Köln'.encode('iso-8859-1'), again.body)
-        self.assertIn(u'Grüße aus Köln'.encode('iso-8859-1'),
+        self.assertIn(u'Grüße aus Köln'.encode('utf-8'), again.body)
+        self.assertIn(u'Grüße aus Köln'.encode('utf-8'),
                       self.request('listinfo', 'de').body)
         self.assert_page_golden('other_edithtml_de_saved', again)
 
@@ -1168,7 +1167,7 @@ class EditHTMLTest(AdminDBBase):
             env.VAR, 'lists', 'test')).count('de'), 0)
         # Saving from that page writes the German template only.
         code = u'<html>Deutsch <MM-List-Name></html>\n'
-        res = self.save(res, code, cookies, charset='iso-8859-1')
+        res = self.save(res, code, cookies, charset='utf-8')
         self.assert_page_golden('other_edithtml_other_language_saved', res)
         self.assertEqual(self.read_template('listinfo.html', 'de'),
                          code.encode('ascii'))

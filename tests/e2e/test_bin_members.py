@@ -32,6 +32,7 @@ Bugs found here are in tests/KNOWN-BUGS.
 """
 from __future__ import print_function
 
+import email
 import io
 import os
 import re
@@ -107,8 +108,9 @@ class MembersBase(CLIBase):
 
     def mail_password(self, captured):
         """The password in a welcome message."""
-        found = re.findall(r'(?m)^ +([a-z]{8})$',
-                           to_text(captured.data, 'latin-1'))
+        msg = email.message_from_bytes(captured.data)
+        found = re.findall(r'(?m)^ +([a-z]{8})$', to_text(
+            msg.get_payload(decode=True), msg.get_content_charset()))
         self.assertEqual(len(found), 1, captured.data)
         return found[0]
 
@@ -429,9 +431,11 @@ class AddMembersTest(MembersBase):
         self.assertEqual(len(notice), 1)
         self.assert_delivered_golden('bin_add_members_de_admin_notice',
                                      notice[0])
-        # The raw bytes: the notice is encoded in the list's charset.
-        self.assertIn(b'Abonniert: Z=F6e <zoe+tag@Example.COM>',
-                      notice[0].data)
+        # The notice is encoded in the list's charset.
+        msg = email.message_from_bytes(notice[0].data)
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
+        self.assertIn(u'Abonniert: Z\xf6e <zoe+tag@Example.COM>'.encode(
+            'utf-8'), msg.get_payload(decode=True))
         # An English list reads ISO-8859-1: the name in UTF-8 is stored as
         # the two characters that each of its non-ASCII ones makes there,
         # and is printed as the bytes read.

@@ -411,7 +411,8 @@ class TaggerBodyTest(MessageTestCase):
                              (u'J\xf6rg', 'apple', 'desc', False)]
         msg = self.parse(mime_raw([b'Keywords: apple'], b'body\n'))
         self.Tagger.process(self.mlist, msg, {})
-        self.assertIn(b'\nX-Topics: Caf\xe9\n\tJ\xf6rg\n', msg.as_bytes())
+        self.assertIn(u'\nX-Topics: Caf\xe9\n\tJ\xf6rg\n'.encode('utf-8'),
+                      msg.as_bytes())
 
     def test_forgiving_parser_override_is_not_used(self):
         # _ForgivingParser._parseheaders() overrides a method that the
@@ -589,8 +590,8 @@ class ModerationHelpersTest(MessageTestCase):
 class ReplybotTest(MessageTestCase):
     def test_x_mailer_is_the_catalog_bytes(self):
         # Python 2 put the translation of "The Mailman Replybot" into the
-        # header as the bytes of the catalog (EUC-JP for Japanese), which
-        # the message was written out with.
+        # header as the bytes of the catalog, which the message was
+        # written out with: those of its text in UTF-8 now.
         from Mailman.Handlers import Replybot
         self.mlist = self.make_list()
         self.speak('ja')
@@ -604,5 +605,5 @@ class ReplybotTest(MessageTestCase):
             'From: a@example.com\nTo: u@example.com\n\nbody\n'), {})
         self.assertEqual(1, len(sent))
         mailer = u'Mailman 自動応答システム'
-        self.assertIn(b'\nX-Mailer: ' + mailer.encode('euc-jp') + b'\n',
+        self.assertIn(b'\nX-Mailer: ' + mailer.encode('utf-8') + b'\n',
                       sent[0].as_bytes())

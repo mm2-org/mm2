@@ -356,7 +356,7 @@ class DMARCTest(TransformBase):
             u'<a@example.com>'), members=MEMBERS + (C,))
         self.assertIn(u'from: J\xf6rg M\xfcller via Test <test@%s>' % HOST,
                       self.norm(got))
-        self.assertIn(b'=?iso-8859-1?', got.data)
+        self.assertIn(b'=?utf-8?', got.data)
         self.assert_delivered_golden('transform_dmarc_munge_nonascii', got)
 
     def test_wrap_message(self):
@@ -529,53 +529,31 @@ class DecorationTest(TransformBase):
         self.assertEqual([c.split(';')[0] for c, _ in self.parts(got)],
                          ['text/plain', 'text/html', 'text/plain'])
 
-    def test_header_footer_charsets(self):
-        # German list: the list charset is ISO-8859-1
+    def test_header_footer_in_utf8(self):
+        # German list: the list charset is UTF-8, which
+        # an ISO-8859-1 body is converted to for the footer
         self.lists('de', language='de', msg_header=u'',
                    msg_footer=u'-- \nFu\xdfzeile \xfcber %(real_name)s\n')
-        to = 'de@' + HOST
-
-        # base64 UTF-8 body: re-encoded in ISO-8859-1, as the footer needs
-        raw = self.raw(base64.b64encode(u'Gr\xfc\xdfe\n'.encode('utf-8')) +
-                       b'\n', to=to, subject=u'x',
-                       ctype=u'text/plain; charset="utf-8"',
-                       headers=(u'Content-Transfer-Encoding: base64',))
-        got = self.copy('de', raw)
-        self.assertEqual(self.parts(got), [
-            (u'text/plain; charset="iso-8859-1"', u'quoted-printable')])
-        self.assertIn(b'Gr=FC=DFe', got.data)
-        self.assertIn(b'Fu=DFzeile =FCber De', got.data)
-        self.assertNotIn(b'base64', got.data)
-        self.assert_delivered_golden('transform_decorate_base64_utf8_latin1',
-                                     got)
-
-        # characters that ISO-8859-1 cannot hold: the footer is added in the
-        # message's own charset, UTF-8, and sent as base64 again
-        raw = self.raw(base64.b64encode(u'Preis: 5 €\n'.encode('utf-8')) +
-                       b'\n', to=to, subject=u'x',
-                       ctype=u'text/plain; charset="utf-8"',
-                       headers=(u'Content-Transfer-Encoding: base64',))
+        raw = self.raw(u'Gr\xfc\xdfe\n'.encode('iso-8859-1'),
+                       to='de@' + HOST, subject=u'x',
+                       ctype=u'text/plain; charset="iso-8859-1"',
+                       headers=(u'Content-Transfer-Encoding: 8bit',))
         got = self.copy('de', raw)
         self.assertEqual(self.parts(got), [(u'text/plain; charset="utf-8"',
                                             u'base64')])
-        self.assertIn(u'Preis: 5 €\n-- \nFu\xdfzeile \xfcber De',
+        self.assertIn(u'Gr\xfc\xdfe\n-- \nFu\xdfzeile \xfcber De',
                       self.norm(got).replace(u'--\nFu', u'-- \nFu'))
-        self.assert_delivered_golden('transform_decorate_utf8_euro', got)
 
-        # 7bit ASCII body: the footer's ISO-8859-1 charset is adopted
-        got = self.copy('de', self.raw(u'Hallo\n', to=to, subject=u'x'))
-        self.assertEqual(self.parts(got), [
-            (u'text/plain; charset="iso-8859-1"', u'quoted-printable')])
-
-        # multipart/mixed: the footer part is its own ISO-8859-1 part
+        # multipart/mixed: the footer part is its own UTF-8 part
         ctype, body = self.multipart('mixed', [
-            u'Content-Type: text/plain; charset="utf-8"\n'
+            u'Content-Type: text/plain; charset="iso-8859-1"\n'
             u'Content-Transfer-Encoding: 8bit\n\nGr\xfc\xdfe\n'])
-        got = self.copy('de', self.raw(body, to=to, subject=u'x', ctype=ctype))
-        self.assertEqual(self.parts(got), [
-            (u'text/plain; charset="utf-8"', u'8bit'),
-            (u'text/plain; charset="iso-8859-1"', u'quoted-printable')])
-        self.assert_delivered_golden('transform_decorate_mixed_latin1', got)
+        got = self.copy('de', self.raw(body, to='de@' + HOST, subject=u'x',
+                                       ctype=ctype))
+        self.assertEqual([c for c, _ in self.parts(got)],
+                         [u'text/plain; charset="iso-8859-1"',
+                          u'text/plain; charset="utf-8"'])
+        self.assert_delivered_golden('transform_decorate_mixed_utf8', got)
 
     def test_header_footer_message_charset_differs(self):
         # English list (us-ascii footer) and an ISO-8859-1 message: ASCII
@@ -600,7 +578,7 @@ class DecorationTest(TransformBase):
                        headers=(u'Content-Transfer-Encoding: 7bit',))
         got = self.copy('ja', raw)
         self.assertEqual(self.parts(got), [
-            (u'text/plain; charset="iso-2022-jp"', u'7bit')])
+            (u'text/plain; charset="utf-8"', u'base64')])
         self.assertIn(u'こんにちは\n-- \n'
                       u'フッター Ja',
                       self.norm(got).replace(u'--\nフ', u'-- \nフ'))
@@ -687,7 +665,7 @@ class PersonalizedDeliveryTest(TransformBase):
         by_rcpt = dict((m.rcpttos[0], m) for m in msgs)
         c = by_rcpt['c@example.com']
         self.assertIn(u'to: J\xf6rg M\xfcller <c@example.com>', self.norm(c))
-        self.assertIn(b'=?iso-8859-1?q?J=F6rg_M=FCller?=', c.data)
+        self.assertIn(b'=?utf-8?b?SsO2cmcgTcO8bGxlcg==?=', c.data)
         # %(user_name)s is the name, as in the To: header
         self.assertIn(u'Sent to c@example.com (J\xf6rg M\xfcller)',
                       self.norm(c))

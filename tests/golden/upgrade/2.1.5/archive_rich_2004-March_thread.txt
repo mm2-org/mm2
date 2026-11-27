@@ -3,7 +3,7 @@
   <HEAD>
      <title>Das Rich-März 2004-Archiv nach Diskussionsfaden</title>
      <META CONTENT="noindex,follow" NAME="robots">
-     <META content="text/html; charset=iso-8859-1" http-equiv="Content-Type">
+     <META content="text/html; charset=utf-8" http-equiv="Content-Type">
   </HEAD>
   <BODY BGCOLOR="#ffffff">
       <a name="start"></A>

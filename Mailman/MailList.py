@@ -275,8 +275,10 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
     def GetDescription(self, cset: str | None = None,
                        errors: str = 'xmlcharrefreplace') -> str:
         # Get list's description in charset specified by cset.
-        # If cset is None, it uses charset of context language.
-        mcset = Utils.GetCharSet(self.preferred_language)
+        # If cset is None, it uses charset of context language.  The stored
+        # description holds character references for what the charset of
+        # the list's language lacks.
+        mcset = Utils.language_charset(self.preferred_language)
         if cset is None:
             # translation context may not be initialized
             trns = i18n.get_translation()
@@ -313,9 +315,11 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # CheckVersion() converted.
         self.__escaped: list[str] = []
         self._escaped: list[str] = []
-        self.__recoded_from: str | None = None
-        self._recoded_from: str | None = None
-        self._recoded_templates: list[str] = []
+        # The data_version of a configuration that Python 2 wrote.
+        self.__py2: list[Any] = []
+        self._py2: list[Any] = []
+        # (path, old charset) of the templates versions.Update() recoded.
+        self._recoded_templates: list[tuple[str, str]] = []
         self.__lock = LockFile.LockFile(
             os.path.join(mm_cfg.LOCK_DIR, name or '<site>') + '.lock',
             # TBD: is this a good choice of lifetime?
@@ -700,16 +704,16 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             return None, e
         now = int(time.time())
         escaped: list[str] = []
-        recoded: list[str] = []
+        py2: list[Any] = []
         try:
             try:
-                d = Storage.load_config(fp, marshalled, escaped, recoded)
+                d = Storage.load_config(fp, marshalled, escaped, py2)
             except (Storage.CorruptDataError, MemoryError) as e:
                 return None, e
         finally:
             fp.close()
         self.__escaped = escaped
-        self.__recoded_from = recoded[0] if recoded else None
+        self.__py2 = py2
         # Update the timestamp.  We use current time here rather than mtime
         # so the test above might succeed the next time.  And we get the time
         # before unpickling in case it takes more than a second.  (LP: #266464)
@@ -832,7 +836,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 # Lock() loads the list, which has updated it.
                 return
             from Mailman.versions import Update
-            self._recoded_from = self.__recoded_from
+            self._py2 = self.__py2
             Update(self, stored_state)
             self.data_version = mm_cfg.DATA_FILE_VERSION
             self.Save()

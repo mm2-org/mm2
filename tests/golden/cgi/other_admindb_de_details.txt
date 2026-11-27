@@ -1,12 +1,12 @@
 Status: 200
 Set-Cookie: de+admin=<TOKEN>; Path=/mailman/; Version=1
-Content-Type: text/html; charset=iso-8859-1
+Content-Type: text/html; charset=utf-8
 
 
 <HTML>
 <HEAD>
 <LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
-<META content="text/html; charset=iso-8859-1" http-equiv="Content-Type">
+<META content="text/html; charset=utf-8" http-equiv="Content-Type">
 <style type="text/css">
     div.hidden
         {position:absolute;
@@ -108,7 +108,7 @@ Date: <DATE></TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Betreff:</strong></td>
-      <td>Größe ?</td>
+      <td>Größe ☃</td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Grund:</strong></td>
@@ -163,7 +163,7 @@ Date: <DATE></TEXTAREA></td>
     </tr>
     <tr>
       <td ALIGN="right"><strong>Nachricht-Auszug: </strong></td>
-      <td><TEXTAREA COLS=76 NAME=fulltext-2 READONLY ROWS=10 WRAP=soft>Größe ? und Ärger
+      <td><TEXTAREA COLS=76 NAME=fulltext-2 READONLY ROWS=10 WRAP=soft>Größe ☃ und Ärger
 </TEXTAREA></td>
     </tr>
   </table>

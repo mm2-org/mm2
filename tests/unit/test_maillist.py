@@ -1139,7 +1139,7 @@ class BouncerTest(MailListTestCase):
         self.assertEqual(attached.get_content_type(), 'text/plain')
         self.assertEqual(attached.get_content_charset(), 'us-ascii')
         self.assertEqual(attached.get_payload(decode=True),
-                         b'[Gr\xfc\xdfe]')
+                         u'[Gr\xfc\xdfe]'.encode('utf-8'))
 
 
 # -- ListAdmin ---------------------------------------------------------------

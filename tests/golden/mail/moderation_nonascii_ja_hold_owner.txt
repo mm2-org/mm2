@@ -14,7 +14,7 @@ to: ja-owner@localhost.localdomain
 x-beenthere: ja@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-2022-jp
+--- part 1 text/plain utf-8
 以下のメーリングリストへの投稿は、リスト管理者の承認が必要です。
 
     リスト:  Ja@localhost.localdomain
@@ -39,17 +39,19 @@ to: ja@localhost.localdomain
 保留してください。
 
 --- embedded message
-content-transfer-encoding: 7bit
-content-type: text/plain; charset="iso-2022-jp"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 from: ja-request@localhost.localdomain
 message-id: <VOLATILE>
 mime-version: 1.0
 sender: ja-request@localhost.localdomain
 subject: confirm <CONFIRM>
---- part 3 text/plain iso-2022-jp
-保留されているメールを破棄するには、Subject: (件名) ヘッダに手を加え
+--- part 3 text/plain utf-8
+保留されているメールを破棄するには、Subject:
+(件名) ヘッダに手を加え
 ずに返信してください。迷惑メールなら、破棄してください。リストへの配付
 を承認する場合は、Approved:ヘッダにこのメーリングリストのパスワード
-を付けて返信してください。Approved: ヘッダは返信メール本文の先頭行
+を付けて返信してください。Approved:
+ヘッダは返信メール本文の先頭行
 に入れることもできます。

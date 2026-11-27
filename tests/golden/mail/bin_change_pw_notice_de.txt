@@ -1,7 +1,7 @@
 mailfrom: de-bounces@localhost.localdomain
 rcpttos: owner@example.com
-content-transfer-encoding: quoted-printable
-content-type: text/plain; charset="iso-8859-1"
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: de-bounces@localhost.localdomain
 from: mailman@localhost.localdomain
@@ -15,7 +15,7 @@ to: owner@example.com
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>
---- part 1 text/plain iso-8859-1
+--- part 1 text/plain utf-8
 Der Masteradministrator auf localhost.localdomain hat das Passwort Ihrer Mailing-
 liste de geändert. Es lautet nun:
  pw

@@ -11,6 +11,7 @@ used and the connection is refused at once; test_news runs it against a
 fake NNTP server."""
 from __future__ import print_function
 
+import email
 import os
 import shutil
 
@@ -132,9 +133,11 @@ class CheckdbsTest(MailFlowMixin, MailmanTestCase):
         msgs = self.checkdbs()
         self.assertEqual([m.rcpttos for m in msgs],
                          [['de-owner@' + HOST]])
-        # the list's charset, quoted-printable
-        self.assertIn(b'Betreff: Gr=FC=DFe aus M=FCnchen', msgs[0].data)
-        self.assertIn(b'charset="iso-8859-1"', msgs[0].data)
+        # the list's charset
+        msg = email.message_from_bytes(msgs[0].data)
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
+        self.assertIn(u'Betreff: Grüße aus München'.encode('utf-8'),
+                      msg.get_payload(decode=True))
         self.assert_delivered_golden('cron_checkdbs_german', msgs[0])
 
     def test_usage(self):
@@ -243,7 +246,7 @@ class MailpasswdsTest(MailFlowMixin, MailmanTestCase):
         self.make_list('de', [SOLO], language='de')
         msgs = self.reminders()
         self.assertEqual(self.rcpts(msgs), [SOLO])
-        self.assertIn(b'charset="iso-8859-1"', msgs[0].data)
+        self.assertIn(b'charset="utf-8"', msgs[0].data)
         self.assert_delivered_golden('cron_mailpasswds_german', msgs[0])
 
     def test_language_tie_is_broken_deterministically(self):
