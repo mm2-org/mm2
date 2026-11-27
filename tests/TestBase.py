@@ -51,6 +51,10 @@ class TestBase(unittest.TestCase):
 
     def setUp(self):
         mlist = MailList.MailList()
+        # Should setUp (here or in a subclass) fail after Create() has
+        # taken the list lock, tearDown is not run: release the lock and
+        # remove the list anyway, or every later test waits for the lock.
+        self.addCleanup(self._release_list, mlist, '_xtest')
         mlist.Create('_xtest', 'test@dom.ain', 'xxxxx')
         mlist.host_name = 'dom.ain'
         mlist.web_page_url = 'http://www.dom.ain/mailman/'
@@ -60,7 +64,14 @@ class TestBase(unittest.TestCase):
 
     def tearDown(self):
         self._mlist.Unlock()
-        listname = self._mlist.internal_name()
+        self._remove_list(self._mlist.internal_name())
+
+    def _release_list(self, mlist, listname):
+        if mlist.Locked():
+            mlist.Unlock()
+        self._remove_list(listname)
+
+    def _remove_list(self, listname):
         for dirtmpl in ['lists/%s',
                         'archives/private/%s',
                         'archives/private/%s.mbox',

@@ -15,58 +15,107 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301,
 # USA.
 
-"""Extend mailbox.UnixMailbox.
+"""Read and append to Unix mbox files.
+
+Python 3's mailbox module no longer has the UnixMailbox and
+PortableUnixMailbox readers that this module extended; its mbox class
+locks, indexes and rewrites the file, and finds messages by another rule.
+Mailbox reads a file exactly as Python 2's PortableUnixMailbox did.
 """
 
-from __future__ import print_function
-
+import io
 import sys
-import mailbox
 
-import email
-from email.parser import Parser
 from email.errors import MessageParseError
 
 from Mailman import mm_cfg
 from Mailman.Message import Generator
-from Mailman.Message import Message
+from Mailman.Message import message_from_binary_file
 
 
 
 def _safeparser(fp):
     try:
-        return email.message_from_file(fp, Message)
+        return message_from_binary_file(fp)
     except MessageParseError:
         # Don't return None since that will stop a mailbox iterator
         return ''
 
 
 
-class Mailbox(mailbox.PortableUnixMailbox):
-    def __init__(self, fp):
-        mailbox.PortableUnixMailbox.__init__(self, fp, _safeparser)
+class Mailbox:
+    """A Unix mbox file, opened in binary mode.
 
-    # msg should be an rfc822 message or a subclass.
+    A message starts at every line that starts with b'From ', as with
+    PortableUnixMailbox.  The factory gets a binary file holding the
+    message from its From_ line on.  next() returns None at the end.
+    """
+
+    def __init__(self, fp, factory=_safeparser):
+        # A text file shows itself by its class, by an encoding (as the
+        # wrappers of tempfile and codecs do) or by a mode without 'b'.
+        mode = getattr(fp, 'mode', 'b')
+        if (isinstance(fp, io.TextIOBase)
+                or getattr(fp, 'encoding', None) is not None
+                or (isinstance(mode, str) and 'b' not in mode)):
+            raise TypeError('Mailbox requires a file opened in binary '
+                            'mode, not %s' % type(fp).__name__)
+        self.fp = fp
+        self.seekp = 0
+        self.factory = factory
+
+    def __iter__(self):
+        return iter(self.next, None)
+
+    def __next__(self):
+        msg = self.next()
+        if msg is None:
+            raise StopIteration
+        return msg
+
+    def next(self):
+        """Return the next message of the mailbox; None at its end."""
+        fp = self.fp
+        fp.seek(self.seekp)
+        # Find the first From_ line.
+        while True:
+            start = fp.tell()
+            line = fp.readline()
+            if not line:
+                self.seekp = fp.tell()
+                return None
+            if line.startswith(b'From '):
+                break
+        # The message ends before the next From_ line.
+        while True:
+            stop = fp.tell()
+            line = fp.readline()
+            if not line or line.startswith(b'From '):
+                break
+        self.seekp = stop
+        fp.seek(start)
+        return self.factory(io.BytesIO(fp.read(stop - start)))
+
+    # msg should be an email.message.Message or a subclass.
     def AppendMessage(self, msg):
-        # Check the last character of the file and write a newline if it isn't
+        # Check the last byte of the file and write a newline if it isn't
         # a newline (but not at the beginning of an empty file).
-        try:
-            self.fp.seek(-1, 2)
-        except IOError as e:
-            # Assume the file is empty.  We can't portably test the error code
-            # returned, since it differs per platform.
-            pass
-        else:
-            if self.fp.read(1) != '\n':
-                self.fp.write('\n')
-        # Seek to the last char of the mailbox
-        self.fp.seek(0, 2)
+        fp = self.fp
+        end = fp.seek(0, 2)
+        if end > 0:
+            fp.seek(end - 1)
+            if fp.read(1) != b'\n':
+                fp.seek(0, 2)
+                fp.write(b'\n')
+        # Seek to the end of the mailbox
+        fp.seek(0, 2)
         # Create a Generator instance to write the message to the file
-        g = Generator(self.fp)
+        s = io.StringIO()
+        g = Generator(s)
         g.flatten(msg, unixfrom=True)
         # Add one more trailing newline for separation with the next message
         # to be appended to the mbox.
-        print(file=self.fp)
+        fp.write(s.getvalue().encode('ascii', 'surrogateescape') + b'\n')
 
 
 
@@ -99,7 +148,7 @@ class ArchiverMailbox(Mailbox):
         else:
             self._scrubber = None
         self._mlist = mlist
-        mailbox.PortableUnixMailbox.__init__(self, fp, _archfactory(self))
+        Mailbox.__init__(self, fp, _archfactory(self))
 
     def scrub(self, msg):
         if self._scrubber:
