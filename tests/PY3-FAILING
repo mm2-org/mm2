@@ -2,7 +2,6 @@
 # tests/README.  Written by run.py --update-failing; do not edit by hand.
 e2e.test_bin_admin.QueueToolsTest.test_inject_queues
 e2e.test_bin_admin.QueueToolsTest.test_qrunner_list_and_once
-e2e.test_cgi_options.AddressFormTest.test_nonascii_realname
 e2e.test_list_delivery.HeldPostConfirmedByMailTest.test_approved_line_in_the_body
 e2e.test_list_delivery.HeldPostConfirmedByMailTest.test_only_the_first_body_line_counts
 e2e.test_post_transform.ContentFilterTest.test_collapse_alternatives
