@@ -21,7 +21,7 @@
 import re
 from email.mime.message import MIMEMessage
 from email.mime.text import MIMEText
-from email.utils import parseaddr
+from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Utils

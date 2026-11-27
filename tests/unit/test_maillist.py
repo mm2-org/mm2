@@ -672,6 +672,14 @@ class AddMemberTest(MailListTestCase):
         self.mlist.ban_list = ['@u']
         self.assertEqual(self.mlist.GetBannedPattern('x@example.com'), None)
 
+    def test_plain_ban_entries_fold_only_ascii_case(self):
+        # As Python 2 lowercased the bytes of the address: the Kelvin sign
+        # is not a k.
+        self.mlist.ban_list = ['k@example.com']
+        self.assertEqual(self.mlist.GetBannedPattern('K@example.com'),
+                         'K@example.com')
+        self.assertIsNone(self.mlist.GetBannedPattern(u'\u212a@example.com'))
+
     def test_global_ban_list(self):
         self.patch(self.mm_cfg, 'GLOBAL_BAN_LIST', ['^.*@evil\\.example$'])
         self.assertEqual(self.mlist.GetBannedPattern('x@evil.example'),
@@ -950,6 +958,11 @@ class ExplicitDestTest(MailListTestCase):
         # Any address with the list's name as local part (deprecated).
         self.assertTrue(self.dest('u@elsewhere.example'))
         self.assertFalse(self.dest('x@example.com'))
+
+    def test_addresses_are_parsed_as_python_2_did(self):
+        # A comment with a comma, for which strict parsing gives no
+        # address at all.
+        self.assertTrue(self.dest('u@%s (Doe, John)' % HOST))
 
     def test_alias_without_at_matches_the_local_part(self):
         self.assertTrue(self.dest('alias@elsewhere.example', 'alias'))

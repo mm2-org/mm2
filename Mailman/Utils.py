@@ -36,6 +36,7 @@ import base64
 import codecs
 import random
 import hashlib
+import inspect
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -43,6 +44,7 @@ import html.entities
 import email.charset
 import email.header
 import email.iterators
+import email.utils
 from email.errors import HeaderParseError
 from string import whitespace, digits
 try:
@@ -261,6 +263,33 @@ def LCDomain(addr):
     if atind == -1: # no domain part
         return addr
     return addr[:atind] + '@' + lower_ascii(addr[atind+1:])
+
+
+
+# email.utils.getaddresses() and parseaddr() are strict by default since
+# Python 3.13 and 3.12.6 (CVE-2023-27043), and then give ('', '') for values
+# Python 2 parsed, such as a display name with an unquoted comma or an
+# address followed by a comment.  Older releases have no strict argument and
+# are not strict.  This tests for the argument, not for a version.
+def _lenient(func):
+    if 'strict' in inspect.signature(func).parameters:
+        return {'strict': False}
+    return {}
+
+_getaddresses_lenient = _lenient(email.utils.getaddresses)
+_parseaddr_lenient = _lenient(email.utils.parseaddr)
+
+
+
+def getaddresses(fieldvalues):
+    """email.utils.getaddresses(), parsing leniently as Python 2 did."""
+    return email.utils.getaddresses(fieldvalues, **_getaddresses_lenient)
+
+
+
+def parseaddr(addr):
+    """email.utils.parseaddr(), parsing leniently as Python 2 did."""
+    return email.utils.parseaddr(addr, **_parseaddr_lenient)
 
 
 # TBD: what other characters should be disallowed?  (Every non-ASCII one is,

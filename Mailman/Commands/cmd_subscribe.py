@@ -27,7 +27,7 @@
         around the email address, and no quotes!)
 """
 
-from email.utils import parseaddr
+from Mailman.Utils import parseaddr
 from email.header import decode_header, make_header
 
 from Mailman import Utils

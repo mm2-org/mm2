@@ -39,7 +39,8 @@ from email.generator import Generator
 from email.mime.base import MIMEBase
 from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
-from email.utils import getaddresses, formatdate
+from email.utils import formatdate
+from Mailman.Utils import getaddresses
 from email.header import decode_header, make_header, Header
 from email.charset import Charset
 

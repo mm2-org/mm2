@@ -25,7 +25,7 @@ their MTA. :(
 
 import re
 from io import StringIO
-from email.utils import getaddresses
+from Mailman.Utils import getaddresses, lower_ascii
 
 scre = re.compile(r'Message not delivered to the following', re.IGNORECASE)
 ecre = re.compile(r'Error Detail', re.IGNORECASE)
@@ -43,7 +43,7 @@ def process(msg):
         username, domain = whofrom.split('@', 1)
     except (IndexError, ValueError):
         return None
-    if username.lower() != 'mailer-daemon':
+    if lower_ascii(username) != 'mailer-daemon':
         return None
     parts = domain.split('.')
     parts.reverse()

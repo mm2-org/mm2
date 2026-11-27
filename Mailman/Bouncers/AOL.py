@@ -18,14 +18,15 @@
 """Recognizes a class of messages from AOL that report only Screen Name."""
 
 import re
-from email.utils import parseaddr
+from Mailman.Utils import parseaddr, lower_ascii
 
 scre = re.compile('mail to the following recipients could not be delivered')
 
 def process(msg):
     if msg.get_content_type() != 'text/plain':
         return
-    if not parseaddr(msg.get('from', ''))[1].lower().endswith('@aol.com'):
+    if not lower_ascii(parseaddr(msg.get('from', ''))[1]).endswith(
+            '@aol.com'):
         return
     addrs = []
     found = False

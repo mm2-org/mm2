@@ -14,7 +14,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
-from email.utils import parseaddr, formatdate
+from email.utils import formatdate
+from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Errors

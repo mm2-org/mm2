@@ -208,7 +208,7 @@ def main():
         csrf_checked = True
 
     # Find the case preserved email address (the one the user subscribed with)
-    lcuser = user.lower()
+    lcuser = Utils.lower_ascii(user)
     try:
         cpuser = mlist.getMemberCPAddress(lcuser)
     except Errors.NotAMemberError:

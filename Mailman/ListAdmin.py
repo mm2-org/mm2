@@ -28,7 +28,7 @@ import time
 import errno
 
 import email
-from email.utils import getaddresses
+from Mailman.Utils import getaddresses
 
 from Mailman import mm_cfg
 from Mailman import Utils

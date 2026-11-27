@@ -35,7 +35,8 @@ from urllib.parse import urlparse
 from types import *
 
 import email.iterators
-from email.utils import getaddresses, formataddr, parseaddr
+from email.utils import formataddr
+from Mailman.Utils import getaddresses, parseaddr
 from email.header import Header
 
 from Mailman import mm_cfg
@@ -255,7 +256,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         if obscure:
             user = Utils.ObscureEmail(user)
         return '%s/%s' % (url, Utils.quote(
-            user.lower(), errors='surrogateescape'))
+            Utils.lower_ascii(user), errors='surrogateescape'))
 
     def GetDescription(self, cset=None, errors='xmlcharrefreplace'):
         # Get list's description in charset specified by cset.
@@ -847,9 +848,10 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 continue
             op, data = v[:2]
             if (op == Pending.SUBSCRIPTION and not unsub and
-                    data.address.lower() == email.lower() or
+                    Utils.lower_ascii(data.address) ==
+                    Utils.lower_ascii(email) or
                     op == Pending.UNSUBSCRIPTION and unsub and
-                    data.lower() == email.lower()):
+                    Utils.lower_ascii(data) == Utils.lower_ascii(email)):
                 return True
         return False
 
@@ -941,7 +943,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             raise Errors.MMAlreadyAMember(email)
         if self.CheckPending(email):
             raise Errors.MMAlreadyPending(email)
-        if email.lower() == self.GetListEmail().lower():
+        if Utils.lower_ascii(email) == Utils.lower_ascii(self.GetListEmail()):
             # Trying to subscribe the list to itself!
             raise Errors.MMBadEmailError
         realname = self.real_name
@@ -1020,7 +1022,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             msg['Reply-To'] = self.GetRequestEmail(cookie)
             # Is this confirmation a reply to an email subscribe from this
             # address?
-            if oremote.lower().endswith(email.lower()):
+            if Utils.lower_ascii(oremote).endswith(Utils.lower_ascii(email)):
                 autosub = 'auto-replied'
             else:
                 autosub = 'auto-generated'
@@ -1212,7 +1214,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         if not globally and (self.isMember(newaddr) and
                 newaddr == self.getMemberCPAddress(newaddr)):
             raise Errors.MMAlreadyAMember
-        if newaddr == self.GetListEmail().lower():
+        if newaddr == Utils.lower_ascii(self.GetListEmail()):
             raise Errors.MMBadEmailError
         realname = self.real_name
         # Don't allow changing to a banned address. MAS: maybe we should
@@ -1536,7 +1538,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # value, we'll get None for the address.  So skip it.
             if addr is None:
                 continue
-            addr = addr.lower()
+            addr = Utils.lower_ascii(addr)
             localpart = addr.split('@')[0]
             if (# TBD: backwards compatibility: deprecated
                     localpart == self.internal_name() or
@@ -1705,7 +1707,7 @@ bad regexp in bounce_matching_header line: %s
         plainaddrs = [x.strip() for x in pattern_list if x.strip() and not
                          (x.startswith('^') or x.startswith('@'))]
         addrdict = Utils.List2Dict(plainaddrs, foldcase=1)
-        if email.lower() in addrdict:
+        if Utils.lower_ascii(email) in addrdict:
             return email
         for pattern in pattern_list:
             if pattern.startswith('^'):
@@ -1749,7 +1751,7 @@ bad regexp in bounce_matching_header line: %s
                            mname
                           )
                     continue
-                if mother.isMember(email.lower()):
+                if mother.isMember(Utils.lower_ascii(email)):
                     matched = pattern
                     break
         return matched

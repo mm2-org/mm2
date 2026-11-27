@@ -206,7 +206,7 @@ def main():
             print(C_('Ignore  :  %(addr)30s'))
 
     # first filter out any invalid addresses
-    filemembers = email.utils.getaddresses(filemembers)
+    filemembers = Utils.getaddresses(filemembers)
     invalid = 0
     for name, addr in filemembers:
         try:

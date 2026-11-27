@@ -19,7 +19,8 @@
 
 import re
 
-from email.utils import formataddr, getaddresses, parseaddr
+from email.utils import formataddr
+from Mailman.Utils import getaddresses, parseaddr
 
 from Mailman import mm_cfg
 from Mailman.Utils import unique_message_id

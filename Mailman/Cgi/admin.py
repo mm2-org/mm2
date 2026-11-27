@@ -28,7 +28,8 @@ import cgi
 import urllib.parse
 import signal
 
-from email.utils import unquote, parseaddr, formataddr
+from email.utils import unquote, formataddr
+from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -968,7 +969,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
         # listing by chunks
         buckets = {}
         for addr in all:
-            members = buckets.setdefault(addr[0].lower(), [])
+            members = buckets.setdefault(Utils.lower_ascii(addr[0]), [])
             members.append(addr)
         # Now figure out which bucket we want
         bucket = None
@@ -979,7 +980,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
         if qsenviron:
             qs = urllib.parse.parse_qs(qsenviron,
                                        errors='surrogateescape')
-            bucket = qs.get('letter', '0')[0].lower()
+            bucket = Utils.lower_ascii(qs.get('letter', '0')[0])
         keys = sorted(buckets.keys())
         if not bucket or bucket not in buckets:
             bucket = keys[0]
@@ -1669,7 +1670,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             return re.sub(r'&#(\d+);', i_to_c, x.strip())
         entries = list(filter(None,
                          [clean_input(n) for n in memberlist.splitlines()]))
-        lc_addresses = [parseaddr(x)[1].lower() for x in entries
+        lc_addresses = [Utils.lower_ascii(parseaddr(x)[1]) for x in entries
                         if parseaddr(x)[1]]
         subscribe_errors = []
         subscribe_success = []

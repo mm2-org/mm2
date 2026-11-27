@@ -54,7 +54,7 @@ import re
 import errno
 
 from email.parser import Parser
-from email.utils import parseaddr
+from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Utils
