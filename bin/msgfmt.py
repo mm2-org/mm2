@@ -26,6 +26,7 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import ast
 import re
@@ -34,10 +35,11 @@ import os
 import getopt
 import struct
 import array
+from typing import Any, NoReturn
 
 __version__ = "1.1"
 
-MESSAGES = {}
+MESSAGES: dict[bytes, bytes] = {}
 
 # A backslash with the character it escapes, or a byte outside ASCII.
 _TOKEN = re.compile(br'\\.|[\x80-\xff]')
@@ -46,7 +48,7 @@ _LITERAL = re.compile(br'''("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|#.*''')
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     print(__doc__, file=sys.stderr)
     if msg:
         print(msg, file=sys.stderr)
@@ -54,7 +56,7 @@ def usage(code, msg=''):
 
 
 
-def add(id, str, fuzzy):
+def add(id: bytes, str: bytes, fuzzy: int) -> None:
     "Add a non-fuzzy translation to the dictionary."
     global MESSAGES
     if not fuzzy and str:
@@ -62,13 +64,13 @@ def add(id, str, fuzzy):
 
 
 
-def generate():
+def generate() -> bytes:
     "Return the generated output."
     global MESSAGES
     keys = list(MESSAGES.keys())
     # the keys are sorted in the .mo file
     keys.sort()
-    offsets = []
+    offsets: list[Any] = []
     ids = strs = b''
     for id in keys:
         # For each string, we need size and file offset.  Each string is NUL
@@ -104,12 +106,12 @@ def generate():
 
 
 
-def unquote(l):
+def unquote(l: bytes) -> bytes:
     """Return the bytes of the quoted line l, read as a bytes literal, so
     that the charset of the file does not matter.
     """
     # Bytes outside ASCII are spelled as \xNN escapes.
-    def spell(mo):
+    def spell(mo: re.Match[bytes]) -> bytes:
         tok = mo.group(0)
         if len(tok) == 2 and tok[1:] >= b'\x80':
             # a backslash before a byte outside ASCII: both stay
@@ -117,7 +119,7 @@ def unquote(l):
         if len(tok) == 1:
             return spell_byte(tok)
         return tok
-    def spell_byte(b):
+    def spell_byte(b: bytes) -> bytes:
         return ('\\x%02x' % b[0]).encode('ascii')
     l = _TOKEN.sub(spell, l)
     # Every one of the adjacent literals is a bytes literal.
@@ -127,7 +129,7 @@ def unquote(l):
 
 
 
-def make(filename, outfile):
+def make(filename: str, outfile: str | None) -> None:
     ID = 1
     STR = 2
 
@@ -204,7 +206,7 @@ def make(filename, outfile):
                       
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hVo:',
                                    ['help', 'version', 'output-file='])

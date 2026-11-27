@@ -49,11 +49,13 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
 import errno
 import getopt
+from typing import NoReturn
 
 import paths
 from Mailman import mm_cfg
@@ -65,7 +67,7 @@ PROGRAM = sys.argv[0]
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -77,7 +79,7 @@ def usage(code, msg=''):
 
 
 
-def testfile(dbfile):
+def testfile(dbfile: str) -> None:
     # The file is read as MailList.Load() reads it; a file it cannot
     # read raises Storage.CorruptDataError.
     if dbfile.endswith('.db') or dbfile.endswith('.db.last'):
@@ -93,7 +95,7 @@ def testfile(dbfile):
         fp.close()
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'ahv',
                                    ['all', 'verbose', 'help'])
@@ -132,7 +134,7 @@ def main():
             print(C_('List:'), listname)
 
         for file in (pfile, plast, dfile, dlast):
-            status = 0
+            status: int | Exception = 0
             try:
                 testfile(file)
             except IOError as e:

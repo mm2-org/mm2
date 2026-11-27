@@ -89,6 +89,8 @@ the output of config_list -o of mailman2-python3: add the line to it by
 hand.
 """
 
+from __future__ import annotations
+
 import sys
 import re
 import io
@@ -97,6 +99,7 @@ import codecs
 import getopt
 import tokenize
 import warnings
+from typing import Any, NoReturn
 
 import paths
 from Mailman import mm_cfg
@@ -115,7 +118,7 @@ py2_escapes = re.compile(
     rb'''\\(\n|[\\'"abfnrtv]|[0-7]{1,3}|x[0-9A-Fa-f]{2})''')
 
 
-def py2_unescape(mo):
+def py2_unescape(mo: re.Match[bytes]) -> bytes:
     escape = mo.group(1)
     if escape == b'\n':
         return b''
@@ -135,7 +138,7 @@ stray_bytes = dict((0xdc80 + i, 0xf780 + i) for i in range(128))
 stray_chars = dict((char, byte) for byte, char in stray_bytes.items())
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -146,7 +149,7 @@ def usage(code, msg=''):
     sys.exit(code)
 
 
-def file_format(source):
+def file_format(source: bytes) -> str | None:
     # The X of a line "# config_list format: X" among the comment and
     # blank lines that the file begins with, or None.
     for line in source.splitlines():
@@ -159,19 +162,20 @@ def file_format(source):
     return None
 
 
-def is_string(node):
+def is_string(node: ast.AST) -> bool:
     return (isinstance(node, ast.Constant)
             and isinstance(node.value, (str, bytes)))
 
 
-def is_escaped(text):
+def is_escaped(text: str) -> bool:
     return any('\udc80' <= c <= '\udcff' for c in text)
 
 
 class Converter:
     # A file for config_list -i as Mailman 2.1 on Python 2 read it, and as
     # Python 3 is to read it.
-    def __init__(self, source, charset=None, escape=False):
+    def __init__(self, source: bytes, charset: str | None = None,
+                 escape: bool = False) -> None:
         # Raises SyntaxError, LookupError and ValueError.
         coding, first = tokenize.detect_encoding(io.BytesIO(source).readline)
         if coding == 'utf-8-sig':
@@ -189,7 +193,7 @@ class Converter:
         self.escape = escape
         try:
             self.text = source.decode(coding)
-            self.strays = {}
+            self.strays: dict[int, int] = {}
         except UnicodeDecodeError:
             self.text = source.decode(
                 coding, 'surrogateescape').translate(stray_bytes)
@@ -200,11 +204,11 @@ class Converter:
         for line in self.lines:
             self.starts.append(self.starts[-1] + len(line))
         # (line, message) of what stops the conversion.
-        self.problems = []
+        self.problems: list[tuple[int, str]] = []
         # The lines whose comments are not in the charset.
-        self.comments = []
+        self.comments: list[int] = []
 
-    def convert(self):
+    def convert(self) -> str | None:
         # The text of the converted file, or None with self.problems set.
         with warnings.catch_warnings():
             # A backslash that begins no escape, as 2.1.39 wrote it in a
@@ -213,16 +217,16 @@ class Converter:
             tree = ast.parse(self.text)
         # (start, end, literal) for the literals to write anew, and the
         # ids of the literals that were looked at.
-        self.changes = []
-        self.seen = set()
+        self.changes: list[tuple[int, int, str]] = []
+        self.seen: set[int] = set()
         for node in tree.body:
             if (isinstance(node, ast.Assign) and len(node.targets) == 1
                     and isinstance(node.targets[0], ast.Name)):
                 self._assignment(node.targets[0].id, node.value)
-        for node in ast.walk(tree):
-            if (is_string(node) and id(node) not in self.seen
-                    and not self._py2_string(node)[1]):
-                self.problems.append((node.lineno, C_(
+        for leaf in ast.walk(tree):
+            if (is_string(leaf) and id(leaf) not in self.seen
+                    and not self._py2_string(leaf)[1]):
+                self.problems.append((leaf.lineno, C_(  # type: ignore[attr-defined]
                     'a string literal that this script does not convert')))
         if self.problems:
             self.problems.sort()
@@ -247,7 +251,7 @@ class Converter:
         lines.insert(at, MARKER + '\n')
         return ''.join(lines)
 
-    def _assignment(self, name, node):
+    def _assignment(self, name: str, node: ast.expr) -> None:
         raw = self._raw(node)
         try:
             value = Storage.config_value(name, raw, self.charset)
@@ -256,7 +260,7 @@ class Converter:
             return
         self._literals(name, node, raw, value)
 
-    def _raw(self, node):
+    def _raw(self, node: ast.expr) -> Any:
         # The value that Python 2 gave the expression: bytes for a plain
         # literal.  An expression that is no literal stands for itself.
         if is_string(node):
@@ -264,17 +268,18 @@ class Converter:
         if isinstance(node, (ast.List, ast.Tuple)):
             raw = [self._raw(n) for n in node.elts]
             return raw if isinstance(node, ast.List) else tuple(raw)
-        if isinstance(node, ast.Dict) and None not in node.keys:
+        if isinstance(node, ast.Dict):
             try:
-                raw = dict([(self._raw(k), self._raw(v))
-                            for k, v in zip(node.keys, node.values)])
+                items = dict([(self._raw(k), self._raw(v))
+                              for k, v in zip(node.keys, node.values)
+                              if k is not None])
             except TypeError:
                 return node
-            if len(raw) == len(node.keys):
-                return raw
+            if len(items) == len(node.keys):
+                return items
         return node
 
-    def _literals(self, name, node, raw, value):
+    def _literals(self, name: str, node: Any, raw: Any, value: Any) -> None:
         # Note the new literals of node, whose value was raw for Python 2
         # and is value now.
         if is_string(node):
@@ -309,16 +314,18 @@ class Converter:
                 self._literals(name, kn, rk, k)
                 self._literals(name, vn, rv, v)
 
-    def _span(self, node):
+    def _span(self, node: ast.expr) -> tuple[int, int]:
         # Where the expression begins and ends in self.text: the parser
         # counts columns in the bytes of UTF-8.
-        def offset(lineno, column):
+        def offset(lineno: int, column: int) -> int:
             line = self.lines[lineno - 1].encode('utf-8')
             return self.starts[lineno - 1] + len(line[:column].decode('utf-8'))
+        assert node.end_lineno is not None
+        assert node.end_col_offset is not None
         return (offset(node.lineno, node.col_offset),
                 offset(node.end_lineno, node.end_col_offset))
 
-    def _py2_string(self, node):
+    def _py2_string(self, node: Any) -> tuple[str | bytes, bool]:
         # (value, same): the value that Python 2 gave the string literal,
         # which may be several literals in a row, and whether Python 3
         # gives the same as text.
@@ -330,7 +337,7 @@ class Converter:
         same = True
         text = False
         for token in tokens:
-            prefix = re.match(r'[A-Za-z]*', token).group(0).lower()
+            prefix = re.match(r'[A-Za-z]*', token).group(0).lower()  # type: ignore[union-attr]
             if not (token.isascii() and (
                     prefix in ('u', 'r')
                     or not prefix and '\\' not in token)):
@@ -349,7 +356,7 @@ class Converter:
             return node.value, same
         return b''.join(parts), same
 
-    def _recode(self, start, end):
+    def _recode(self, start: int, end: int) -> str:
         # What is between the literals, of which only the comments are not
         # ASCII: from the bytes it was to text in the charset.
         lineno = self.text.count('\n', 0, start) + 1
@@ -365,13 +372,13 @@ class Converter:
         return ''.join(out)
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(
             sys.argv[1:], 'c:l:eh',
             ['charset=', 'language=', 'escape', 'help'])
-    except getopt.error as msg:
-        usage(1, msg)
+    except getopt.error as e:
+        usage(1, e)
 
     charset = None
     escape = False

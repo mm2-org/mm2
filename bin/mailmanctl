@@ -93,6 +93,7 @@ Commands:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
@@ -103,6 +104,8 @@ import errno
 import pwd
 import grp
 import socket
+from types import FrameType
+from typing import NoReturn
 
 import paths
 from Mailman import mm_cfg
@@ -126,11 +129,13 @@ LOCK_LIFETIME = mm_cfg.days(1) + mm_cfg.hours(6)
 SNOOZE = mm_cfg.days(1)
 MAX_RESTARTS = 10
 
+quiet: int
+
 LogStdErr('error', 'mailmanctl', manual_reprime=0)
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -142,7 +147,7 @@ def usage(code, msg=''):
 
 
 
-def kill_watcher(sig):
+def kill_watcher(sig: int) -> None:
     try:
         fp = open(mm_cfg.PIDFILE)
         pidstr = fp.read()
@@ -166,7 +171,7 @@ def kill_watcher(sig):
 
 
 
-def get_lock_data():
+def get_lock_data() -> tuple[str, int, str]:
     # Return the hostname, pid, and tempfile
     fp = open(LOCKFILE)
     filename = os.path.split(fp.read().strip())[1]
@@ -177,7 +182,7 @@ def get_lock_data():
     return hostname, int(pid), filename
 
 
-def qrunner_state():
+def qrunner_state() -> str | int:
     # 1 if proc exists on host (but is it qrunner? ;)
     # 0 if host matches but no proc
     # hostname if hostname doesn't match
@@ -193,7 +198,7 @@ def qrunner_state():
     return 1
 
 
-def acquire_lock_1(force):
+def acquire_lock_1(force: int) -> LockFile.LockFile:
     # Be sure we can acquire the master qrunner lock.  If not, it means some
     # other master qrunner daemon is already going.
     lock = LockFile.LockFile(LOCKFILE, LOCK_LIFETIME)
@@ -212,7 +217,7 @@ def acquire_lock_1(force):
         return acquire_lock_1(force=0)
 
 
-def acquire_lock(force):
+def acquire_lock(force: int) -> LockFile.LockFile | None:
     try:
         lock = acquire_lock_1(force)
         return lock
@@ -242,10 +247,11 @@ Lock file: %(LOCKFILE)s
 Lock host: %(status)s
 
 Exiting."""), file=sys.stderr)
+        return None
 
 
 
-def start_runner(qrname, slice, count):
+def start_runner(qrname: str, slice: int, count: int) -> int:
     pid = os.fork()
     if pid:
         # parent
@@ -262,7 +268,7 @@ def start_runner(qrname, slice, count):
     raise RuntimeError('os.execl() failed')
 
 
-def start_all_runners():
+def start_all_runners() -> dict[int, tuple[str, int, int, int]]:
     kids = {}
     for qrname, count in mm_cfg.QRUNNERS:
         for slice in range(count):
@@ -274,7 +280,7 @@ def start_all_runners():
 
 
 
-def check_for_site_list():
+def check_for_site_list() -> None:
     sitelistname = mm_cfg.MAILMAN_SITE_LIST
     try:
         sitelist = MailList(sitelistname, lock=0)
@@ -284,7 +290,7 @@ def check_for_site_list():
         sys.exit(1)
 
 
-def check_privs():
+def check_privs() -> None:
     # If we're running as root (uid == 0), coerce the uid and gid to that
     # which Mailman was configured for, and refuse to run if we didn't coerce
     # the uid/gid.
@@ -309,7 +315,7 @@ def check_privs():
 
 
 
-def main():
+def main() -> None:
     global quiet
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hnusq',
@@ -440,7 +446,8 @@ def main():
         kids = start_all_runners()
         # Set up a SIGALRM handler to refresh the lock once per day.  The lock
         # lifetime is 1day+6hours so this should be plenty.
-        def sigalrm_handler(signum, frame, lock=lock):
+        def sigalrm_handler(signum: int, frame: FrameType | None,
+                            lock: LockFile.LockFile = lock) -> None:
             lock.refresh()
             signal.alarm(mm_cfg.days(1))
         signal.signal(signal.SIGALRM, sigalrm_handler)
@@ -448,7 +455,9 @@ def main():
         # Set up a SIGHUP handler so that if we get one, we'll pass it along
         # to all the qrunner children.  This will tell them to close and
         # reopen their log files
-        def sighup_handler(signum, frame, kids=kids):
+        def sighup_handler(signum: int, frame: FrameType | None,
+                           kids: dict[int, tuple[str, int, int, int]] = kids
+                           ) -> None:
             # Closing our syslog will cause it to be re-opened at the next log
             # print output.
             syslog.close()
@@ -460,7 +469,9 @@ def main():
         signal.signal(signal.SIGHUP, sighup_handler)
         # We also need to install a SIGTERM handler because that's what init
         # will kill this process with when changing run levels.
-        def sigterm_handler(signum, frame, kids=kids):
+        def sigterm_handler(signum: int, frame: FrameType | None,
+                            kids: dict[int, tuple[str, int, int, int]] = kids
+                            ) -> None:
             for pid in kids.keys():
                 try:
                     os.kill(pid, signal.SIGTERM)
@@ -471,7 +482,9 @@ def main():
         # Finally, we need a SIGINT handler which will cause the sub-qrunners
         # to exit, but the master will restart SIGINT'd sub-processes unless
         # the -n flag was given.
-        def sigint_handler(signum, frame, kids=kids):
+        def sigint_handler(signum: int, frame: FrameType | None,
+                           kids: dict[int, tuple[str, int, int, int]] = kids
+                           ) -> None:
             for pid in kids.keys():
                 os.kill(pid, signal.SIGINT)
             syslog('qrunner', 'Master watcher caught SIGINT.  Restarting.')

@@ -39,17 +39,19 @@ Where:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
 import time
 from stat import *
 import getopt
+from typing import NoReturn
 
 try:
     import gzip
 except ImportError:
-    gzip = None
+    gzip = None  # type: ignore[assignment]
 
 import paths
 # mm_cfg must be imported before the other modules, due to the side-effect of
@@ -68,7 +70,7 @@ VERBOSE = 0
 _ = i18n._
 i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -80,7 +82,7 @@ def usage(code, msg=''):
 
 
 
-def compress(txtfile):
+def compress(txtfile: str) -> None:
     if VERBOSE:
         print("gzip'ing:", txtfile)
     infp = open(txtfile, 'rb')
@@ -91,7 +93,7 @@ def compress(txtfile):
 
 
 
-def main():
+def main() -> None:
     global VERBOSE
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'vh', ['verbose', 'help'])

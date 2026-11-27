@@ -35,6 +35,7 @@ some previous version.  It knows about versions back to 1.0b4 (?).
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import os
 import sys
@@ -43,6 +44,7 @@ import errno
 import getopt
 import io
 import shutil
+from typing import Any, NoReturn
 
 import paths
 import email.errors
@@ -71,7 +73,7 @@ RECODED_SINCE = 0x20113a0
 
 # The lists that were left with a file that cannot be read, once for
 # each time one was counted as an error.
-unread = []
+unread: list[str] = []
 
 # A list whose config.pck cannot be read is such a list: it is not
 # updated from the older state in config.pck.last.
@@ -79,7 +81,7 @@ MailList.MailList.use_last_config = False
 
 
 
-def calcversions():
+def calcversions() -> tuple[int, int]:
     # Returns a tuple of (lastversion, thisversion).  If the last version
     # could not be determined, lastversion will be FRESH or NOTFRESH,
     # depending on whether this installation appears to be fresh or not.  The
@@ -109,14 +111,14 @@ def calcversions():
 
 
 
-def makeabs(relpath):
+def makeabs(relpath: str) -> str:
     return os.path.join(mm_cfg.PREFIX, relpath)
 
-def make_varabs(relpath):
+def make_varabs(relpath: str) -> str:
     return os.path.join(mm_cfg.VAR_PREFIX, relpath)
 
 
-def move_language_templates(mlist):
+def move_language_templates(mlist: MailList.MailList) -> None:
     listname = mlist.internal_name()
     print(C_('Fixing language templates: %(listname)s'))
     # Mailman 2.1 has a new cascading search for its templates, defined and
@@ -203,7 +205,7 @@ def move_language_templates(mlist):
 
 
 
-def dolist(listname):
+def dolist(listname: str) -> int:
     errors = 0
     try:
         mlist = MailList.MailList(listname, lock=0)
@@ -425,7 +427,7 @@ script.
 
 
 
-def archive_path_fixer(unused_arg, dir, files):
+def archive_path_fixer(unused_arg: str, dir: str, files: list[str]) -> None:
     # Called for each directory under the old html archives to fix the
     # perms of its entries.
     for f in files:
@@ -438,7 +440,7 @@ def archive_path_fixer(unused_arg, dir, files):
         elif os.path.isfile(abs):
             os.chmod(abs, 0o664)
 
-def remove_old_sources(module):
+def remove_old_sources(module: str) -> None:
     # Also removes old directories.
     src = '%s/%s' % (mm_cfg.PREFIX, module)
     pyc = src + "c"
@@ -458,7 +460,7 @@ def remove_old_sources(module):
             print(C_("couldn't remove old file %(pyc)s -- %(rest)s"))
 
 
-def update_qfiles():
+def update_qfiles() -> None:
     print(C_('updating old qfiles'))
     prefix = repr(time.time()) + '+'
     # Be sure the qfiles/in directory exists (we don't really need the
@@ -499,7 +501,7 @@ def update_qfiles():
                     continue
                 if ext == '.pck' and is_current(filepath):
                     continue
-                old = []
+                old: list[str] = []
                 msg, data = dequeue(filebase, old)
                 if msg is not None and data is not None:
                     sb.enqueue(msg, data)
@@ -515,7 +517,7 @@ def update_qfiles():
 
 
 # Implementations taken from the pre-2.1.5 Switchboard
-def ext_read(filename):
+def ext_read(filename: str) -> dict[str, Any]:
     fp = open(filename, 'rb')
     try:
         d = Storage.queue_metadata_from_raw(Storage.load_marshal(fp))
@@ -538,13 +540,14 @@ def ext_read(filename):
     return d
 
 
-def unreadable(path, error):
+def unreadable(path: str, error: object) -> None:
     # A file that cannot be read is left where it is.
     print(C_('Warning!  Cannot read %(path)s, leaving it in place: '
              '%(error)s'))
 
 
-def unread_list(listname, name, error='see logs/error'):
+def unread_list(listname: str, name: str,
+                error: object = 'see logs/error') -> int:
     # A list with a file that cannot be read is left as it is, and the
     # upgrade goes on with the next one.  Returns the number of errors.
     unreadable(os.path.join(mm_cfg.LIST_DATA_DIR, listname, name), error)
@@ -552,7 +555,7 @@ def unread_list(listname, name, error='see logs/error'):
     return 1
 
 
-def is_current(pckfile):
+def is_current(pckfile: str) -> bool:
     # Is this the queue entry that Switchboard.enqueue() writes now?
     try:
         with open(pckfile, 'rb') as fp:
@@ -562,7 +565,8 @@ def is_current(pckfile):
     return data.get('version') == mm_cfg.QFILE_SCHEMA_VERSION
 
 
-def dequeue(filebase, old):
+def dequeue(filebase: str, old: list[str]
+            ) -> tuple[Message.Message | None, dict[str, Any] | None]:
     # Calculate the .db and .msg filenames from the given filebase.
     msgfile = os.path.join(filebase + '.msg')
     pckfile = os.path.join(filebase + '.pck')
@@ -580,7 +584,7 @@ def dequeue(filebase, old):
     except EnvironmentError as e:
         if e.errno != errno.ENOENT: raise
         data = {}
-        dbfile = None
+        dbfile = None  # type: ignore[assignment]
     except Storage.CorruptDataError as e:
         unreadable(dbfile, e)
         return None, None
@@ -623,6 +627,7 @@ def dequeue(filebase, old):
                 # MIME encapsulation was broken.  For now, there's not
                 # much we can do about it.
                 print(C_('message is unparsable: %(filebase)s'))
+                assert msgfp is not None
                 msgfp.close()
                 msgfp = None
                 if mm_cfg.QRUNNER_SAVE_BAD_MESSAGES:
@@ -633,8 +638,9 @@ def dequeue(filebase, old):
                         mm_cfg.BADQUEUE_DIR, filebase + '.txt'))
                 else:
                     os.unlink(msgfile)
-                msg = data = None
+                msg = data = None  # type: ignore[assignment]
         except Storage.CorruptDataError as e:
+            assert msgfp is not None
             if os.fstat(msgfp.fileno()).st_size:
                 unreadable(pckfile, e)
                 return None, None
@@ -650,9 +656,10 @@ def dequeue(filebase, old):
 
 
 
-def update_pending():
+def update_pending() -> int:
     file20 = os.path.join(mm_cfg.DATA_DIR, 'pending_subscriptions.db')
     file214 = os.path.join(mm_cfg.DATA_DIR, 'pending.pck')
+    db: dict[Any, Any] | None
     db = raw214 = None
     errors = 0
     # A file that cannot be read is kept.
@@ -703,10 +710,10 @@ def update_pending():
     # is a member of.  For the HELD_MESSAGE operation, we can check the list's
     # requests.pck file for correlation.  Evictions will take care of any
     # misdirected pendings.
-    reenables_by_list = {}
-    addrops_by_address = {}
-    holds_by_id = {}
-    subs_by_address = {}
+    reenables_by_list: dict[str, list[tuple[Any, Any]]] = {}
+    addrops_by_address: dict[str, list[tuple[Any, Any]]] = {}
+    holds_by_id: dict[Any, tuple[Any, Any]] = {}
+    subs_by_address: dict[str, list[tuple[Any, Any]]] = {}
     for key, val in db.items():
         if key in ('evictions', 'version'):
             continue
@@ -798,7 +805,7 @@ def update_pending():
 
 
 
-def recode_site_templates():
+def recode_site_templates() -> None:
     # Mailman 2.1.18 and older wrote Romanian and Russian in their old
     # charsets; the templates of a list are recoded with its
     # configuration (versions.RecodeTemplates()).  A later release left
@@ -820,7 +827,7 @@ def recode_site_templates():
 
 
 
-def main():
+def main() -> int | None:
     errors = 0
     # get rid of old stuff
     print(C_('getting rid of old source files'))
@@ -835,7 +842,7 @@ def main():
     listnames = Utils.list_names()
     if not listnames:
         print(C_('no lists == nothing to do, exiting'))
-        return
+        return None
     #
     # for people with web archiving, make sure the directories
     # in the archiving are set with proper perms for b6.
@@ -934,7 +941,7 @@ NOTE NOTE NOTE NOTE NOTE
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:

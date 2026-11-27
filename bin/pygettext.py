@@ -138,6 +138,7 @@ If `inputfile' is -, standard input is read.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import os
 import sys
@@ -146,13 +147,15 @@ import getopt
 import tokenize
 import operator
 from functools import reduce
+from collections.abc import Callable
+from typing import Any, NoReturn, TextIO
 
 # for selftesting
 try:
-    import fintl
+    import fintl  # type: ignore[import-not-found]
     _ = fintl.gettext
 except ImportError:
-    def _(s): return s
+    def _(s: str) -> str: return s
 
 __version__ = '1.4'
 
@@ -185,7 +188,7 @@ msgstr ""
 ''')
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -197,9 +200,9 @@ def usage(code, msg=''):
 
 
 
-escapes = []
+escapes: list[str] = []
 
-def make_escapes(pass_iso8859):
+def make_escapes(pass_iso8859: int) -> None:
     global escapes
     if pass_iso8859:
         # Allow iso-8859 characters to pass through so that e.g. 'msgid
@@ -220,20 +223,20 @@ def make_escapes(pass_iso8859):
     escapes[ord('\"')] = '\\"'
 
 
-def escape(s):
+def escape(s: str) -> str:
     global escapes
-    s = list(s)
+    s = list(s)  # type: ignore[assignment]
     for i in range(len(s)):
-        s[i] = escapes[ord(s[i])]
+        s[i] = escapes[ord(s[i])]  # type: ignore[index]
     return EMPTYSTRING.join(s)
 
 
-def safe_eval(s):
+def safe_eval(s: str) -> Any:
     # unwrap quotes, safely
     return eval(s, {'__builtins__':{}}, {})
 
 
-def normalize(s):
+def normalize(s: str) -> str:
     # This converts the various Python string types into a format that is
     # appropriate for .po files, namely much closer to C style.
     lines = s.split('\n')
@@ -252,23 +255,24 @@ def normalize(s):
 
 
 class TokenEater:
-    def __init__(self, options):
+    def __init__(self, options: Any) -> None:
         self.__options = options
-        self.__messages = {}
-        self.__state = self.__waiting
-        self.__data = []
+        self.__messages: dict[str, dict[tuple[str | None, int], int]] = {}
+        self.__state: Callable[[int, str, int], None] = self.__waiting
+        self.__data: list[str] = []
         self.__lineno = -1
         self.__freshmodule = 1
-        self.__curfile = None
+        self.__curfile: str | None = None
 
-    def __call__(self, ttype, tstring, stup, etup, line):
+    def __call__(self, ttype: int, tstring: str, stup: tuple[int, int],
+                 etup: tuple[int, int], line: str) -> None:
         # dispatch
 ##        import token
 ##        print >> sys.stderr, 'ttype:', token.tok_name[ttype], \
 ##              'tstring:', tstring
         self.__state(ttype, tstring, stup[0])
 
-    def __waiting(self, ttype, tstring, lineno):
+    def __waiting(self, ttype: int, tstring: str, lineno: int) -> None:
         opts = self.__options
         # Do docstring extractions, if enabled
         if opts.docstrings and not opts.nodocstrings.get(self.__curfile):
@@ -287,12 +291,13 @@ class TokenEater:
         if ttype == tokenize.NAME and tstring in opts.keywords:
             self.__state = self.__keywordseen
 
-    def __suiteseen(self, ttype, tstring, lineno):
+    def __suiteseen(self, ttype: int, tstring: str, lineno: int) -> None:
         # ignore anything until we see the colon
         if ttype == tokenize.OP and tstring == ':':
             self.__state = self.__suitedocstring
 
-    def __suitedocstring(self, ttype, tstring, lineno):
+    def __suitedocstring(self, ttype: int, tstring: str,
+                         lineno: int) -> None:
         # ignore any intervening noise
         if ttype == tokenize.STRING:
             self.__addentry(safe_eval(tstring), lineno, isdocstring=1)
@@ -302,7 +307,7 @@ class TokenEater:
             # there was no class docstring
             self.__state = self.__waiting
 
-    def __keywordseen(self, ttype, tstring, lineno):
+    def __keywordseen(self, ttype: int, tstring: str, lineno: int) -> None:
         if ttype == tokenize.OP and tstring == '(':
             self.__data = []
             self.__lineno = lineno
@@ -310,7 +315,7 @@ class TokenEater:
         else:
             self.__state = self.__waiting
 
-    def __openseen(self, ttype, tstring, lineno):
+    def __openseen(self, ttype: int, tstring: str, lineno: int) -> None:
         if ttype == tokenize.OP and tstring == ')':
             # We've seen the last of the translatable strings.  Record the
             # line number of the first line of the strings and update the list 
@@ -323,18 +328,19 @@ class TokenEater:
             self.__data.append(safe_eval(tstring))
         # TBD: should we warn if we seen anything else?
 
-    def __addentry(self, msg, lineno=None, isdocstring=0):
+    def __addentry(self, msg: str, lineno: int | None = None,
+                   isdocstring: int = 0) -> None:
         if lineno is None:
             lineno = self.__lineno
         if not msg in self.__options.toexclude:
             entry = (self.__curfile, lineno)
             self.__messages.setdefault(msg, {})[entry] = isdocstring
 
-    def set_filename(self, filename):
+    def set_filename(self, filename: str) -> None:
         self.__curfile = filename
         self.__freshmodule = 1
 
-    def write(self, fp):
+    def write(self, fp: TextIO) -> None:
         options = self.__options
         timestamp = time.ctime(time.time())
         # The time stamp in the header doesn't have the same format as that
@@ -343,7 +349,8 @@ class TokenEater:
               file=fp)
         # Sort the entries.  First sort each particular entry's keys, then
         # sort all the entries by their first item.
-        reverse = {}
+        reverse: dict[tuple[tuple[str | None, int], ...],
+                      list[tuple[str, dict[tuple[str | None, int], int]]]] = {}
         for k, v in self.__messages.items():
             keys = sorted(v.keys())
             reverse.setdefault(tuple(keys), []).append((k, v))
@@ -361,7 +368,7 @@ class TokenEater:
                 # k is the message string, v is a dictionary-set of (filename,
                 # lineno) tuples.  We want to sort the entries in v first by
                 # file name and then by line number.
-                v = sorted(v.keys())
+                v = sorted(v.keys())  # type: ignore[assignment]
                 if not options.writelocations:
                     pass
                 # location comments are different b/w Solaris and GNU:
@@ -392,7 +399,7 @@ class TokenEater:
 
 
 
-def main():
+def main() -> None:
     global default_keywords
     try:
         opts, args = getopt.getopt(
@@ -415,16 +422,17 @@ def main():
         # defaults
         extractall = 0 # FIXME: currently this option has no effect at all.
         escape = 0
-        keywords = []
+        keywords: list[str] = []
         outpath = ''
         outfile = 'messages.pot'
         writelocations = 1
-        locationstyle = GNU
+        locationstyle: int | None = GNU
         verbose = 0
         width = 78
         excludefilename = ''
         docstrings = 0
-        nodocstrings = {}
+        nodocstrings: dict[str, int] = {}
+        toexclude: list[str]
 
     options = Options()
     locations = {'gnu' : options.GNU,
@@ -472,7 +480,7 @@ def main():
         elif opt in ('-x', '--exclude-file'):
             options.excludefilename = arg
         elif opt in ('-X', '--no-docstrings'):
-            fp = open(arg)
+            fp: TextIO = open(arg)
             try:
                 while 1:
                     line = fp.readline()
@@ -518,7 +526,7 @@ def main():
         try:
             eater.set_filename(filename)
             try:
-                tokenize.tokenize(fp.readline, eater)
+                tokenize.tokenize(fp.readline, eater)  # type: ignore[call-arg, arg-type]
             except tokenize.TokenError as e:
                 print('%s: %s, line %d, column %d' % (
                     e.args[0], filename, e.args[1][0], e.args[1][1]),

@@ -39,17 +39,22 @@ If run standalone, it prints this help text and exits.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
+from typing import TYPE_CHECKING, NoReturn
 
 import paths
 from Mailman import mm_cfg
 from Mailman.i18n import C_
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     print(C_(__doc__.replace('%', '%%')))
     if msg:
         print(msg)
@@ -57,7 +62,7 @@ def usage(code, msg=''):
 
 
 
-def fix_url(mlist, *args):
+def fix_url(mlist: MailList, *args: str) -> None:
     try:
         opts, args = getopt.getopt(args, 'u:v', ['urlhost=', 'verbose'])
     except getopt.error as msg:

@@ -34,18 +34,23 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
+from typing import TYPE_CHECKING, NoReturn
 
 import paths
 from Mailman import Utils
 from Mailman.i18n import C_
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -57,14 +62,14 @@ def usage(code, msg=''):
 
 
 
-def reset_pw(mlist, *args):
+def reset_pw(mlist: MailList, *args: str) -> None:
     try:
         opts, args = getopt.getopt(args, 'v', ['verbose'])
     except getopt.error as msg:
         usage(1, msg)
 
     verbose = False
-    for opt, args in opts:
+    for opt, args in opts:  # type: ignore[assignment]
         if opt in ('-v', '--verbose'):
             verbose = True
 

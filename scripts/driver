@@ -19,8 +19,14 @@
 
 # This better succeed.  If this fails, Python is royally screwed so we might
 # as well let the Web server give us a fatal and obtrusive error.
+from __future__ import annotations
+
 import os
 import sys
+from typing import TYPE_CHECKING, TextIO
+
+if TYPE_CHECKING:
+    from Mailman.Logging.StampedLogger import StderrLogger
 
 # From here on we are as bulletproof as possible!
 
@@ -33,7 +39,7 @@ import sys
 STEALTH_MODE = 1
 
 # This will be set to the entity escaper.
-def websafe(s):
+def websafe(s: str) -> str:
     return s
 
 
@@ -59,7 +65,7 @@ def websafe(s):
 
 
 
-def run_main():
+def run_main() -> None:
     global STEALTH_MODE, websafe
 
     # These will ensure that even if something between now and the
@@ -109,7 +115,7 @@ def run_main():
                 sys.stdout = tempstdout
                 # Check for a valid request method.
                 request_method = os.environ.get('REQUEST_METHOD')
-                if not request_method.lower() in ['get', 'post', 'head']:
+                if not request_method.lower() in ['get', 'post', 'head']:  # type: ignore[union-attr]
                     print('Status: 405 Method not allowed')
                     print('Content-type: text/plain')
                     print()
@@ -130,23 +136,24 @@ def run_main():
 
 
 
-def ascii_environ():
+def ascii_environ() -> None:
     # Decode the CGI environment as ASCII with surrogate escapes, so that
     # write_output() gives back its non-ASCII bytes unchanged, as Python 2
     # did, whatever the charset of the page.
     env = os.environ
-    def decode(value):
+    def decode(value: bytes) -> str:
         return value.decode('ascii', 'surrogateescape')
-    os.environ = os._Environ(env._data, env.encodekey, decode,
-                             env.encodevalue, decode)
+    os.environ = os._Environ(env._data, env.encodekey, decode,  # type: ignore[attr-defined, arg-type]
+                             env.encodevalue, decode)  # type: ignore[arg-type]
 
 
 
-def write_output(text):
+def write_output(text: str) -> None:
     # The body goes out in the charset its Content-Type names (us-ascii by
     # default), by the rules of Utils.encode_text().
     import re
     from Mailman.Utils import encode_text
+    body: str | bytes
     head, sep, body = text.partition('\n\n')
     charset = 'us-ascii'
     html = True
@@ -160,7 +167,8 @@ def write_output(text):
     try:
         body = encode_text(body, charset, html)
     except LookupError:
-        body = encode_text(body, 'us-ascii', html)
+        body = encode_text(body, 'us-ascii', html)  # type: ignore[arg-type]
+    assert sys.__stdout__ is not None
     out = sys.__stdout__.buffer
     out.write(encode_text(head + sep, 'us-ascii') + body)
     out.flush()
@@ -171,14 +179,14 @@ def write_output(text):
 # and the other will always be the log file.  It is assumed that stdout is an
 # HTML sink and the log file is a plain text sink.
 
-def print_traceback(logfp=None):
+def print_traceback(logfp: TextIO | StderrLogger | None = None) -> None:
     if logfp is None:
         logfp = sys.__stderr__
 
     try:
         import traceback
     except ImportError:
-        traceback = None
+        traceback = None  # type: ignore[assignment]
     try:
         from Mailman.mm_cfg import VERSION
     except:
@@ -215,7 +223,7 @@ a description of what happened.  Thanks!
                 print(websafe(line), end='')
         else:
             print('[failed to import module traceback]')
-            print('[exc: %s, var: %s]' % [websafe(x) for x in exc_info[0:2]])
+            print('[exc: %s, var: %s]' % [websafe(x) for x in exc_info[0:2]])  # type: ignore[arg-type]
         print('\n\n</pre></body>')
     else:
         print('''<p>Please inform the webmaster for this site of this
@@ -225,14 +233,14 @@ Mailman error logs or the web server logs.''')
 
 
 
-def print_environment(logfp=None):
+def print_environment(logfp: TextIO | StderrLogger | None = None) -> None:
     if logfp is None:
         logfp = sys.__stderr__
 
     try:
         import os
     except ImportError:
-        os = None
+        os = None  # type: ignore[assignment]
 
     # Write some information about our Python executable to the log file.
     print('[----- Python Information -----]', file=logfp)

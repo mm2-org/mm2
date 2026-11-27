@@ -99,12 +99,14 @@ Note that listnames are forced to lowercase.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
 import getpass
 import locale
 import getopt
+from typing import NoReturn
 
 import paths
 from Mailman import mm_cfg
@@ -121,7 +123,7 @@ PROGRAM = sys.argv[0]
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -133,13 +135,13 @@ def usage(code, msg=''):
 
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hqal:u:e:',
                                    ['help', 'quiet', 'automate', 'language=',
                                     'urlhost=', 'emailhost='])
-    except getopt.error as msg:
-        usage(1, msg)
+    except getopt.error as e:
+        usage(1, e)
 
     lang = mm_cfg.DEFAULT_SERVER_LANGUAGE
     quiet = False

@@ -57,10 +57,12 @@ displayed.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import re
 import getopt
+from typing import NoReturn
 
 import paths
 from Mailman import Utils
@@ -73,7 +75,7 @@ AS_OWNER = 0x02
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -85,13 +87,13 @@ def usage(code, msg=''):
 
 
 
-def scanlists(options):
+def scanlists(options: Options) -> dict[str, dict[str, int]]:
     cres = []
     for r in options.regexps:
         cres.append(re.compile(r, re.IGNORECASE | re.ASCII))
     #
     # dictionary of {address, (listname, ownerp)}
-    matches = {}
+    matches: dict[str, dict[str, int]] = {}
     for listname in options.listnames:
         try:
             mlist = MailList.MailList(listname, lock=0)
@@ -124,10 +126,11 @@ def scanlists(options):
 
 class Options:
     listnames = Utils.list_names()
-    owners = None
+    owners: int | None = None
+    regexps: list[str]
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'l:x:wh',
                                    ['listname=', 'exclude=', 'owners',

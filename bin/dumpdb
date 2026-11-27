@@ -46,10 +46,12 @@ Python pickle.  In either case, if you want to override the default assumption
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
 import pprint
+from typing import Any, NoReturn
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
@@ -61,7 +63,7 @@ COMMASPACE = ', '
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -73,7 +75,7 @@ def usage(code, msg=''):
 
 
 
-def main():
+def main() -> list[Any]:
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'mphn',
                                    ['marshal', 'pickle', 'help', 'noprint'])
@@ -118,7 +120,7 @@ def main():
     else:
         typename = 'pickle'
     # The text of a message goes out with the bytes it came with.
-    sys.stdout.reconfigure(errors='surrogateescape')
+    sys.stdout.reconfigure(errors='surrogateescape')  # type: ignore[union-attr]
     fp = open(filename, 'rb')
     m = []
     try:

@@ -24,12 +24,18 @@ This script is intended to be run as a bin/withlist script, i.e.
 """
 
 from __future__ import print_function
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 import paths
 from Mailman import Utils
 from Mailman.i18n import C_
 
-def convert(mlist):
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
+def convert(mlist: MailList) -> None:
     for attr in ('msg_header', 'msg_footer', 'digest_header', 'digest_footer',
                  'autoresponse_postings_text', 'autoresponse_admin_text',
                  'autoresponse_request_text'):

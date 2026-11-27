@@ -25,6 +25,7 @@ Errors are redirected to logs/errors.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 
@@ -39,7 +40,7 @@ LogStdErr('error', 'mailcmd')
 
 
 
-def main():
+def main() -> None:
     try:
         listname = sys.argv[1]
     except IndexError:

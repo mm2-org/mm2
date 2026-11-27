@@ -77,9 +77,11 @@ Where `options' are:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import re
 import sys
+from typing import NoReturn
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
@@ -94,7 +96,7 @@ from Mailman.i18n import C_
 
 PROGRAM = sys.argv[0]
 
-def usage(code, msg=''):
+def usage(code: int, msg: str = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -106,12 +108,12 @@ def usage(code, msg=''):
 
 
 
-def asciiname(name):
+def asciiname(name: str | None) -> str:
     # A name is printed in ASCII, as 2.1.39 does.
     return re.sub(r'[^\0-\177]', '?', name or '')
 
 
-def yesno(opt):
+def yesno(opt: str) -> int:
     i = opt.find('=')
     yesno = opt[i+1:].lower()
     if yesno in ('y', 'yes'):
@@ -123,7 +125,7 @@ def yesno(opt):
         # no return
 
 
-def main():
+def main() -> None:
     dryrun = 0
     digest = 0
     welcome = None
@@ -192,6 +194,7 @@ def main():
     # The lines are kept as the bytes read, those outside ASCII as
     # surrogate escapes: an address is bytes, and a name is text in the
     # charset of the list, which is not open yet.
+    filemembers: list[bytes] | list[str] | list[tuple[str, str]]
     if filename == '-':
         filemembers = sys.stdin.buffer.readlines()
     else:
@@ -240,7 +243,7 @@ def main():
         addrs = {}
         needsadding = {}
         matches = {}
-        for addr in mlist.getMemberCPAddresses(mlist.getMembers()):
+        for addr in mlist.getMemberCPAddresses(mlist.getMembers()):  # type: ignore[assignment]
             addrs[Utils.lower_ascii(addr)] = addr
 
         for name, addr in filemembers:

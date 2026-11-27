@@ -73,9 +73,11 @@ followed by digest members, but no indication is given as to address status.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import re
 import sys
+from typing import BinaryIO, NoReturn
 
 import paths
 from Mailman import mm_cfg
@@ -97,7 +99,7 @@ WHYCHOICES = {'enabled' : MemberAdaptor.ENABLED,
               }
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -109,26 +111,26 @@ def usage(code, msg=''):
 
 
 
-def asciiname(name):
+def asciiname(name: str | None) -> str:
     # A name is printed in ASCII, as 2.1.39 does.
     return re.sub(r'[^\0-\177]', '?', name or '')
 
 
-def printaddr(fp, line):
+def printaddr(fp: BinaryIO, line: str) -> None:
     # The bytes of an address outside ASCII (surrogate escapes) are
     # written as they are; an address with characters outside ASCII
     # cannot be written (see -u).
     fp.write(line.encode('ascii', 'surrogateescape') + b'\n')
 
 
-def isinvalid(addr):
+def isinvalid(addr: str) -> bool:
     try:
         Utils.ValidateEmail(addr)
         return False
     except Errors.EmailAddressError:
         return True
 
-def isunicode(addr):
+def isunicode(addr: str) -> bool:
     # What -u can still find of the addresses that Mailman 2.1 stored
     # as Unicode objects: those with a character outside ASCII (a byte
     # outside ASCII of a string object is a surrogate escape).
@@ -136,7 +138,8 @@ def isunicode(addr):
 
 
 
-def whymatches(mlist, addr, why):
+def whymatches(mlist: MailList.MailList, addr: str,
+               why: str | None) -> bool:
     # Return true if the `why' matches the reason the address is enabled, or
     # in the case of why is None, that they are disabled for any reason
     # (i.e. not enabled).
@@ -147,7 +150,7 @@ def whymatches(mlist, addr, why):
 
 
 
-def main():
+def main() -> None:
     # Because of the optional arguments, we can't use getopt. :(
     outfile = None
     regular = None
@@ -238,7 +241,7 @@ def main():
 
     if outfile:
         try:
-            fp = open(outfile, 'wb')
+            fp: BinaryIO = open(outfile, 'wb')
         except IOError:
             print(C_(
                   'Could not open file for writing:'), outfile,
@@ -259,8 +262,8 @@ def main():
 
     if preserve:
         # Convert to the case preserved addresses
-        rmembers = mlist.getMemberCPAddresses(rmembers)
-        dmembers = mlist.getMemberCPAddresses(dmembers)
+        rmembers = mlist.getMemberCPAddresses(rmembers)  # type: ignore[assignment]
+        dmembers = mlist.getMemberCPAddresses(dmembers)  # type: ignore[assignment]
 
     if invalidonly or unicodeonly or moderatedonly or nonmoderatedonly:
         all = rmembers + dmembers

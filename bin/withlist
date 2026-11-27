@@ -120,12 +120,15 @@ and run this from the command line:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import os
 import sys
 import code
 import getopt
 from atexit import register
+from collections.abc import Callable
+from typing import Any, NoReturn
 
 import paths
 from Mailman import Errors
@@ -135,7 +138,7 @@ from Mailman.i18n import C_
 
 
 # `m' will be the MailList object and `r' will be the results of the callable
-m = None
+m: MailList.MailList | None = None
 r = None
 VERBOSE = True
 LOCK = False
@@ -146,7 +149,7 @@ sys.path.append(os.path.dirname(sys.argv[0]))
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -157,7 +160,7 @@ def usage(code, msg=''):
     sys.exit(code)
 
 
-def atexit():
+def atexit() -> None:
     """Unlock a locked list, but do not implicitly Save() it.
 
     This does not get run if the interpreter exits because of a signal, or if
@@ -179,7 +182,8 @@ def atexit():
 
 
 
-def do_list(listname, args, func):
+def do_list(listname: str, args: list[str],
+            func: Callable[..., Any] | None) -> Any:
     global m
     # first try to open mailing list
     if VERBOSE:
@@ -202,7 +206,7 @@ def do_list(listname, args, func):
 
 
 
-def main():
+def main() -> None:
     global VERBOSE
     global LOCK
     global r

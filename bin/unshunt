@@ -33,9 +33,11 @@ will result in losing all the messages in that queue.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
+from typing import NoReturn
 
 import paths
 from Mailman import mm_cfg
@@ -44,7 +46,7 @@ from Mailman.i18n import C_
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -56,11 +58,11 @@ def usage(code, msg=''):
 
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'h', ['help'])
-    except getopt.error as msg:
-        usage(1, msg)
+    except getopt.error as e:
+        usage(1, e)
 
     for opt, arg in opts:
         if opt in ('-h', '--help'):

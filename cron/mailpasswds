@@ -38,12 +38,14 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 # This puppy should probably do lots of logging.
 import sys
 import os
 import errno
 import getopt
+from typing import NoReturn
 
 import paths
 # mm_cfg must be imported before the other modules, due to the side-effect of
@@ -68,7 +70,7 @@ _ = i18n._
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -80,25 +82,25 @@ def usage(code, msg=''):
 
 
 
-def ljust(s, width, charset):
+def ljust(s: str, width: int, charset: str) -> str:
     # s padded to width as Python 2 padded the bytes of s in charset.
     return s + ' ' * (width - len(Utils.encode_text(s, charset)))
 
 
 
-def tounicode(s, enc):
+def tounicode(s: str, enc: str) -> str:
     # Bytes (surrogate escapes in the text) that are not valid in enc
     # become a replacement character, which is sent as a question mark.
     return Utils.encode_text(s, enc).decode(enc, 'replace')
 
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'l:h',
                                    ['listname=', 'help'])
-    except getopt.error as msg:
-        usage(1, msg)
+    except getopt.error as e:
+        usage(1, e)
 
     if args:
         usage(1)
@@ -130,7 +132,7 @@ def main():
     # Group lists by host_name if VIRTUAL_HOST_OVERVIEW is true, otherwise
     # there's only one key in this dictionary: mm_cfg.DEFAULT_EMAIL_HOST.  The
     # values are lists of the unlocked MailList instances.
-    byhost = {}
+    byhost: dict[str, list[MailList.MailList]] = {}
     for listname in listnames:
         mlist = MailList.MailList(listname, lock=0)
         if not mlist.send_reminders:
@@ -147,7 +149,7 @@ def main():
     # entry has the form (listaddr, password, optionsurl)
     for host in byhost.keys():
         # Site owner is `mailman@dom.ain'
-        userinfo = {}
+        userinfo: dict[str, list[tuple[str, str, str, str]]] = {}
         for mlist in byhost[host]:
             listaddr = mlist.GetListEmail()
             for member in mlist.getMembers():
@@ -183,7 +185,7 @@ def main():
             # again, there's no clear winner.  Just take the first one in this
             # case.
             table = []
-            langs = {}
+            langs: dict[str, int] = {}
             for listaddr, password, optionsurl, lang in userinfo[addr]:
                 langs[lang] = langs.get(lang, 0) + 1
                 # If the list address is really long, break it across two
@@ -239,7 +241,7 @@ def main():
             # list, but we also want to be sure that the apparent host name is
             # the current virtual host.  Look in CookHeaders.py for why this
             # trick works.  Blarg.
-            msg.send(sitelist, **{'errorsto': sitebounce,
+            msg.send(sitelist, **{'errorsto': sitebounce,  # type: ignore[arg-type]
                                   '_nolist' : 1,
                                   'verp'    : mm_cfg.VERP_PASSWORD_REMINDERS,
                                   })

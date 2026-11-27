@@ -66,9 +66,11 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
+from typing import Any, NoReturn
 
 import paths
 from Mailman import mm_cfg
@@ -85,7 +87,7 @@ SPACE = ' '
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -97,10 +99,10 @@ def usage(code, msg=''):
 
 
 
-_listcache = {}
+_listcache: dict[str, MailList.MailList] = {}
 
-def openlist(listname):
-    missing = []
+def openlist(listname: str) -> MailList.MailList:
+    missing: Any = []
     mlist = _listcache.get(listname, missing)
     if mlist is missing:
         try:
@@ -112,14 +114,14 @@ def openlist(listname):
 
 
 
-def main():
+def main() -> None:
     # Parse options
     try:
         opts, args = getopt.getopt(
             sys.argv[1:], 'ad:l:p:qh',
             ['all', 'domain=', 'listname=', 'password=', 'quiet', 'help'])
-    except getopt.error as msg:
-        usage(1, msg)
+    except getopt.error as e:
+        usage(1, e)
 
     # defaults
     listnames = {}

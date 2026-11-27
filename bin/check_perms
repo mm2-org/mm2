@@ -27,6 +27,7 @@ permission problems found.  With -v be verbose.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import os
 import sys
@@ -35,6 +36,7 @@ import grp
 import errno
 import getopt
 from stat import *
+from typing import NoReturn
 
 try:
     import paths
@@ -74,25 +76,25 @@ PRIVATEPERMS = QFILEPERMS
 
 
 
-def py2oct(n):
+def py2oct(n: int) -> str:
     # oct() of Python 2: 02775, not 0o2775.
     if n:
         return '0%o' % n
     return '0'
 
-def statmode(path):
+def statmode(path: str) -> int:
     return os.stat(path)[ST_MODE]
 
-def statgidmode(path):
+def statgidmode(path: str) -> tuple[int, int]:
     stat = os.stat(path)
     return stat[ST_MODE], stat[ST_GID]
 
-seen = {}
+seen: dict[str, bool] = {}
 
 # libc's getgrgid re-opens /etc/group each time :(
-_gidcache = {}
+_gidcache: dict[int, grp.struct_group] = {}
 
-def getgrgid(gid):
+def getgrgid(gid: int) -> grp.struct_group:
     data = _gidcache.get(gid)
     if data is None:
         data = grp.getgrgid(gid)
@@ -101,7 +103,7 @@ def getgrgid(gid):
 
 
 
-def checkwalk(arg, dirname, names):
+def checkwalk(arg: State, dirname: str, names: list[str]) -> None:
     # Short-circuit duplicates
     if dirname in seen:
         return
@@ -180,7 +182,7 @@ def checkwalk(arg, dirname, names):
                 else:
                     print()
 
-def checkall():
+def checkall() -> None:
     # first check PREFIX
     if STATE.VERBOSE:
         prefix = mm_cfg.PREFIX
@@ -208,7 +210,7 @@ def checkall():
         for dirpath, dirnames, filenames in os.walk(d):
             checkwalk(STATE, dirpath, dirnames + filenames)
 
-def checkarchives():
+def checkarchives() -> None:
     private = mm_cfg.PRIVATE_ARCHIVE_FILE_DIR
     if STATE.VERBOSE:
         print(C_('checking perms on %(private)s'))
@@ -233,7 +235,7 @@ Warning: Private archive directory is other-executable (o+x).
 
 MBOXPERMS = S_IRGRP | S_IWGRP | S_IRUSR | S_IWUSR
 
-def checkmboxfile(mboxdir):
+def checkmboxfile(mboxdir: str) -> None:
     absdir = os.path.join(mm_cfg.PRIVATE_ARCHIVE_FILE_DIR, mboxdir)
     for f in os.listdir(absdir):
         if not f.endswith('.mbox'):
@@ -249,7 +251,7 @@ def checkmboxfile(mboxdir):
             else:
                 print()
 
-def checkarchivedbs():
+def checkarchivedbs() -> None:
     # The archives/private/listname/database file must not be other readable
     # or executable otherwise those files will be accessible when the archives
     # are public.  That may not be a horrible breach, but let's close this off
@@ -272,7 +274,7 @@ def checkarchivedbs():
             else:
                 print()
 
-def checkcgi():
+def checkcgi() -> None:
     cgidir = os.path.join(mm_cfg.EXEC_PREFIX, 'cgi-bin')
     if STATE.VERBOSE:
         print(C_('checking cgi-bin permissions'))
@@ -291,7 +293,7 @@ def checkcgi():
             else:
                 print()
 
-def checkmail():
+def checkmail() -> None:
     wrapper = os.path.join(mm_cfg.WRAPPER_DIR, 'mailman')
     if STATE.VERBOSE:
         print(C_('checking set-gid for %(wrapper)s'))
@@ -303,7 +305,7 @@ def checkmail():
             print(C_('(fixing)'))
             os.chmod(wrapper, mode | S_ISGID)
 
-def checkadminpw():
+def checkadminpw() -> None:
     for pwfile in (os.path.join(mm_cfg.DATA_DIR, 'adm.pw'),
                    os.path.join(mm_cfg.DATA_DIR, 'creator.pw')):
         targetmode = S_IFREG | S_IRUSR | S_IWUSR | S_IRGRP
@@ -325,7 +327,7 @@ def checkadminpw():
             else:
                 print()
 
-def checkmta():
+def checkmta() -> None:
     if mm_cfg.MTA:
         modname = 'Mailman.MTA.' + mm_cfg.MTA
         __import__(modname)
@@ -334,7 +336,7 @@ def checkmta():
         except AttributeError:
             pass
 
-def checkdata():
+def checkdata() -> None:
     targetmode = S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP
     checkfiles = ('config.pck', 'config.pck.last',
                   'config.db', 'config.db.last',
@@ -368,7 +370,7 @@ def checkdata():
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:

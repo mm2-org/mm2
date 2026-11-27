@@ -73,17 +73,23 @@ operation.  It is only useful for debugging if it is run separately.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
 import signal
 import time
+from types import FrameType
+from typing import TYPE_CHECKING, Any, NoReturn
 
 import paths
 from Mailman import mm_cfg
 from Mailman.i18n import C_
 from Mailman.Logging.Syslog import syslog
 from Mailman.Logging.Utils import LogStdErr
+
+if TYPE_CHECKING:
+    from Mailman.Queue.Runner import Runner
 
 PROGRAM = sys.argv[0]
 COMMASPACE = ', '
@@ -93,7 +99,7 @@ AS_SUBPROC = 0
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | Exception = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -105,7 +111,7 @@ def usage(code, msg=''):
 
 
 
-def make_qrunner(name, slice, range, once=0):
+def make_qrunner(name: str, slice: int, range: int, once: int = 0) -> Runner:
     modulename = 'Mailman.Queue.' + name
     try:
         __import__(modulename)
@@ -117,22 +123,23 @@ def make_qrunner(name, slice, range, once=0):
             sys.exit(signal.SIGTERM)
         else:
             usage(1, e)
-    qrclass = getattr(sys.modules[modulename], name)
+    qrclass: type[Runner] = getattr(sys.modules[modulename], name)
     if once:
         # Subclass to hack in the setting of the stop flag in _doperiodic()
-        class Once(qrclass):
-            def _doperiodic(self):
+        class Once(qrclass):  # type: ignore[valid-type, misc]
+            def _doperiodic(self) -> None:
                 self.stop()
-        qrunner = Once(slice, range)
+        qrunner: Runner = Once(slice, range)
     else:
         qrunner = qrclass(slice, range)
     return qrunner
 
 
 
-def set_signals(loop):
+def set_signals(loop: Any) -> None:
     # Set up the SIGTERM handler for stopping the loop
-    def sigterm_handler(signum, frame, loop=loop):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        loop: Any = loop) -> None:
         # Exit the qrunner cleanly
         loop.stop()
         loop.status = signal.SIGTERM
@@ -141,7 +148,8 @@ def set_signals(loop):
     # Set up the SIGINT handler for stopping the loop.  For us, SIGINT is
     # the same as SIGTERM, but our parent treats the exit statuses
     # differently (it restarts a SIGINT but not a SIGTERM).
-    def sigint_handler(signum, frame, loop=loop):
+    def sigint_handler(signum: int, frame: FrameType | None,
+                       loop: Any = loop) -> None:
         # Exit the qrunner cleanly
         loop.stop()
         loop.status = signal.SIGINT
@@ -149,7 +157,8 @@ def set_signals(loop):
     signal.signal(signal.SIGINT, sigint_handler)
     # SIGHUP just tells us to close our log files.  They'll be
     # automatically reopened at the next log print :)
-    def sighup_handler(signum, frame, loop=loop):
+    def sighup_handler(signum: int, frame: FrameType | None,
+                       loop: Any = loop) -> None:
         syslog.close()
         syslog('qrunner', '%s qrunner caught SIGHUP.  Reopening logs.',
                loop.name())
@@ -157,7 +166,7 @@ def set_signals(loop):
 
 
 
-def main():
+def main() -> None:
     global AS_SUBPROC
     try:
         opts, args = getopt.getopt(
@@ -228,11 +237,11 @@ def main():
         qrunner = make_qrunner(*runners[0])
         class Loop:
             status = 0
-            def __init__(self, qrunner):
+            def __init__(self, qrunner: Runner) -> None:
                 self.__qrunner = qrunner
-            def name(self):
+            def name(self) -> str:
                 return self.__qrunner.__class__.__name__
-            def stop(self):
+            def stop(self) -> None:
                 self.__qrunner.stop()
         loop = Loop(qrunner)
         set_signals(loop)
@@ -247,23 +256,23 @@ def main():
             qrunner = make_qrunner(runner, slice, range, 1)
             qrunners.append(qrunner)
         # This class is used to manage the main loop
-        class Loop:
+        class Loop:  # type: ignore[no-redef]
             status = 0
-            def __init__(self):
+            def __init__(self) -> None:
                 self.__isdone = 0
-            def name(self):
+            def name(self) -> str:
                 return 'Main loop'
-            def stop(self):
+            def stop(self) -> None:
                 self.__isdone = 1
-            def isdone(self):
+            def isdone(self) -> int:
                 return self.__isdone
-        loop = Loop()
+        loop = Loop()  # type: ignore[call-arg]
         set_signals(loop)
         syslog('qrunner', 'Main qrunner loop started.')
-        while not loop.isdone():
+        while not loop.isdone():  # type: ignore[attr-defined]
             for qrunner in qrunners:
                 # In case the SIGTERM came in the middle of this iteration
-                if loop.isdone():
+                if loop.isdone():  # type: ignore[attr-defined]
                     break
                 if verbose:
                     syslog('qrunner', 'Now doing a %s qrunner iteration',

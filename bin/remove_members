@@ -60,9 +60,11 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
+from typing import NoReturn
 
 import paths
 from Mailman import MailList
@@ -72,7 +74,7 @@ from Mailman.i18n import C_
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -83,7 +85,7 @@ def usage(code, msg=''):
     sys.exit(code)
 
 
-def ReadFile(filename):
+def ReadFile(filename: str) -> list[str]:
     lines = []
     if filename == "-":
         fp = sys.stdin.buffer
@@ -101,7 +103,7 @@ def ReadFile(filename):
 
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(
             sys.argv[1:], 'naf:hN',

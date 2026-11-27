@@ -36,12 +36,14 @@ You will need to run `bin/check_perms -f' after running this script.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 # This script is provided for convenience purposes only.  It isn't supported.
 
 import os
 import sys
 import getopt
+from typing import NoReturn
 
 # Required to get the right classes for unpickling
 import paths
@@ -57,7 +59,7 @@ PROGRAM = sys.argv[0]
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -69,7 +71,7 @@ def usage(code, msg=''):
 
 
 
-def charset(filename):
+def charset(filename: str) -> str:
     # The byte strings of a file that Python 2 wrote are text in the
     # charset of the language of its list, the archiver's choice, for
     # archives/private/<list>/database/<file>.  For a file elsewhere
@@ -84,7 +86,7 @@ def charset(filename):
 
 
 
-def main():
+def main() -> None:
     # get command line arguments
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'h', ['help'])

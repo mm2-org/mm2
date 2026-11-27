@@ -78,11 +78,13 @@ files can be `-'.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
 import getopt
 from io import StringIO
+from typing import NoReturn, TextIO
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
@@ -103,7 +105,7 @@ C_ = i18n.C_
 
 
 
-def usage(status, msg=''):
+def usage(status: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if status:
         fd = sys.stderr
     else:
@@ -115,7 +117,7 @@ def usage(status, msg=''):
 
 
 
-def readfile(filename):
+def readfile(filename: str) -> list[str]:
     # The lines are kept as the bytes read, those outside ASCII as
     # surrogate escapes: an address is bytes, and what else a line holds
     # is text in the charset of the list, which is not open yet.
@@ -134,18 +136,18 @@ def readfile(filename):
 
 
 
-def readmsgfile(filename):
+def readmsgfile(filename: str) -> str:
     with open(filename, 'rb') as fp:
         return fp.read().decode('ascii', 'surrogateescape')
 
 
 
 class Tee:
-    def __init__(self, outfp, charset):
+    def __init__(self, outfp: TextIO, charset: str) -> None:
         self.__outfp = outfp
         self.__charset = charset
 
-    def write(self, msg):
+    def write(self, msg: str) -> None:
         # The terminal gets what 2.1.39 wrote to it: the bytes of the
         # text in the charset of the list, converted for the locale by
         # tolocale() (which leaves those of an English list as they are,
@@ -158,13 +160,15 @@ class Tee:
 
 
 
-def list_text(mlist, s):
+def list_text(mlist: MailList.MailList, s: str) -> str:
     # The text that the bytes read are in the charset of the list.
     return s.encode('ascii', 'surrogateescape').decode(
         Storage.config_charset(mlist.preferred_language), 'surrogateescape')
 
 
-def addall(mlist, members, digest, ack, outfp, nomail, invite, invite_msg):
+def addall(mlist: MailList.MailList, members: list[str], digest: int,
+           ack: int, outfp: TextIO, nomail: bool, invite: bool,
+           invite_msg: str) -> None:
     tee = Tee(outfp, Storage.config_charset(mlist.preferred_language))
     for member in members:
         userdesc = UserDesc()
@@ -218,7 +222,7 @@ def addall(mlist, members, digest, ack, outfp, nomail, invite, invite_msg):
 
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(sys.argv[1:],
                                    'a:r:d:w:im:nh',
@@ -230,8 +234,8 @@ def main():
                                     'invite-msg-file=',
                                     'nomail',
                                     'help',])
-    except getopt.error as msg:
-        usage(1, msg)
+    except getopt.error as e:
+        usage(1, e)
 
     if len(args) != 1:
         usage(1)

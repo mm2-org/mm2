@@ -30,9 +30,11 @@ all lists are bumped.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
+from typing import NoReturn
 
 import paths
 from Mailman import mm_cfg
@@ -49,7 +51,7 @@ PROGRAM = sys.argv[0]
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -61,7 +63,7 @@ def usage(code, msg=''):
 
 
 
-def main():
+def main() -> None:
     Utils.reconfigure_terminal()
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'h', ['help'])

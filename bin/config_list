@@ -76,10 +76,14 @@ The options -o and -i are mutually exclusive.
 
 """
 
+from __future__ import annotations
+
 import sys
 import re
 import time
 import getopt
+from collections.abc import Sequence
+from typing import Any, NoReturn, TextIO
 
 import paths
 from Mailman import mm_cfg
@@ -99,7 +103,7 @@ MARKER = '# config_list format: ' + FORMAT
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -111,7 +115,7 @@ def usage(code, msg=''):
 
 
 
-def do_output(listname, outfile):
+def do_output(listname: str, outfile: str) -> None:
     closep = 0
     try:
         # The file is UTF-8, as its coding line says, whatever the locale.
@@ -119,7 +123,8 @@ def do_output(listname, outfile):
         # for the comments.
         if outfile == '-':
             outfp = sys.stdout
-            outfp.reconfigure(encoding='utf-8', errors='backslashreplace')
+            outfp.reconfigure(  # type: ignore[union-attr]
+                encoding='utf-8', errors='backslashreplace')
         else:
             outfp = open(outfile, 'w', encoding='utf-8',
                          errors='backslashreplace')
@@ -155,7 +160,8 @@ def do_output(listname, outfile):
             outfp.close()
 
 
-def do_list_categories(mlist, k, subcat, outfp):
+def do_list_categories(mlist: MailList.MailList, k: str, subcat: str | None,
+                       outfp: TextIO) -> None:
     info = mlist.GetConfigInfo(k, subcat)
     label, gui = mlist.GetConfigCategories()[k]
     if info is None:
@@ -234,13 +240,14 @@ def do_list_categories(mlist, k, subcat, outfp):
 
 
 
-def getPropertyMap(mlist):
+def getPropertyMap(mlist: MailList.MailList) -> dict[str, tuple[Any, int]]:
     guibyprop = {}
     categories = mlist.GetConfigCategories()
     for category, (label, gui) in categories.items():
         if not hasattr(gui, 'GetConfigInfo'):
             continue
-        subcats = mlist.GetConfigSubCategories(category)
+        subcats: Sequence[tuple[str | None, str | None]] | None = \
+            mlist.GetConfigSubCategories(category)
         if subcats is None:
             subcats = [(None, None)]
         for subcat, sclabel in subcats:
@@ -255,16 +262,16 @@ def getPropertyMap(mlist):
 
 class FakeDoc:
     # Fake the error reporting API for the htmlformat.Document class
-    def addError(self, s, tag=None, *args):
+    def addError(self, s: str, tag: str | None = None, *args: Any) -> None:
         if tag:
             print(tag, file=sys.stderr)
         print(s % args, file=sys.stderr)
 
-    def set_language(self, val):
+    def set_language(self, val: str | None) -> None:
         pass
 
 
-def file_format(source):
+def file_format(source: bytes) -> str | None:
     # The X of a line "# config_list format: X" among the comment and
     # blank lines that the file begins with, or None.
     for line in source.splitlines():
@@ -277,7 +284,8 @@ def file_format(source):
     return None
 
 
-def do_input(listname, infile, checkonly, verbose):
+def do_input(listname: str, infile: str, checkonly: int, verbose: int
+             ) -> None:
     fakedoc = FakeDoc()
     with open(infile, 'rb') as fp:
         source = fp.read()
@@ -318,7 +326,7 @@ Python 3 only needs that line added.  The list was not changed.'''),
                 continue
             if verbose:
                 print(C_('attribute "%(k)s" changed'), file=sys.stderr)
-            missing = []
+            missing: Any = []
             gui, wtype = guibyprop.get(k, (missing, missing))
             if gui is missing:
                 # This isn't an official property of the list, but that's
@@ -367,7 +375,7 @@ Python 3 only needs that line added.  The list was not changed.'''),
 
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(
             sys.argv[1:], 'ci:o:vh',
@@ -406,7 +414,7 @@ def main():
     if outfile:
         do_output(listname, outfile)
     else:
-        do_input(listname, infile, checkonly, verbose)
+        do_input(listname, infile, checkonly, verbose)  # type: ignore[arg-type]
 
 
 

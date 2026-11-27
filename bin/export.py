@@ -20,12 +20,15 @@
 """Export an XML representation of a mailing list."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import os
 import sys
 import base64
 import datetime
 import optparse
+from collections.abc import Callable
+from typing import Any, TextIO
 
 from xml.sax.saxutils import escape
 
@@ -69,19 +72,19 @@ TYPES = {
 
 
 class Indenter:
-    def __init__(self, fp, indentwidth=4):
+    def __init__(self, fp: TextIO, indentwidth: int = 4) -> None:
         self._fp     = fp
         self._indent = 0
         self._width  = indentwidth
 
-    def indent(self):
+    def indent(self) -> None:
         self._indent += 1
 
-    def dedent(self):
+    def dedent(self) -> None:
         self._indent -= 1
         assert self._indent >= 0
 
-    def write(self, s):
+    def write(self, s: str) -> None:
         if s != '\n':
             self._fp.write(self._indent * self._width * ' ')
         self._fp.write(s)
@@ -89,12 +92,12 @@ class Indenter:
 
 
 class XMLDumper(object):
-    def __init__(self, fp):
+    def __init__(self, fp: TextIO) -> None:
         self._fp        = Indenter(fp)
-        self._tagbuffer = None
-        self._stack     = []
+        self._tagbuffer: tuple[str, dict[str, Any]] | None = None
+        self._stack: list[str] = []
 
-    def _makeattrs(self, tagattrs):
+    def _makeattrs(self, tagattrs: dict[str, Any]) -> str:
         # The attribute values might contain angle brackets.  They might also
         # be None.
         attrs = []
@@ -106,7 +109,7 @@ class XMLDumper(object):
             attrs.append('%s="%s"' % (k, v))
         return SPACE.join(attrs)
 
-    def _flush(self, more=True):
+    def _flush(self, more: bool = True) -> None:
         if not self._tagbuffer:
             return
         name, attributes = self._tagbuffer
@@ -123,11 +126,11 @@ class XMLDumper(object):
             print('<%s%s/>' % (name, attrstr), file=self._fp)
 
     # Use this method when you know you have sub-elements.
-    def _push_element(self, _name, **_tagattrs):
+    def _push_element(self, _name: str, **_tagattrs: Any) -> None:
         self._flush()
         self._tagbuffer = (_name, _tagattrs)
 
-    def _pop_element(self, _name):
+    def _pop_element(self, _name: str) -> None:
         buffered = bool(self._tagbuffer)
         self._flush(more=False)
         if not buffered:
@@ -137,7 +140,8 @@ class XMLDumper(object):
             print('</%s>' % name, file=self._fp)
 
     # Use this method when you do not have sub-elements
-    def _element(self, _name, _value=None, **_attributes):
+    def _element(self, _name: str, _value: Any = None, **_attributes: Any
+                 ) -> None:
         self._flush()
         if _attributes:
             attrs = ' ' + self._makeattrs(_attributes)
@@ -150,7 +154,8 @@ class XMLDumper(object):
             print('<%s%s>%s</%s>' % (_name, attrs, value, _name),
                   file=self._fp)
 
-    def _do_list_categories(self, mlist, k, subcat=None):
+    def _do_list_categories(self, mlist: MailList, k: str,
+                            subcat: str | None = None) -> None:
         is_converted = bool(getattr(mlist, 'use_dollar_strings', False))
         info = mlist.GetConfigInfo(k, subcat)
         label, gui = mlist.GetConfigCategories()[k]
@@ -185,7 +190,8 @@ class XMLDumper(object):
             else:
                 self._element('option', value, name=varname, type=widget_type)
 
-    def _dump_list(self, mlist, password_scheme):
+    def _dump_list(self, mlist: MailList,
+                   password_scheme: Callable[[Any], str]) -> None:
         # Write list configuration values
         self._push_element('list', name=mlist._internal_name)
         self._push_element('configuration')
@@ -260,7 +266,8 @@ class XMLDumper(object):
         self._pop_element('roster')
         self._pop_element('list')
 
-    def dump(self, listnames, password_scheme):
+    def dump(self, listnames: list[str],
+             password_scheme: Callable[[Any], str]) -> None:
         print('<?xml version="1.0" encoding="UTF-8"?>', file=self._fp)
         self._push_element('mailman', **{
             'xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
@@ -275,26 +282,26 @@ class XMLDumper(object):
             self._dump_list(mlist, password_scheme)
         self._pop_element('mailman')
 
-    def close(self):
+    def close(self) -> None:
         while self._stack:
-            self._pop_element()
+            self._pop_element()  # type: ignore[call-arg]
 
 
 
-def no_password(password):
+def no_password(password: Any) -> str:
     return '{NONE}'
 
 
-def plaintext_password(password):
+def plaintext_password(password: str) -> str:
     return '{PLAIN}' + password
 
 
-def sha_password(password):
+def sha_password(password: str) -> str:
     h = Utils.sha_new(password)
     return '{SHA}' + base64.b64encode(h.digest()).decode('ascii')
 
 
-def ssha_password(password):
+def ssha_password(password: str) -> str:
     salt = os.urandom(SALT_LENGTH)
     h = Utils.sha_new(password)
     h.update(salt)
@@ -316,7 +323,7 @@ else:
 
 
 
-def parseargs():
+def parseargs() -> tuple[optparse.OptionParser, optparse.Values, list[str]]:
     parser = optparse.OptionParser(version=mm_cfg.VERSION,
                                    usage=C_("""\
 %%prog [options]
@@ -355,7 +362,7 @@ included in the XML output.  Multiple -l flags may be given."""))
 
 
 
-def main():
+def main() -> None:
     parser, opts, args = parseargs()
 
     if opts.outputfile in (None, '-'):
@@ -363,7 +370,8 @@ def main():
         # UTF-8, as the XML declaration says, whatever the locale.  A
         # byte that the list could not decode (a surrogate escape) is no
         # character XML can hold: it is written as \udcNN.
-        fp.reconfigure(encoding='utf-8', errors='backslashreplace')
+        fp.reconfigure(  # type: ignore[union-attr]
+            encoding='utf-8', errors='backslashreplace')
     else:
         fp = open(opts.outputfile, 'w', encoding='utf-8',
                   errors='backslashreplace')

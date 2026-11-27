@@ -29,12 +29,14 @@ Where options are
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
 import time
 import getopt
 import socket
+from typing import NoReturn
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
@@ -70,7 +72,7 @@ class _ContinueLoop(Exception):
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -82,9 +84,9 @@ def usage(code, msg=''):
 
 
 
-_hostcache = {}
+_hostcache: dict[str, NNTP.NNTP] = {}
 
-def open_newsgroup(mlist):
+def open_newsgroup(mlist: MailList.MailList) -> tuple[NNTP.NNTP, int, int]:
     # Split host:port if given
     nntp_host, nntp_port = Utils.nntpsplit(mlist.nntp_host)
     # Open up a "mode reader" connection to nntp server.  This will be shared
@@ -108,7 +110,7 @@ def open_newsgroup(mlist):
     return conn, int(f), int(l)
 
 
-def clearcache():
+def clearcache() -> None:
     reverse = {}
     for conn in _hostcache.values():
         reverse[conn] = 1
@@ -119,7 +121,8 @@ def clearcache():
 
 
 # This function requires the list to be locked.
-def poll_newsgroup(mlist, conn, first, last, glock):
+def poll_newsgroup(mlist: MailList.MailList, conn: NNTP.NNTP, first: int,
+                   last: int, glock: LockFile.LockFile) -> None:
     listname = mlist.internal_name()
     # NEWNEWS is not portable and has synchronization issues.
     for num in range(first, last):
@@ -195,7 +198,7 @@ def poll_newsgroup(mlist, conn, first, last, glock):
 
 
 
-def process_lists(glock):
+def process_lists(glock: LockFile.LockFile) -> None:
     for listname in Utils.list_names():
         glock.refresh()
         # Open the list unlocked just to check to see if it is gating news to
@@ -259,7 +262,7 @@ def process_lists(glock):
 
 
 
-def main():
+def main() -> None:
     lock = LockFile.LockFile(GATENEWS_LOCK_FILE,
                              # it's okay to hijack this
                              lifetime=LOCK_LIFETIME)

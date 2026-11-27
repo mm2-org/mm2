@@ -62,10 +62,12 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import time
 import getopt
+from typing import NoReturn
 
 import paths
 # mm_cfg must be imported before the other modules, due to the side-effect of
@@ -89,7 +91,7 @@ PROGRAM = sys.argv[0]
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -101,14 +103,14 @@ def usage(code, msg=''):
 
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(
             sys.argv[1:], 'hl:omubaf',
             ['byadmin', 'byuser', 'unknown', 'notbybounce', 'all',
              'listname=', 'help', 'force'])
-    except getopt.error as msg:
-        usage(1, msg)
+    except getopt.error as e:
+        usage(1, e)
 
     if args:
         usage(1)
@@ -139,7 +141,7 @@ def main():
         elif opt in ('-f', '--force'):
             force = 1
 
-    who = tuple(who)
+    who = tuple(who)  # type: ignore[assignment]
 
     if not listnames:
         listnames = Utils.list_names()
@@ -163,6 +165,7 @@ def main():
                 if mlist.getDeliveryStatus(member) != MemberAdaptor.ENABLED:
                     continue
                 info = mlist.getBounceInfo(member)
+                assert info is not None
                 if (Utils.midnight(info.date) + mlist.bounce_info_stale_after
                         < Utils.midnight()):
                     # Bounce info is stale; reset it.
@@ -195,7 +198,7 @@ def main():
                         continue
                     # Disabled other than by bounce.  Create bounce info (why?)
                     info = _BounceInfo(
-                        member, 0, today,
+                        member, 0, today,  # type: ignore[arg-type]
                         mlist.bounce_you_are_disabled_warnings)
                 lastnotice = time.mktime(info.lastnotice + (0,) * 6)
                 if force or today >= lastnotice + interval:

@@ -33,10 +33,12 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import os
 import sys
 import getopt
+from typing import NoReturn
 
 import paths                                      # path hacking
 from Mailman import mm_cfg
@@ -46,7 +48,7 @@ from Mailman.i18n import C_
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -58,7 +60,7 @@ def usage(code, msg=''):
 
 
 
-def main():
+def main() -> None:
     quiet = False
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hq',
@@ -91,7 +93,7 @@ def main():
     lock = MTA.makelock()
     lock.lock()
     # Group lists by virtual hostname
-    mlists = {}
+    mlists: dict[str, list[MailList.MailList]] = {}
     for listname in Utils.list_names():
         mlist = MailList.MailList(listname, lock=False)
         mlists.setdefault(mlist.host_name, []).append(mlist)

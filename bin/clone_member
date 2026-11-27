@@ -66,9 +66,11 @@ Where:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import getopt
+from typing import Any, NoReturn
 
 import paths
 from Mailman import MailList
@@ -78,7 +80,7 @@ from Mailman.i18n import C_
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -90,7 +92,7 @@ def usage(code, msg=''):
 
 
 
-def dolist(mlist, options):
+def dolist(mlist: MailList.MailList, options: Any) -> None:
     SPACE = ' '
     if not options.quiet:
         print(C_('processing mailing list:'), mlist.internal_name())
@@ -101,6 +103,7 @@ def dolist(mlist, options):
     if options.admintoo:
         if not options.quiet:
             print(C_('    scanning list owners:'), SPACE.join(oldowners))
+        newowners: dict[str, int] | list[str]
         newowners = {}
         foundp = 0
         for owner in mlist.owner:
@@ -153,14 +156,17 @@ def dolist(mlist, options):
 
 
 
-def main():
+def main() -> None:
     # default options
     class Options:
-        listnames = None
+        listnames: list[str] | None = None
         remove = 0
         admintoo = 0
         quiet = 0
         modify = 1
+        toaddr: str
+        fromaddr: str
+        lfromaddr: str
 
     # scan sysargs
     try:

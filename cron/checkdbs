@@ -28,10 +28,12 @@ Options:
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import time
 import getopt
+from typing import NoReturn
 
 import paths
 
@@ -55,7 +57,7 @@ now = time.time()
 
 
 
-def usage(code, msg=''):
+def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
     else:
@@ -67,11 +69,11 @@ def usage(code, msg=''):
 
 
 
-def main():
+def main() -> None:
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'h', ['help'])
-    except getopt.error as msg:
-        usage(1, msg)
+    except getopt.error as e:
+        usage(1, e)
 
     for opt, arg in opts:
         if opt in ('-h', '--help'):
@@ -132,7 +134,7 @@ def main():
 
 
 
-def pending_requests(mlist):
+def pending_requests(mlist: MailList.MailList) -> str:
     lcset = Utils.GetCharSet(mlist.preferred_language)
     pending = []
     first = 1
@@ -175,7 +177,7 @@ Cause: %(reason)s"""))
     return '\n'.join(Utils.encode_text(s, lcset).decode(lcset, 'replace')
                      for s in pending)
 
-def auto_discard(mlist):
+def auto_discard(mlist: MailList.MailList) -> int:
     # Discard old held messages
     discard_count = 0
     expire = mlist.max_days_to_hold * 86400 # days

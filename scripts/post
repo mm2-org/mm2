@@ -27,6 +27,7 @@ Stdin is the mail message, and argv[1] is the name of the target mailing list.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 
@@ -41,7 +42,7 @@ LogStdErr("error", "post")
 
 
 
-def main():
+def main() -> None:
     # TBD: If you've configured your list or aliases so poorly as to get
     # either of these first two errors, there's little that can be done to
     # save your messages.  They will be lost.  Minimal testing of new lists
