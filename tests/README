@@ -249,3 +249,56 @@ sources where one of them changed, which catches a rewrite that landed
 inside a string or a docstring.  Its selftest is
 
     python3 tests/run.py --suite selftest --python python3 -k py3syntax
+
+
+Failing list
+------------
+
+When tests/PY3-FAILING exists, it lists what is expected to fail with
+the Python given by --python: one entry per line, sorted; blank lines
+and lines starting with # are ignored.  An entry is compared as a plain
+string with the id of a test, and is one of
+
+    e2e.test_smoke.SmokeTest.test_list_lists
+        a test;
+    unittest.loader._FailedTest.unit.test_utils
+        a module that does not import (what unittest reports);
+    setUpClass (unit.test_utils.WebsafeTest)
+        a class whose setUpClass fails (the id of the error unittest
+        reports);
+    build:check_perms, build:mmsitepass, build:newlist
+        a build step of run.py.  configure, make and install are never
+        tolerated.
+
+The rule: a listed test that fails or errors is an expected failure, a
+test that is not listed must pass, and a listed test that passes is an
+error, like an unexpected success, so that the list shrinks as the
+port progresses.  A listed test that is skipped is fine.  A full run
+(no -k, no --suite) also reports a listed id that was not run at all;
+with -k or --suite that is not checked.  Any such message makes run.py
+exit 1.  With the file, every test also gets a time limit of 300
+seconds, after which it ends as an error (the limit cannot be caught by
+a test: it is not an Exception).  A hang outside a test (module import,
+setUpClass) is caught by an outer limit: with the file, run.py kills a
+runner process that lasts longer than 7200 seconds (--runner-timeout),
+reports it as crashed and fails.  A failing subTest fails its test.
+Without the file run.py behaves as if this feature did not exist.
+
+    python3 tests/run.py --update-failing
+
+runs everything as usual and then rewrites tests/PY3-FAILING from the
+tests and build steps that failed, and exits 0.  It cannot be combined
+with -k, --suite or --skip-listed.  A failing build step is let through
+then, so that the tests still run.  When a runner crashed or was killed,
+the file is not rewritten and run.py exits 1.
+
+    python3 tests/run.py --skip-listed
+
+does not run the listed tests at all, which is a quick way to see that
+nothing unlisted broke; it implies that listed ids missing from the run
+are not reported.
+
+The mmtest.runner options behind this are --failing-list, --skip-listed,
+--outcomes-out (one "<id><TAB><pass|fail|skip>" line per test) and
+--test-timeout.  The legacy suite goes through the runner too once the
+file exists, so that its tests have ids and obey the list.
