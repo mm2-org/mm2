@@ -34,14 +34,11 @@ import time
 import traceback
 from io import StringIO
 
-from email.parser import Parser
-from email.generator import Generator
 from email.mime.base import MIMEBase
-from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
+from email.mime.nonmultipart import MIMENonMultipart
 from email.utils import formatdate
 from Mailman.Utils import getaddresses
-from email.header import decode_header, make_header, Header
 from email.charset import Charset
 
 from Mailman import mm_cfg
@@ -64,13 +61,30 @@ EMPTYSTRING = ''
 
 
 
+# The plain (RFC 1153) digest and the table of contents were built as bytes
+# in the list's charset.  They are built here as text in which each
+# character stands for one of those bytes (its latin-1 code point), so that
+# lengths and wrapping count bytes, as they did.
+
+
+
+def _bytes_text(text, lcset):
+    # Mailman's text as such bytes: in lcset, raw bytes as they were.
+    return Utils.encode_text(text, lcset).decode('latin-1')
+
+
+
+def _raw_header(text, lcset):
+    # A header value of a part, written as Python 2 wrote a byte string in
+    # lcset: as its bytes, kept as surrogate escapes.
+    return Utils.encode_text(text, lcset).decode('ascii', 'surrogateescape')
+
+
 def to_cset_out(text, lcset):
-    # Convert text from unicode or lcset to output cset.
+    # Convert text, bytes in lcset as built above, to output cset.
     ocset = Charset(lcset).get_output_charset() or lcset
-    if isinstance(text, unicode):
-        return text.encode(ocset, 'replace')
-    else:
-        return text.decode(lcset, 'replace').encode(ocset, 'replace')
+    return text.encode('latin-1').decode(lcset, 'replace').encode(ocset,
+                                                                  'replace')
 
 
 
@@ -81,7 +95,7 @@ def process(mlist, msg, msgdata):
     mboxfile = os.path.join(mlist.fullpath(), 'digest.mbox')
     omask = os.umask(0o07)
     try:
-        mboxfp = open(mboxfile, 'a+')
+        mboxfp = open(mboxfile, 'a+b')
     finally:
         os.umask(omask)
     mbox = Mailbox(mboxfp)
@@ -167,7 +181,8 @@ def send_i18n_digests(mlist, mboxfp):
     volume = mlist.volume
     issue = mlist.next_digest_number
     digestid = _('%(realname)s Digest, Vol %(volume)d, Issue %(issue)d')
-    digestsubj = Header(digestid, lcset, header_name='Subject')
+    digestsubj = Utils.make_header_text(digestid, lcset,
+                                        header_name='Subject')
     # Set things up for the MIME digest.  Only headers not added by
     # CookHeaders need be added here.
     # Date/Message-ID should be added here also.
@@ -204,21 +219,22 @@ def send_i18n_digests(mlist, mboxfp):
          'got_owner_email':   mlist.GetOwnerEmail(),
          }, mlist=mlist)
     # MIME
-    masthead = MIMEText(mastheadtxt, _charset=lcset)
-    masthead['Content-Description'] = digestid
+    masthead = Message.text_part(mastheadtxt, lcset)
+    masthead['Content-Description'] = _raw_header(digestid, lcset)
     mimemsg.attach(masthead)
     # RFC 1153
-    print(mastheadtxt, file=plainmsg)
+    print(_bytes_text(mastheadtxt, lcset), file=plainmsg)
     print(file=plainmsg)
     # Now add the optional digest header but only if more than whitespace.
-    if re.sub(r'\s', '', mlist.digest_header):
+    if re.sub(r'\s', '', mlist.digest_header, flags=re.ASCII):
         headertxt = decorate(mlist, mlist.digest_header, _('digest header'))
         # MIME
-        header = MIMEText(headertxt, _charset=lcset)
-        header['Content-Description'] = _('Digest Header')
+        header = Message.text_part(headertxt, lcset)
+        header['Content-Description'] = _raw_header(_('Digest Header'),
+                                                    lcset)
         mimemsg.attach(header)
         # RFC 1153
-        print(headertxt, file=plainmsg)
+        print(_bytes_text(headertxt, lcset), file=plainmsg)
         print(file=plainmsg)
     # Now we have to cruise through all the messages accumulated in the
     # mailbox file.  We can't add these messages to the plainmsg and mimemsg
@@ -228,7 +244,7 @@ def send_i18n_digests(mlist, mboxfp):
     #
     # Meanwhile prepare things for the table of contents
     toc = StringIO()
-    print(_("Today's Topics:\n"), file=toc)
+    print(_bytes_text(_("Today's Topics:\n"), lcset), file=toc)
     # Now cruise through all the messages in the mailbox of digest messages,
     # building the MIME payload and core of the RFC 1153 digest.  We'll also
     # accumulate Subject: headers and authors for the table-of-contents.
@@ -244,14 +260,17 @@ def send_i18n_digests(mlist, mboxfp):
         messages.append(msg)
         # Get the Subject header
         msgsubj = msg.get('subject', _('(no subject)'))
-        subject = Utils.oneline(msgsubj, lcset)
+        subject = _bytes_text(Utils.oneline(msgsubj, lcset), lcset)
         # Don't include the redundant subject prefix in the toc
+        # A prefix that is not ASCII does not match the subject's bytes,
+        # as a unicode prefix (one set through the web) did not.
         mo = re.match('(re:? *)?(%s)' % re.escape(mlist.subject_prefix),
-                      subject, re.IGNORECASE)
+                      subject, re.IGNORECASE | re.ASCII)
         if mo:
             subject = subject[:mo.start(2)] + subject[mo.end(2):]
         username = ''
-        addresses = getaddresses([Utils.oneline(msg.get('from', ''), lcset)])
+        addresses = getaddresses([_bytes_text(
+            Utils.oneline(msg.get('from', ''), lcset), lcset)])
         # Take only the first author we find
         if isinstance(addresses, list) and addresses:
             username = addresses[0][0]
@@ -286,7 +305,7 @@ def send_i18n_digests(mlist, mboxfp):
         for header in (mm_cfg.MIME_DIGEST_KEEP_HEADERS +
                        mm_cfg.PLAIN_DIGEST_KEEP_HEADERS):
             all_keepers[header] = True
-        all_keepers = all_keepers.keys()
+        all_keepers = list(all_keepers.keys())
         for keep in all_keepers:
             keeper[keep] = msg.get_all(keep, [])
         # Now remove all unkempt headers :)
@@ -307,23 +326,28 @@ def send_i18n_digests(mlist, mboxfp):
         return
     toctext = to_cset_out(toc.getvalue(), lcset)
     # MIME
-    tocpart = MIMEText(toctext, _charset=lcset)
-    tocpart['Content-Description']= _("Today's Topics (%(msgcount)d messages)")
+    tocpart = MIMENonMultipart('text', 'plain',
+                               policy=Message.mailman_policy)
+    Utils.set_bytes_payload(tocpart, toctext, lcset)
+    tocpart['Content-Description']= _raw_header(
+        _("Today's Topics (%(msgcount)d messages)"), lcset)
     mimemsg.attach(tocpart)
     # RFC 1153
-    print(toctext, file=plainmsg)
+    print(toctext.decode('latin-1'), file=plainmsg)
     print(file=plainmsg)
     # For RFC 1153 digests, we now need the standard separator
     print(separator70, file=plainmsg)
     print(file=plainmsg)
     # Now go through and add each message
-    mimedigest = MIMEBase('multipart', 'digest')
+    mimedigest = MIMEBase('multipart', 'digest',
+                          policy=Message.mailman_policy)
     mimemsg.attach(mimedigest)
     first = True
     for msg in messages:
         # MIME.  Make a copy of the message object since the rfc1153
         # processing scrubs out attachments.
-        mimedigest.attach(MIMEMessage(copy.deepcopy(msg)))
+        mimedigest.attach(MIMEMessage(copy.deepcopy(msg),
+                                      policy=Message.mailman_policy))
         # rfc1153
         if first:
             first = False
@@ -334,38 +358,43 @@ def send_i18n_digests(mlist, mboxfp):
         try:
             msg = scrubber(mlist, msg)
         except Errors.DiscardMessage:
-            print(_('[Message discarded by content filter]'), file=plainmsg)
+            print(_bytes_text(_('[Message discarded by content filter]'),
+                              lcset), file=plainmsg)
             continue
         # Honor the default setting
         for h in mm_cfg.PLAIN_DIGEST_KEEP_HEADERS:
             if msg[h]:
-                uh = Utils.wrap('%s: %s' % (h, Utils.oneline(msg[h], lcset)))
+                uh = Utils.wrap('%s: %s' % (h, _bytes_text(
+                    Utils.oneline(msg[h], lcset), lcset)))
                 uh = '\n\t'.join(uh.split('\n'))
                 print(uh, file=plainmsg)
         print(file=plainmsg)
         # If decoded payload is empty, this may be multipart message.
         # -- just stringfy it.
         payload = msg.get_payload(decode=True) \
-                  or msg.as_string().split('\n\n',1)[1]
+                  or msg.as_string().split('\n\n',1)[1].encode(
+                      'utf-8', 'surrogateescape')
         mcset = msg.get_content_charset('')
         if mcset and mcset != lcset and mcset != lcset_out:
             try:
-                payload = unicode(payload, mcset, 'replace'
+                payload = payload.decode(mcset, 'replace'
                           ).encode(lcset, 'replace')
             except (UnicodeError, LookupError):
                 # TK: Message has something unknown charset.
                 #     _out means charset in 'outer world'.
-                payload = unicode(payload, lcset_out, 'replace'
+                payload = payload.decode(lcset_out, 'replace'
                           ).encode(lcset, 'replace')
+        payload = payload.decode('latin-1')
         print(payload, file=plainmsg)
         if not payload.endswith('\n'):
             print(file=plainmsg)
     # Now add the footer but only if more than whitespace.
-    if re.sub(r'\s', '', mlist.digest_footer):
+    if re.sub(r'\s', '', mlist.digest_footer, flags=re.ASCII):
         footertxt = decorate(mlist, mlist.digest_footer, _('digest footer'))
         # MIME
-        footer = MIMEText(footertxt, _charset=lcset)
-        footer['Content-Description'] = _('Digest Footer')
+        footer = Message.text_part(footertxt, lcset)
+        footer['Content-Description'] = _raw_header(_('Digest Footer'),
+                                                    lcset)
         mimemsg.attach(footer)
         # RFC 1153
         # MAS: There is no real place for the digest_footer in an RFC 1153
@@ -373,14 +402,15 @@ def send_i18n_digests(mlist, mboxfp):
         # Subject: Digest Footer
         print(separator30, file=plainmsg)
         print(file=plainmsg)
-        print('Subject: ' + _('Digest Footer'), file=plainmsg)
+        print(_bytes_text('Subject: ' + _('Digest Footer'), lcset),
+              file=plainmsg)
         print(file=plainmsg)
-        print(footertxt, file=plainmsg)
+        print(_bytes_text(footertxt, lcset), file=plainmsg)
         print(file=plainmsg)
         print(separator30, file=plainmsg)
         print(file=plainmsg)
     # Do the last bit of stuff for each digest type
-    signoff = _('End of ') + digestid
+    signoff = _bytes_text(_('End of ') + digestid, lcset)
     # MIME
     # BAW: This stuff is outside the normal MIME goo, and it's what the old
     # MIME digester did.  No one seemed to complain, probably because you
@@ -418,7 +448,8 @@ def send_i18n_digests(mlist, mboxfp):
                     listname=mlist.internal_name(),
                     isdigest=True)
     # RFC 1153
-    rfc1153msg.set_payload(to_cset_out(plainmsg.getvalue(), lcset), lcset)
+    Utils.set_bytes_payload(rfc1153msg, to_cset_out(plainmsg.getvalue(),
+                                                    lcset), lcset)
     virginq.enqueue(rfc1153msg,
                     recips=plainrecips,
                     listname=mlist.internal_name(),

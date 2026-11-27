@@ -204,7 +204,7 @@ class DigestBase(MessageTestCase):
     def send(self):
         """Send the digests of the mbox; return {'mime': (msg, data),
         'plain': (msg, data)} of what was queued."""
-        with open(self.mbox, 'a+') as fp:
+        with open(self.mbox, 'a+b') as fp:
             fp.seek(0)
             self.ToDigest.send_digests(self.mlist, fp)
         found = {}

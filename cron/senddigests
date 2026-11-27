@@ -69,6 +69,7 @@ def usage(code, msg=''):
 
 
 def main():
+    Utils.reconfigure_terminal()
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hl:e:',
                                    ['help', 'listname=', 'exceptlist='])
