@@ -22,7 +22,7 @@
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman.MailList import MailList
-from Mailman.i18n import _
+from Mailman.i18n import _, docstring
 
 
 STOP = 1
@@ -30,7 +30,7 @@ STOP = 1
 
 
 def gethelp(mlist):
-    return _(__doc__)
+    return _(docstring(__name__))
 
 
 

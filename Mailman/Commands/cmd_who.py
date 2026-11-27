@@ -81,7 +81,7 @@ def process(res, args):
             if len(args) == 1:
                 if mlist.Authenticate((mm_cfg.AuthListModerator,
                                        mm_cfg.AuthListAdmin),
-                                      args[0]):
+                                      args[0], charset=res.charset):
                     full = True
                 else:
                     usage(res)
@@ -105,13 +105,13 @@ def process(res, args):
             (mm_cfg.AuthUser,
              mm_cfg.AuthListModerator,
              mm_cfg.AuthListAdmin),
-            password, address):
+            password, address, charset=res.charset):
             # Then
             ok = True
         if mlist.Authenticate(
             (mm_cfg.AuthListModerator,
              mm_cfg.AuthListAdmin),
-            password):
+            password, charset=res.charset):
             # Then
             ok = full = True
     else:
@@ -121,7 +121,7 @@ def process(res, args):
             return STOP
         if mlist.Authenticate((mm_cfg.AuthListModerator,
                                mm_cfg.AuthListAdmin),
-                              args[0]):
+                              args[0], charset=res.charset):
             ok = full = True
     if not ok:
         res.results.append(

@@ -33,14 +33,14 @@ from email.header import decode_header, make_header
 from Mailman import Utils
 from Mailman import Errors
 from Mailman.UserDesc import UserDesc
-from Mailman.i18n import _
+from Mailman.i18n import _, docstring
 
 STOP = 1
 
 
 
 def gethelp(mlist):
-    return _(__doc__)
+    return _(docstring(__name__))
 
 
 
@@ -83,6 +83,9 @@ def process(res, args):
         digest = mlist.digest_is_default
     if password is None:
         password = Utils.MakeRandomPassword()
+    else:
+        # Stored as the bytes that were typed
+        password = Utils.stored_password(password, res.charset)
     if address is None:
         realname, address = parseaddr(res.msg['from'])
         if not address:
@@ -91,18 +94,13 @@ def process(res, args):
         if not address:
             res.results.append(_('No valid address found to subscribe'))
             return STOP
-        # Watch for encoded names
+        # Watch for encoded names.  Raw 8-bit bytes in the header make the
+        # name unusable, as for Python 2, which decoded it as ASCII.
         try:
-            h = make_header(decode_header(realname))
-            # BAW: in Python 2.2, use just unicode(h)
-            realname = h.__unicode__()
+            realname.encode('us-ascii')
+            realname = str(make_header(decode_header(realname)))
         except UnicodeError:
-            realname = u''
-        # Coerce to byte string if uh contains only ascii
-        try:
-            realname = realname.encode('us-ascii')
-        except UnicodeError:
-            pass
+            realname = ''
     # Create the UserDesc record and do a non-approved subscription
     listowner = mlist.GetOwnerEmail()
     userdesc = UserDesc(address, realname, password, digest)

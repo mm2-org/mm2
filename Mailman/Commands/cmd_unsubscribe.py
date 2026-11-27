@@ -27,14 +27,15 @@
 from Mailman.Utils import parseaddr
 
 from Mailman import Errors
-from Mailman.i18n import _
+from Mailman import Utils
+from Mailman.i18n import _, docstring
 
 STOP = 1
 
 
 
 def gethelp(mlist):
-    return _(__doc__)
+    return _(docstring(__name__))
 
 
 
@@ -85,7 +86,7 @@ approval."""))
         # No admin approval is necessary, so we can just delete them if the
         # passwords match.
         oldpw = mlist.getMemberPassword(address)
-        if oldpw != password:
+        if oldpw != Utils.stored_password(password, res.charset):
             res.results.append(_('You gave the wrong password'))
             return STOP
         mlist.ApprovedDeleteMember(address, 'mailcmd')
