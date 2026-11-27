@@ -69,10 +69,16 @@ def load_counts(covdir, prefix=None, aliases=()):
     return hit
 
 
+# Private, and renamed so, in Python 3.
+find_executable_linenos = getattr(trace, 'find_executable_linenos', None) \
+    or trace._find_executable_linenos
+
+
 
 def executable_lines(path):
     try:
-        return set(trace.find_executable_linenos(path))
+        # Python 3 also gives 0 (the start of a module) and None.
+        return set(n for n in find_executable_linenos(path) if n)
     except (SyntaxError, IOError, OSError, TypeError):
         return set()
 
