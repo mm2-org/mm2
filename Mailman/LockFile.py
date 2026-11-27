@@ -62,6 +62,7 @@ from __future__ import print_function
 
 import os
 import socket
+import sys
 import time
 import errno
 import random
@@ -93,7 +94,8 @@ def _get_logfile():
             # open in line-buffered mode
             class SimpleUserFile:
                 def __init__(self, path):
-                    self.__fp = open(path, 'a', 1)
+                    self.__fp = open(path, 'a', 1, encoding='utf-8',
+                                     errors='backslashreplace')
                     self.__prefix = '(%d) ' % os.getpid()
                 def write(self, msg):
                     now = '%.3f' % time.time()
@@ -356,7 +358,13 @@ class LockFile:
 
     def __del__(self):
         if self.__owned:
-            self.finalize()
+            try:
+                self.finalize()
+            except Exception:
+                # At interpreter exit the built-ins that unlocking uses
+                # (open) may be gone already.
+                if not sys.is_finalizing():
+                    raise
 
     # Use these only if you're transfering ownership to a child process across
     # a fork.  Use at your own risk, but it should be race-condition safe.
@@ -409,24 +417,27 @@ class LockFile:
         if self.__withlogging or important:
             logf = _get_logfile()
             logf.write('%s %s\n' % (self.__logprefix, msg))
-            traceback.print_stack(file=logf)
+            # One write per line: the log files prefix each write that
+            # starts a line.
+            lines = ''.join(traceback.format_stack()).split('\n')
+            for line in lines[:-1]:
+                logf.write(line + '\n')
+            if lines[-1]:
+                logf.write(lines[-1])
 
     def __write(self):
         # Make sure it's group writable
         oldmask = os.umask(0o02)
         try:
-            fp = open(self.__tmpfname, 'w')
-            fp.write(self.__tmpfname)
-            fp.close()
+            with open(self.__tmpfname, 'wb') as fp:
+                fp.write(os.fsencode(self.__tmpfname))
         finally:
             os.umask(oldmask)
 
     def __read(self):
         try:
-            fp = open(self.__lockfile)
-            filename = fp.read()
-            fp.close()
-            return filename
+            with open(self.__lockfile, 'rb') as fp:
+                return os.fsdecode(fp.read())
         except EnvironmentError as e:
             if e.errno != errno.ENOENT: raise
             return None
@@ -536,14 +547,15 @@ def _dochild():
 
 def _seed():
     try:
-        fp = open('/dev/random')
+        fp = open('/dev/random', 'rb')
         d = fp.read(40)
         fp.close()
     except EnvironmentError as e:
         if e.errno != errno.ENOENT:
             raise
         from Mailman.Utils import sha_new
-        d = sha_new(repr(os.getpid())+repr(time.time())).hexdigest()
+        d = sha_new((repr(os.getpid())+repr(time.time())).encode('ascii')
+                    ).hexdigest()
     random.seed(d)
 
 

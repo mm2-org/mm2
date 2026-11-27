@@ -1,0 +1,3 @@
+LockFile.py: Mailman/LockFile.py of Mailman 2.1.39, byte for byte, which
+/usr/bin/python2 runs in the lock compatibility tests of
+tests/unit/test_lockfile.py (Python2CompatibilityTest).
