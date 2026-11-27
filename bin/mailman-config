@@ -17,8 +17,6 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
 # 02110-1301, USA.
-#
-# Send bug reports or suggestions to Lindsay Haisley <fmouse@fmp.com>
 
 """Show basic statistics about, and build options for this
 installation of Mailman."""

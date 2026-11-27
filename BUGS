@@ -1,13 +1,14 @@
-Mailman - The GNU Mailing List Management System
+mm2 - a mailing list manager, a fork of GNU Mailman 2.1
 Copyright (C) 1998-2018 by the Free Software Foundation, Inc.
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
+Copyright (C) 2026 The mm2 developers.
 
-The Mailman project is being managed on Launchpad at
+Report bugs in mm2 at
 
-    https://launchpad.net/mailman
+    https://github.com/mm2-org/mm2/issues
 
-You should submit bugs to the Launchpad bug manager at
+If you have a suggested fix, please attach it to your bug report, or
+open a pull request.  Bugs of GNU Mailman itself go to its Launchpad bug
+manager at
 
     https://bugs.launchpad.net/mailman
-
-If you have a suggested fix, please attach it to your bug report.

@@ -1,6 +1,7 @@
-Mailman - The GNU Mailing List Management System
+mm2 - a mailing list manager, a fork of GNU Mailman 2.1
 Copyright (C) 1998-2018 Free Software Foundation, Inc.
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
+Copyright (C) 2026 The mm2 developers.
 
 The installation instructions are contained in the Mailman Installation
 Guide, doc/mailman-install.txt in this source distribution.  The other

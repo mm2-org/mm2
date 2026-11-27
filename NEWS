@@ -1,11 +1,17 @@
 -*- coding: iso-8859-1 -*-
-Mailman - The GNU Mailing List Management System
+mm2 - a mailing list manager, a fork of GNU Mailman 2.1
 Copyright (C) 1998-2020 by the Free Software Foundation, Inc.
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
+Copyright (C) 2026 The mm2 developers.
 
 Here is a history of user visible changes to Mailman.
 
-2.1.40 (xx-xxx-xxxx)
+2.3.0mm2b1 (xx-xxx-xxxx)
+
+  mm2
+
+    - This is mm2, a fork of Mailman 2.1: see README.  The version numbers
+      go on from Mailman 2.1 at 2.3.0, followed by "mm2".
 
   Python 3
 

@@ -1,13 +1,24 @@
-Mailman - The GNU Mailing List Management System
+mm2 - a mailing list manager, a fork of GNU Mailman 2.1
 Copyright (C) 1998-2018 by the Free Software Foundation, Inc.
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
+Copyright (C) 2026 The mm2 developers.
 
 INTRODUCTION
 
-    This is GNU Mailman, a mailing list management system distributed under
-    the terms of the GNU General Public License (GPL).  The name of this
-    software is spelled "Mailman" with a leading capital `M' but with a lower
-    case second `m'.  Any other spelling is incorrect.
+    This is mm2, a mailing list management system distributed under the
+    terms of the GNU General Public License (GPL).  mm2 is a fork of GNU
+    Mailman 2.1 that runs on Python 3; it is not GNU Mailman and not a
+    GNU project.  Its home page is:
+
+        https://github.com/mm2-org/mm2
+
+    mm2's version numbers go on from those of Mailman 2.1, whose last
+    release was 2.1.39: they start at 2.3.0 and are followed by "mm2":
+    2.3.0mm2, 2.3.1mm2 and so on.  It
+    is installed over Mailman 2.1 and uses its data, its programs and its
+    names (the Mailman Python package, the mailman user and the /mailman/
+    URLs) as they are.  The rest of this file, and the other files of this
+    distribution, call it Mailman after the program it comes from.
 
     Mailman is written primarily in Python, a free object-oriented scripting
     language.  There is some ANSI C code for security purposes.
@@ -20,14 +31,9 @@ INTRODUCTION
     contributions from many; see the ACKNOWLEDGMENTS file for details.  Jeremy
     Hylton helped considerably with the Pipermail code in Mailman 2.0.
 
-    The Mailman home page is:
+    The home page of GNU Mailman is:
 
         http://www.list.org
-
-    with mirrors at:
-
-        http://www.gnu.org/software/mailman
-        http://mailman.sf.net
 
     This version of Mailman requires Python 3.10 to 3.15, which can be
     downloaded from:
@@ -164,11 +170,10 @@ FOR MORE INFORMATION
 
         http://mail.python.org/mailman/listinfo/mailman-checkins
 
-    The Mailman project is coordinated on Launchpad at
+    The wiki and the lists above are those of GNU Mailman.
+    Report bugs in mm2, and send patches for it, at
 
-        https://launchpad.net/mailman/
-
-    You should use Launchpad to report bugs and to upload patches.
+        https://github.com/mm2-org/mm2/issues
 
 
 
