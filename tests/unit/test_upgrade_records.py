@@ -169,9 +169,13 @@ class LoadTest(OldFormatTestCase):
 
         A correct password is accepted and the stored one is replaced by
         its SHA-1 hexdigest.  SecurityManager checks the old string with
-        the crypt module, which Python 3.13 no longer has: this test fails
-        on a Python without crypt, and that is for a port to deal with.
+        the system's crypt(3): the test is skipped on a system without
+        one that does traditional DES.
         """
+        from Mailman import SecurityManager
+        result = SecurityManager._crypt('x', 'ab')
+        if result is None or result.startswith('*'):
+            self.skipTest('no crypt(3) with DES on this system')
         self.install('oldlist', config_db='config.db')
         mlist = self.open_list('oldlist')
         # crypt.crypt('listpw', 'mM'), written by mkoldfmt.py.
