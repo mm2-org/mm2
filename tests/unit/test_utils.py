@@ -703,18 +703,19 @@ class TemplateTest(UtilsTestCase):
         self.assertIn(u'F\xfcr:    J\xf6rg', text)
 
     def test_german_template_with_utf8_bytes_argument(self):
-        # The template is ISO-8859-1 bytes: bytes in the dictionary are
-        # inserted unchanged, so the result mixes the two encodings.
+        # The template is ISO-8859-1: bytes in the dictionary are decoded
+        # like it, which gives the text of the bytes Python 2 inserted
+        # unchanged (here mojibake).
         text = self.Utils.maketext(self.NAME, self.args(username=JOERG_UTF8),
                                    lang='de', raw=True)
-        self.assertIsInstance(text, bytes)
-        self.assertIn(b'F\xfcr:    J\xc3\xb6rg', text)
+        self.assertIsInstance(text, text_type)
+        self.assertIn(u'F\xfcr:    J\xc3\xb6rg', text)
 
     def test_german_template_with_latin1_bytes_argument(self):
         text = self.Utils.maketext(
             self.NAME, self.args(username=JOERG_LATIN1), lang='de', raw=True)
-        self.assertIsInstance(text, bytes)
-        self.assertIn(b'F\xfcr:    J\xf6rg', text)
+        self.assertIsInstance(text, text_type)
+        self.assertIn(u'F\xfcr:    J\xf6rg', text)
 
     def test_japanese_template_with_text_argument_is_decoded(self):
         text = self.Utils.maketext(self.NAME, self.args(), lang='ja',
@@ -722,12 +723,12 @@ class TemplateTest(UtilsTestCase):
         self.assertIsInstance(text, text_type)
         self.assertIn(u'申請者:\tJ\xf6rg', text)
 
-    def test_japanese_template_with_bytes_argument_stays_bytes(self):
+    def test_japanese_template_with_bytes_argument_is_decoded(self):
         text = self.Utils.maketext(self.NAME, self.args(username=b'taro'),
                                    lang='ja', raw=True)
-        self.assertIsInstance(text, bytes)
-        self.assertIn(b'\xbf\xbd\xc0\xc1\xbc\xd4:\ttaro', text)
-        self.assertIn(b'u@h', text)
+        self.assertIsInstance(text, text_type)
+        self.assertIn(u'申請者:\ttaro', text)
+        self.assertIn(u'u@h', text)
 
     def test_japanese_template_with_ascii_unicode_dict(self):
         text = self.Utils.maketext(self.NAME, self.args(username=u'taro'),
@@ -737,39 +738,60 @@ class TemplateTest(UtilsTestCase):
         self.assertIsInstance(text, text_type)
         self.assertIn(u'申請者:\ttaro', text)
 
-    def test_missing_keys_are_kept_for_a_byte_template(self):
-        text = self.Utils.maketext(self.NAME, {'username': 'x'}, lang='de',
+    def test_missing_keys_are_kept_with_a_byte_value(self):
+        text = self.Utils.maketext(self.NAME, {'username': b'x'}, lang='de',
                                    raw=True)
-        self.assertIn(b'%(listname)s@%(hostname)s', text)
+        self.assertIn(u'F\xfcr:    x', text)
+        self.assertIn(u'%(listname)s@%(hostname)s', text)
 
     def test_no_dictionary_returns_the_template_as_is(self):
         text = self.Utils.maketext(self.NAME, None, lang='de', raw=True)
-        self.assertIsInstance(text, bytes)
-        self.assertIn(b'F\xfcr:    %(username)s', text)
+        self.assertIsInstance(text, text_type)
+        self.assertIn(u'F\xfcr:    %(username)s', text)
 
-    def test_missing_keys_of_a_decoded_template_are_not_kept(self):
-        # Once the template had to be decoded (a text value in the
-        # dictionary), the names of missing keys are text, so SafeDict
-        # shows a "Missing key" marker instead of leaving %(name)s alone.
-        # See "SafeDict marks missing keys of a decoded template" in
-        # tests/KNOWN-BUGS.
-        text = self.Utils.maketext(self.NAME, {'username': u'x'},
-                                   lang='de', raw=True)
-        self.assertIn(u"<Missing key: u'listname'>@<Missing key: u'hostname'>",
-                      text)
-
-    @unittest.expectedFailure
     def test_missing_keys_of_a_decoded_template_are_kept(self):
-        # See "SafeDict marks missing keys of a decoded template" in
-        # tests/KNOWN-BUGS.
         text = self.Utils.maketext(self.NAME, {'username': u'x'},
                                    lang='de', raw=True)
         self.assertIn(u'%(listname)s@%(hostname)s', text)
 
+    def test_template_in_a_charset_python_does_not_know(self):
+        # Decoded as us-ascii, keeping other bytes; Python 2 returned the
+        # bytes.
+        descr = dict(self.mm_cfg.LC_DESCRIPTIONS)
+        descr['xx'] = ('Unknown', 'x-no-such-charset', 'ltr')
+        self.patch(self.mm_cfg, 'LC_DESCRIPTIONS', descr)
+        site_dir = os.path.join(self.mm_cfg.TEMPLATE_DIR, 'site', 'xx')
+        if not os.path.isdir(site_dir):
+            os.makedirs(site_dir)
+        path = os.path.join(site_dir, 'e3.txt')
+        with io.open(path, 'wb') as fp:
+            fp.write(b'ascii %(x)s\n')
+        self.addCleanup(os.remove, path)
+        text, found = self.Utils.findtext('e3.txt', {'x': b'b'}, lang='xx',
+                                          raw=True)
+        self.assertEqual(found, path)
+        self.assertEqual(text, u'ascii b\n')
+
+    def test_undecodable_template_bytes_are_kept(self):
+        # A template with bytes that are not valid in the charset of its
+        # language: they are kept as surrogate escapes, and the
+        # interpolation does not fail.
+        site_dir = os.path.join(self.mm_cfg.TEMPLATE_DIR, 'site', 'ru')
+        if not os.path.isdir(site_dir):
+            os.makedirs(site_dir)
+        path = os.path.join(site_dir, 'odd.txt')
+        with io.open(path, 'wb') as fp:
+            fp.write(b'\xff %(name)s \xd0\xb6\n')
+        self.addCleanup(os.remove, path)
+        text, found = self.Utils.findtext('odd.txt', {'name': b'\xfe'},
+                                          lang='ru', raw=True)
+        self.assertEqual(found, path)
+        self.assertEqual(text, u'\udcff \udcfe \u0436\n')
+
     def test_unknown_language_falls_back_to_the_server_language(self):
         text = self.Utils.maketext(self.NAME, {'username': 'x'}, lang='xx',
                                    raw=True)
-        self.assertTrue(text.startswith(b'Your authorization is required'))
+        self.assertTrue(text.startswith(u'Your authorization is required'))
 
     def test_missing_template_is_an_ioerror(self):
         self.assertRaises(IOError, self.Utils.maketext, 'nonexist.txt', {},
@@ -778,10 +800,10 @@ class TemplateTest(UtilsTestCase):
     def test_the_list_language_is_used_without_a_lang(self):
         mlist = self.make_list()
         en = self.Utils.maketext(self.NAME, {}, mlist=mlist, raw=True)
-        self.assertTrue(en.startswith(b'Your authorization'))
+        self.assertTrue(en.startswith(u'Your authorization'))
         mlist.preferred_language = 'de'
         de = self.Utils.maketext(self.NAME, {}, mlist=mlist, raw=True)
-        self.assertTrue(de.startswith(b'Ihre Genehmigung'))
+        self.assertTrue(de.startswith(u'Ihre Genehmigung'))
 
     def test_the_list_directory_overrides_the_site_template(self):
         mlist = self.make_list()

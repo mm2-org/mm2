@@ -559,22 +559,6 @@ from outside the installation directory, as the paths are relative), prints
 clean exit with a non-zero code.  Asserted by the `expectedFailure` test
 `InfoToolsTest.test_transcheck_unknown_language_is_reported`.
 
-## SafeDict marks missing keys of a decoded template
-
-Found by: `tests/unit/test_utils.py`
-`TemplateTest.test_missing_keys_of_a_decoded_template_are_not_kept`.
-
-`SafeDict` keeps the placeholder of a key it does not know (`%(name)s`) only
-when the key is a byte string.  `Utils.findtext()` decodes the template to
-text when a value in the dictionary is text and the template has non-ASCII
-bytes; the keys the format then asks for are text too, so each missing key is
-replaced by `<Missing key: u'name'>` instead.  A template with a placeholder
-the caller did not fill in (for example a customised one) comes out with that
-marker in the languages whose templates are not ASCII, and with the
-placeholder in English.  Expected: the placeholder stays.  Asserted by the
-`expectedFailure` test
-`TemplateTest.test_missing_keys_of_a_decoded_template_are_kept`.
-
 ## DMARC check reads one record per answer
 
 Found by: `tests/unit/test_utils.py`

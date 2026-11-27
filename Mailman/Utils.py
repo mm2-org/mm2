@@ -464,7 +464,7 @@ def Secure_MakeRandomPassword(length):
                 newbytes = os.read(fd, length - bytesread)
             bytes.append(newbytes)
             bytesread += len(newbytes)
-        s = base64.encodebytes(EMPTYSTRING.join(bytes))
+        s = base64.encodebytes(b''.join(bytes)).decode('ascii')
         # base64 will expand the string by 4/3rds
         return s.replace('\n', '')[:length]
     finally:
@@ -500,9 +500,8 @@ def set_global_password(pw, siteadmin=True):
     # rw-r-----
     omask = os.umask(0o26)
     try:
-        fp = open(filename, 'w')
-        fp.write(sha_new(pw).hexdigest() + '\n')
-        fp.close()
+        with open(filename, 'w', encoding='ascii') as fp:
+            fp.write(sha_new(pw).hexdigest() + '\n')
     finally:
         os.umask(omask)
 
@@ -513,9 +512,11 @@ def get_global_password(siteadmin=True):
     else:
         filename = mm_cfg.LISTCREATOR_PW_FILE
     try:
-        fp = open(filename)
-        challenge = fp.read()[:-1]                # strip off trailing nl
-        fp.close()
+        # Other bytes than those of a hex digest are kept and do not match.
+        # newline='': a CR stays part of the value, as with Python 2.
+        with open(filename, encoding='ascii', errors='surrogateescape',
+                  newline='') as fp:
+            challenge = fp.read()[:-1]            # strip off trailing nl
     except IOError as e:
         if e.errno != errno.ENOENT: raise
         # It's okay not to have a site admin password, just return false
@@ -662,14 +663,15 @@ def findtext(templatefile, dict=None, raw=False, lang=None, mlist=None):
         searchdirs.append(os.path.join(mm_cfg.TEMPLATE_DIR, mlist.host_name))
     searchdirs.append(os.path.join(mm_cfg.TEMPLATE_DIR, 'site'))
     searchdirs.append(mm_cfg.TEMPLATE_DIR)
-    # Start scanning
+    # Start scanning.  Templates are decoded in the charset of the language
+    # whose directory they came from.
     fp = None
     try:
         for lang in languages:
             for dir in searchdirs:
                 filename = os.path.join(dir, lang, templatefile)
                 try:
-                    fp = open(filename)
+                    fp = open(filename, 'rb')
                     raise OuterExit
                 except IOError as e:
                     if e.errno != errno.ENOENT: raise
@@ -680,25 +682,36 @@ def findtext(templatefile, dict=None, raw=False, lang=None, mlist=None):
     if fp is None:
         # Try one last time with the distro English template, which, unless
         # you've got a really broken installation, must be there.
+        lang = 'en'
         try:
             filename = os.path.join(mm_cfg.TEMPLATE_DIR, 'en', templatefile)
-            fp = open(filename)
+            fp = open(filename, 'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
             # We never found the template.  BAD!
             raise IOError(errno.ENOENT, 'No template file found', templatefile)
-    template = fp.read()
-    fp.close()
+    try:
+        template = fp.read()
+    finally:
+        fp.close()
+    if IsLanguage(lang):
+        charset = GetCharSet(lang)
+    else:
+        charset = 'us-ascii'
+    try:
+        template = template.decode(charset, 'surrogateescape')
+    except LookupError:
+        charset = 'us-ascii'
+        template = template.decode(charset, 'surrogateescape')
     text = template
     if dict is not None:
         try:
+            # Byte values are decoded like the template.
             sdict = SafeDict(dict)
-            try:
-                text = sdict.interpolate(template)
-            except UnicodeError:
-                # Try again after coercing the template to unicode
-                utemplate = unicode(template, GetCharSet(lang), 'replace')
-                text = sdict.interpolate(utemplate)
+            for k, v in list(sdict.data.items()):
+                if isinstance(v, bytes):
+                    sdict.data[k] = v.decode(charset, 'surrogateescape')
+            text = sdict.interpolate(template)
         except (TypeError, ValueError) as e:
             # The template is really screwed up
             syslog('error', 'broken template: %s\n%s', filename, e)
