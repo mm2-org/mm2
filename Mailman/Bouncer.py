@@ -20,7 +20,6 @@
 import sys
 import time
 
-from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
 
 from Mailman import mm_cfg
@@ -49,16 +48,6 @@ REASONS = {MemberAdaptor.BYBOUNCE: _('due to excessive bounces'),
            }
 
 _ = i18n._
-
-
-
-def _text_part(text, charset):
-    # MIMEText(text, _charset=charset), with the characters charset cannot
-    # hold as '?' and raw bytes as they were (see Utils.encode_text()).
-    part = MIMEText('', _charset=charset)
-    del part['Content-Transfer-Encoding']
-    Utils.set_text_payload(part, text, charset)
-    return part
 
 
 
@@ -261,8 +250,8 @@ class Bouncer:
         # BAW: Be sure you set the type before trying to attach, or you'll get
         # a MultipartConversionError.
         umsg.set_type('multipart/mixed')
-        umsg.attach(
-            _text_part(text, Utils.GetCharSet(self.preferred_language)))
+        umsg.attach(Message.text_part(
+            text, Utils.GetCharSet(self.preferred_language)))
         if isinstance(msg, str):
             # A translated text instead of a message (cron/disabled):
             # Python 2 attached the bytes of the catalog, labelled us-ascii.
@@ -271,7 +260,7 @@ class Bouncer:
             if charset:
                 msg = Utils.encode_text(msg, charset).decode(
                     'ascii', 'surrogateescape')
-            umsg.attach(_text_part(msg, 'us-ascii'))
+            umsg.attach(Message.text_part(msg, 'us-ascii'))
         else:
             umsg.attach(MIMEMessage(msg))
         umsg.send(self)
@@ -363,8 +352,8 @@ class Bouncer:
         # BAW: Be sure you set the type before trying to attach, or you'll get
         # a MultipartConversionError.
         bmsg.set_type('multipart/mixed')
-        txt = _text_part(notice,
-                         Utils.GetCharSet(self.preferred_language))
+        txt = Message.text_part(notice,
+                                Utils.GetCharSet(self.preferred_language))
         bmsg.attach(txt)
         bmsg.attach(MIMEMessage(msg))
         bmsg.send(self)

@@ -42,7 +42,6 @@ from Mailman import LockFile
 from email.header import decode_header, make_header, Header
 from email.errors import HeaderParseError
 from email.iterators import typed_subpart_iterator
-from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
 
 NL = '\n'
@@ -64,16 +63,6 @@ def _splitlines(text):
     if lines[-1] == '':
         del lines[-1]
     return lines
-
-
-
-def _text_part(text, charset):
-    # MIMEText(text, _charset=charset), with the characters charset cannot
-    # hold as '?' and raw bytes as they were (see Utils.encode_text()).
-    part = MIMEText('', _charset=charset)
-    del part['Content-Transfer-Encoding']
-    Utils.set_text_payload(part, text, charset)
-    return part
 
 
 
@@ -227,7 +216,7 @@ To obtain instructions, send a message containing just the word "help".
             resp.extend(indent(self.ignored))
         resp.append(_('\n- Done.\n\n'))
         charset = Utils.GetCharSet(self.msgdata['lang'])
-        results = _text_part(NL.join(resp), charset)
+        results = Message.text_part(NL.join(resp), charset)
         # Safety valve for mail loops with misconfigured email 'bots.  We
         # don't respond to commands sent with "Precedence: bulk|junk|list"
         # unless they explicitly "X-Ack: yes", but not all mail 'bots are
@@ -250,7 +239,7 @@ To obtain instructions, send a message containing just the word "help".
             self.msg.set_payload(
                 _('Message body suppressed by Mailman site configuration\n'))
         if mm_cfg.RESPONSE_INCLUDE_LEVEL == 0:
-            orig = _text_part(_(
+            orig = Message.text_part(_(
                 'Original message suppressed by Mailman site configuration\n'
                 ), charset)
         else:
