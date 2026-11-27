@@ -29,6 +29,7 @@ from email.iterators import typed_subpart_iterator
 
 from Mailman import mm_cfg
 from Mailman import Errors
+from Mailman import Utils
 
 NL = b'\n'
 
@@ -154,7 +155,8 @@ def reset_payload(part, payload):
     delsp = part.get_param('delsp')
     del part['content-transfer-encoding']
     del part['content-type']
-    part.set_payload(payload, cset)
+    # payload is bytes in cset; quoted-printable as Python 2 encoded it.
+    Utils.set_bytes_payload(part, payload, cset)
     part.set_type(ctype)
     if format:
         part.set_param('Format', format)

@@ -442,6 +442,39 @@ class TaggerBodyTest(MessageTestCase):
 
 
 
+class ApproveTest(MessageTestCase):
+    def setUp(self):
+        MessageTestCase.setUp(self)
+        from Mailman.Handlers import Approve
+        from Mailman import Utils
+        self.Approve = Approve
+        self.mlist = self.make_list()
+        self.mlist.mod_password = Utils.sha_new(b'secret').hexdigest()
+
+    def test_body_without_the_approved_line_is_encoded_as_before(self):
+        # The part loses its Approved: line and is encoded again, in
+        # quoted-printable as Python 2.7 encoded it: whitespace at the
+        # end of a line before a soft line break, not as =20.
+        msg = self.parse(
+            b'From: a@example.com\nSubject: s\nMIME-Version: 1.0\n'
+            b'Content-Type: text/plain; charset=iso-8859-1; format=flowed\n'
+            b'Content-Transfer-Encoding: 8bit\n\n'
+            b'Approved: secret\nA line that ends in a space \n'
+            b'Gr\xfc\xdfe\n' + b'x' * 80 + b' tail\n')
+        msgdata = {}
+        self.Approve.process(self.mlist, msg, msgdata)
+        self.assertEqual(msgdata.get('approved'), 1)
+        self.assertEqual(msg['content-transfer-encoding'],
+                         'quoted-printable')
+        self.assertEqual(msg['content-type'],
+                         'text/plain; charset="iso-8859-1"; Format="flowed"')
+        # What 2.1.39 gives on Python 2.7.
+        self.assertEqual(msg.get_payload(),
+                         'A line that ends in a space =\n\nGr=FC=DFe\n' +
+                         'x' * 75 + '=\nxxxxx tail')
+
+
+
 class FakeConnection:
     """Stands in for SMTPDirect.Connection: records what is sent and
     gives back the refused recipients it was told to."""
