@@ -58,6 +58,7 @@ except ImportError:
 from Mailman import mm_cfg
 from Mailman import Errors
 from Mailman import Site
+from Mailman import i18n
 from Mailman.SafeDict import SafeDict
 from Mailman.Logging.Syslog import syslog
 
@@ -147,8 +148,42 @@ def list_names():
 
 
 
+def _wrap_charset(charset=None):
+    # Default to the current catalog's charset; None if unknown to Python
+    if charset is None:
+        translation = i18n.get_translation()
+        charset = translation and translation.charset()
+    if charset:
+        try:
+            codecs.lookup(charset)
+        except LookupError:
+            return None
+    return charset
+
+
+
+def _width(text, charset):
+    if charset is None:
+        return len(text)
+    return len(encode_text(text, charset))
+
+
+
+def _char_at(text, offset, charset):
+    # The index of the character of text that holds byte offset (which
+    # is less than the width of text)
+    if charset is None:
+        return offset
+    pos = 0
+    for i, c in enumerate(text):
+        pos += _width(c, charset)
+        if pos > offset:
+            return i
+    return len(text) - 1
+
+
 # a much more naive implementation than say, Emacs's fill-paragraph!
-def wrap(text, column=70, honor_leading_ws=True):
+def wrap(text, column=70, honor_leading_ws=True, charset=None):
     """Wrap and fill the text to the specified column.
 
     Wrapping is always in effect, although if it is not possible to wrap a
@@ -158,7 +193,11 @@ def wrap(text, column=70, honor_leading_ws=True):
     whitespace.  This is the algorithm that the Python FAQ wizard uses, and
     seems like a good compromise.
 
+    The column counts bytes of the text encoded in charset, as Python 2
+    wrapped byte strings.  charset defaults to that of the current
+    translation's catalog; without one each character counts one.
     """
+    charset = _wrap_charset(charset)
     wrapped = ''
     # first split the text into paragraphs, defined as a blank line
     paras = re.split('\n\n', text)
@@ -176,8 +215,9 @@ def wrap(text, column=70, honor_leading_ws=True):
                 fillthis = True
             if fillprev and fillthis:
                 # if the previous line should be filled, then just append a
-                # single space, and the rest of the current line
-                lines[-1] = lines[-1].rstrip() + ' ' + line
+                # single space, and the rest of the current line (only ASCII
+                # whitespace is stripped, as from Python 2's byte strings)
+                lines[-1] = lines[-1].rstrip(whitespace) + ' ' + line
             else:
                 # no fill, i.e. retain newline
                 lines.append(line)
@@ -185,11 +225,12 @@ def wrap(text, column=70, honor_leading_ws=True):
         # wrap each line
         for text in lines:
             while text:
-                if len(text) <= column:
+                if _width(text, charset) <= column:
                     line = text
                     text = ''
                 else:
-                    bol = column
+                    col = _char_at(text, column, charset)
+                    bol = col
                     # find the last whitespace character
                     while bol > 0 and text[bol] not in whitespace:
                         bol -= 1
@@ -198,9 +239,12 @@ def wrap(text, column=70, honor_leading_ws=True):
                     while eol > 0 and text[eol] in whitespace:
                         eol -= 1
                     # watch out for text that's longer than the column width
-                    if eol == 0:
+                    # (Python 2's byte index eol was 0 only for a first
+                    # character of one byte, or when no whitespace was found)
+                    if eol == 0 and (bol == 0 or
+                                     _width(text[0], charset) == 1):
                         # break on whitespace after column
-                        eol = column
+                        eol = col
                         while eol < len(text) and text[eol] not in whitespace:
                             eol += 1
                         bol = eol
@@ -774,7 +818,7 @@ def findtext(templatefile, dict=None, raw=False, lang=None, mlist=None):
             pass
     if raw:
         return text, filename
-    return wrap(text), filename
+    return wrap(text, charset=charset), filename
 
 
 def maketext(templatefile, dict=None, raw=False, lang=None, mlist=None):
