@@ -32,12 +32,13 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
-      - name: Install build tools and dnspython
+      - name: Install build tools, dnspython and mypy
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends autoconf make \
               gettext
-          python -m pip install 'dnspython>=2'
+          # mypy pinned: a new release can flag code that did not change.
+          python -m pip install 'dnspython>=2' 'mypy==2.4.1'
       - name: Run the test suites
         run: >-
           python tests/run.py --python "$(command -v python)"

@@ -34,8 +34,9 @@ Running
 
 The suites are py3syntax (see "Python 3 syntax check" below), selftest
 (tests of the test helpers, no install needed), legacy (tests/testall.py),
-e2e and unit.  --suite all, the default, runs py3syntax and those of the
-others whose directory exists.  -k runs only the tests whose id
+e2e, unit and typecheck (see "Type check" below).  --suite all, the
+default, runs py3syntax, those of the others whose directory exists, and
+typecheck when the --python can import mypy.  -k runs only the tests whose id
 (module.Class.test) contains the given string.  The legacy suite takes
 -k (and -v) only when it runs through mmtest.runner, which it does while
 tests/PY3-FAILING exists and with --no-list (see "Failing list"); without
@@ -281,6 +282,22 @@ The tool also takes --list-sources (print the sources, one per line) and
 The selftests of the check run with
 
     python3 tests/run.py --suite selftest -k py3syntax
+
+
+Type check
+----------
+
+Every function of Mailman, bin, cron and scripts is annotated, and the
+typecheck suite keeps it so: it runs mypy with ../mypy.ini (which
+disallows unannotated functions) over the install, where the generated
+Mailman/Defaults.py exists.  Its files are copies of the tree's at the
+same relative paths, so the errors name the files to fix.  The suite
+fails on any error; it needs mypy importable by --python
+(python3 -m pip install mypy), and CI pins the version it uses.
+
+misc/stubs/Defaults.pyi tells mypy that the bare "from Defaults import *"
+of mm_cfg.py means Mailman.Defaults, as the alias in Mailman/__init__.py does
+at run time.
 
 
 Failing list

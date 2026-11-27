@@ -2,7 +2,7 @@
 """Build the working tree into a scratch prefix and run the test suites.
 
 Usage: python3 tests/run.py
-[--suite py3syntax|selftest|legacy|e2e|unit|all] ...
+[--suite py3syntax|selftest|legacy|e2e|unit|typecheck|all] ...
 """
 from __future__ import print_function
 
@@ -27,7 +27,7 @@ import py3syntax  # noqa: E402
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(TESTS)
-SUITES = ['py3syntax', 'selftest', 'legacy', 'e2e', 'unit']
+SUITES = ['py3syntax', 'selftest', 'legacy', 'e2e', 'unit', 'typecheck']
 PARALLEL_SUITES = ['e2e', 'unit']
 MAX_AUTO_JOBS = 32
 FAILING = os.path.join(TESTS, 'PY3-FAILING')
@@ -697,6 +697,32 @@ def run_serial(args, env, name, outcomes=None):
     return ok
 
 
+
+def has_mypy(args):
+    return subprocess.call([args.python, '-c', 'import mypy'],
+                           stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL) == 0
+
+
+
+def run_typecheck(args):
+    """mypy over the install, which has the generated Mailman/Defaults.py.
+
+    Its files are copies of the tree's, at the same relative paths.  The
+    paths.py of bin, cron and scripts are left out: three modules of one
+    name, generated, and imported for their side effect only.
+    """
+    inst = inst_path(args, 1)
+    files = [p for p in py3syntax.sources(inst)
+             if os.path.basename(p) != 'paths.py']
+    print('==> suite typecheck')
+    sys.stdout.flush()
+    return subprocess.call(
+        [args.python, '-m', 'mypy', '--config-file',
+         os.path.join(SRC, 'mypy.ini'), '--cache-dir',
+         os.path.join(args.build_dir, 'mypy-cache')] + files, cwd=inst) == 0
+
+
 SUMMARY_KEYS = ['failures', 'errors', 'skipped', 'expected failures',
                 'unexpected successes']
 
@@ -976,6 +1002,11 @@ def run_all(args):
         # Only `all` skips suites whose directory does not exist yet.
         names = [n for n in SUITES if n == 'py3syntax' or os.path.exists(
             os.path.join(TESTS, 'testall.py' if n == 'legacy' else n))]
+        if has_mypy(args):
+            names.append('typecheck')
+        else:
+            print('skipping suite typecheck: %s cannot import mypy' %
+                  args.python)
     else:
         names = [args.suite]
     needs_build = any(n not in ('py3syntax', 'selftest') for n in names)
@@ -1010,6 +1041,10 @@ def run_all(args):
             sys.stdout.flush()
             if py3syntax.main([]) != 0:
                 args.broken.append('suite py3syntax')
+                ok = False
+        elif n == 'typecheck':
+            if not run_typecheck(args):
+                args.broken.append('suite typecheck')
                 ok = False
         elif args.jobs > 1 and n in PARALLEL_SUITES:
             ok = run_parallel(args, n, outcomes) and ok
