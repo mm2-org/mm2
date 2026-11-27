@@ -1,0 +1,10 @@
+From: a@example.org
+Subject: b
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary*=ÿ''XX
+
+--XX
+Content-Type: text/plain
+
+part
+--XX--

@@ -17,16 +17,19 @@
 
 """Read and write Mailman's data files.
 
-The raw readers, dump() and dumps() are those of Mailman.SafePickle.
+The raw readers, dump() and dumps() are those of Mailman.SafePickle;
+message_from_raw() is that of Mailman.StoredMessage.
 """
 
 from Mailman.SafePickle import (
     MAX_DEPTH, MAX_INT_BITS, PROTOCOL, WHITELIST, CorruptDataError, Instance,
     dump, dumps, load_marshal, load_pickle, load_pickles, loads_marshal,
     loads_pickle)
+from Mailman.StoredMessage import message_from_raw
 
 __all__ = [
     'CorruptDataError', 'Instance', 'MAX_DEPTH', 'MAX_INT_BITS',
     'PROTOCOL', 'WHITELIST', 'dump', 'dumps', 'load_marshal',
     'load_pickle', 'load_pickles', 'loads_marshal', 'loads_pickle',
+    'message_from_raw',
 ]

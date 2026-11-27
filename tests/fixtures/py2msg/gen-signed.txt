@@ -1,0 +1,18 @@
+From: a@example.org
+Subject: signed
+MIME-Version: 1.0
+Content-Type: multipart/signed; micalg=pgp-sha256;
+ protocol="application/pgp-signature"; boundary="SIG"
+
+--SIG
+Content-Type: text/plain; charset=us-ascii
+X-Long: a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, end
+
+signed text
+--SIG
+Content-Type: application/pgp-signature
+
+-----BEGIN PGP SIGNATURE-----
+xyz
+-----END PGP SIGNATURE-----
+--SIG--

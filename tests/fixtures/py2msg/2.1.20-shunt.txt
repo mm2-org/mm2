@@ -1,0 +1,10 @@
+From: Paula Plain <paula@example.com>
+To: plain@localhost.localdomain
+Subject: Shunted post
+Date: Mon, 26 Apr 2004 10:00:00 +0000
+Message-ID: <shunt-1@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
+
+This message stopped a runner.

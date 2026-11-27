@@ -205,6 +205,13 @@ writes them:
 
     python2 tests/tools/mkoldfmt.py tests/fixtures/oldfmt
 
+tests/fixtures/py2msg/ holds, for every message pickled in the
+fixtures above and for messages built with 2.1.39's code that they
+lack (pickled there too), the text that 2.1.39 on Python 2.7 wrote for
+it; tests/unit/test_storage.py compares what Mailman.Storage makes of
+the pickles with it.  Its MANIFEST.txt says what each file is and how
+it was produced.
+
 
 Python 3 syntax check
 ---------------------

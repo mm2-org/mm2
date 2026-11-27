@@ -1,0 +1,8 @@
+From sender@example.org  Wed Nov 25 12:00:00 2026
+From: sender@example.org
+To: rich@example.com
+Subject: envelope
+
+From the start
+>From quoted
+From again

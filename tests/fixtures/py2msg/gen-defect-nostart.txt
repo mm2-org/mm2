@@ -1,0 +1,4 @@
+From: a@example.org
+Content-Type: multipart/mixed; boundary="XYZ"
+
+no boundary here

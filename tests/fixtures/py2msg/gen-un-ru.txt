@@ -1,0 +1,14 @@
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+Subject: =?utf-8?b?0JTQvtCx0YDQviDQv9C+0LbQsNC70L7QstCw0YLRjCDQsiDRgdC/?=
+ =?utf-8?b?0LjRgdC+0Log0YDQsNGB0YHRi9C70LrQuCDQlNC+0LHRgNC+INC/0L7QttCw?=
+ =?utf-8?b?0LvQvtCy0LDRgtGMINCyINGB0L/QuNGB0L7QuiDRgNCw0YHRgdGL0LvQutC4?=
+ =?utf-8?b?INCU0L7QsdGA0L4g0L/QvtC20LDQu9C+0LLQsNGC0Ywg0LIg0YHQv9C40YE=?=
+ =?utf-8?b?0L7QuiDRgNCw0YHRgdGL0LvQutC4IA==?=
+From: russian-bounces@example.com
+To: a@example.com, b@example.com
+Message-ID: <fixed.1@example.com>
+Date: Wed, 25 Nov 2026 12:00:00 +0000
+
+0KLQtdC60YHRggo=

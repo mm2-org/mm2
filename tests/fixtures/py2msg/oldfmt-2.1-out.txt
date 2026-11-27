@@ -1,0 +1,18 @@
+From: alice@example.com
+To: oldlist@localhost.localdomain
+Message-ID: <q214-out@example.com>
+Date: Sun, 25 Jan 2004 03:06:40 +0000
+Subject: [Oldlist] Queued by Mailman 2.1.4
+X-BeenThere: oldlist@localhost.localdomain
+X-Mailman-Version: 2.1.4
+Precedence: list
+List-Id: <oldlist.localhost.localdomain>
+List-Unsubscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>,
+ <mailto:oldlist-request@localhost.localdomain?subject=unsubscribe>
+List-Archive: <http://localhost.localdomain/pipermail/oldlist>
+List-Post: <mailto:oldlist@localhost.localdomain>
+List-Help: <mailto:oldlist-request@localhost.localdomain?subject=help>
+List-Subscribe: <http://localhost.localdomain/mailman/listinfo/oldlist>,
+ <mailto:oldlist-request@localhost.localdomain?subject=subscribe>
+
+A post that Mailman 2.1.4 queued for delivery.

@@ -1,0 +1,10 @@
+From: =?koi8-r?b?6dfBziDp18HOz9c=?= <ivanov@example.ru>
+To: russian@localhost.localdomain
+Subject: =?koi8-r?b?8MnT2M3PINcgz97F0sXEyQ==?=
+Date: Tue, 27 Apr 2004 10:00:00 +0400
+Message-ID: <queued-1@example.ru>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=koi8-r
+Content-Transfer-Encoding: 8bit
+
+Это письмо осталось в очереди.

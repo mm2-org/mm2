@@ -1,0 +1,9 @@
+From: a@example.org
+Subject: u
+X-Unicode: =?utf-8?b?R3LDvMOfZSBhdXMgS8O2bG4sIEdyw7zDn2UgYXVzIEvDtmxuLCBH?=
+ =?utf-8?b?csO8w59lIGF1cyBLw7ZsbiwgR3LDvMOfZSBhdXMgS8O2bG4sIEdyw7zDn2UgYXVz?=
+ =?utf-8?b?IEvDtmxuLCBHcsO8w59lIGF1cyBLw7Zsbiwg?=
+X-Ascii: plain unicode text that is long enough to be folded,
+ plain unicode text that is long enough to be folded, 
+
+body

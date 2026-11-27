@@ -1,0 +1,22 @@
+From: a@example.org
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="HL"
+Subject: =?utf-8?b?0J/RgNC40LLQtdGC?= =?utf-8?b?LCDRjdGC0L4g0LTQu9C40L0=?=
+ =?utf-8?b?0L3QsNGPINGC0LXQvNCwINC/?=
+ =?utf-8?b?0LjRgdGM0LzQsCDQn9GA0Lg=?=
+ =?utf-8?b?0LLQtdGCLCDRjdGC0L4g0LQ=?=
+ =?utf-8?b?0LvQuNC90L3QsNGPINGC0LU=?=
+ =?utf-8?b?0LzQsCDQv9C40YHRjNC80LAg?=
+X-Wide: =?iso-8859-1?q?Gr=FC=DFe_aus_K=F6ln=2C_Gr=FC=DFe_aus_K=F6ln=2C_Gr=FC=DFe_aus_K=F6ln=2C_Gr=FC=DFe_aus_K=F6ln=2C_Gr=FC=DFe_aus_K=F6ln=2C_Gr=FC=DFe_aus_K=F6ln=2C_Gr=FC=DFe_aus_K=F6ln=2C_Gr=FC?=
+ =?iso-8859-1?q?=DFe_aus_K=F6ln=2C_?=
+
+--HL
+Content-Type: text/plain
+Content-Description: =?iso-8859-1?q?Teil_mit_=FCberlanger_Beschreibu?=
+	=?iso-8859-1?q?ng=2C_Teil_mit_=FCberlang?=
+	=?iso-8859-1?q?er_Beschreibung=2C_Teil_m?=
+	=?iso-8859-1?q?it_=FCberlanger_Beschreib?=
+	=?iso-8859-1?q?ung=2C_?=
+
+part
+--HL--

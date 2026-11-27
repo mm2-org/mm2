@@ -1,0 +1,8 @@
+From: a@example.org
+Subject: a long ASCII chunk that has to be split, with words,
+ and a line break at its end =?iso-8859-1?q?Gr=FC=DFe_aus_K=F6ln_u?=
+ =?iso-8859-1?q?nd_noch_viel_mehr_Text=2C_Gr=FC=DFe_aus_K=F6ln_und_noch_vi?=
+ =?iso-8859-1?q?el_mehr_Text=2C_Gr=FC=DFe_aus_K=F6ln_und_noch_viel_mehr_Te?=
+ =?iso-8859-1?q?xt=2C_?=
+
+body

@@ -1,0 +1,4 @@
+From: a@example.org
+Subject: =?euc-kr?b?x9Gxub7uIMGmuPE=?=
+
+body
