@@ -33,12 +33,14 @@ import html
 import time
 import errno
 import base64
+import codecs
 import random
 import hashlib
 import urllib.error
 import urllib.parse
 import urllib.request
 import html.entities
+import email.charset
 import email.header
 import email.iterators
 from email.errors import HeaderParseError
@@ -1108,6 +1110,117 @@ def oneline(s, cset):
     except (LookupError, UnicodeError, ValueError, HeaderParseError):
         # possibly charset problem. return with undecoded string in one line.
         return _linebreaks.sub('', s)
+
+
+
+# Outgoing text: one encoding rule, which never raises, for every edge.
+
+
+
+def _is_surrogate_escape(c):
+    return '\udc80' <= c <= '\udcff'
+
+
+
+def _encode_errors(exc, html):
+    if not isinstance(exc, UnicodeEncodeError):
+        raise exc
+    text = exc.object
+    i = exc.start
+    if _is_surrogate_escape(text[i]):
+        # A run of surrogate escapes: the bytes they stand for.
+        while i < exc.end and _is_surrogate_escape(text[i]):
+            i += 1
+        return bytes([ord(c) - 0xdc00 for c in text[exc.start:i]]), i
+    # A run of characters the charset cannot hold.  The codec encodes the
+    # replacement, so that a stateful codec (iso-2022-jp) shifts back to
+    # ASCII first.
+    chars = []
+    while i < exc.end and not _is_surrogate_escape(text[i]):
+        c = text[i]
+        if html and not '\ud800' <= c <= '\udfff':
+            chars.append('&#%d;' % ord(c))
+        else:
+            chars.append('?')
+        i += 1
+    return ''.join(chars), i
+
+codecs.register_error('mailman-text', lambda exc: _encode_errors(exc, False))
+codecs.register_error('mailman-html', lambda exc: _encode_errors(exc, True))
+
+
+
+def encode_text(text, charset, html=False):
+    """Return text encoded in charset for output, never raising.
+
+    A surrogate escape becomes the byte it stands for; a character charset
+    cannot hold becomes '?', or with html true a character reference.  The
+    rule is also registered as the error handlers 'mailman-text' and
+    'mailman-html'.  For a mail body use set_text_payload(), for a header
+    make_header_text(), for a terminal reconfigure_terminal().
+    """
+    if html:
+        return text.encode(charset, 'mailman-html')
+    return text.encode(charset, 'mailman-text')
+
+
+
+def _charset_bytes(text, charset):
+    # text encoded in the output charset of an email.charset.Charset.  Where
+    # the input charset differs (euc-jp, which goes out as iso-2022-jp),
+    # raw bytes in text are taken to be in the input charset, as Python 2
+    # converted byte strings from it; bytes that do not decode in it
+    # become '?', since the output charset is 7bit.
+    incodec = charset.input_codec or 'us-ascii'
+    outcodec = charset.output_codec or 'us-ascii'
+    if incodec != outcodec:
+        text = encode_text(text, incodec).decode(incodec, 'replace')
+    return encode_text(text, outcodec)
+
+
+
+def set_text_payload(msg, text, charset):
+    """msg.set_payload(text, charset), encoding by encode_text()'s rule
+    instead of raising.
+    """
+    if not isinstance(charset, email.charset.Charset):
+        charset = email.charset.Charset(charset)
+    msg.set_payload(_charset_bytes(text, charset), charset)
+
+
+
+def make_header_text(text, charset, header_name=None, maxlinelen=76,
+                     continuation_ws=' '):
+    """email.header.Header(text, charset), which would raise on flattening
+    for a character charset cannot hold; such characters become '?'.
+
+    A surrogate escape is written as its byte in a us-ascii header, as
+    Python 2 did, and becomes '?' in an encoded word.
+    """
+    if not isinstance(charset, email.charset.Charset):
+        charset = email.charset.Charset(charset)
+    outcodec = charset.output_codec or 'us-ascii'
+    text = _charset_bytes(text, charset).decode(outcodec, 'surrogateescape')
+    if charset.header_encoding is not None:
+        text = _surrogate_escapes.sub('?', text)
+    # errors='replace' keeps Header() from switching a us-ascii header with
+    # raw bytes to utf-8; text holds nothing else that charset cannot hold.
+    return email.header.Header(text, charset, maxlinelen=maxlinelen,
+                               header_name=header_name,
+                               continuation_ws=continuation_ws,
+                               errors='replace')
+
+
+
+def reconfigure_terminal(*streams):
+    """Make text streams (default stdout and stderr) write by
+    encode_text()'s rule.  Call it once where a tool starts.
+    """
+    if not streams:
+        streams = (sys.stdout, sys.stderr)
+    for stream in streams:
+        if hasattr(stream, 'reconfigure') and stream.encoding:
+            stream.reconfigure(errors='mailman-text')
 
 
 def strip_verbose_pattern(pattern):
