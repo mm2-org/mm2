@@ -37,6 +37,9 @@ from email.mime.nonmultipart import MIMENonMultipart
 
 from Mailman import mm_cfg
 from Mailman import Utils
+from Mailman.SafePickle import Instance, _short
+from Mailman.StoredMessage import _Py2Charset, _Py2Header
+from Mailman.Logging.Syslog import syslog
 
 COMMASPACE = ', '
 
@@ -200,6 +203,68 @@ def _fold_ascii(name, value, maxlinelen, linesep):
 
 
 
+# Python 2's email.header.Header folded at 76 columns, Python 3's folds
+# at 78.
+_PY2_MAXLINELEN = 76
+_CHARSET_STATE = ('input_charset', 'header_encoding', 'body_encoding',
+                  'output_charset', 'input_codec', 'output_codec')
+_HEADER_ATTRIBUTES = ('_chunks', '_maxlinelen', '_headerlen',
+                      '_continuation_ws')
+# Whether Python 3's Header has the attributes py2_header_text() reads:
+# None until it is first used.
+_header_attributes_ok = None
+
+
+
+def py2_header_text(h):
+    """Return the text that str() gave in Python 2 of a Header built as h.
+
+    Python 3's Header joins and folds the chunks otherwise, so they are
+    encoded with Python 2.7's algorithm (Mailman.StoredMessage._Py2Header), in
+    their input codec.  An explicit maxlinelen of 78 cannot be told from
+    Python 3's default and is folded at Python 2's 76 too.  This reads
+    private attributes of Header; where that fails, Python 3's encode()
+    is used and logged.
+    """
+    global _header_attributes_ok
+    if _header_attributes_ok is None:
+        _header_attributes_ok = all(hasattr(h, name)
+                                    for name in _HEADER_ATTRIBUTES)
+        if not _header_attributes_ok:
+            syslog('error', 'email.header.Header has not got the attributes '
+                   '%s: Header values are written as Python 3 encodes '
+                   'them', ', '.join(_HEADER_ATTRIBUTES))
+    if not _header_attributes_ok:
+        return h.encode()
+    if any(str(charset) == 'unknown-8bit' for text, charset in h._chunks):
+        return h.encode()
+    try:
+        chunks = []
+        for text, charset in h._chunks:
+            state = {}
+            for name in _CHARSET_STATE:
+                v = getattr(charset, name)
+                state[name] = v.encode('ascii') if type(v) is str else v
+            codec = charset.input_codec or 'us-ascii'
+            if type(text) is str:
+                text = text.encode(codec, 'surrogateescape')
+            chunks.append((text, _Py2Charset(
+                Instance('email.charset', 'Charset', state))))
+        maxlinelen = h._maxlinelen
+        if maxlinelen == email.header.MAXLINELEN:
+            maxlinelen = _PY2_MAXLINELEN
+        cws = h._continuation_ws
+        text = _Py2Header(chunks, maxlinelen - h._headerlen,
+                          maxlinelen - len(cws.replace('\t', ' ' * 8)),
+                          cws.encode('ascii')).encode()
+        return text.decode('ascii', 'surrogateescape')
+    except Exception as e:
+        syslog('error', 'Header %s written as Python 3 encodes it: %s: %s',
+               _short(h.encode()), e.__class__.__name__, e)
+        return h.encode()
+
+
+
 class Generator(email.generator.Generator):
     """Generates output from a Message object tree, keeping signatures.
 
@@ -224,8 +289,10 @@ class Generator(email.generator.Generator):
         maxlinelen = self.policy.max_line_length
         for h, v in msg.raw_items():
             if not isinstance(v, str):
-                # A Header object folds itself, to its own line length.
-                text = v.encode(linesep=self._NL)
+                # A Header object folds itself, to its own line length, as
+                # Python 2's Header did: Python 3's joins and folds the
+                # chunks otherwise.
+                text = py2_header_text(v).replace('\n', self._NL)
             elif not maxlinelen or _rawbytes_re.search(v):
                 text = v
             elif v.isascii():

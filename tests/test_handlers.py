@@ -71,6 +71,15 @@ def password(plaintext):
 
 
 
+def wire(value):
+    """A header value as it is written: what str() of a Header gave in
+    Python 2."""
+    msg = Message.Message()
+    msg['Subject'] = value
+    return msg.as_string()[len('Subject: '):-2]
+
+
+
 class TestAcknowledge(TestBase):
     def setUp(self):
         TestBase.setUp(self)
@@ -547,7 +556,7 @@ From: aperson@dom.ain
         msgdata = {}
         CookHeaders.process(self._mlist, msg, msgdata)
         self.assertEqual(msgdata.get('origsubj'), '')
-        self.assertEqual(str(msg['subject']), '[XTEST] (no subject)')
+        self.assertEqual(wire(msg['subject']), '[XTEST] (no subject)')
 
     def test_subject_munging(self):
         self._mlist.subject_prefix = '[XTEST] '
@@ -557,7 +566,7 @@ Subject: About Mailman...
 
 """, Message.Message)
         CookHeaders.process(self._mlist, msg, {})
-        self.assertEqual(str(msg['subject']), '[XTEST] About Mailman...')
+        self.assertEqual(wire(msg['subject']), '[XTEST] About Mailman...')
 
     def test_no_subject_munging_for_digests(self):
         self._mlist.subject_prefix = '[XTEST] '
@@ -588,8 +597,9 @@ Subject: Re: [XTEST] About Mailman...
 """, Message.Message)
         CookHeaders.process(self._mlist, msg, {})
         # prefixing depends on mm_cfg.py
-        self.assertTrue(str(msg['subject']) == 'Re: [XTEST] About Mailman...' or
-                        str(msg['subject']) == '[XTEST] Re: About Mailman...')
+        self.assertTrue(
+            wire(msg['subject']) == 'Re: [XTEST] About Mailman...' or
+            wire(msg['subject']) == '[XTEST] Re: About Mailman...')
 
     def test_reply_to_list(self):
         eq = self.assertEqual

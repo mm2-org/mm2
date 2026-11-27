@@ -42,13 +42,24 @@ class CookHeadersTestCase(MessageTestCase):
 
     def wire(self, value):
         """The header value as it is written."""
-        return str(value)
+        if isinstance(value, str):
+            return value
+        msg = self.Message.Message()
+        msg['Subject'] = value
+        return msg.as_string()[len('Subject: '):-2]
+
+    def listtext(self, raw):
+        """The text the list holds for raw, bytes in the list's charset:
+        what does not decode is kept as surrogate escapes."""
+        from Mailman import Utils
+        return raw.decode(Utils.GetCharSet(self.mlist.preferred_language),
+                          'surrogateescape')
 
     def decoded(self, value):
         """The text a header value stands for."""
         import email.header
         return text_type(email.header.make_header(
-            email.header.decode_header(str(value))))
+            email.header.decode_header(self.wire(value))))
 
     def prefixed(self, subject, **kw):
         msg, msgdata = self.cook(subject, **kw)
@@ -135,7 +146,7 @@ class EncodedSubjectTest(CookHeadersTestCase):
         msg, msgdata = self.cook(subject, **kw)
         self.assertEqual(self.wire(msg['subject']), wire)
         self.assertEqual(self.decoded(msg['subject']), text)
-        self.assertIsInstance(self.wire(msg['subject']), bytes)
+        self.assertIsInstance(self.wire(msg['subject']), str)
 
     def test_utf8_base64_and_quoted_printable(self):
         self.check(b'=?utf-8?b?SsO2cmc=?=', '[U] =?utf-8?b?SsO2cmc=?=',
@@ -196,9 +207,23 @@ class EncodedSubjectTest(CookHeadersTestCase):
         # The prefix is abandoned when the subject cannot be decoded.
         for subject in (JOERG_LATIN1, JOERG_UTF8, b'=?utf-8?q?\xff?='):
             msg, msgdata = self.cook(subject)
+            subject = subject.decode('ascii', 'surrogateescape')
             self.assertEqual(self.wire(msg['subject']), subject)
             self.assertEqual(msgdata['origsubj'], subject)
             self.assertNotIn('stripped_subject', msgdata)
+
+    def test_ascii_control_characters_take_the_charset_of_the_list(self):
+        # ASCII text that is not printable (a raw ISO-2022-JP subject, a
+        # NUL) is put in the charset of the list, or ISO-8859-1 for an
+        # English list, as Python 2 put such a byte string.
+        self.mlist.subject_prefix = '[En] '
+        self.assertEqual(self.prefixed(b'nul\x00byte'),
+                         '=?iso-8859-1?q?_=5BEn=5D_nul=00byte?=')
+        self.speak('ja')
+        self.mlist.subject_prefix = '[ja %d] '
+        self.mlist.post_id = 1
+        self.assertEqual(self.prefixed(b'\x1b$BF|K\\8l\x1b(B'),
+                         '=?iso-2022-jp?b?W2phIDFdIBskQkZ8S1w4bBsoQg==?=')
 
     def test_other_headers_are_still_added_when_the_prefix_is_abandoned(self):
         msg, msgdata = self.cook(JOERG_LATIN1)
@@ -255,22 +280,19 @@ class NonAsciiPrefixTest(CookHeadersTestCase):
     def setUp(self):
         CookHeadersTestCase.setUp(self)
         self.speak('de')
-        self.mlist.subject_prefix = '[L' + UE.encode('latin-1') + 'ftung] '
+        self.mlist.subject_prefix = self.listtext(
+            b'[L' + UE.encode('latin-1') + b'ftung] ')
 
-    def test_prefix_is_not_added_with_old_style_prefixing(self):
-        # Header.append() decodes the prefix as us-ascii and fails, which
-        # the handler treats like an undecodable subject.
-        for subject in (b'hi', b'=?iso-8859-1?q?J=F6rg?='):
-            msg, msgdata = self.cook(subject)
-            self.assertEqual(self.wire(msg['subject']), subject)
-            self.assertEqual(msg['x-beenthere'], 'u@localhost.localdomain')
-
-    @unittest.expectedFailure
     def test_prefix_is_added_with_old_style_prefixing(self):
-        # Recorded in tests/KNOWN-BUGS.
-        msg, msgdata = self.cook(b'hi')
-        self.assertEqual(self.decoded(msg['subject']),
-                         u'[L\xfcftung] hi')
+        # The list holds the prefix as text, as it held a prefix set through
+        # the web (a unicode object in Python 2), and it is added in UTF-8.
+        for subject, wire in (
+                (b'hi', '=?utf-8?b?W0zDvGZ0dW5nXSA=?= hi'),
+                (b'=?iso-8859-1?q?J=F6rg?=',
+                 '=?utf-8?b?W0zDvGZ0dW5nXSA=?= =?iso-8859-1?q?J=F6rg?=')):
+            msg, msgdata = self.cook(subject)
+            self.assertEqual(self.wire(msg['subject']), wire)
+            self.assertEqual(msg['x-beenthere'], 'u@localhost.localdomain')
 
     def test_unicode_prefix_is_added_with_old_style_prefixing(self):
         # A prefix held as text is added.
@@ -287,6 +309,12 @@ class NonAsciiPrefixTest(CookHeadersTestCase):
                          '=?iso-8859-1?q?J=F6rg?=')
         self.assertEqual(self.decoded(msg['subject']), u'[L\xfcftung] J\xf6rg')
 
+    def test_re_takes_the_charset_of_the_prefix_with_new_style(self):
+        self.patch(self.mm_cfg, 'OLD_STYLE_PREFIXING', 0)
+        self.assertEqual(self.prefixed(b'Re: hi'),
+                         '=?iso-8859-1?q?=5BL=FCftung=5D_?= '
+                         '=?iso-8859-1?q?Re=3A_?= hi')
+
     def test_ascii_subject_with_new_style_prefixing(self):
         # The separator is added twice: once by the prefix, once by the
         # handler.
@@ -297,7 +325,7 @@ class NonAsciiPrefixTest(CookHeadersTestCase):
     def test_japanese_prefix_with_new_style_prefixing(self):
         self.speak('ja')
         self.patch(self.mm_cfg, 'OLD_STYLE_PREFIXING', 0)
-        self.mlist.subject_prefix = '[' + KONN_EUCJP + '] '
+        self.mlist.subject_prefix = self.listtext(b'[' + KONN_EUCJP + b'] ')
         msg, msgdata = self.cook(b'hi')
         self.assertEqual(self.decoded(msg['subject']),
                          u'[' + KONN_TEXT + u']  hi')
@@ -372,7 +400,8 @@ class ListHeadersTest(CookHeadersTestCase):
 
     def test_list_id_with_a_german_description(self):
         self.speak('de')
-        self.mlist.description = UE.upper().encode('latin-1') + 'ber uns'
+        self.mlist.description = self.listtext(
+            UE.upper().encode('latin-1') + b'ber uns')
         msg, msgdata = self.cook()
         self.assertEqual(msg['list-id'],
                          '=?iso-8859-1?q?=DCber_uns?= '
@@ -380,14 +409,14 @@ class ListHeadersTest(CookHeadersTestCase):
 
     def test_list_id_with_a_japanese_description(self):
         self.speak('ja')
-        self.mlist.description = KONN_EUCJP
+        self.mlist.description = self.listtext(KONN_EUCJP)
         msg, msgdata = self.cook()
         self.assertEqual(msg['list-id'],
                          '=?iso-2022-jp?b?GyRCJDMkcxsoQg==?= '
                          '<u.localhost.localdomain>')
 
     def test_non_ascii_description_of_an_english_list_uses_latin1(self):
-        self.mlist.description = JOERG_LATIN1
+        self.mlist.description = self.listtext(JOERG_LATIN1)
         msg, msgdata = self.cook()
         self.assertEqual(msg['list-id'],
                          '=?iso-8859-1?q?J=F6rg?= <u.localhost.localdomain>')
@@ -419,7 +448,8 @@ class ReplyToTest(CookHeadersTestCase):
     def test_reply_to_the_list_names_it_with_an_encoded_description(self):
         self.mlist.reply_goes_to_list = 1
         self.speak('de')
-        self.mlist.description = UE.upper().encode('latin-1') + 'ber uns'
+        self.mlist.description = self.listtext(
+            UE.upper().encode('latin-1') + b'ber uns')
         msg, added = self.added()
         self.assertEqual(added['Reply-To'],
                          '=?iso-8859-1?q?=DCber_uns?= '
@@ -428,7 +458,7 @@ class ReplyToTest(CookHeadersTestCase):
     def test_japanese_description_in_reply_to(self):
         self.mlist.reply_goes_to_list = 1
         self.speak('ja')
-        self.mlist.description = KONN_EUCJP
+        self.mlist.description = self.listtext(KONN_EUCJP)
         msg, added = self.added()
         self.assertEqual(added['Reply-To'],
                          '=?iso-2022-jp?b?GyRCJDMkcxsoQg==?= '

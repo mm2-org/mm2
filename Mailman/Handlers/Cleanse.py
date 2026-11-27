@@ -19,13 +19,12 @@
 
 import re
 
-from email.utils import formataddr
-from Mailman.Utils import getaddresses, parseaddr
+from Mailman.Utils import formataddr, getaddresses, parseaddr
 
 from Mailman import mm_cfg
 from Mailman.Utils import unique_message_id
 from Mailman.Logging.Syslog import syslog
-from Mailman.Handlers.CookHeaders import uheader
+from Mailman.Handlers.CookHeaders import header_str, uheader
 
 cres = []
 for regexp in mm_cfg.ANONYMOUS_LIST_KEEP_HEADERS:
@@ -84,7 +83,7 @@ def process(mlist, msg, msgdata):
         del msg['x-envelope-from']
         # And now remove all but the keepers.
         remove_nonkeepers(msg)
-        i18ndesc = str(uheader(mlist, mlist.description, 'From'))
+        i18ndesc = header_str(uheader(mlist, mlist.description, 'From'))
         msg['From'] = formataddr((i18ndesc, mlist.GetListEmail()))
         msg['Reply-To'] = mlist.GetListEmail()
         uf = msg.get_unixfrom()
