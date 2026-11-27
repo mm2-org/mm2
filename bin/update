@@ -381,7 +381,8 @@ script.
 
 
 def archive_path_fixer(unused_arg, dir, files):
-    # Passed to os.path.walk to fix the perms on old html archives.
+    # Called for each directory under the old html archives to fix the
+    # perms of its entries.
     for f in files:
         abs = os.path.join(dir, f)
         if os.path.isdir(abs):
@@ -688,8 +689,9 @@ def main():
         print(C_("""\
 fixing all the perms on your old html archives to work with b6
 If your archives are big, this could take a minute or two..."""))
-        os.path.walk("%s/public_html/archives" % mm_cfg.PREFIX,
-                     archive_path_fixer, "")
+        for dirpath, dirnames, filenames in os.walk(
+                "%s/public_html/archives" % mm_cfg.PREFIX):
+            archive_path_fixer("", dirpath, dirnames + filenames)
         print(C_('done'))
     for listname in listnames:
         print(C_('Updating mailing list: %(listname)s'))

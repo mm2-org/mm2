@@ -200,7 +200,8 @@ def checkall():
             else:
                 print()
         # check all subdirs
-        os.path.walk(d, checkwalk, STATE)
+        for dirpath, dirnames, filenames in os.walk(d):
+            checkwalk(STATE, dirpath, dirnames + filenames)
 
 def checkarchives():
     private = mm_cfg.PRIVATE_ARCHIVE_FILE_DIR
