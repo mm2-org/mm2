@@ -66,7 +66,8 @@ testing
 
 def suite():
     suite = unittest.TestSuite()
-    #suite.addTest(unittest.makeSuite(TestSMTPDirect))
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
+    #suite.addTest(load(TestSMTPDirect))
     return suite
 
 

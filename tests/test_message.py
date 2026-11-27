@@ -99,10 +99,11 @@ yadda yadda yadda
 
 def suite(x):
     suite = unittest.TestSuite()
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
     if x == '1':
-        suite.addTest(unittest.makeSuite(TestSentMessage1))
+        suite.addTest(load(TestSentMessage1))
     elif x == '2':
-        suite.addTest(unittest.makeSuite(TestSentMessage2))
+        suite.addTest(load(TestSentMessage2))
     return suite
 
 

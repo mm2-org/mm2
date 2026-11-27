@@ -251,7 +251,8 @@ Content-Type: multipart/report; boundary=BOUNDARY
 
 def suite():
     suite = unittest.TestSuite()
-    suite.addTest(unittest.makeSuite(BounceTest))
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
+    suite.addTest(load(BounceTest))
     return suite
 
 
