@@ -123,7 +123,7 @@ class ScrubberSelectionTest(ScrubberTestCase):
         raw = mime_raw([], JOERG_UTF8 + b'\n', b'text/plain; charset=utf-8',
                        b'8bit')
         msg, res = self.scrub(raw)
-        self.assertEqual(msg.as_string(), raw)
+        self.assertEqual(msg.as_bytes(), raw)
         self.assertEqual(self.stored(), [])
 
     def hashdir(self, msg):
@@ -519,8 +519,12 @@ class DecorateTestCase(MessageTestCase):
         mlist = self.mlist
         if lang:
             self.speak(lang)
-        mlist.msg_header = header
-        mlist.msg_footer = footer
+        # The list holds its attributes as text: bytes in its charset,
+        # with what does not decode kept as surrogate escapes.
+        from Mailman import Utils
+        charset = Utils.GetCharSet(mlist.preferred_language)
+        mlist.msg_header = header.decode(charset, 'surrogateescape')
+        mlist.msg_footer = footer.decode(charset, 'surrogateescape')
         msg = self.parse(raw)
         res = self.Decorate.process(mlist, msg, msgdata or {})
         self.assertIsNone(res)
@@ -536,7 +540,7 @@ class DecorateSelectionTest(DecorateTestCase):
         raw = self.plain(b'body\n', b'us-ascii')
         for key in ('isdigest', 'nodecorate'):
             msg = self.decorate(raw, b'head\n', b'foot\n', {key: 1})
-            self.assertEqual(msg.as_string(), raw)
+            self.assertEqual(msg.as_bytes(), raw)
 
     def test_decorated_control(self):
         msg = self.decorate(self.plain(b'body\n', b'us-ascii'), b'head\n',
@@ -547,7 +551,7 @@ class DecorateSelectionTest(DecorateTestCase):
     def test_empty_and_blank_templates_leave_the_message_alone(self):
         raw = self.plain(b'body\n', b'us-ascii')
         msg = self.decorate(raw, b'', b' \n\t\n')
-        self.assertEqual(msg.as_string(), raw)
+        self.assertEqual(msg.as_bytes(), raw)
 
     def test_header_only_and_footer_only(self):
         raw = self.plain(b'body\n', b'us-ascii')
@@ -782,7 +786,8 @@ class DecorateMimeTest(DecorateTestCase):
         head, inner, foot = msg.get_payload()
         self.assertEqual(inner.get_content_type(), 'text/html')
         self.assertEqual(inner.get_content_charset(), 'utf-8')
-        self.assertEqual(inner.get_payload(), '<p>J\xc3\xb6rg</p>\n')
+        self.assertEqual(inner.get_payload(decode=True),
+                         b'<p>J\xc3\xb6rg</p>\n')
         self.assertEqual(head.get_payload(), 'head\n')
         self.assertEqual(foot.get_payload(), 'foot\n')
 
