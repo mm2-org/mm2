@@ -118,7 +118,7 @@ def parse_args(argv):
                     'contains SUBSTR (not for the legacy suite)')
     ap.add_argument('--coverage', action='store_true',
                     help='record line coverage in every process and write '
-                    '$BUILD/coverage-report.txt')
+                    '$BUILD/coverage-report.txt and $BUILD/coverage.lcov')
     ap.add_argument('--record', action='store_true',
                     help='write the golden files instead of comparing '
                     'with them')
@@ -872,7 +872,8 @@ def write_coverage_report(args, env, covdir):
         print('no coverage data recorded')
         return
     cmd = [args.python, os.path.join(TESTS, 'tools', 'covreport.py'),
-           '--coverage-dir', covdir]
+           '--coverage-dir', covdir, '--src', SRC,
+           '--lcov', os.path.join(args.build_dir, 'coverage.lcov')]
     for i in range(1, args.jobs + 1):
         cmd += ['--prefix', inst_path(args, i)]
     out = subprocess.check_output(cmd, env=env)

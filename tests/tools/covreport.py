@@ -2,11 +2,15 @@
 """Merge coverage pickles and print a per-subsystem report.
 
     covreport.py --prefix P [--prefix P2 ...] --coverage-dir D [--missing]
-                 [--json OUT]
+                 [--json OUT] [--lcov OUT --src SRCDIR]
 
 With several --prefix values (one install per parallel worker) the first is
 canonical: hits recorded under the other prefixes are mapped onto it before
 merging, so the report equals that of a serial run.
+
+--lcov writes the hits in LCOV format, for coverage trackers, with every
+installed file named by the source file under SRCDIR it was installed
+from (X or X.in); files not installed from the source tree are left out.
 
 Runs under the Python being tested.
 """
@@ -109,7 +113,8 @@ def collect(prefix, covdir, aliases=()):
         subs[sub]['lines'] += len(lines)
         subs[sub]['hit'] += len(got)
         files[path] = {'lines': len(lines), 'hit': len(got),
-                       'missing': ranges(lines - got), 'sub': sub}
+                       'missing': ranges(lines - got), 'sub': sub,
+                       'linenos': lines, 'hitnos': got}
     return subs, order, files
 
 
@@ -161,15 +166,37 @@ def format_missing(prefix, files):
 
 
 
+def format_lcov(prefix, src, files):
+    out = []
+    for path in sorted(files):
+        rel = os.path.relpath(path, prefix)
+        for name in (rel, rel + '.in'):
+            if os.path.isfile(os.path.join(src, name)):
+                break
+        else:
+            continue
+        f = files[path]
+        out.append('SF:%s' % name)
+        out += ['DA:%d,%d' % (n, n in f['hitnos'])
+                for n in sorted(f['linenos'])]
+        out += ['LF:%d' % f['lines'], 'LH:%d' % f['hit'], 'end_of_record']
+    return u''.join(u'%s\n' % line for line in out)
+
+
+
 def main(argv=None):
     op = optparse.OptionParser()
     op.add_option('--prefix', action='append', default=[])
     op.add_option('--coverage-dir', dest='covdir')
     op.add_option('--missing', action='store_true')
     op.add_option('--json', dest='json_out')
+    op.add_option('--lcov', dest='lcov_out')
+    op.add_option('--src')
     opts, args = op.parse_args(argv)
     if not opts.prefix or not opts.covdir:
         op.error('--prefix and --coverage-dir are required')
+    if bool(opts.lcov_out) != bool(opts.src):
+        op.error('--lcov and --src go together')
     prefixes = [os.path.abspath(p) for p in opts.prefix]
     prefix = prefixes[0]
     subs, order, files = collect(prefix, opts.covdir, prefixes[1:])
@@ -184,6 +211,9 @@ def main(argv=None):
                  'missing': f['missing']}) for p, f in files.items())
         with io.open(opts.json_out, 'w', encoding='utf-8') as fp:
             fp.write(u'%s\n' % json.dumps(doc, sort_keys=True))
+    if opts.lcov_out:
+        with io.open(opts.lcov_out, 'w', encoding='utf-8') as fp:
+            fp.write(format_lcov(prefix, opts.src, files))
     return 0
 
 

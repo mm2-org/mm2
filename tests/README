@@ -98,7 +98,8 @@ Coverage
 
 records line coverage in every process Mailman runs as (the commands,
 the queue runners, the CGI scripts and their children) and writes a
-report per subsystem to $BUILD/coverage-report.txt.  To list the lines
+report per subsystem to $BUILD/coverage-report.txt, and the hits per
+line, in LCOV format, to $BUILD/coverage.lcov.  To list the lines
 that were not run:
 
     python3 tests/tools/covreport.py --prefix $BUILD/inst \

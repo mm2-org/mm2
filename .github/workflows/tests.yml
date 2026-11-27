@@ -50,6 +50,37 @@ jobs:
           path: ${{ runner.temp }}/mailman-tests/logs
           if-no-files-found: ignore
 
+  coverage:
+    name: Coverage (Python 3.14)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # Codecov takes a GitHub OIDC token in place of an upload token.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Install build tools and dnspython
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf make \
+              gettext
+          python -m pip install 'dnspython>=2'
+      - name: Run the test suites with coverage
+        run: >-
+          python tests/run.py --python "$(command -v python)"
+          --build-dir "$RUNNER_TEMP/mailman-tests" --jobs auto --coverage
+      - name: Upload the coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: ${{ runner.temp }}/mailman-tests/coverage.lcov
+          disable_search: true
+          use_oidc: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) }}
+          fail_ci_if_error: true
+
   python2:
     # Two groups of tests run /usr/bin/python2 and are skipped without
     # it: Python 2.7 pickles and marshals the data that Mailman.Storage
