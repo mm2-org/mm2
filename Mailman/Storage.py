@@ -43,7 +43,8 @@ from Mailman.StoredMessage import (
 
 __all__ = [
     'CorruptDataError', 'Instance', 'MAX_DEPTH', 'MAX_INT_BITS',
-    'CONFIG_SCHEMA', 'PROTOCOL', 'WHITELIST', 'config_charset', 'dump',
+    'CONFIG_SCHEMA', 'PROTOCOL', 'WHITELIST', 'config_charset',
+    'config_value', 'dump',
     'dumps', 'load_bounce_events', 'load_config', 'load_marshal',
     'load_pending', 'load_pending_subscriptions', 'load_pickle',
     'load_pickles', 'load_queue_entry', 'loads_marshal', 'loads_pickle',
@@ -392,6 +393,21 @@ def load_config(fp, marshalled=False, escaped=None, recoded=None):
         if decoder.escaped and escaped is not None:
             escaped.append(text)
     return config
+
+
+
+def config_value(name, raw, charset):
+    """Return the native value of the list attribute name for raw, which
+    has byte strings where Python 2 had str: decoded as load_config()
+    decodes that attribute of a list whose text is in charset (see
+    config_charset()).  Raises CorruptDataError.
+    """
+    decoder = _Decoder(charset)
+    decoder.where = 'list attribute %s' % name
+    keys, values = CONFIG_SCHEMA.get(name, TEXT)
+    if type(raw) is dict:
+        return decoder.items(raw, keys, values, 1)
+    return decoder.decode(raw, values)
 
 
 # =====================================================================

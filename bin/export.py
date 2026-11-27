@@ -24,7 +24,6 @@ from __future__ import print_function
 import os
 import sys
 import base64
-import codecs
 import datetime
 import optparse
 
@@ -147,7 +146,7 @@ class XMLDumper(object):
         if _value is None:
             print('<%s%s/>' % (_name, attrs), file=self._fp)
         else:
-            value = escape(unicode(_value))
+            value = escape(str(_value))
             print('<%s%s>%s</%s>' % (_name, attrs, value, _name),
                   file=self._fp)
 
@@ -292,14 +291,14 @@ def plaintext_password(password):
 
 def sha_password(password):
     h = Utils.sha_new(password)
-    return '{SHA}' + base64.b64encode(h.digest())
+    return '{SHA}' + base64.b64encode(h.digest()).decode('ascii')
 
 
 def ssha_password(password):
     salt = os.urandom(SALT_LENGTH)
     h = Utils.sha_new(password)
     h.update(salt)
-    return '{SSHA}' + base64.b64encode(h.digest() + salt)
+    return '{SSHA}' + base64.b64encode(h.digest() + salt).decode('ascii')
 
 
 SCHEMES = {
@@ -360,11 +359,14 @@ def main():
     parser, opts, args = parseargs()
 
     if opts.outputfile in (None, '-'):
-        # This will fail if there are characters in the output incompatible
-        # with stdout.
         fp = sys.stdout
+        # UTF-8, as the XML declaration says, whatever the locale.  A
+        # byte that the list could not decode (a surrogate escape) is no
+        # character XML can hold: it is written as \udcNN.
+        fp.reconfigure(encoding='utf-8', errors='backslashreplace')
     else:
-        fp = codecs.open(opts.outputfile, 'w', 'utf-8')
+        fp = open(opts.outputfile, 'w', encoding='utf-8',
+                  errors='backslashreplace')
 
     try:
         dumper = XMLDumper(fp)

@@ -41,6 +41,7 @@ from __future__ import print_function
 
 import sys
 import getpass
+import locale
 import getopt
 
 import paths
@@ -81,8 +82,9 @@ def main():
             siteadmin = 0
             pwdesc = C_('list creator')
 
+    # The password is the bytes typed, whatever the locale makes of them.
     if len(args) == 1:
-        pw1 = args[0]
+        pw1 = Utils.stored_password(args[0], sys.getfilesystemencoding())
     else:
         try:
             pw1 = getpass.getpass(C_('New %(pwdesc)s password: '))
@@ -90,6 +92,8 @@ def main():
             if pw1 != pw2:
                 print(C_('Passwords do not match; no changes made.'))
                 sys.exit(1)
+            pw1 = Utils.stored_password(pw1,
+                                        locale.getpreferredencoding(False))
         except KeyboardInterrupt:
             print(C_('Interrupted...'))
             sys.exit(0)

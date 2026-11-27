@@ -1,4 +1,4 @@
 [----- start pickle file -----]
 <----- start object 1 ----->
-{   'a': [1, 2], 'b': u'x', 'c': (3,)}
+{b'a': [1, 2], b'b': 'x', b'c': (3,)}
 [----- end pickle file -----]

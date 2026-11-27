@@ -1,0 +1,439 @@
+#! @PYTHON@
+#
+# Copyright (C) 2026 The mm2 developers.
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License
+# as published by the Free Software Foundation; either version 2
+# of the License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301,
+# USA.
+
+"""Convert a config_list file of Mailman 2.1 to the format of this version.
+
+Usage: convert_py2_config_template [options] infile [outfile]
+
+The files that bin/config_list -o of Mailman 2.1 wrote, and those written
+by hand for its bin/config_list -i, are Python 2 code: a plain '...'
+literal is the bytes it has in the file, with the escapes of Python 2
+decoded, and Mailman took those bytes for text in the charset of the list.
+bin/config_list -i now runs its file as Python 3 code, in which a literal
+is text, and asks for the line
+
+    # config_list format: 2.3
+
+among the comments at the top of the file.  This script writes infile in
+that format to outfile, or to standard output when outfile is `-' or is
+not given.  It does not run the file.
+
+The file is kept as it is, but for this:
+
+  - The string literals of the lines `name = value' at the top level,
+    where value is a string or a list, tuple or dict of values, are
+    written as Python 3 literals for the text that a list of Mailman 2.1
+    with those bytes has in this version: the bytes of a plain literal
+    are decoded in the charset, or as ASCII where the setting holds
+    addresses; a u'...' literal is the text it shows.  A literal in
+    ASCII without backslashes is not touched.
+
+  - The comments are decoded in the charset, the file is written in
+    UTF-8, its coding line says so, and the format line is added.
+
+The charset is the one that the coding line of infile names, which
+config_list -o of Mailman 2.1 took from the language of the list.
+US-ASCII stands for ISO-8859-1, as it does for the lists themselves.
+
+Options:
+
+    --charset=charset
+    -c charset
+        Decode the bytes in this charset instead.  This or --language is
+        required when infile has no coding line.
+
+    --language=language
+    -l language
+        Decode the bytes in the charset that Mailman 2.1 had for this
+        language (`de', `ja', ...).
+
+    --escape
+    -e
+        Write a byte that is not text in the charset, or not ASCII in an
+        address, as the escape \\udcNN, which is what such a byte of a list
+        of Mailman 2.1 is read as.  Without this option it is an error.
+
+    --help
+    -h
+        Print this help message and exit.
+
+Nothing is written, and the exit status is 1, when infile is not what
+Python 3 can parse, when a literal holds bytes that are not text in the
+charset (see --escape), or when a string literal that Python 3 reads
+differently stands anywhere else than described above, such as in
+`mlist.info = ...' or in `name = "a" + "b"': each is reported on standard
+error with its line number, to be changed by hand.  A comment that is not
+in the charset is no error: its bytes are written as \\xNN, and the lines
+are reported.
+
+A file that has the format line already is written as it is; one whose
+line names another format than 2.3 is refused.  Do not run
+this script on a file written for Python 3 without that line, such as
+the output of config_list -o of mailman2-python3: add the line to it by
+hand.
+"""
+
+import sys
+import re
+import io
+import ast
+import codecs
+import getopt
+import tokenize
+import warnings
+
+import paths
+from Mailman import mm_cfg
+from Mailman import Storage
+from Mailman.i18n import C_
+
+# As in bin/config_list.
+FORMAT = '2.3'
+MARKER = '# config_list format: ' + FORMAT
+
+coding_line = re.compile(r'[ \t\f]*#.*?coding[:=][ \t]*([-\w.]+)')
+
+# The escapes of a str literal of Python 2; any other backslash stays.
+# (codecs.escape_decode() warns about those, and is to refuse them.)
+py2_escapes = re.compile(
+    rb'''\\(\n|[\\'"abfnrtv]|[0-7]{1,3}|x[0-9A-Fa-f]{2})''')
+
+
+def py2_unescape(mo):
+    escape = mo.group(1)
+    if escape == b'\n':
+        return b''
+    if escape[:1] == b'x':
+        return bytes([int(escape[1:], 16)])
+    if escape[:1].isdigit():
+        return bytes([int(escape, 8) & 0xff])
+    return {b'a': b'\a', b'b': b'\b', b'f': b'\f', b'n': b'\n',
+            b'r': b'\r', b't': b'\t', b'v': b'\v'}.get(escape, escape)
+
+
+# A byte that is not of the coding the file declares (a surrogate escape),
+# as a character that the parser takes, and back.  Python 2 took a file
+# that declares UTF-8 as the bytes it holds, and 2.1.39 wrote into one the
+# bytes of a list as they were.
+stray_bytes = dict((0xdc80 + i, 0xf780 + i) for i in range(128))
+stray_chars = dict((char, byte) for byte, char in stray_bytes.items())
+
+
+def usage(code, msg=''):
+    if code:
+        fd = sys.stderr
+    else:
+        fd = sys.stdout
+    print(C_(__doc__), file=fd)
+    if msg:
+        print(msg, file=fd)
+    sys.exit(code)
+
+
+def file_format(source):
+    # The X of a line "# config_list format: X" among the comment and
+    # blank lines that the file begins with, or None.
+    for line in source.splitlines():
+        line = line.strip()
+        if line[:1] not in (b'', b'#'):
+            break
+        mo = re.match(rb'# config_list format: (\S+)$', line)
+        if mo:
+            return mo.group(1).decode('ascii', 'replace')
+    return None
+
+
+def is_string(node):
+    return (isinstance(node, ast.Constant)
+            and isinstance(node.value, (str, bytes)))
+
+
+def is_escaped(text):
+    return any('\udc80' <= c <= '\udcff' for c in text)
+
+
+class Converter:
+    # A file for config_list -i as Mailman 2.1 on Python 2 read it, and as
+    # Python 3 is to read it.
+    def __init__(self, source, charset=None, escape=False):
+        # Raises SyntaxError, LookupError and ValueError.
+        coding, first = tokenize.detect_encoding(io.BytesIO(source).readline)
+        if coding == 'utf-8-sig':
+            coding, source = 'utf-8', source[len(codecs.BOM_UTF8):]
+        if charset is None:
+            if not any(coding_line.match(line.decode('latin-1'))
+                       for line in first):
+                raise ValueError(C_(
+                    'no coding line: give --charset or --language'))
+            charset = coding
+        if codecs.lookup(charset).name == 'ascii':
+            charset = 'iso-8859-1'
+        self.coding = coding
+        self.charset = charset
+        self.escape = escape
+        try:
+            self.text = source.decode(coding)
+            self.strays = {}
+        except UnicodeDecodeError:
+            self.text = source.decode(
+                coding, 'surrogateescape').translate(stray_bytes)
+            self.strays = stray_chars
+        # The lines as the parser counts them, and where each begins.
+        self.lines = re.findall(r'[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+', self.text)
+        self.starts = [0]
+        for line in self.lines:
+            self.starts.append(self.starts[-1] + len(line))
+        # (line, message) of what stops the conversion.
+        self.problems = []
+        # The lines whose comments are not in the charset.
+        self.comments = []
+
+    def convert(self):
+        # The text of the converted file, or None with self.problems set.
+        with warnings.catch_warnings():
+            # A backslash that begins no escape, as 2.1.39 wrote it in a
+            # text of several lines, is nothing to tell the user about.
+            warnings.simplefilter('ignore')
+            tree = ast.parse(self.text)
+        # (start, end, literal) for the literals to write anew, and the
+        # ids of the literals that were looked at.
+        self.changes = []
+        self.seen = set()
+        for node in tree.body:
+            if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)):
+                self._assignment(node.targets[0].id, node.value)
+        for node in ast.walk(tree):
+            if (is_string(node) and id(node) not in self.seen
+                    and not self._py2_string(node)[1]):
+                self.problems.append((node.lineno, C_(
+                    'a string literal that this script does not convert')))
+        if self.problems:
+            self.problems.sort()
+            return None
+        out = []
+        pos = 0
+        for start, end, new in sorted(self.changes):
+            out.append(self._recode(pos, start))
+            out.append(new)
+            pos = end
+        out.append(self._recode(pos, len(self.text)))
+        lines = ''.join(out).splitlines(True)
+        # The coding line is one of the first two; the format line goes
+        # below it.
+        at = 1 if lines and lines[0].startswith('#!') else 0
+        for i, line in enumerate(lines[:2]):
+            mo = coding_line.match(line)
+            if mo:
+                lines[i] = line[:mo.start(1)] + 'utf-8' + line[mo.end(1):]
+                at = i + 1
+                break
+        lines.insert(at, MARKER + '\n')
+        return ''.join(lines)
+
+    def _assignment(self, name, node):
+        raw = self._raw(node)
+        try:
+            value = Storage.config_value(name, raw, self.charset)
+        except Storage.CorruptDataError as e:
+            self.problems.append((node.lineno, str(e)))
+            return
+        self._literals(name, node, raw, value)
+
+    def _raw(self, node):
+        # The value that Python 2 gave the expression: bytes for a plain
+        # literal.  An expression that is no literal stands for itself.
+        if is_string(node):
+            return self._py2_string(node)[0]
+        if isinstance(node, (ast.List, ast.Tuple)):
+            raw = [self._raw(n) for n in node.elts]
+            return raw if isinstance(node, ast.List) else tuple(raw)
+        if isinstance(node, ast.Dict) and None not in node.keys:
+            try:
+                raw = dict([(self._raw(k), self._raw(v))
+                            for k, v in zip(node.keys, node.values)])
+            except TypeError:
+                return node
+            if len(raw) == len(node.keys):
+                return raw
+        return node
+
+    def _literals(self, name, node, raw, value):
+        # Note the new literals of node, whose value was raw for Python 2
+        # and is value now.
+        if is_string(node):
+            self.seen.add(id(node))
+            if isinstance(raw, bytes):
+                bad = is_escaped(value) and not self.escape
+            else:
+                bad = any(ord(c) in self.strays for c in value)
+            if bad:
+                charset = self.charset
+                self.problems.append((node.lineno, C_(
+                    '%(name)s has bytes that are not text in %(charset)s,'
+                    ' or not ASCII in an address')))
+            elif not self._py2_string(node)[1]:
+                start, end = self._span(node)
+                quote = self.text[start:end].lstrip('bBrRuU')[:3]
+                if (quote in ('"""', "'''")
+                        and all([c.isprintable() or c in '\n\t'
+                                 for c in value])):
+                    # Readable as it is.
+                    new = '"""%s"""' % value.replace(
+                        '\\', '\\\\').replace('"', '\\"')
+                else:
+                    new = repr(value)
+                self.changes.append((start, end, new))
+        elif isinstance(raw, (list, tuple)):
+            for n, r, v in zip(node.elts, raw, value):
+                self._literals(name, n, r, v)
+        elif isinstance(raw, dict) and len(value) == len(raw):
+            for kn, vn, (rk, rv), (k, v) in zip(
+                    node.keys, node.values, raw.items(), value.items()):
+                self._literals(name, kn, rk, k)
+                self._literals(name, vn, rv, v)
+
+    def _span(self, node):
+        # Where the expression begins and ends in self.text: the parser
+        # counts columns in the bytes of UTF-8.
+        def offset(lineno, column):
+            line = self.lines[lineno - 1].encode('utf-8')
+            return self.starts[lineno - 1] + len(line[:column].decode('utf-8'))
+        return (offset(node.lineno, node.col_offset),
+                offset(node.end_lineno, node.end_col_offset))
+
+    def _py2_string(self, node):
+        # (value, same): the value that Python 2 gave the string literal,
+        # which may be several literals in a row, and whether Python 3
+        # gives the same as text.
+        start, end = self._span(node)
+        tokens = [t.string for t in tokenize.generate_tokens(
+            io.StringIO('(%s)' % self.text[start:end]).readline)
+                  if t.type == tokenize.STRING]
+        parts = []
+        same = True
+        text = False
+        for token in tokens:
+            prefix = re.match(r'[A-Za-z]*', token).group(0).lower()
+            if not (token.isascii() and (
+                    prefix in ('u', 'r')
+                    or not prefix and '\\' not in token)):
+                same = False
+            if 'u' in prefix:
+                # Python 2 makes the whole a unicode.
+                text = True
+            body = token[len(prefix):]
+            quote = body[:3] if body[:3] in ('"""', "'''") else body[0]
+            data = body[len(quote):-len(quote)].translate(
+                self.strays).encode(self.coding, 'surrogateescape')
+            if 'r' not in prefix:
+                data = py2_escapes.sub(py2_unescape, data)
+            parts.append(data)
+        if text:
+            return node.value, same
+        return b''.join(parts), same
+
+    def _recode(self, start, end):
+        # What is between the literals, of which only the comments are not
+        # ASCII: from the bytes it was to text in the charset.
+        lineno = self.text.count('\n', 0, start) + 1
+        out = []
+        for line in self.text[start:end].translate(self.strays).encode(
+                self.coding, 'surrogateescape').splitlines(True):
+            try:
+                out.append(line.decode(self.charset))
+            except UnicodeDecodeError:
+                out.append(line.decode(self.charset, 'backslashreplace'))
+                self.comments.append(lineno)
+            lineno += line.count(b'\n')
+        return ''.join(out)
+
+
+def main():
+    try:
+        opts, args = getopt.getopt(
+            sys.argv[1:], 'c:l:eh',
+            ['charset=', 'language=', 'escape', 'help'])
+    except getopt.error as msg:
+        usage(1, msg)
+
+    charset = None
+    escape = False
+    for opt, arg in opts:
+        if opt in ('-h', '--help'):
+            usage(0)
+        elif opt in ('-c', '--charset'):
+            charset = arg
+        elif opt in ('-l', '--language'):
+            if arg not in mm_cfg.LC_DESCRIPTIONS:
+                usage(1, C_('No such language: %(arg)s'))
+            charset = Storage.config_charset(arg)
+        elif opt in ('-e', '--escape'):
+            escape = True
+    if len(args) not in (1, 2):
+        usage(1, C_('One or two file names are required'))
+    infile = args[0]
+    outfile = args[1] if len(args) == 2 else '-'
+
+    with open(infile, 'rb') as fp:
+        source = fp.read()
+    found = file_format(source)
+    if found not in (None, FORMAT):
+        print(C_('%(infile)s is in the config_list format %(found)s, which '
+                 'this version does not read'), file=sys.stderr)
+        sys.exit(1)
+    if found:
+        print(C_('%(infile)s has the line "%(MARKER)s" already: '
+                 'written as it is'), file=sys.stderr)
+        out = source
+    else:
+        try:
+            converter = Converter(source, charset, escape)
+            text = converter.convert()
+        except SyntaxError as e:
+            lineno = e.lineno or 1
+            msg = e.msg
+            print(C_('%(infile)s:%(lineno)s: %(msg)s'), file=sys.stderr)
+            sys.exit(1)
+        except (LookupError, ValueError) as e:
+            print(C_('%(infile)s: %(e)s'), file=sys.stderr)
+            sys.exit(1)
+        for lineno, msg in converter.problems:
+            print(C_('%(infile)s:%(lineno)s: %(msg)s'), file=sys.stderr)
+        if text is None:
+            print(C_('%(infile)s: not converted'), file=sys.stderr)
+            sys.exit(1)
+        if converter.comments:
+            lines = ', '.join([str(n) for n in converter.comments])
+            charset = converter.charset
+            print(C_('%(infile)s: comments that are not in %(charset)s, '
+                     'written with \\xNN, on lines %(lines)s'),
+                  file=sys.stderr)
+        out = text.encode('utf-8')
+    if outfile == '-':
+        sys.stdout.buffer.write(out)
+        sys.stdout.flush()
+    else:
+        with open(outfile, 'wb') as fp:
+            fp.write(out)
+
+
+
+if __name__ == '__main__':
+    main()

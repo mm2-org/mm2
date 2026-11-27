@@ -244,7 +244,8 @@ class CheckPermsTest(AdminBase):
             mygroup, g.gr_name), res.out)
         self.assertEqual(len([l for l in res.out.splitlines()
                               if u' bad group ' in l]), 1)
-        self.assertIn(u'OSError: [Errno 1] Operation not permitted',
+        # (Python 3 names the subclass of OSError)
+        self.assertIn(u'PermissionError: [Errno 1] Operation not permitted',
                       res.err)
 
     def test_missing_top_directory(self):
@@ -288,7 +289,8 @@ class CheckPermsTest(AdminBase):
         self.assertEqual(res.rc, 1)
         self.assertTrue(res.out.startswith(u'Could not import paths!\n\n'
                                            u'This probably means'), res.out)
-        self.assertIn(u'ImportError: No module named paths', res.err)
+        self.assertIn(u"ModuleNotFoundError: No module named 'paths'",
+                      res.err)
 
     @staticmethod
     def user():

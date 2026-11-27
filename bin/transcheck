@@ -38,6 +38,7 @@ import os
 import getopt
 
 import paths
+from Mailman import Utils
 from Mailman.i18n import C_
 
 program = sys.argv[0]
@@ -133,10 +134,10 @@ class POParser:
         self.f = None
         self.esc = { "n": "\n", "r": "\r", "t": "\t" }
         if filename:
-            self.f = open(filename)
+            self.f = open(filename, encoding='ascii', errors='surrogateescape')
 
     def open(self, filename):
-        self.f = open(filename)
+        self.f = open(filename, encoding='ascii', errors='surrogateescape')
 
     def close(self):
         self.f.close()
@@ -288,7 +289,7 @@ def check_file(translatedFile, originalFile, html=0, quiet=0):
         c = TransChecker(r"(%%|%\([^)]+\)[0-9]*[sd])", "^%%$")
 
     try:
-        f = open(originalFile)
+        f = open(originalFile, encoding='ascii', errors='surrogateescape')
     except IOError:
         if not quiet:
             print(" - Can'open original file " + originalFile)
@@ -302,7 +303,7 @@ def check_file(translatedFile, originalFile, html=0, quiet=0):
     f.close()
 
     try:
-        f = open(translatedFile)
+        f = open(translatedFile, encoding='ascii', errors='surrogateescape')
     except IOError:
         if not quiet:
             print(" - Can'open translated file " + translatedFile)
@@ -348,6 +349,9 @@ def check_po(file, quiet=0):
 
 
 def main():
+    # The files are read as their bytes (surrogate escapes in the text),
+    # which are printed back as they are.
+    Utils.reconfigure_terminal()
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'qh', ['quiet', 'help'])
     except getopt.error as msg:

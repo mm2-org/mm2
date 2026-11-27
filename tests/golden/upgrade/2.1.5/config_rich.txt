@@ -1,7 +1,7 @@
 real_name = 'Rich'
 owner = ['owner@example.com']
 moderator = []
-description = "Reichhaltige Liste für Übergänge"
+description = 'Reichhaltige Liste für Übergänge'
 info = """Diese Liste prüft Umlaute: äöüß ÄÖÜ.
 Japanisch: &#26085;&#26412;&#35486;&#12398;&#12486;&#12461;&#12473;&#12488;."""
 subject_prefix = '[rich] '
@@ -81,7 +81,7 @@ require_explicit_destination = True
 acceptable_aliases = ''
 max_num_recipients = 10
 header_filter_rules = [('^X-Spam-Flag: YES', 7, False), ('^Subject: .*viagra', 3, False)]
-bounce_matching_headers = """From: .*@bounce-me\\\\.example\\\\.com
+bounce_matching_headers = """From: .*@bounce-me\\\\\\\\.example\\\\\\\\.com
 X-Spam-Status: Yes"""
 bounce_processing = True
 bounce_score_threshold = 5.0
@@ -102,7 +102,7 @@ gateway_to_mail = 0
 news_moderation = 0
 news_prefix_subject_too = 1
 autorespond_postings = 1
-autoresponse_postings_text = "Danke für Ihre Nachricht."
+autoresponse_postings_text = 'Danke für Ihre Nachricht.'
 autorespond_admin = 1
 autoresponse_admin_text = 'Der Besitzer bekommt Ihre Nachricht.'
 autorespond_requests = 1
@@ -127,4 +127,4 @@ convert_html_to_plaintext = True
 filter_action = 0
 topics_enabled = 1
 topics_bodylines_limit = 5
-topics = [('Announcements', 'announce|ankuendigung', 'Ank\\\\xfcndigungen', False), ('Bugs', 'bug|fehler', 'Fehlerberichte', False)]
+topics = [('Announcements', 'announce|ankuendigung', 'Ankündigungen', False), ('Bugs', 'bug|fehler', 'Fehlerberichte', False)]

@@ -86,9 +86,8 @@ class MailmanTestCase(unittest.TestCase):
         return name
 
     def configure(self, listname, **attrs):
-        """Set list attributes (text values as unicode) with
-        bin/config_list -i."""
-        lines = [u'# -*- coding: utf-8 -*-']
+        """Set list attributes with bin/config_list -i."""
+        lines = [u'# -*- coding: utf-8 -*-', u'# config_list format: 2.3']
         for key in sorted(attrs):
             lines.append(u'%s = %s' % (key, repr(attrs[key])))
         fd, path = tempfile.mkstemp(suffix='.py')
@@ -196,19 +195,9 @@ class MailmanTestCase(unittest.TestCase):
         res = self.run_bin('config_list', '-o', '-', listname)
         self.assert_ok(res)
         ns = {}
-        # Compile bytes so that a coding cookie in the output is honoured.
-        data = res.out_bytes
-        try:
-            code = compile(data, '<config_list %s>' % listname, 'exec')
-        except SyntaxError:
-            # For a Japanese list config_list declares euc-jp but writes its
-            # header comment in UTF-8 (see KNOWN-BUGS, entry
-            # 'config_list -o writes a header in another charset than it
-            # declares').  Read the file as bytes: Python 2 keeps the
-            # values of byte string literals as they are.
-            data = re.sub(br'(coding[:=]\s*)[-\w.]+', br'\1latin-1', data,
-                          count=1)
-            code = compile(data, '<config_list %s>' % listname, 'exec')
+        # Compile bytes so that the coding cookie in the output is
+        # honoured.
+        code = compile(res.out_bytes, '<config_list %s>' % listname, 'exec')
         exec(code, ns)
         return dict((k, v) for k, v in ns.items() if not k.startswith('__'))
 

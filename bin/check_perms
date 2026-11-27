@@ -74,6 +74,12 @@ PRIVATEPERMS = QFILEPERMS
 
 
 
+def py2oct(n):
+    # oct() of Python 2: 02775, not 0o2775.
+    if n:
+        return '0%o' % n
+    return '0'
+
 def statmode(path):
     return os.stat(path)[ST_MODE]
 
@@ -132,16 +138,15 @@ def checkwalk(arg, dirname, names):
         # aren't checked.
         private = mm_cfg.PRIVATE_ARCHIVE_FILE_DIR
         if path == private or (
-            os.path.commonprefix((path, private)) == private
+            path.startswith(private)
             and os.path.split(path)[1] == 'database'):
             # then...
             targetperms = PRIVATEPERMS
-        elif (os.path.commonprefix((path, mm_cfg.QUEUE_DIR))
-              == mm_cfg.QUEUE_DIR):
+        elif path.startswith(mm_cfg.QUEUE_DIR):
             targetperms = QFILEPERMS
         else:
             targetperms = DIRPERMS
-        octperms = oct(targetperms)
+        octperms = py2oct(targetperms)
         if S_ISDIR(mode) and (mode & targetperms) != targetperms:
             arg.ERRORS += 1
             print(C_('directory permissions must be %(octperms)s: %(path)s'),
@@ -152,7 +157,7 @@ def checkwalk(arg, dirname, names):
             else:
                 print()
         elif os.path.splitext(path)[1] in ('.py', '.pyc', '.pyo'):
-            octperms = oct(PYFILEPERMS)
+            octperms = py2oct(PYFILEPERMS)
             if mode & PYFILEPERMS != PYFILEPERMS:
                 print(C_('source perms must be %(octperms)s: %(path)s'),
                       end='')
@@ -164,7 +169,7 @@ def checkwalk(arg, dirname, names):
                     print()
         elif path.endswith('-article'):
             # Article files must be group writeable
-            octperms = oct(ARTICLEFILEPERMS)
+            octperms = py2oct(ARTICLEFILEPERMS)
             if mode & ARTICLEFILEPERMS != ARTICLEFILEPERMS:
                 print(C_('article db files must be %(octperms)s: %(path)s'),
                       end='')
@@ -311,7 +316,7 @@ def checkadminpw():
             return
         if mode != targetmode:
             STATE.ERRORS += 1
-            octmode = oct(mode)
+            octmode = py2oct(mode)
             print(C_('%(pwfile)s permissions must be exactly 0640 '
                      '(got %(octmode)s)'), end='')
             if STATE.FIX:
