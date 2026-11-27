@@ -17,15 +17,14 @@
 """Extract topics from the original mail message.
 """
 
+import io
 import re
 import email
 import email.errors
-import email.iterators
 import email.parser
 
-from email.header import decode_header
-
 from Mailman import Utils
+from Mailman.Message import Message, mailman_policy
 from Mailman.Logging.Syslog import syslog
 from Mailman.Handlers.CookHeaders import change_header
 
@@ -46,6 +45,7 @@ def process(mlist, msg, msgdata):
             return h
         return Utils.oneline(h, Utils.GetCharSet(mlist.preferred_language))
     # Extract the Subject:, Keywords:, and possibly body text
+    charset = Utils.GetCharSet(mlist.preferred_language)
     matchlines = []
     matchlines.append(_decode(msg.get('subject', None)))
     matchlines.append(_decode(msg.get('keywords', None)))
@@ -54,10 +54,11 @@ def process(mlist, msg, msgdata):
         pass
     elif mlist.topics_bodylines_limit < 0:
         # Scan all body lines
-        matchlines.extend(scanbody(msg))
+        matchlines.extend(scanbody(msg, charset=charset))
     else:
         # Scan just some of the body lines
-        matchlines.extend(scanbody(msg, mlist.topics_bodylines_limit))
+        matchlines.extend(scanbody(msg, mlist.topics_bodylines_limit,
+                                   charset=charset))
     matchlines = list(filter(None, matchlines))
     # For each regular expression in the topics list, see if any of the lines
     # of interest from the message match the regexp.  If so, the message gets
@@ -65,19 +66,22 @@ def process(mlist, msg, msgdata):
     hits = {}
     for name, pattern, desc, emptyflag in mlist.topics:
         pattern = OR.join(pattern.splitlines())
-        cre = re.compile(pattern, re.IGNORECASE)
+        cre = re.compile(pattern, re.IGNORECASE | re.ASCII)
         for line in matchlines:
             if cre.search(line):
                 hits[name] = 1
                 break
     if hits:
         msgdata['topichits'] = list(hits.keys())
-        change_header('X-Topics', NLTAB.join(hits.keys()),
+        # The names are written as 2.1.39 wrote them, as the bytes of byte
+        # strings in the list's charset (kept as surrogate escapes).
+        value = Utils.encode_text(NLTAB.join(hits.keys()), charset)
+        change_header('X-Topics', value.decode('ascii', 'surrogateescape'),
                       mlist, msg, msgdata, delete=False)
 
 
 
-def scanbody(msg, numlines=None):
+def scanbody(msg, numlines=None, charset='us-ascii'):
     # We only scan the body of the message if it is of MIME type text/plain,
     # or if the outer type is multipart/alternative and there is a text/plain
     # part.  Anything else, and the body is ignored for header-scan purposes.
@@ -97,7 +101,7 @@ def scanbody(msg, numlines=None):
     # the first numlines of body text.
     lines = []
     lineno = 0
-    reader = list(email.iterators.body_line_iterator(msg, decode=True))
+    reader = list(_body_lines(msg, charset))
     while numlines is None or lineno < numlines:
         try:
             line = reader.pop(0)
@@ -110,9 +114,20 @@ def scanbody(msg, numlines=None):
         lines.append(line)
     # Concatenate those body text lines with newlines, and then create a new
     # message object from those lines.
-    p = _ForgivingParser()
+    p = _ForgivingParser(Message, policy=mailman_policy)
     msg = p.parsestr(EMPTYSTRING.join(lines))
     return msg.get_all('subject', []) + msg.get_all('keywords', [])
+
+
+
+def _body_lines(msg, charset):
+    # Python 2's body_line_iterator(msg, decode=True) (Python 3's skips
+    # bytes payloads), decoded in the list's charset as its topic patterns.
+    for subpart in msg.walk():
+        payload = subpart.get_payload(decode=True)
+        if isinstance(payload, bytes):
+            for line in io.BytesIO(payload):
+                yield line.decode(charset, 'surrogateescape')
 
 
 

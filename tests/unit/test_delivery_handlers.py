@@ -406,6 +406,14 @@ class TaggerBodyTest(MessageTestCase):
         self.Tagger.process(self.mlist, self.parse(raw), msgdata)
         return sorted(msgdata.get('topichits', []))
 
+    def test_non_ascii_topic_names_are_written_in_the_list_charset(self):
+        # As 2.1.39 wrote the names, byte strings in the list's charset.
+        self.mlist.topics = [(u'Caf\xe9', 'apple', 'desc', False),
+                             (u'J\xf6rg', 'apple', 'desc', False)]
+        msg = self.parse(mime_raw([b'Keywords: apple'], b'body\n'))
+        self.Tagger.process(self.mlist, msg, {})
+        self.assertIn(b'\nX-Topics: Caf\xe9\n\tJ\xf6rg\n', msg.as_bytes())
+
     def test_forgiving_parser_override_is_not_used(self):
         # _ForgivingParser._parseheaders() overrides a method that the
         # email package of Python 2.7 no longer calls: the stock header

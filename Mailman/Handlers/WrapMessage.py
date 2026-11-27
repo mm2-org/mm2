@@ -25,9 +25,9 @@ original message.
 import copy
 
 from email.mime.message import MIMEMessage
-from email.mime.text import MIMEText
 
 from Mailman import Utils
+from Mailman.Message import mailman_policy, text_part
 
 # Headers from the original that we want to keep in the wrapper.
 KEEPERS = ('to',
@@ -80,11 +80,10 @@ def process(mlist, msg, msgdata):
     # Are we including dmarc_wrapped_message_text?  I.e., do we have text and
     # are we wrapping because of dmarc_moderation_action?
     if mlist.dmarc_wrapped_message_text and msgdata.get('from_is_list') == 2:
-        part1 = MIMEText(Utils.wrap(mlist.dmarc_wrapped_message_text),
-                         'plain',
-                         Utils.GetCharSet(mlist.preferred_language))
+        part1 = text_part(Utils.wrap(mlist.dmarc_wrapped_message_text),
+                          Utils.GetCharSet(mlist.preferred_language))
         part1['Content-Disposition'] = 'inline'
-        part2 = MIMEMessage(omsg)
+        part2 = MIMEMessage(omsg, policy=mailman_policy)
         part2['Content-Disposition'] = 'inline'
         msg['Content-Type'] = 'multipart/mixed'
         msg.set_payload([part1, part2])
