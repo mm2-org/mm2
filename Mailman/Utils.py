@@ -112,6 +112,25 @@ dre = re.compile(r'(\${2})|\$([_a-z]\w*)|\${([_a-z]\w*)}',
 
 
 
+def safe_path_under(base_dir, user_path):
+    """Return the path for *user_path* if it stays under *base_dir*.
+
+    Raises ValueError if the path is empty or escapes *base_dir* (including
+    absolute paths).
+    """
+    if not user_path:
+        raise ValueError('empty path')
+    parts = [p for p in user_path.split('/') if p and p not in ('.', '..')]
+    rel = '/'.join(parts)
+    # No realpath: sites may symlink a list's archive to another disk.
+    base = os.path.normpath(base_dir)
+    candidate = os.path.normpath(os.path.join(base, rel))
+    if os.path.commonpath([base, candidate]) != base:
+        raise ValueError('path escapes base directory')
+    return candidate
+
+
+
 def list_exists(listname):
     """Return true iff list `listname' exists."""
     # The existance of any of the following file proves the list exists

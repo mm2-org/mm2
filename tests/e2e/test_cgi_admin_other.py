@@ -2055,6 +2055,33 @@ class PrivateTest(CreateBase):
         self.assertEqual(res.status, 200)
         self.assert_no_text('not found', res)
 
+    def test_private_absolute_path_stays_in_the_archive(self):
+        # "//" made the rest of PATH_INFO an absolute path that
+        # os.path.join put in place of the archive directory: a member of
+        # a list named after the first directory of a file could read it.
+        target = os.path.join(env.VAR, 'lists', 'test', 'config.pck')
+        top = target.split('/')[1]
+        if not re.match(r'^[a-z0-9]+$', top):
+            self.skipTest('%r cannot be a list name' % top)
+        self.create_list(top, password=ADMIN_PW, archive_private=1)
+        self.subscribe(top, MEMBER)
+        self.set_member_password(top, MEMBER, MEMBER_PW)
+        self.allow_errors = True
+        res = self.request('private', target,
+                           params=[('username', MEMBER),
+                                   ('password', MEMBER_PW),
+                                   ('submit', 'Let me in...')])
+        self.assertEqual(res.status, 404)
+        self.assert_text('Private archive file not found', res)
+        self.assertTrue(self.error_lines()[-1].endswith(
+            'archives/private' + target))
+        # A doubled slash in an ordinary path still finds the article.
+        cookies = self.login().cookies
+        res = self.request('private', '/test/' + ARTICLE, method='GET',
+                           cookies=cookies)
+        self.assertEqual(res.status, 200)
+        self.assert_text('Archived text', res)
+
     def test_private_unknown_list_and_no_list(self):
         self.allow_errors = True
         res = self.fetch(listname='nosuch', method='GET')
