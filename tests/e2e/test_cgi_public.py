@@ -859,6 +859,20 @@ class DriverTest(CGIBase):
         self.assertIn('AttributeError', log)
         self.assertIn('nonexistent_module', log)
 
+    def test_environment_bytes_come_back_unchanged(self):
+        # Python 2 had the CGI environment as bytes and wrote them out
+        # as they were, whatever the charset of the page.  Here the
+        # request path holds UTF-8 bytes (c3 a9) and a Latin-1 byte (e9),
+        # and the admin login page of a German list (ISO-8859-1) puts the
+        # path into its form action.  (Text with surrogate escapes is
+        # what the environment of the driver gets as those bytes.)
+        self.create_list('de', language='de')
+        uri = u'/mailman/admin/de/caf\udcc3\udca9-\udce9'
+        res = self.request('admin', 'de', extra_env={'REQUEST_URI': uri})
+        self.assertIn('iso-8859-1', res.header('Content-Type').lower())
+        self.assertIn(b'ACTION="/mailman/admin/de/caf\xc3\xa9-\xe9"',
+                      res.body)
+
     def test_driver_refuses_unknown_methods(self):
         res = self.request('listinfo', method='PUT')
         self.assertEqual(res.status, 405)
