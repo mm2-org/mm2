@@ -99,10 +99,12 @@ DOT = '.'
 IDENTCHARS = ascii_letters + digits + '_'
 
 # Search for $(identifier)s strings, except that the trailing s is optional,
-# since that's a common mistake
-cre = re.compile(r'%\(([_a-z]\w*?)\)s?', re.IGNORECASE)
+# since that's a common mistake.  Identifiers are ASCII: without re.ASCII,
+# \w and the case-insensitive [_a-z] would also match non-ASCII letters.
+cre = re.compile(r'%\(([_a-z]\w*?)\)s?', re.IGNORECASE | re.ASCII)
 # Search for $$, $identifier, or ${identifier}
-dre = re.compile(r'(\${2})|\$([_a-z]\w*)|\${([_a-z]\w*)}', re.IGNORECASE)
+dre = re.compile(r'(\${2})|\$([_a-z]\w*)|\${([_a-z]\w*)}',
+                 re.IGNORECASE | re.ASCII)
 
 
 
@@ -116,7 +118,10 @@ def list_exists(listname):
     #
     # But first ensure the list name doesn't contain a path traversal
     # attack.
-    if len(re.sub(mm_cfg.ACCEPTABLE_LISTNAME_CHARACTERS, '', listname)) > 0:
+    # re.ASCII: a site pattern using \w admits ASCII letters and digits
+    # only, as it did for the byte strings of Python 2.
+    if len(re.sub(mm_cfg.ACCEPTABLE_LISTNAME_CHARACTERS, '', listname,
+                  flags=re.ASCII)) > 0:
         remote = os.environ.get('HTTP_FORWARDED_FOR',
                  os.environ.get('HTTP_X_FORWARDED_FOR',
                  os.environ.get('REMOTE_ADDR',
@@ -221,11 +226,25 @@ def QuotePeriods(text):
     return JOINER.join(text.split(SEP))
 
 
+_ascii_lower_table = str.maketrans(
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')
+
+
+
+def lower_ascii(s):
+    """Return s with only the ASCII letters lowercased.
+
+    Use it for addresses and domains: member keys stored by Python 2 were
+    lowercased as bytes, so non-ASCII characters must stay as they are.
+    """
+    return s.translate(_ascii_lower_table)
+
+
 # This takes an email address, and returns a tuple containing (user,host)
 def ParseEmail(email):
     user = None
     domain = None
-    email = email.lower()
+    email = lower_ascii(email)
     at_sign = email.find('@')
     if at_sign < 1:
         return email, None
@@ -240,15 +259,16 @@ def LCDomain(addr):
     atind = addr.find('@')
     if atind == -1: # no domain part
         return addr
-    return addr[:atind] + '@' + addr[atind+1:].lower()
+    return addr[:atind] + '@' + lower_ascii(addr[atind+1:])
 
 
-# TBD: what other characters should be disallowed?
-_badchars = re.compile(r'[][()<>|:;^,\\"\000-\037\177-\377]')
+# TBD: what other characters should be disallowed?  (Every non-ASCII one is,
+# as each of its bytes was in \177-\377 when addresses were bytes.)
+_badchars = re.compile(r'[][()<>|:;^,\\"\000-\037\177-\U0010ffff]')
 # Strictly speaking, some of the above are allowed in quoted local parts, but
 # this can open the door to certain web exploits so we don't allow them.
 # Only characters allowed in domain parts.
-_valid_domain = re.compile('[-a-z0-9]', re.IGNORECASE)
+_valid_domain = re.compile('[-a-z0-9]', re.IGNORECASE | re.ASCII)
 
 def ValidateEmail(s):
     """Verify that an email address isn't grossly evil."""
@@ -377,7 +397,7 @@ def GetPossibleMatchingAddrs(name):
     given scott@blackbox.pobox.com return ['scott@blackbox.pobox.com',
                                            'scott@pobox.com']"""
 
-    name = name.lower()
+    name = lower_ascii(name)
     user, domain = ParseEmail(name)
     res = [name]
     if domain:
@@ -394,7 +414,7 @@ def List2Dict(L, foldcase=False):
     d = {}
     if foldcase:
         for i in L:
-            d[i.lower()] = True
+            d[lower_ascii(i)] = True
     else:
         for i in L:
             d[i] = True
@@ -516,8 +536,13 @@ def _escape(s):
     # cgi.escape(s, quote=True): not the single quote
     return html.escape(s, quote=False).replace('"', '&quot;')
 
-_ampre = re.compile('&amp;((?:#[0-9]+|[a-z]+);)', re.IGNORECASE)
+_ampre = re.compile('&amp;((?:#[0-9]+|[a-z]+);)', re.IGNORECASE | re.ASCII)
 def websafe(s, doubleescape=False):
+    """Escape &, <, > and the double quote of s for HTML.
+
+    The single quote is not escaped: never put the result in an attribute
+    value quoted with single quotes.
+    """
     # If a user submits a form or URL with post data or query fragments
     # with multiple occurrences of the same variable, we can get a list
     # here.  Be as careful as possible.
@@ -527,8 +552,6 @@ def websafe(s, doubleescape=False):
         else:
             s = s[-1]
     if mm_cfg.BROKEN_BROWSER_WORKAROUND:
-        # Archiver can pass unicode here. Just skip them as the
-        # archiver escapes non-ascii anyway.
         if isinstance(s, str):
             for k in mm_cfg.BROKEN_BROWSER_REPLACEMENTS:
                 s = s.replace(k, mm_cfg.BROKEN_BROWSER_REPLACEMENTS[k])
@@ -541,7 +564,8 @@ def websafe(s, doubleescape=False):
 
 def nntpsplit(s):
     parts = s.split(':', 1)
-    if len(parts) == 2:
+    # int() would also take non-ASCII digits and underscores.
+    if len(parts) == 2 and parts[1].isascii() and '_' not in parts[1]:
         try:
             return parts[0], int(parts[1])
         except ValueError:
@@ -817,14 +841,14 @@ def get_domain():
     if port and host.endswith(':' + port):
         host = host[:-len(port)-1]
     if mm_cfg.VIRTUAL_HOST_OVERVIEW and host:
-        return websafe(host.lower())
+        return websafe(lower_ascii(host))
     else:
         # See the note in Defaults.py concerning DEFAULT_URL
         # vs. DEFAULT_URL_HOST.
         hostname = ((mm_cfg.DEFAULT_URL
                      and urllib.parse.urlparse(mm_cfg.DEFAULT_URL)[1])
                      or mm_cfg.DEFAULT_URL_HOST)
-        return hostname.lower()
+        return lower_ascii(hostname)
 
 
 def get_site_email(hostname=None, extra=None):
@@ -1045,7 +1069,7 @@ def strip_verbose_pattern(pattern):
         elif c == ']' and inclass:
             inclass = False
             newpattern += c
-        elif re.search(r'\s', c):
+        elif re.search(r'\s', c, re.ASCII):
             if inclass:
                 if c == NL:
                     newpattern += '\\n'
@@ -1201,11 +1225,16 @@ _badwords = [
     ]
 
 
-# This is the actual re to look for the above patterns
-_badhtml = re.compile('|'.join(_badwords), re.IGNORECASE)
+# This is the actual re to look for the above patterns.  re.ASCII keeps \b
+# and the case folding to ASCII, as for the byte strings this was written
+# for: a non-ASCII letter before a word is a word boundary.
+_badhtml = re.compile('|'.join(_badwords), re.IGNORECASE | re.ASCII)
 # This is used to filter non-printable us-ascii characters, some of which
-# can be used to break words to avoid recognition.
-_filterchars = re.compile('[\000-\011\013\014\016-\037\177-\237]')
+# can be used to break words to avoid recognition.  \udc80-\udc9f are the
+# bytes \200-\237 that are not valid in the page's charset, kept as
+# surrogate escapes, which Python 2 filtered as bytes.
+_filterchars = re.compile(
+    '[\000-\011\013\014\016-\037\177-\237\udc80-\udc9f]')
 # This is used to recognize '&#' and '%xx' strings for _translate which
 # translates them to characters
 _encodedchars = re.compile('(&#[0-9]+;?)|(&#x[0-9a-f]+;?)|(%[0-9a-f]{2})',
@@ -1266,13 +1295,19 @@ def get_suffixes(url):
                'Unable to retrieve data from %s: %s',
                url, e)
         return
-    for line in d.readlines():
+    try:
+        lines = d.readlines()
+    finally:
+        d.close()
+    for line in lines:
+        # The list is UTF-8.
+        line = line.decode('utf-8', 'surrogateescape')
         if not line.strip() or line.startswith(' ') or line.startswith('//'):
             continue
         line = re.sub(' .*', '', line.strip())
         if not line:
             continue
-        parts = line.lower().split('.')
+        parts = lower_ascii(line).split('.')
         if parts[0].startswith('!'):
             exc = True
             parts = [parts[0][1:]] + parts[1:]
@@ -1296,7 +1331,7 @@ def get_org_dom(domain):
     if not s_dict:
         get_suffixes(mm_cfg.DMARC_ORGANIZATIONAL_DOMAIN_DATA_URL)
     hits = []
-    d = domain.lower().split('.')
+    d = lower_ascii(domain).split('.')
     d.reverse()
     for k in s_dict.keys():
         ks = k.split('.')
@@ -1329,7 +1364,7 @@ def IsDMARCProhibited(mlist, email):
             mlist.real_name)
         return False
 
-    email = email.lower()
+    email = lower_ascii(email)
     # Scan from the right in case quoted local part has an '@'.
     at_sign = email.rfind('@')
     if at_sign < 1:
@@ -1378,7 +1413,7 @@ def _DMARCProhibited(mlist, email, dmarc_domain, org=False):
         want_names = set([dmarc_domain + '.'])
         for txt_rec in txt_recs.response.answer:
             # Don't be fooled by an answer with uppercase in the name.
-            name = txt_rec.name.to_text().lower()
+            name = lower_ascii(txt_rec.name.to_text())
             if txt_rec.rdtype == dns.rdatatype.CNAME:
                 cnames[name] = (
                     txt_rec.items[0].target.to_text())
@@ -1468,7 +1503,7 @@ fact is returned."""
     if mlist.member_verbosity_threshold == 0:
         return False
 
-    email = email.lower()
+    email = lower_ascii(email)
 
     now = time.time()
     recentMemberPostings.setdefault(email,[]).append(now +
@@ -1520,8 +1555,8 @@ def check_eq_domains(email, domains_list):
         local, domain = email.rsplit('@', 1)
     except ValueError:
         return []
-    domain = domain.lower()
-    domains_list = re.sub(r'\s', '', domains_list).lower()
+    domain = lower_ascii(domain)
+    domains_list = lower_ascii(re.sub(r'\s', '', domains_list, flags=re.ASCII))
     domains = domains_list.split(';')
     domains_list = []
     for d in domains:
@@ -1596,7 +1631,7 @@ def banned_domain(email):
     if not dns_resolver:
         return False
 
-    email = email.lower()
+    email = lower_ascii(email)
     user, domain = ParseEmail(email)
 
     lookup = '%s.dbl.spamhaus.org' % (domain)

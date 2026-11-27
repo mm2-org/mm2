@@ -12,6 +12,9 @@ from __future__ import print_function
 import io
 import json
 import os
+import shutil
+import tempfile
+import time
 import unittest
 
 from mmtest.compat import text_type
@@ -67,14 +70,28 @@ class ValidateEmailTest(UtilsTestCase):
             self.fail('no exception')
 
     def test_non_ascii_local_part_is_hostile(self):
+        # Bytes reach Mailman as the text they decode to, with surrogate
+        # escapes for those that are not UTF-8.
         for addr in (u'j\xf6@example.com', b'j\xc3\xb6@example.com',
                      b'j\xf6@example.com'):
+            if isinstance(addr, bytes):
+                addr = addr.decode('utf-8', 'surrogateescape')
             self.assertRaises(self.Errors.MMHostileAddress,
                               self.Utils.ValidateEmail, addr)
 
     def test_non_ascii_domain_is_hostile(self):
         for addr in (u'a@ex\xe4mple.com', b'a@ex\xc3\xa4mple.com',
                      b'a@ex\xe4mple.com'):
+            if isinstance(addr, bytes):
+                addr = addr.decode('utf-8', 'surrogateescape')
+            self.assertRaises(self.Errors.MMHostileAddress,
+                              self.Utils.ValidateEmail, addr)
+
+    def test_characters_outside_latin1_are_hostile(self):
+        # Python 2 rejected these as UTF-8 bytes (each byte is in
+        # \177-\377); the Kelvin sign must not pass for a k either.
+        for addr in (u'j\u0101@example.com', u'a@\u212a.com',
+                     u'\u212a@example.com', u'j\udcf6@example.com'):
             self.assertRaises(self.Errors.MMHostileAddress,
                               self.Utils.ValidateEmail, addr)
 
@@ -91,14 +108,35 @@ class ParseAndCaseTest(UtilsTestCase):
         self.assertEqual(self.Utils.ParseEmail('@X.com'), ('@x.com', None))
 
     def test_parse_email_non_ascii(self):
+        # Only ASCII letters are lowercased, as in byte strings.
         user, domain = self.Utils.ParseEmail(u'J\xd6@X.COM')
-        self.assertEqual((user, domain), (u'j\xf6', [u'x', u'com']))
+        self.assertEqual((user, domain), (u'j\xd6', [u'x', u'com']))
         self.assertIsInstance(user, text_type)
-        # Bytes are lowercased bytewise: the UTF-8 sequence of an
-        # uppercase letter is left alone.
-        user, domain = self.Utils.ParseEmail(b'J\xc3\x96@X.com')
-        self.assertEqual((user, domain), (b'j\xc3\x96', [b'x', b'com']))
-        self.assertIsInstance(user, bytes)
+        # Bytes that are not UTF-8, kept as surrogate escapes, are left
+        # alone, as Python 2 left the byte.
+        user, domain = self.Utils.ParseEmail(
+            b'J\xd6@X.com'.decode('utf-8', 'surrogateescape'))
+        self.assertEqual((user, domain), (u'j\udcd6', [u'x', u'com']))
+
+    def test_lowercasing_is_ascii_only(self):
+        # Python 2 lowercased the bytes: the Kelvin sign (U+212A) and
+        # U+0130 stay as they are.
+        u = self.Utils
+        self.assertEqual(u.lower_ascii(u'AZaz\u212a\u0130\xc9'),
+                         u'azaz\u212a\u0130\xc9')
+        self.assertEqual(u.LCDomain(u'a@\u212a.com'), u'a@\u212a.com')
+        self.assertRaises(self.Errors.MMHostileAddress,
+                          u.ValidateEmail, u.LCDomain(u'a@\u212a.com'))
+        self.assertEqual(u.ParseEmail(u'\u212a@x.com'),
+                         (u'\u212a', [u'x', u'com']))
+        self.assertEqual(u.ParseEmail(u'a@\u0130X.com'),
+                         (u'a', [u'\u0130x', u'com']))
+        self.assertEqual(u.check_eq_domains(u'a@\u212a.com', 'k.com,y.com'),
+                         [])
+        self.assertEqual(u.GetPossibleMatchingAddrs(u'A@B.\u212a.com'),
+                         [u'a@b.\u212a.com', u'a@\u212a.com'])
+        self.assertEqual(u.List2Dict([u'\u212a@X', u'k@x'], foldcase=True),
+                         {u'\u212a@x': True, u'k@x': True})
 
     def test_lcdomain_lowercases_only_the_domain(self):
         lc = self.Utils.LCDomain
@@ -110,9 +148,12 @@ class ParseAndCaseTest(UtilsTestCase):
         res = self.Utils.LCDomain(u'J\xd6@X.COM')
         self.assertEqual(res, u'J\xd6@x.com')
         self.assertIsInstance(res, text_type)
-        res = self.Utils.LCDomain(b'J\xc3\x96@X.com')
-        self.assertEqual(res, b'J\xc3\x96@x.com')
-        self.assertIsInstance(res, bytes)
+        res = self.Utils.LCDomain(
+            b'J\xc3\x96@X.com'.decode('utf-8', 'surrogateescape'))
+        self.assertEqual(res, u'J\xd6@x.com')
+        res = self.Utils.LCDomain(
+            b'J\xd6@X.com'.decode('utf-8', 'surrogateescape'))
+        self.assertEqual(res, u'J\udcd6@x.com')
 
     def test_obscure_and_unobscure(self):
         u = self.Utils
@@ -139,9 +180,15 @@ class ParseAndCaseTest(UtilsTestCase):
         res = check(u'J\xf6@me.com', u'mac.com,me.com')
         self.assertEqual(res, [u'J\xf6@mac.com'])
         self.assertIsInstance(res[0], text_type)
-        res = check(b'J\xc3\xb6@me.com', 'mac.com,me.com')
-        self.assertEqual(res, [b'J\xc3\xb6@mac.com'])
-        self.assertIsInstance(res[0], bytes)
+        res = check(b'J\xc3\xb6@me.com'.decode('utf-8', 'surrogateescape'),
+                    'mac.com,me.com')
+        self.assertEqual(res, [u'J\xf6@mac.com'])
+
+    def test_check_eq_domains_removes_only_ascii_white_space(self):
+        # As in Python 2: a no-break space stays part of the domain.
+        self.assertEqual(
+            self.Utils.check_eq_domains(u'u@me.com', u'mac.com,\xa0me.com'),
+            [])
 
 
 
@@ -162,23 +209,61 @@ class WebsafeTest(UtilsTestCase):
         self.assertEqual(self.Utils.websafe(['a', '<b>']), '&lt;b&gt;')
         self.assertEqual(self.Utils.websafe([]), '')
 
-    def test_bytes_pass_through_unchanged(self):
+    def test_undecodable_bytes_pass_through_unchanged(self):
+        # UTF-8 bytes decode to text; Latin-1 ones leave a surrogate
+        # escape, which is kept.
         for raw in (JOERG_UTF8, JOERG_LATIN1):
-            res = self.Utils.websafe(raw + b'<')
-            self.assertEqual(res, raw + b'&lt;')
-            self.assertIsInstance(res, bytes)
+            text = raw.decode('utf-8', 'surrogateescape')
+            res = self.Utils.websafe(text + u'<')
+            self.assertEqual(res, text + u'&lt;')
+            self.assertIsInstance(res, text_type)
 
     def test_text_stays_text(self):
         res = self.Utils.websafe(JOERG_TEXT + u'<&')
         self.assertEqual(res, JOERG_TEXT + u'&lt;&amp;')
         self.assertIsInstance(res, text_type)
 
-    def test_broken_browser_workaround_applies_to_bytes_only(self):
+    def test_broken_browser_replacements_are_characters(self):
         self.patch(self.mm_cfg, 'BROKEN_BROWSER_WORKAROUND', 1)
         self.patch(self.mm_cfg, 'BROKEN_BROWSER_REPLACEMENTS',
-                   {b'\xc2\xa0': b' '})
-        self.assertEqual(self.Utils.websafe(b'a\xc2\xa0b'), b'a b')
-        self.assertEqual(self.Utils.websafe(u'a\xa0b'), u'a\xa0b')
+                   {u'\xa0': u' '})
+        self.assertEqual(self.Utils.websafe(u'a\xa0b<'), u'a b&lt;')
+
+    def test_only_ascii_entity_names_are_kept(self):
+        # As in Python 2: a dotless i, the Kelvin sign or a long s is not
+        # a letter of an entity name.
+        for s in (u'&\u0131t;', u'&\u212a;', u'&\u017ft;'):
+            self.assertEqual(self.Utils.websafe(s), u'&amp;' + s[1:])
+        self.assertEqual(self.Utils.websafe('&LT; &Eacute;'), '&LT; &Eacute;')
+
+
+
+class ListExistsTest(UtilsTestCase):
+    def setUp(self):
+        UtilsTestCase.setUp(self)
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.patch(self.mm_cfg, 'LIST_DATA_DIR', self.dir)
+        self.logged = []
+        self.patch(self.Utils, 'syslog',
+                   lambda kind, msg, *args: self.logged.append(kind))
+
+    def make(self, name):
+        os.mkdir(os.path.join(self.dir, name))
+        with open(os.path.join(self.dir, name, 'config.pck'), 'wb'):
+            pass
+
+    def test_name_characters_are_ascii_with_a_word_pattern(self):
+        # A site pattern with \w admits the ASCII letters, digits and
+        # underscore, as for the byte strings of Python 2.
+        self.patch(self.mm_cfg, 'ACCEPTABLE_LISTNAME_CHARACTERS',
+                   r'[-+.=\w]')
+        self.make('a_list')
+        self.make(u'j\xf6rg')
+        self.assertIs(self.Utils.list_exists('a_list'), True)
+        self.assertEqual(self.logged, [])
+        self.assertIs(self.Utils.list_exists(u'j\xf6rg'), False)
+        self.assertEqual(self.logged, ['mischief'])
 
 
 
@@ -220,6 +305,28 @@ class SmallHelpersTest(UtilsTestCase):
         self.patch(self.mm_cfg, 'VIRTUAL_HOST_OVERVIEW', 0)
         self.assertEqual(self.Utils.get_domain(), 'localhost.localdomain')
 
+    def test_nntpsplit_takes_only_ascii_digits(self):
+        # Python 2's int() of the bytes refused these.
+        split = self.Utils.nntpsplit
+        self.assertEqual(split(u'news:\u0661\u0661\u0669'),
+                         (u'news:\u0661\u0661\u0669', 119))
+        self.assertEqual(split('news:1_19'), ('news:1_19', 119))
+        self.assertEqual(split('news: 119 '), ('news', 119))
+
+    def test_get_site_email(self):
+        u = self.Utils
+        self.assertEqual(u.get_site_email(), 'mailman@localhost.localdomain')
+        self.assertEqual(u.get_site_email('h.example', 'owner'),
+                         'mailman-owner@h.example')
+        self.patch(self.mm_cfg, 'VIRTUAL_HOSTS',
+                   {'www.example.com': 'example.com'})
+        self.setenv('HTTP_HOST', 'WWW.Example.com')
+        self.assertEqual(u.get_site_email(), 'mailman@example.com')
+
+    def test_midnight(self):
+        t = self.Utils.midnight((2020, 3, 1))
+        self.assertEqual(time.localtime(t)[:6], (2020, 3, 1, 0, 0, 0))
+
     def test_get_domain_escapes_the_host(self):
         self.setenv('HTTP_HOST', 'a<b>.example.com')
         self.setenv('SERVER_PORT', '80')
@@ -243,13 +350,9 @@ class WrapTest(UtilsTestCase):
         self.assertEqual(self.Utils.wrap('x' * 30 + ' y', 10),
                          'x' * 30 + ' \ny')
 
-    def test_bytes_count_bytes_and_text_counts_characters(self):
-        # The wrap column is measured in the units of the argument, so the
-        # same text wraps differently as UTF-8 bytes and as text.
-        as_bytes = self.Utils.wrap(u'\xf6 '.encode('utf-8') * 20, 10)
-        self.assertIsInstance(as_bytes, bytes)
-        self.assertEqual(as_bytes.split(b'\n')[0],
-                         u'\xf6 \xf6 \xf6'.encode('utf-8'))
+    def test_non_ascii_text_wraps_by_characters(self):
+        # The column counts characters.  (Python 2 counted the bytes of
+        # UTF-8 text: its first line was u'\xf6 \xf6 \xf6'.)
         as_text = self.Utils.wrap(u'\xf6 ' * 20, 10)
         self.assertIsInstance(as_text, text_type)
         self.assertEqual(as_text.split(u'\n')[0], u'\xf6 \xf6 \xf6 \xf6 \xf6')
@@ -398,9 +501,22 @@ class DollarPercentTest(UtilsTestCase):
         res = self.Utils.to_dollar(u'%(name)s \xf6')
         self.assertEqual(res, u'$name \xf6')
         self.assertIsInstance(res, text_type)
-        res = self.Utils.to_percent(b'$name \xc3\xb6')
-        self.assertEqual(res, b'%(name)s \xc3\xb6')
-        self.assertIsInstance(res, bytes)
+        res = self.Utils.to_percent(
+            b'$name \xc3\xb6'.decode('utf-8', 'surrogateescape'))
+        self.assertEqual(res, u'%(name)s \xf6')
+        self.assertIsInstance(res, text_type)
+
+    def test_identifiers_are_ascii(self):
+        # As in Python 2, a non-ASCII letter ends an identifier.
+        u = self.Utils
+        self.assertEqual(u.dollar_identifiers(u'$a\xf6 ${b}'),
+                         {'a': True, 'b': True})
+        self.assertEqual(u.to_percent(u'$a\xf6 ${b}'), u'%(a)s\xf6 %(b)s')
+        self.assertEqual(u.percent_identifiers(u'%(a\xf6)s %(b)s'),
+                         {'b': True})
+        self.assertEqual(u.to_dollar(u'%(a\xf6)s %(b)s'), u'%(a\xf6)s $b')
+        self.assertEqual(u.dollar_identifiers(u'$\u212a'), {})
+        self.assertEqual(u.percent_identifiers(u'%(\u212a)s'), {})
 
     def test_identifiers(self):
         u = self.Utils
@@ -430,7 +546,25 @@ class SuspiciousHTMLTest(UtilsTestCase):
     def test_non_ascii_content_is_not_suspicious(self):
         for html in (JOERG_UTF8, JOERG_LATIN1, JOERG_TEXT,
                      b'<p>' + JOERG_UTF8 + b'</p>'):
+            if isinstance(html, bytes):
+                html = html.decode('utf-8', 'surrogateescape')
             self.assertFalse(self.Utils.suspiciousHTML(html), repr(html))
+
+    def test_words_and_case_are_ascii(self):
+        # As in Python 2: a letter outside ASCII before a word does not
+        # hide it, and the long s does not stand for an s.
+        self.assertIs(self.Utils.suspiciousHTML(u'\xe9javascript:x'), True)
+        self.assertIs(self.Utils.suspiciousHTML(u'<\u017fcript>'), False)
+
+    def test_c1_bytes_do_not_break_words(self):
+        # Python 2 dropped the bytes \200-\237 before it looked for the
+        # words; where they are not valid in the page's charset they come
+        # as surrogate escapes.
+        for raw in (b'<a on\x90click=x>', b'java\x85script:'):
+            for codec in ('utf-8', 'latin-1'):
+                html = raw.decode(codec, 'surrogateescape')
+                self.assertIs(self.Utils.suspiciousHTML(html), True,
+                              (raw, codec))
 
 
 
