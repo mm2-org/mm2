@@ -239,10 +239,7 @@ and check that lines were only removed:
 
 A source that stays listed is a deliberate exception, and
 the "#" lines directly above its entry give the reason; --update keeps
-them.  Today there are two: scripts/driver, whose print statements
-cannot be written as print() calls with the same output on Python 2, and
-bin/config_list, which keeps its print statements because execfile()
-passes the caller's __future__ flags on to the file given with -i.
+them.  Today there is none: every source parses.
 
 The tool also takes --list-sources (print the sources, one per line) and
 --verbose (print every source that does not parse, with its error).
