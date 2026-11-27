@@ -1631,7 +1631,12 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 header = line[:i]
                 value = line[i+1:].lstrip()
                 try:
-                    cre = re.compile(value, re.IGNORECASE)
+                    # Python 2 matched the pattern as the bytes it was
+                    # stored as against the raw bytes of the header: both
+                    # are text with surrogate escapes for those bytes.
+                    charset = Storage.config_charset(self.preferred_language)
+                    cre = re.compile(Utils.stored_password(value, charset),
+                                     re.IGNORECASE)
                 except re.error as e:
                     # The regexp was malformed.  BAW: should do a better
                     # job of informing the list admin.

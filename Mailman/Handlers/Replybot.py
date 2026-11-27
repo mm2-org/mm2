@@ -21,6 +21,7 @@ import time
 
 from Mailman import Utils
 from Mailman import Message
+from Mailman import i18n
 from Mailman.i18n import _
 from Mailman.SafeDict import SafeDict
 from Mailman.Logging.Syslog import syslog
@@ -105,7 +106,12 @@ def process(mlist, msg, msgdata):
     text = Utils.wrap(text)
     outmsg = Message.UserNotification(sender, mlist.GetBouncesEmail(),
                                       subject, text, mlist.preferred_language)
-    outmsg['X-Mailer'] = _('The Mailman Replybot')
+    # Python 2 wrote the translation into the header as the bytes of the
+    # catalog; held as surrogate escapes, the Generator writes them so.
+    translation = i18n.get_translation()
+    charset = translation.charset() or 'us-ascii'
+    outmsg['X-Mailer'] = Utils.encode_text(
+        _('The Mailman Replybot'), charset).decode('ascii', 'surrogateescape')
     # prevent recursions and mail loops!
     outmsg['X-Ack'] = 'No'
     outmsg.send(mlist)

@@ -981,6 +981,33 @@ class ExplicitDestTest(MailListTestCase):
         self.assertFalse(self.dest('xstar@example.com', '*star'))
 
 
+
+class MatchingHeaderTest(MailListTestCase):
+    def test_8bit_pattern_stored_by_python_2_matches_the_raw_header(self):
+        # Python 2 matched bounce_matching_headers as the bytes it was
+        # stored as (here Latin-1, for a German list) against the raw
+        # bytes of the header.
+        from Mailman import Message, Storage
+        self.mlist.Save()
+        self.mlist.Unlock()
+        path = os.path.join(self.mlist.fullpath(), 'config.pck')
+        with open(path, 'rb') as fp:
+            state = Storage.load_pickle(fp)
+        state['preferred_language'] = 'de'
+        state['bounce_matching_headers'] = b'Subject: K\xe4se\n'
+        with open(path, 'wb') as fp:
+            # Protocol 3 keeps bytes as bytes, the raw form of Python
+            # 2's str.
+            pickle.dump(state, fp, 3)
+        mlist = self.MailList.MailList('u', lock=0)
+        match = lambda raw: mlist.hasMatchingHeader(
+            Message.message_from_bytes(raw + b'\n\nbody\n'))
+        self.assertEqual(u'Subject: K\xe4se',
+                         match(b'Subject: Ich mag K\xe4se'))
+        self.assertEqual(0, match(b'Subject: Ich mag K\xc3\xa4se'))
+        self.assertEqual(0, match(b'Subject: Ich mag Kuchen'))
+
+
 # -- Deliverer ---------------------------------------------------------------
 
 

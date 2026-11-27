@@ -18,7 +18,6 @@
 
 """Mixin class with message delivery routines."""
 
-from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
 
 from Mailman import mm_cfg
@@ -115,7 +114,14 @@ your membership administrative address, %(addr)s.'''))
         # TK: Make unprintables to ?
         # The list owner should allow users to set language options if they
         # want to use non-us-ascii characters in password and send it back.
-        password = unicode(password, cset, 'replace').encode(cset, 'replace')
+        # The password is stored as its bytes (surrogate escapes for those
+        # that are not ASCII); those that are not valid in cset are
+        # replaced.
+        try:
+            password = password.encode('ascii', 'surrogateescape').decode(
+                cset, 'replace')
+        except UnicodeError:
+            pass
         # get the text from the template
         text = Utils.maketext(
             'userpass.txt',
@@ -138,9 +144,9 @@ your membership administrative address, %(addr)s.'''))
             text = _('No reason given')
         if subject is None:
             text = _('(no subject)')
-        text = MIMEText(Utils.wrap(text),
-                        _charset=Utils.GetCharSet(self.preferred_language))
-        attachment = MIMEMessage(msg)
+        text = Message.text_part(Utils.wrap(text),
+                                 Utils.GetCharSet(self.preferred_language))
+        attachment = MIMEMessage(msg, policy=Message.mailman_policy)
         notice = Message.OwnerNotification(
             self, subject, tomoderators=tomoderators)
         # Make it look like the message is going to the -owner address
@@ -218,9 +224,9 @@ is required.""")))
         outer = Message.UserNotification(member, probeaddr, subject,
                                          lang=ulang)
         outer.set_type('multipart/mixed')
-        text = MIMEText(text, _charset=Utils.GetCharSet(ulang))
+        text = Message.text_part(text, Utils.GetCharSet(ulang))
         outer.attach(text)
-        outer.attach(MIMEMessage(msg))
+        outer.attach(MIMEMessage(msg, policy=Message.mailman_policy))
         # Turn off further VERP'ing in the final delivery step.  We set
         # probe_token for the OutgoingRunner to more easily handling local
         # rejects of probe messages.

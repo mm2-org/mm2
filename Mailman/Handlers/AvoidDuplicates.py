@@ -22,8 +22,7 @@ has already received a copy, we either drop the message, add a duplicate
 warning header, or pass it through, depending on the user's preferences.
 """
 
-from email.utils import formataddr
-from Mailman.Utils import getaddresses
+from Mailman.Utils import getaddresses, lower_ascii, formataddr
 from Mailman import mm_cfg
 from Mailman.Handlers.CookHeaders import change_header
 
@@ -45,7 +44,7 @@ def process(mlist, msg, msgdata):
     listaddrs = [mlist.GetListEmail(), mlist.GetBouncesEmail(),
                  mlist.GetOwnerEmail(), mlist.GetRequestEmail()]
     for addr in listaddrs:
-        explicit_recips[addr.lower()] = True
+        explicit_recips[lower_ascii(addr)] = True
     # Figure out the set of explicit recipients
     ccaddrs = {}
     munge_cc = False
@@ -53,22 +52,22 @@ def process(mlist, msg, msgdata):
         addrs = getaddresses(msg.get_all(header, []))
         if header == 'cc':
             for name, addr in addrs:
-                ccaddrs[addr.lower()] = name, addr
+                ccaddrs[lower_ascii(addr)] = name, addr
         for name, addr in addrs:
             if not addr:
                 continue
             # Ignore the list addresses for purposes of dup avoidance
-            explicit_recips[addr.lower()] = True
+            explicit_recips[lower_ascii(addr)] = True
     # Now strip out the list addresses
     for addr in listaddrs:
-        del explicit_recips[addr.lower()]
+        del explicit_recips[lower_ascii(addr)]
     if not explicit_recips:
         # No one was explicitly addressed, so we can't do any dup collapsing
         return
     newrecips = []
     for r in recips:
         # If this recipient is explicitly addressed...
-        if r.lower() in explicit_recips:
+        if lower_ascii(r) in explicit_recips:
             send_duplicate = True
             # If the member wants to receive duplicates, or if the recipient
             # is not a member at all, just flag the X-Mailman-Duplicate: yes
@@ -82,8 +81,8 @@ def process(mlist, msg, msgdata):
             if send_duplicate:
                 msgdata.setdefault('add-dup-header', {})[r] = True
                 newrecips.append(r)
-            elif r.lower() in ccaddrs:
-                del ccaddrs[r.lower()]
+            elif lower_ascii(r) in ccaddrs:
+                del ccaddrs[lower_ascii(r)]
                 munge_cc = True
         else:
             # Otherwise, this is the first time they've been in the recips

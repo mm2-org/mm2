@@ -30,7 +30,7 @@ from email.iterators import typed_subpart_iterator
 from Mailman import mm_cfg
 from Mailman import Errors
 
-NL = '\n'
+NL = b'\n'
 
 def _(s):
     # message is translated when used.
@@ -78,18 +78,18 @@ def process(mlist, msg, msgdata):
         # the part to be None, and you can't splitlines() on None.
         if part is not None and part.get_payload() is not None:
             lines = part.get_payload(decode=True).splitlines()
-            line = ''
+            line = b''
             for lineno, line in zip(range(len(lines)), lines):
                 if line.strip():
                     break
-            i = line.find(':')
+            i = line.find(b':')
             if i >= 0:
                 name = line[:i]
                 value = line[i+1:]
-                if name.lower() in ('approve',
-                                    'approved',
-                                    'x-approve',
-                                    'x-approved',
+                if name.lower() in (b'approve',
+                                    b'approved',
+                                    b'x-approve',
+                                    b'x-approved',
                                     ):
                     passwd = value.lstrip()
                     # Now strip the first line from the payload so the
@@ -97,6 +97,8 @@ def process(mlist, msg, msgdata):
                     del lines[lineno]
                     reset_payload(part, NL.join(lines))
                     stripped = True
+                    passwd_bytes = passwd
+                    passwd = passwd.decode('ascii', 'surrogateescape')
         if stripped:
             # MAS: Bug 1181161 - Now try all the text parts in case it's
             # multipart/alternative with the approved line in HTML or other
@@ -119,13 +121,14 @@ def process(mlist, msg, msgdata):
             # If we don't find the pattern in the decoded part, but we do
             # find it after stripping HTML tags, we don't know how to remove
             # it, so we just reject the post.
-            pattern = name + ':(\xA0|\\s|&nbsp;)*' + re.escape(passwd)
+            pattern = (name + b':(\xA0|\\s|&nbsp;)*' +
+                       re.escape(passwd_bytes))
             for part in typed_subpart_iterator(msg, 'text'):
                 if part is not None and part.get_payload() is not None:
                     lines = part.get_payload(decode=True)
                     if re.search(pattern, lines):
-                        reset_payload(part, re.sub(pattern, '', lines))
-                    elif re.search(pattern, re.sub('(?s)<.*?>', '', lines)):
+                        reset_payload(part, re.sub(pattern, b'', lines))
+                    elif re.search(pattern, re.sub(b'(?s)<.*?>', b'', lines)):
                         raise Errors.RejectMessage(REJECT)
     if passwd is not missing and mlist.Authenticate((mm_cfg.AuthListPoster,
                                                      mm_cfg.AuthListModerator,

@@ -32,6 +32,7 @@ import email.policy
 import email.utils
 from email.charset import Charset
 from email.header import Header
+from email.mime.nonmultipart import MIMENonMultipart
 
 
 from Mailman import mm_cfg
@@ -538,6 +539,21 @@ def message_from_binary_file(fp):
     package's function reads it with universal newlines).
     """
     return message_from_bytes(fp.read())
+
+
+
+def text_part(text, charset):
+    """MIMEText(text, _charset=charset) as on Python 2, but characters
+    charset cannot hold become '?' instead of an error.
+    """
+    charset = Charset(charset)
+    # Labelled with the input charset first, as MIMEText does: for euc-jp
+    # setting the payload relabels it iso-2022-jp, which moves the
+    # Content-Type header after MIME-Version.
+    part = MIMENonMultipart('text', 'plain', policy=mailman_policy,
+                            charset=str(charset))
+    Utils.set_text_payload(part, text, charset)
+    return part
 
 
 

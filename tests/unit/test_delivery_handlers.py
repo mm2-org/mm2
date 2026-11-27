@@ -506,3 +506,63 @@ class SMTPDirectBulkTest(MessageTestCase):
             {'a@example.com': (550, b'5.1.1 No such user')})
         self.assertEqual({'a@example.com': (550, '5.1.1 No such user')},
                          failures)
+
+
+
+class ModerationHelpersTest(MessageTestCase):
+    """SpamDetect's decoded headers and AvoidDuplicates' Cc: addresses,
+    as Python 2 made them."""
+
+    def test_headers_are_decoded_as_python_2_did(self):
+        # Python 2's decode_header() stripped the plain parts and joined
+        # them to the encoded words without the whitespace between, and
+        # SpamDetect decoded a part without a charset as ASCII with a
+        # replacement character for each 8-bit byte.  (The values were
+        # compared with 2.1.39 on Python 2.7.)
+        from Mailman.Handlers.SpamDetect import getDecodedHeaders
+        msg = self.Message.message_from_bytes(
+            b'Subject: K\xe4\xe4se\n'
+            b'X-Enc: =?iso-8859-1?q?K=E4se?= \xe4\n'
+            b'X-Buy: Buy =?utf-8?q?V=C3=AFagra?= now\n'
+            b'X-Re: Re: =?iso-8859-1?q?K=E4se?=\n'
+            b'X-Two: =?utf-8?q?a?= =?utf-8?q?b?= c =?utf-8?q?d?=\n'
+            b'\nbody\n')
+        self.assertEqual(u'Subject: K\ufffd\ufffdse\n'
+                         u'X-Enc: K\xe4se\ufffd\n'
+                         u'X-Buy: BuyV\xefagranow\n'
+                         u'X-Re: Re:K\xe4se\n'
+                         u'X-Two: abcd\n',
+                         getDecodedHeaders(msg))
+
+    def test_cc_addresses_are_formatted_as_python_2_did(self):
+        # Python 2's formataddr() escaped parentheses and brackets in a
+        # quoted name and wrote a name that is not ASCII as it was.
+        from Mailman.Handlers.AvoidDuplicates import formataddr
+        self.assertEqual(u'"Doe \\(work\\)" <j@example.com>',
+                         formataddr((u'Doe (work)', u'j@example.com')))
+        self.assertEqual(u'J\udcf6rg <j@example.com>',
+                         formataddr((u'J\udcf6rg', u'j@example.com')))
+        self.assertEqual(u'j@example.com', formataddr((u'', u'j@example.com')))
+
+
+
+class ReplybotTest(MessageTestCase):
+    def test_x_mailer_is_the_catalog_bytes(self):
+        # Python 2 put the translation of "The Mailman Replybot" into the
+        # header as the bytes of the catalog (EUC-JP for Japanese), which
+        # the message was written out with.
+        from Mailman.Handlers import Replybot
+        self.mlist = self.make_list()
+        self.speak('ja')
+        self.mlist.autorespond_postings = 1
+        self.mlist.autoresponse_postings_text = 'Thanks'
+        self.mlist.autoresponse_graceperiod = 0
+        sent = []
+        self.patch(self.Message.UserNotification, 'send',
+                   lambda msg, mlist, **kws: sent.append(msg))
+        Replybot.process(self.mlist, self.parse(
+            'From: a@example.com\nTo: u@example.com\n\nbody\n'), {})
+        self.assertEqual(1, len(sent))
+        mailer = u'Mailman 自動応答システム'
+        self.assertIn(b'\nX-Mailer: ' + mailer.encode('euc-jp') + b'\n',
+                      sent[0].as_bytes())

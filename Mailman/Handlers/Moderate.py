@@ -20,7 +20,6 @@
 
 import re
 from email.mime.message import MIMEMessage
-from email.mime.text import MIMEText
 from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
@@ -162,11 +161,11 @@ def do_discard(mlist, msg):
                                         _('Auto-discard notification'),
                                         lang=lang)
         nmsg.set_type('multipart/mixed')
-        text = MIMEText(Utils.wrap(_(
+        text = Message.text_part(Utils.wrap(_(
             'The attached message has been automatically discarded.')),
-                        _charset=Utils.GetCharSet(lang))
+                                 Utils.GetCharSet(lang))
         nmsg.attach(text)
-        nmsg.attach(MIMEMessage(msg))
+        nmsg.attach(MIMEMessage(msg, policy=Message.mailman_policy))
         nmsg.send(mlist)
     # Discard this sucker
     raise Errors.DiscardMessage
