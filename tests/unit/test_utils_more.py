@@ -379,6 +379,25 @@ class PasswordTest(UtilsCase):
 
 
 
+class WebsafeEscapingTest(UtilsCase):
+    # The values are those of Python 2's cgi.escape(s, quote=True), the
+    # only form websafe() used: the double quote is escaped, the single
+    # quote is not.
+    def test_markup_characters_and_quotes(self):
+        self.assertEqual(self.Utils.websafe('& < > " \''),
+                         '&amp; &lt; &gt; &quot; \'')
+        self.assertEqual(self.Utils.websafe('& < > " \'', doubleescape=True),
+                         '&amp; &lt; &gt; &quot; \'')
+
+    def test_references_with_and_without_double_escaping(self):
+        s = '&amp; &#39; "x" <\'y\'>'
+        self.assertEqual(self.Utils.websafe(s),
+                         '&amp; &#39; &quot;x&quot; &lt;\'y\'&gt;')
+        self.assertEqual(self.Utils.websafe(s, doubleescape=True),
+                         '&amp;amp; &amp;#39; &quot;x&quot; &lt;\'y\'&gt;')
+
+
+
 class CanonStrMoreTest(UtilsCase):
     def test_named_latin1_entity(self):
         self.assertEqual(self.Utils.canonstr('&eacute;t&eacute;'),
