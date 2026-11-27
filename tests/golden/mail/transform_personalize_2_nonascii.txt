@@ -23,5 +23,5 @@ x-mailman-version: <VOLATILE>
 --- part 1 text/plain iso-8859-1
 Body
 --
-Sent to c@example.com (c@example.com)
+Sent to c@example.com (Jörg Müller)
 Options: http://localhost.localdomain/mailman/options/de/c%40example.com

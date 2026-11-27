@@ -688,12 +688,11 @@ class PersonalizedDeliveryTest(TransformBase):
         c = by_rcpt['c@example.com']
         self.assertIn(u'to: J\xf6rg M\xfcller <c@example.com>', self.norm(c))
         self.assertIn(b'=?iso-8859-1?q?J=F6rg_M=FCller?=', c.data)
-        # %(user_name)s falls back to the address, see
-        # test_user_name_nonascii_in_footer
-        self.assertIn(u'Sent to c@example.com (c@example.com)', self.norm(c))
+        # %(user_name)s is the name, as in the To: header
+        self.assertIn(u'Sent to c@example.com (J\xf6rg M\xfcller)',
+                      self.norm(c))
         self.assert_delivered_golden('transform_personalize_2_nonascii', c)
 
-    # tests/KNOWN-BUGS, "Decorate loses a non-ASCII member name".
     def test_user_name_nonascii_in_footer(self):
         self.setup_list('de', 1, language='de')
         self.subscribe('de', 'c@example.com',
