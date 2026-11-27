@@ -34,6 +34,7 @@ import time
 import errno
 import base64
 import random
+import hashlib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -56,15 +57,26 @@ from Mailman import Site
 from Mailman.SafeDict import SafeDict
 from Mailman.Logging.Syslog import syslog
 
-try:
-    import hashlib
-    md5_new = hashlib.md5
-    sha_new = hashlib.sha1
-except ImportError:
-    import md5
-    import sha
-    md5_new = md5.new
-    sha_new = sha.new
+
+
+def _hashable(s):
+    # Surrogate escapes hash as the bytes they stand for, as with Python 2.
+    if isinstance(s, str):
+        return s.encode('utf-8', 'surrogateescape')
+    return s
+
+
+
+def md5_new(s=b''):
+    """Return an MD5 hash object fed with s."""
+    return hashlib.md5(_hashable(s))
+
+
+
+def sha_new(s=b''):
+    """Return a SHA-1 hash object fed with s."""
+    return hashlib.sha1(_hashable(s))
+
 
 try:
     import dns.resolver
