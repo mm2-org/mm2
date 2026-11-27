@@ -3600,3 +3600,494 @@ class QueueHeaderPython2Test(StorageTestCase):
                             '_parsemsg': True})
         finally:
             shutil.rmtree(tmp)
+
+
+# =====================================================================
+# Administrative requests and held messages: load_requests() and
+# load_held_message()
+
+
+
+def request_fixtures():
+    """[(label, marshalled, data)] for every requests database of the
+    fixtures: request.pck, request.db (2.0 to 2.1.4) and the old formats
+    of tests/fixtures/oldfmt."""
+    out = []
+    for label, kind, data in fixture_files():
+        base = label.rsplit('/', 1)[-1]
+        if base.startswith('request') and base.endswith(('.pck', '.db')):
+            out.append((label, kind == 'marshal', data))
+    return out
+
+
+
+def load_requests(data, language='en', marshalled=False, **kws):
+    return Storage.load_requests(io.BytesIO(data), language, marshalled,
+                                 **kws)
+
+
+REQ_PIPELINE = ['Hold', 'MimeDel', 'Scrubber', 'Emergency', 'Tagger',
+                'CalcRecips', 'AvoidDuplicates', 'Cleanse', 'CleanseDKIM',
+                'CookHeaders', 'ToDigest', 'ToArchive', 'ToUsenet',
+                'AfterDelivery', 'Acknowledge', 'ToOutgoing']
+OLD_SUB_4 = (2, (1012345678.25, 'dave@example.com', 'davepw', 0))
+OLD_SUB_5 = (2, (1012345679.5, 'erin@example.com', 'erinpw', 1, 'de'))
+REQ_SUB_6 = (2, (1012345680.75, 'frank@example.com', 'Frank Old',
+                 'frankpw', 0, 'fr'))
+OLD_HELD_5 = (1, (1012345681.0, 'gina@example.com', 'Old style hold',
+                  'Post by non-member to a members-only list',
+                  'heldmsg-oldlist-6.txt'))
+REQ_HELD_6 = (1, (1012345682.125, 'hank@example.com', 'Too big',
+                  "Message body is too big: 50000 bytes but there's a limit"
+                  " of 40 KB", 'heldmsg-oldlist-7.txt',
+                  {'listname': 'oldlist', 'tolist': 1}))
+RU_REASON = 'Сообщение слишком велико'
+RU_NOTICE = 'Сообщения от не-подписчиков не принимаются.'
+NON_MEMBER_NOTICE = ('Non-members are not allowed to post messages to this '
+                     'list.')
+
+
+
+def snapshot_requests(label, db):
+    """The values that the requests database of label (a list of an
+    installation snapshot) holds, the times taken from db."""
+    release, _, path = label.partition('/')
+    listname = path.split('/')[1]
+    version = tuple(map(int, release.split('.')))
+    expected = {'version': (0, 1)}
+    if listname == 'priv':
+        expected[1] = (2, (db[1][1][0], 'uma@example.com', 'Uma Waiting',
+                           'uma-pw', 0, 'en'))
+        expected[2] = (3, 'tina@example.com')
+        return expected
+    pipeline = list(REQ_PIPELINE)
+    if version < (2, 1, 9):
+        pipeline.remove('Scrubber')
+        pipeline.remove('CleanseDKIM')
+    if version >= (2, 1, 20):
+        pipeline.insert(pipeline.index('ToOutgoing'), 'WrapMessage')
+    if listname == 'rich':
+        held = [(1, 'stranger@example.net', 'Frage zur Liste'),
+                (2, 'outsider@example.org', 'Datei anbei')]
+    else:
+        held = [(1, 'chuzhoi@example.net',
+                 '=?koi8-r?b?7c/Wzs8g18/Q0s/TPw==?=')]
+    for id, sender, subject in held:
+        msgdata = {
+            'lang': 'de' if listname == 'rich' else 'ru',
+            'listname': listname,
+            'pipeline': pipeline,
+            'received_time': db[id][1][5]['received_time'],
+            'rejection_notice': NON_MEMBER_NOTICE,
+            'tolist': 1, 'version': 3}
+        if version >= (2, 1, 5):
+            msgdata['_parsemsg'] = True
+        if version >= (2, 1, 20):
+            msgdata['from_is_list'] = 0
+        expected[id] = (1, (db[id][1][0], sender, subject,
+                            'Post by non-member to a members-only list',
+                            'heldmsg-%s-%d.pck' % (listname, id), msgdata))
+    return expected
+
+
+
+class RequestsLoadTest(StorageTestCase):
+    """load_requests() gives native values for every requests database
+    of the fixtures, and for what dump() wrote."""
+
+    def load(self, label, language='en'):
+        for name, marshalled, data in request_fixtures():
+            if name == label:
+                return load_requests(data, language, marshalled)
+        raise KeyError(label)
+
+    def test_every_fixture(self):
+        fixtures = request_fixtures()
+        # oldfmt: request.db, request-buggy.pck, request-new.pck; three
+        # lists in each of eight snapshots.
+        self.assertEqual(len(fixtures), 3 + 8 * 3)
+        for label, marshalled, data in fixtures:
+            with self.subTest(label):
+                db = load_requests(data, 'en', marshalled)
+                self.assertEqual(list(bytes_in(db)), [])
+                if not label.startswith('oldfmt/'):
+                    self.assertTypedEqual(db, snapshot_requests(label, db))
+                # Written natively, it loads as the same values, whatever
+                # the language.
+                new = Storage.dumps(db)
+                self.assertEqual(new[:2], b'\x80\x04')
+                self.assertTypedEqual(load_requests(new, 'ja'), db)
+
+    def test_new_format(self):
+        self.assertTypedEqual(self.load('oldfmt/request-new.pck'), {
+            5: REQ_SUB_6, 7: REQ_HELD_6, 8: (3, 'ivan@example.com'),
+            'version': (0, 1)})
+
+    def test_marshalled_layouts_of_mailman_2_0(self):
+        # Subscriptions of 4, 5 and 6 items, held messages of 5 and 6,
+        # no version entry: ListAdmin._UpdateRecords() converts them.
+        db = self.load('oldfmt/request.db', 'en')
+        self.assertTypedEqual(db, {3: OLD_SUB_4, 4: OLD_SUB_5, 5: REQ_SUB_6,
+                                   6: OLD_HELD_5, 7: REQ_HELD_6})
+
+    def test_buggy_bare_tuples_of_2_1_5_to_2_1_11(self):
+        # Kept as they are, for ListAdmin._UpdateRecords().
+        db = self.load('oldfmt/request-buggy.pck')
+        self.assertTypedEqual(db, {
+            3: (1012345678.25, 'dave@example.com', '', 'davepw', 0, 'en'),
+            4: (1012345679.5, 'erin@example.com', '', 'erinpw', 1, 'de'),
+            5: REQ_SUB_6,
+            6: OLD_HELD_5[1] + ({},),
+            7: REQ_HELD_6,
+            'version': (0, 1)})
+
+    def test_marshalled_unicode_fullname_of_2_1_3(self):
+        db = self.load('2.1.3/lists/priv/request.db')
+        self.assertTypedEqual(db[1][1][2], 'Uma Waiting')
+
+    def test_charset_as_of_the_data_version(self):
+        # Russian text was KOI8-R and Romanian text ISO-8859-2 before
+        # data_version 108; the update of a list recodes its
+        # configuration, not its requests.
+        subject = 'Привет'
+        for language, charset in (('ru', 'koi8-r'), ('ro', 'iso-8859-2')):
+            text = RU_REASON if language == 'ru' else 'Aşteptare în ţară'
+            old = text.encode(charset)
+            raw = {1: (1, (1.5, b'a@example.ru', subject.encode('koi8-r'),
+                           old, b'heldmsg-ru-1.txt',
+                           {b'rejection_notice': old,
+                            b'lang': language.encode('ascii')})),
+                   2: (2, (2.5, b'b@example.ru', old, b'pw', 0, b'ru'))}
+            data = dumps_raw(raw)
+            escaped = old.decode('utf-8', 'surrogateescape')
+            for version, want in ((98, text), (107, text), (108, escaped),
+                                  (None, escaped), ('98', escaped)):
+                with self.subTest(language=language, version=version):
+                    db = load_requests(data, language, data_version=version)
+                    held = db[1][1]
+                    self.assertEqual(held[3], want)
+                    self.assertEqual(held[5]['rejection_notice'], want)
+                    self.assertEqual(db[2][1][2], want)
+                    if language == 'ru':
+                        self.assertEqual(
+                            held[2], subject if want == text else
+                            subject.encode('koi8-r').decode(
+                                'utf-8', 'surrogateescape'))
+                    # ASCII places stay ASCII, and what was written
+                    # natively is not decoded again.
+                    self.assertEqual(held[1], 'a@example.ru')
+                    self.assertTypedEqual(
+                        load_requests(Storage.dumps(db), language,
+                                      data_version=98), db)
+        # No other language had another charset.
+        latin1 = 'K\xe4the'.encode('iso-8859-1')
+        db = load_requests(dumps_raw({1: (2, (2.5, b'b@example.de', latin1,
+                                              b'pw', 0, b'de'))}),
+                           'de', data_version=98)
+        self.assertEqual(db[1][1][2], 'K\xe4the')
+
+    def test_strings_by_their_place(self):
+        raw = {b'version': (0, 1),
+               1: (1, (1.5, b'iv\xe1n@example.ru', b'\xf0\xd2\xc9 ?',
+                       RU_REASON.encode('utf-8'), b'heldmsg-ru-1.txt',
+                       {b'rejection_notice': RU_NOTICE.encode('utf-8'),
+                        b'topichits': [RU_SMIRNOV.encode('utf-8')],
+                        b'lang': b'ru', b'listname': b'ru',
+                        b'original_sender': b'iv\xe1n@example.ru',
+                        b'pipeline': [b'Hold'], b'note': 'unicod\xe9',
+                        b'_parsemsg': True, b'received_time': 1.25,
+                        b'tolist': 1})),
+               2: (2, (2.5, b'a@example.ru', RU_SMIRNOV, b'p\xe4ss', 0,
+                       b'ru')),
+               3: (2, (3.5, b'b@example.ru', RU_SMIRNOV.encode('utf-8'),
+                       b'pw', 1, b'ru')),
+               4: (3, b'c\xff@example.ru'),
+               # A bare tuple of 2.1.5 to 2.1.11: a held message.
+               5: (4.5, b'd@example.ru', RU_SMIRNOV.encode('utf-8'),
+                   RU_REASON.encode('utf-8'), b'heldmsg-ru-5.txt', {})}
+        db = load_requests(dumps_raw(raw), 'ru')
+        self.assertEqual(list(bytes_in(db)), [])
+        held = db[1][1]
+        # Addresses, file names, passwords, language codes and the
+        # other metadata: ASCII, other bytes as surrogate escapes.
+        self.assertEqual(held[1], 'iv\udce1n@example.ru')
+        self.assertEqual(held[4], 'heldmsg-ru-1.txt')
+        self.assertEqual(held[5]['original_sender'],
+                         'iv\udce1n@example.ru')
+        self.assertEqual(held[5]['pipeline'], ['Hold'])
+        self.assertEqual(db[2][1][3], 'p\udce4ss')
+        self.assertEqual(db[2][1][5], 'ru')
+        self.assertEqual(db[4], (3, 'c\udcff@example.ru'))
+        # The subject is text in the list's charset; raw header bytes
+        # that do not decode in it (KOI8-R on a UTF-8 list) stay
+        # surrogate escapes.
+        self.assertEqual(held[2], '\udcf0\udcd2\udcc9 ?')
+        self.assertEqual(db[5][2], RU_SMIRNOV)
+        # The reason, the rejection notice and the topic names: text
+        # in the list's charset.
+        self.assertEqual(held[3], RU_REASON)
+        self.assertEqual(db[5][3], RU_REASON)
+        self.assertEqual(held[5]['rejection_notice'], RU_NOTICE)
+        self.assertEqual(held[5]['topichits'], [RU_SMIRNOV])
+        # unicode is the text it holds.
+        self.assertEqual(held[5]['note'], 'unicod\xe9')
+        # The full name: unicode, or before 2.1.3 a byte string in the
+        # list's charset.
+        self.assertEqual(db[2][1][2], RU_SMIRNOV)
+        self.assertEqual(db[3][1][2], RU_SMIRNOV)
+        # Numbers stay what they are.
+        self.assertTypedEqual(held[0], 1.5)
+        self.assertTypedEqual(db[3][1][4], 1)
+        self.assertTypedEqual(held[5]['received_time'], 1.25)
+        self.assertTypedEqual(held[5]['_parsemsg'], True)
+        self.assertTypedEqual(db['version'], (0, 1))
+        # ASCII also where the list's charset has the bytes.
+        db = load_requests(dumps_raw(raw), 'de')
+        self.assertEqual(db[1][1][1], 'iv\udce1n@example.ru')
+        self.assertEqual(db[1][1][4], 'heldmsg-ru-1.txt')
+        self.assertEqual(db[1][1][5]['original_sender'],
+                         'iv\udce1n@example.ru')
+        self.assertEqual(db[2][1][3], 'p\udce4ss')
+        self.assertEqual(db[4], (3, 'c\udcff@example.ru'))
+
+    def test_held_message_without_metadata(self):
+        # The five items of Mailman 2.0.
+        raw = {1: (1, (1.5, b'a@example.com', b'Gr\xfc\xdfe', b'Gr\xfc\xdfe',
+                       b'heldmsg-de-1.txt'))}
+        for language, subject in (('de', 'Gr\xfc\xdfe'),
+                                  ('en', 'Gr\udcfc\udcdfe')):
+            with self.subTest(language):
+                db = load_requests(dumps_raw(raw), language)
+                self.assertTypedEqual(db, {1: (1, (
+                    1.5, 'a@example.com', subject, 'Gr\xfc\xdfe',
+                    'heldmsg-de-1.txt'))})
+
+    def test_reason_and_notice_in_the_language_of_the_sender(self):
+        # 2.1.39 translated both into the language the runner had set
+        # from the sender, which the metadata name; the topic names are
+        # the list's.
+        ja = '\u30e1\u30c3\u30bb\u30fc\u30b8'
+        def held(reason, notice, lang):
+            msgdata = {b'rejection_notice': notice,
+                       b'topichits': [b'Gr\xfc\xdfe']}
+            if lang is not None:
+                msgdata[b'lang'] = lang
+            return dumps_raw({1: (1, (1.5, b'a@example.com', b'S', reason,
+                                      b'heldmsg-de-1.txt', msgdata))})
+        def texts(data, language='de', **kws):
+            info = load_requests(data, language, **kws)[1][1]
+            return info[3], info[5]['rejection_notice'], info[5]['topichits']
+        eucjp = ja.encode('euc-jp')
+        as_latin1 = eucjp.decode('iso-8859-1')
+        self.assertEqual(texts(held(eucjp, eucjp, b'ja')),
+                         (ja, ja, ['Gr\xfc\xdfe']))
+        self.assertEqual(texts(held(eucjp, eucjp, 'ja')),
+                         (ja, ja, ['Gr\xfc\xdfe']))
+        # Without a language that Mailman knows: the list's.
+        for lang in (None, b'xx', 7, [b'ja']):
+            with self.subTest(lang=lang):
+                self.assertEqual(texts(held(eucjp, eucjp, lang)),
+                                 (as_latin1, as_latin1, ['Gr\xfc\xdfe']))
+        # What does not decode in the sender's charset is escaped.
+        self.assertEqual(texts(held(b'Gr\xfc\xdfe', b'ok', b'ja'))[:2],
+                         ('Gr\udcfc\udcdfe', 'ok'))
+        # A Russian sender on a list older than data_version 108.
+        koi8 = RU_REASON.encode('koi8-r')
+        self.assertEqual(texts(held(koi8, koi8, b'ru'), data_version=98)[:2],
+                         (RU_REASON, RU_REASON))
+        self.assertEqual(texts(held(koi8, koi8, b'ru'))[:2],
+                         (koi8.decode('utf-8', 'surrogateescape'),) * 2)
+        # Native values are not decoded again.
+        data = Storage.dumps(load_requests(held(eucjp, eucjp, b'ja'), 'de'))
+        self.assertEqual(texts(data, 'ru'), (ja, ja, ['Gr\xfc\xdfe']))
+
+    def test_text_is_never_tried_as_utf_8_first(self):
+        # UTF-8 bytes in a list of another charset are text in that
+        # charset, as 2.1.39 showed them.
+        raw = {1: (1, (1.5, b'a@example.com', b'S',
+                       'Gr\xfc\xdfe'.encode('utf-8'), b'heldmsg-de-1.txt',
+                       {b'rejection_notice': 'Gr\xfc\xdfe'.encode('utf-8')})),
+               2: (2, (2.5, b'a@example.com', 'J\xf6rg'.encode('utf-8'),
+                       b'pw', 0, b'de'))}
+        db = load_requests(dumps_raw(raw), 'de')
+        self.assertEqual(db[1][1][3], 'Gr\xc3\xbc\xc3\x9fe')
+        self.assertEqual(db[1][1][5]['rejection_notice'],
+                         'Gr\xc3\xbc\xc3\x9fe')
+        self.assertEqual(db[2][1][2], 'J\xc3\xb6rg')
+        # What does not decode in the charset: surrogate escapes.
+        raw = {1: (1, (1.5, b'a@example.com', b'S', b'Gr\xfc\xdfe',
+                       b'heldmsg-ru-1.txt',
+                       {b'rejection_notice': b'Gr\xfc\xdfe'})),
+               2: (2, (2.5, b'a@example.com', b'J\xf6rg', b'pw', 0, b'ru'))}
+        db = load_requests(dumps_raw(raw), 'ru')
+        self.assertEqual(db[1][1][3], 'Gr\udcfc\udcdfe')
+        self.assertEqual(db[1][1][5]['rejection_notice'], 'Gr\udcfc\udcdfe')
+        self.assertEqual(db[2][1][2], 'J\udcf6rg')
+
+    def test_text_of_an_english_list_in_latin_1(self):
+        # As the list configuration: the browsers of English lists send
+        # 8-bit text in ISO-8859-1.
+        raw = {1: (1, (1.5, b'a@example.com', b'S', b'Gr\xfc\xdfe',
+                       b'heldmsg-en-1.txt', {}))}
+        db = load_requests(dumps_raw(raw), 'en')
+        self.assertEqual(db[1][1][3], 'Gr\xfc\xdfe')
+
+    def test_8bit_subject_held_by_python2(self):
+        # tests/fixtures/py2/request-held.pck: the Subject as Python 2
+        # took it from the message, raw ISO-8859-1 bytes.  They are text
+        # where that is the charset of the language (US-ASCII, not
+        # ISO-8859-1, for English) and surrogate escapes elsewhere,
+        # which the pages write out as the bytes they stand for.
+        escaped = 'Gr\udcfc\udcdfe an die Moderation'
+        for language, subject in (('de', 'Gr\xfc\xdfe an die Moderation'),
+                                  ('en', escaped), ('ru', escaped),
+                                  ('ja', escaped)):
+            with self.subTest(language):
+                db = load_requests(py2file('request-held.pck'), language)
+                self.assertEqual(list(bytes_in(db)), [])
+                self.assertEqual(db['version'], (0, 1))
+                held = db[1][1]
+                self.assertTypedEqual(held[:5], (
+                    1764072000.5, 'stranger@example.org', subject,
+                    'Post by non-member to a members-only list',
+                    'heldmsg-test-1.pck'))
+                self.assertTypedEqual(held[5], {
+                    'lang': 'en', 'listname': 'test', 'tolist': 1,
+                    'version': 3, '_parsemsg': True, 'from_is_list': 0,
+                    'received_time': 1764072000.25,
+                    'pipeline': REQ_PIPELINE[:-1] + ['WrapMessage',
+                                                     'ToOutgoing'],
+                    'rejection_notice': NON_MEMBER_NOTICE})
+                self.assertTypedEqual(
+                    load_requests(Storage.dumps(db), language), db)
+
+    def test_header_in_metadata(self):
+        # A Header that a handler of Python 2 left in the metadata reads
+        # as the text Python 2 writes for it in a header, as in a queue
+        # entry.
+        header = header_instance([(b'Gr\xfc\xdfe', charset_instance())])
+        raw = {1: (1, (1.5, b'a@example.com', b'S', b'R',
+                       b'heldmsg-en-1.txt',
+                       {b'origsubj': header,
+                        b'add_header': {b'X-Topic': header}}))}
+        msgdata = load_requests(dumps_raw(raw), 'de')[1][1][5]
+        self.assertEqual(msgdata['origsubj'], '=?iso-8859-1?q?Gr=FC=DFe?=')
+        self.assertEqual(msgdata['add_header'],
+                         {'X-Topic': '=?iso-8859-1?q?Gr=FC=DFe?='})
+
+    def test_native_values_come_back_unchanged(self):
+        # str is never decoded again, whatever it holds, and a Header
+        # stays one.
+        from email.header import Header
+        header = Header('Привет', 'utf-8')
+        db = {'version': (0, 2),
+              1: (1, (1795539675.5, 'j\udcc3\udcb6rg@example.com',
+                      '\udcf0\udcd2 Gr\xfc\xdfe', RU_REASON,
+                      'heldmsg-ru-1.pck',
+                      {'rejection_notice': RU_NOTICE, 'lang': 'ru',
+                       'topichits': ['Gr\xfc\xdfe'], 'origsubj': header,
+                       'pipeline': ['Hold', 'ToOutgoing'],
+                       '_parsemsg': True, 'received_time': 1795539675.25,
+                       'recips': ('a@example.com',), 'tolist': 1})),
+              2: (2, (1795539676.5, 'a@example.ru', RU_SMIRNOV,
+                      'p\udce4ss п', 0, 'ru')),
+              3: (3, 'c@example.ru')}
+        data = Storage.dumps(db)
+        for language in ('en', 'de', 'ru', 'ja'):
+            with self.subTest(language):
+                loaded = load_requests(data, language)
+                origsubj = loaded[1][1][5].pop('origsubj')
+                self.assertIs(type(origsubj), Header)
+                self.assertEqual(origsubj.encode(), header.encode())
+                expected = dict(db)
+                msgdata = dict(db[1][1][5])
+                del msgdata['origsubj']
+                expected[1] = (1, db[1][1][:5] + (msgdata,))
+                self.assertTypedEqual(loaded, expected)
+
+    def test_corrupt(self):
+        data = fixture('oldfmt/request-new.pck')
+        ud = raw_userdesc(address=b'a@example.com')
+        for bad in (data[:len(data) // 2], b'', dumps_raw([]),
+                    dumps_raw({1.5: (3, b'a@example.com')}),
+                    dumps_raw({b'version': (0, 1), 'version': (0, 1)}),
+                    dumps_raw({b'v\xe9rsion': (0, 1)}),
+                    dumps_raw({1: (3, ud)}),
+                    dumps_raw({1: (1, (1.5, b'a', b's', b'r', b'f',
+                                       {b'k': 1, 'k': 2}))}),
+                    dumps_raw({1: (1, (1.5, b'a', b's', b'r', b'f',
+                                       {b'k': ud}))})):
+            with self.subTest(bad=bad[:20]):
+                with self.assertRaises(Storage.CorruptDataError):
+                    load_requests(bad)
+        with self.assertRaises(Storage.CorruptDataError):
+            load_requests(b'garbage', marshalled=True)
+
+    def test_shared_string_is_converted_once(self):
+        # As in the configuration (see MemoryBoundTest).
+        big = b'B' * 10000
+        raw = {b'version': (0, 1),
+               1: (1, (0.0, b'a', b's', b'r', b'f', {b'x': [big] * 100}))}
+        db = load_requests(dumps_raw(raw))
+        values = db[1][1][5]['x']
+        self.assertEqual(values[0], 'B' * 10000)
+        self.assertTrue(all(v is values[0] for v in values),
+                        'the string is copied')
+
+
+
+class HeldMessageTest(StorageTestCase):
+    """load_held_message() reads a held message whoever pickled it."""
+
+    def load(self, data):
+        return Storage.load_held_message(io.BytesIO(data))
+
+    def test_every_held_message_of_the_snapshots(self):
+        held = [(label, data) for label, kind, data in fixture_files()
+                if label.rsplit('/', 1)[-1].startswith('heldmsg-')]
+        self.assertEqual(len(held), 8 * 3)
+        for label, data in held:
+            with self.subTest(label):
+                name = label.replace('/data/', '-')[:-len('.pck')] + '.txt'
+                self.assertEqual(self.load(data).as_stored_bytes(),
+                                 py2msg(name))
+
+    def test_message_of_python2_keeps_its_bytes(self):
+        from Mailman import Message
+        msg = self.load(py2file('heldmsg-test-1.pck'))
+        self.assertIs(type(msg), Message.Message)
+        self.assertEqual(msg.as_stored_bytes(),
+                         py2file('heldmsg-test-1.eml'))
+
+    def test_message_of_python2_with_long_headers(self):
+        # Folded as Python 2 folded them, not again from the folded text.
+        msg = self.load(py2msg('gen-long-headers.p1.pck'))
+        self.assertEqual(msg.as_bytes(), py2msg('gen-long-headers.txt'))
+
+    def test_message_written_with_dump(self):
+        from Mailman import Message
+        for text in (py2file('heldmsg-test-1.eml'), MULTIPART):
+            with self.subTest(text=text[:40]):
+                msg = Message.message_from_bytes(text)
+                data = Storage.dumps(msg)
+                self.assertEqual(data[:2], b'\x80\x04')
+                loaded = self.load(data)
+                self.assertIs(type(loaded), Message.Message)
+                self.assertEqual(loaded.as_stored_bytes(),
+                                 msg.as_stored_bytes())
+
+    def test_text_instead_of_an_object(self):
+        # A str of Python 2 (bytes here), and one of Python 3 with the
+        # bytes that are not UTF-8 as surrogate escapes.
+        text = py2file('heldmsg-test-1.eml')
+        for stored in (text, text.decode('utf-8', 'surrogateescape')):
+            with self.subTest(type(stored).__name__):
+                self.assertEqual(
+                    self.load(dumps_raw(stored)).as_stored_bytes(), text)
+
+    def test_corrupt(self):
+        data = py2file('heldmsg-test-1.pck')
+        for bad in (b'', data[:len(data) // 2], dumps_raw({}), dumps_raw(5),
+                    dumps_raw('\ud800'), dumps_raw(bounce_instance())):
+            with self.subTest(bad=bad[:20]):
+                self.assertRaises(Storage.CorruptDataError, self.load, bad)

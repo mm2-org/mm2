@@ -45,3 +45,27 @@ flattens it:
 
 bounce-events.pck is cPickle.dump(('test', 'a@example.com',
 (2026, 11, 25), msg), fp, 1), one event of BounceRunner.
+
+heldmsg-test-1.pck, heldmsg-test-1.eml, request-held.pck: a post that
+Mailman 2.1.39 holds for the list "test" under Python 2 with
+HOLD_MESSAGES_AS_PICKLES (the default), made by Python 2.7.18 with its
+email 4.0.3, read by tests/unit/test_storage.py and test_maillist.py
+and by tests/e2e/test_cgi_admin_other.py.  The message is built as that
+of qfile.pck: a post of stranger@example.org with an envelope header,
+raw ISO-8859-1 bytes in the Subject and the body and a From_ line in
+the body.  heldmsg-test-1.pck is cPickle.dump(msg, fp, 1), as
+ListAdmin.HoldMessage() writes it, and heldmsg-test-1.eml that message
+as 2.1.39 flattens it (see qfile.eml).  request-held.pck is the list's
+request.pck, cPickle.dump(db, fp, 1) of
+
+    {1: (1, (1764072000.5, 'stranger@example.org', msg.get('subject'),
+             'Post by non-member to a members-only list',
+             'heldmsg-test-1.pck', msgdata)),
+     'version': (0, 1)}
+
+all strings being byte strings, with the msgdata 2.1.39 has when the
+Hold handler holds a post: {'lang': 'en', 'listname': 'test', 'tolist':
+1, 'version': 3, '_parsemsg': True, 'from_is_list': 0, 'received_time':
+1764072000.25, 'pipeline': the handlers from Hold to ToOutgoing,
+'rejection_notice': 'Non-members are not allowed to post messages to
+this list.'}.
