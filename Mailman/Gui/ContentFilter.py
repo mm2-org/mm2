@@ -18,6 +18,7 @@
 """GUI component managing the content filtering options."""
 
 from Mailman import mm_cfg
+from Mailman import Utils
 from Mailman.i18n import _
 from Mailman.Gui.GUIBase import GUIBase
 
@@ -161,7 +162,7 @@ class ContentFilter(GUIBase):
                 if slashes == 0 and not spectype:
                     ok = 0
                 elif slashes == 1:
-                    maintype, subtype = [s.strip().lower()
+                    maintype, subtype = [Utils.lower_ascii(s.strip())
                                          for s in spectype.split('/')]
                     if not maintype or not subtype:
                         ok = 0
@@ -170,7 +171,7 @@ class ContentFilter(GUIBase):
                 if not ok:
                     doc.addError(_('Bad MIME type ignored: %(spectype)s'))
                 else:
-                    types.append(spectype.strip().lower())
+                    types.append(Utils.lower_ascii(spectype.strip()))
             if property == 'filter_mime_types':
                 mlist.filter_mime_types = types
             elif property == 'pass_mime_types':
@@ -179,7 +180,7 @@ class ContentFilter(GUIBase):
                           'pass_filename_extensions'):
             fexts = []
             for ext in [s.strip() for s in val.splitlines()]:
-                fexts.append(ext.lower())
+                fexts.append(Utils.lower_ascii(ext))
             if property == 'filter_filename_extensions':
                 mlist.filter_filename_extensions = fexts
             elif property == 'pass_filename_extensions':

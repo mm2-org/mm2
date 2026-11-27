@@ -859,12 +859,14 @@ class ConfigListTest(AdminBase):
             self.run_bin('config_list', '-i', cfg, '-o', '-', 'one'),
             'config_list', u'Only one of -i or -o is allowed')
         # A value of the wrong type is a traceback and leaves the list as
-        # it was.
+        # it was.  (Python 2 named the attribute 'lower', of its byte
+        # string method that lowercased only ASCII; ASCII is now
+        # lowercased by a function of Mailman's.)
         res = self.run_bin('config_list', '-i', self.write(
             'type.cfg', self.FORMAT + u'real_name = 1\n'), 'one')
         self.assertNotEqual(res.rc, 0)
-        self.assertIn(u"AttributeError: 'int' object has no attribute "
-                      u"'lower'", res.err)
+        self.assertIn(u"AttributeError: 'int' object has no attribute ",
+                      res.err)
         self.assertEqual(self.list_config('one')['real_name'], 'One')
         # A file with a non-ASCII byte and no coding line.
         latin = self.write('latin.cfg', b"# config_list format: 2.3\n"

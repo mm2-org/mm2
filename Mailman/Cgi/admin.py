@@ -24,11 +24,9 @@ from __future__ import print_function
 import sys
 import os
 import re
-import cgi
 import urllib.parse
 import signal
 
-from email.utils import unquote, formataddr
 from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
@@ -37,6 +35,7 @@ from Mailman import Message
 from Mailman import MailList
 from Mailman import Errors
 from Mailman import MemberAdaptor
+from Mailman import Storage
 from Mailman import i18n
 from Mailman.UserDesc import UserDesc
 from Mailman.htmlformat import *
@@ -44,6 +43,7 @@ from Mailman.Cgi import Auth
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import sha_new
 from Mailman.CSRFcheck import csrf_check
+from Mailman.Cgi.Form import FieldStorage
 
 # Set up i18n
 _ = i18n._
@@ -66,7 +66,7 @@ def main():
         admin_overview()
         return
     # Get the list object
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     try:
         mlist = MailList.MailList(listname, lock=0)
     except Errors.MMListError as e:
@@ -82,7 +82,7 @@ def main():
     # pages are shown in that list's preferred language.
     i18n.set_language(mlist.preferred_language)
     # If the user is not authenticated, we're done.
-    cgidata = cgi.FieldStorage(keep_blank_values=1)
+    cgidata = FieldStorage(keep_blank_values=1)
     try:
         cgidata.getfirst('csrf_token', '')
     except TypeError:
@@ -95,6 +95,8 @@ def main():
         print('Status: 400 Bad Request')
         print(doc.Format())
         return
+    # The forms are on pages in the list's language.
+    cgidata.set_charset(Utils.GetCharSet(mlist.preferred_language))
 
     # CSRF check
     safe_params = ['VARHELP', 'adminpw', 'admlogin',
@@ -113,7 +115,8 @@ def main():
 
     if not mlist.WebAuthenticate((mm_cfg.AuthListAdmin,
                                   mm_cfg.AuthSiteAdmin),
-                                 cgidata.getfirst('adminpw', '')):
+                                 cgidata.getfirst('adminpw', ''),
+                                 charset=cgidata.charset):
         if 'adminpw' in cgidata:
             # This is a re-authorization attempt
             msg = Bold(FontSize('+1', _('Authorization failed.'))).Format()
@@ -677,6 +680,11 @@ def get_item_gui_value(mlist, category, kind, varname, params, extra):
     # Filter out None, and volatile attributes
     if value is None and not varname.startswith('_'):
         value = getattr(mlist, varname)
+    # Text goes into the page as Utils.page_text() tells.  (It leaves the
+    # subject prefix as General.getValue() gave it: with character
+    # references on a us-ascii page, as 2.1.39 wrote it.)
+    if Storage.CONFIG_SCHEMA.get(varname, Storage.TEXT) is Storage.TEXT:
+        value = Utils.page_text(value, mlist.preferred_language)
     # Now create the widget for this value
     if kind == mm_cfg.Radio or kind == mm_cfg.Toggle:
         # If we are returning the option for subscribe policy and this site
@@ -772,8 +780,7 @@ def get_item_gui_value(mlist, category, kind, varname, params, extra):
             table.AddCellInfo(table.GetCurrentRowIndex(), 0, colspan=2)
         # Now for each element in the existing data, create a widget
         i = 1
-        data = getattr(mlist, varname)
-        for name, pattern, desc, empty in data:
+        for name, pattern, desc, empty in value:
             makebox(i, name, pattern, desc, empty)
             i += 1
         # Add one more non-deleteable widget as the first blank entry, but
@@ -836,8 +843,7 @@ def get_item_gui_value(mlist, category, kind, varname, params, extra):
             table.AddCellInfo(table.GetCurrentRowIndex(), 0, colspan=2)
         # Now for each element in the existing data, create a widget
         i = 1
-        data = getattr(mlist, varname)
-        for pattern, action, empty in data:
+        for pattern, action, empty in value:
             makebox(i, pattern, action, empty)
             i += 1
         # Add one more non-deleteable widget as the first blank entry, but
@@ -934,31 +940,34 @@ def membership_options(mlist, subcat, cgidata, doc, form):
     # If there are more members than allowed by chunksize, then we split the
     # membership up alphabetically.  Otherwise just display them all.
     chunksz = mlist.admin_member_chunksize
-    # The email addresses had /better/ be ASCII, but might be encoded in the
-    # database as Unicodes.
-    all = [_m.encode() for _m in mlist.getMembers()]
-    all.sort(key=lambda x: x.lower())
-    # See if the query has a regular expression
+    # The addresses are ASCII, with the other bytes they may hold as
+    # surrogate escapes.
+    all = sorted(mlist.getMembers(), key=Utils.lower_ascii)
+    # See if the query has a regular expression.  Bytes that do not decode
+    # in the list's charset match names as Latin-1, as Python 2 did.
     regexp = cgidata.getfirst('findmember', '').strip()
-    try:
-        regexp = regexp.decode(Utils.GetCharSet(mlist.preferred_language))
-    except UnicodeDecodeError:
-        # This is probably a non-ascii character and an English language
-        # (ascii) list.  Even if we didn't throw the UnicodeDecodeError,
-        # the input may have contained mnemonic or numeric HTML entites mixed
-        # with other characters.  Trying to grok the real meaning out of that
-        # is complex and error prone, so we don't try.
-        pass
     if regexp:
+        undecoded = re.search('[\udc80-\udcff]', regexp)
         try:
             cre = re.compile(regexp, re.IGNORECASE)
+            names_cre = cre
+            if undecoded:
+                names_cre = re.compile(
+                    cgidata.bytes_of(regexp).decode('latin-1'),
+                    re.IGNORECASE)
         except re.error:
-            doc.addError(_('Bad regular expression: ') + regexp)
+            prefix = _('Bad regular expression: ')
+            errmsg = prefix + Utils.websafe(regexp)
+            if prefix.isascii() and not undecoded:
+                # Python 2 showed the repr() of a unicode message
+                # (tests/KNOWN-BUGS, "Bad regular expression message ...").
+                errmsg = 'u' + ascii(errmsg)
+            doc.addError(errmsg)
         else:
             # BAW: There's got to be a more efficient way of doing this!
             names = [mlist.getMemberName(s) or '' for s in all]
             all = [a for n, a in zip(names, all)
-                   if cre.search(n) or cre.search(a)]
+                   if names_cre.search(n) or cre.search(a)]
     chunkindex = None
     bucket = None
     actionurl = None
@@ -1026,9 +1035,6 @@ def membership_options(mlist, subcat, cgidata, doc, form):
                     encoding=Utils.GetCharSet(mlist.preferred_language),
                     errors='surrogateescape')
             url = adminurl + '/members?letter=' + letter + findfrag
-            if isinstance(url, unicode):
-                url = url.encode(Utils.GetCharSet(mlist.preferred_language),
-                                 errors='ignore')
             if letter == bucket:
                 show = Bold('[%s]' % letter.upper()).Format()
             else:
@@ -1215,10 +1221,6 @@ def membership_options(mlist, subcat, cgidata, doc, form):
             start = chunkmembers[i*chunksz]
             end = chunkmembers[min((i+1)*chunksz, last)-1]
             thisurl = url + 'chunk=%d' % i + findfrag
-            if isinstance(thisurl, unicode):
-                thisurl = thisurl.encode(
-                                 Utils.GetCharSet(mlist.preferred_language),
-                                 errors='ignore')
             link = Link(thisurl, _('from %(start)s to %(end)s'))
             buttons.append(link)
         buttons = UnorderedList(*buttons)
@@ -1422,6 +1424,21 @@ def submit_button(name='submit'):
 
 
 
+# str.splitlines() also splits at \x1c-\x1e, \x85, \u2028...; Python 2
+# split the byte string only at line ends.
+_linebreak = re.compile(r'\r\n?|\n')
+
+
+
+def splitlines(s):
+    """Return the lines of s, split at CRLF, CR or LF."""
+    lines = _linebreak.split(s)
+    if lines and not lines[-1]:
+        del lines[-1]
+    return lines
+
+
+
 def change_options(mlist, category, subcat, cgidata, doc):
     global _
     def safeint(formvar, defaultval=None):
@@ -1436,7 +1453,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
     confirm = cgidata.getfirst('confirmmodpw', '').strip()
     if new or confirm:
         if new == confirm:
-            mlist.mod_password = sha_new(new).hexdigest()
+            mlist.mod_password = sha_new(cgidata.stored(new)).hexdigest()
             # No re-authentication necessary because the moderator's
             # password doesn't get you into these pages.
         else:
@@ -1447,7 +1464,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
     confirm = cgidata.getfirst('confirmpostpw', '').strip()
     if new or confirm:
         if new == confirm:
-            mlist.post_password = sha_new(new).hexdigest()
+            mlist.post_password = sha_new(cgidata.stored(new)).hexdigest()
             # No re-authentication necessary because the poster's
             # password doesn't get you into these pages.
         else:
@@ -1457,7 +1474,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
     confirm = cgidata.getfirst('confirmpw', '').strip()
     if new or confirm:
         if new == confirm:
-            mlist.password = sha_new(new).hexdigest()
+            mlist.password = sha_new(cgidata.stored(new)).hexdigest()
             # Set new cookie
             print(mlist.MakeCookie(mm_cfg.AuthListAdmin))
         else:
@@ -1467,13 +1484,21 @@ def change_options(mlist, category, subcat, cgidata, doc):
     label, gui = categories[category]
     # BAW: We handle the membership page special... for now.
     if category != 'members':
-        gui.handleForm(mlist, category, subcat, cgidata, doc)
+        # The settings are text of the list, which for an English list is
+        # ISO-8859-1 (Storage.config_charset()), not the us-ascii of its
+        # pages.
+        charset = cgidata.charset
+        cgidata.set_charset(Storage.config_charset(mlist.preferred_language))
+        try:
+            gui.handleForm(mlist, category, subcat, cgidata, doc)
+        finally:
+            cgidata.set_charset(charset)
     # mass subscription, removal processing for members category
     subscribers = ''
     subscribers += cgidata.getfirst('subscribees', '')
     subscribers += cgidata.getfirst('subscribees_upload', '')
     if subscribers:
-        entries = filter(None, [n.strip() for n in subscribers.splitlines()])
+        entries = filter(None, [n.strip() for n in splitlines(subscribers)])
         send_welcome_msg = safeint('send_welcome_msg_to_this_batch',
                                    mlist.send_welcome_msg)
         send_admin_notif = safeint('send_notifications_to_list_owner',
@@ -1496,7 +1521,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             safeentry = Utils.websafe(entry)
             fullname, address = parseaddr(entry)
             # Canonicalize the full name
-            fullname = Utils.canonstr(fullname, mlist.preferred_language)
+            fullname = cgidata.canonstr(fullname, mlist.preferred_language)
             userdesc = UserDesc(address, fullname,
                                 Utils.MakeRandomPassword(),
                                 digest, mlist.preferred_language)
@@ -1529,7 +1554,8 @@ def change_options(mlist, category, subcat, cgidata, doc):
                 subscribe_errors.append(
                     (safeentry, _('Banned address (matched %(pattern)s)')))
             else:
-                member = Utils.uncanonstr(formataddr((fullname, address)))
+                member = Utils.uncanonstr(
+                    Utils.formataddr((fullname, address)))
                 subscribe_success.append(Utils.websafe(member))
         if subscribe_success:
             if subscribe_or_invite:
@@ -1554,7 +1580,9 @@ def change_options(mlist, category, subcat, cgidata, doc):
            cgidata['unsubscribees_upload'].value:
         removals += cgidata['unsubscribees_upload'].value
     if removals:
-        names = filter(None, [n.strip() for n in removals.splitlines()])
+        # The addresses as the bytes the browser sent, as they are stored.
+        names = filter(None, [cgidata.stored(n.strip())
+                              for n in splitlines(removals)])
         send_unsub_notifications = safeint(
             'send_unsub_notifications_to_list_owner',
             mlist.admin_notify_mchanges)
@@ -1587,8 +1615,8 @@ def change_options(mlist, category, subcat, cgidata, doc):
             doc.AddItem('<p>')
     # Address Changes
     if 'change_from' in cgidata:
-        change_from = cgidata.getfirst('change_from', '')
-        change_to = cgidata.getfirst('change_to', '')
+        change_from = cgidata.stored(cgidata.getfirst('change_from', ''))
+        change_to = cgidata.stored(cgidata.getfirst('change_to', ''))
         schange_from = Utils.websafe(change_from)
         schange_to = Utils.websafe(change_to)
         success = False
@@ -1669,7 +1697,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             # entities.
             return re.sub(r'&#(\d+);', i_to_c, x.strip())
         entries = list(filter(None,
-                         [clean_input(n) for n in memberlist.splitlines()]))
+                         [clean_input(n) for n in splitlines(memberlist)]))
         lc_addresses = [Utils.lower_ascii(parseaddr(x)[1]) for x in entries
                         if parseaddr(x)[1]]
         subscribe_errors = []
@@ -1681,7 +1709,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             if mlist.isMember(address):
                 continue
             # Canonicalize the full name.
-            fullname = Utils.canonstr(fullname, mlist.preferred_language)
+            fullname = cgidata.canonstr(fullname, mlist.preferred_language)
             userdesc = UserDesc(address, fullname,
                                 Utils.MakeRandomPassword(),
                                 0, mlist.preferred_language)
@@ -1703,7 +1731,8 @@ def change_options(mlist, category, subcat, cgidata, doc):
                 subscribe_errors.append(
                     (safeentry, _('Banned address (matched %(pattern)s)')))
             else:
-                member = Utils.uncanonstr(formataddr((fullname, address)))
+                member = Utils.uncanonstr(
+                    Utils.formataddr((fullname, address)))
                 subscribe_success.append(Utils.websafe(member))
 
         # Then we remove the addresses not in our list.
@@ -1754,9 +1783,10 @@ def change_options(mlist, category, subcat, cgidata, doc):
             users = []
             for ui in range(len(user)):
                 users.append(urllib.parse.unquote(
-                    user[ui].value, errors='surrogateescape'))
+                    user[ui].value, encoding='ascii',
+                    errors='surrogateescape'))
         else:
-            users = [urllib.parse.unquote(user.value,
+            users = [urllib.parse.unquote(user.value, encoding='ascii',
                                           errors='surrogateescape')]
         errors = []
         removes = []
@@ -1787,7 +1817,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
                 pass
 
             newname = cgidata.getfirst(quser+'_realname', '')
-            newname = Utils.canonstr(newname, mlist.preferred_language)
+            newname = cgidata.canonstr(newname, mlist.preferred_language)
             mlist.setMemberName(user, newname)
 
             newlang = cgidata.getfirst(quser+'_language')

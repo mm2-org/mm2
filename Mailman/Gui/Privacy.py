@@ -679,7 +679,8 @@ class Privacy(GUIBase):
             else:
                 cset = Utils.GetCharSet(mlist.preferred_language)
             try:
-                upattern = Utils.xml_to_unicode(pattern, cset)
+                upattern = Utils.xml_to_unicode(cgidata.bytes_of(pattern),
+                                                cset)
                 re.compile(upattern)
                 pattern = upattern
             except (re.error, TypeError):

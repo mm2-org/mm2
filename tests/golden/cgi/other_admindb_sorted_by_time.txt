@@ -140,7 +140,7 @@ held postings.
                             <tr>
                               <td>&nbsp;</td>
                               <td><strong>Size:</strong></td>
-                              <td>376 bytes</td>
+                              <td>385 bytes</td>
                             </tr>
                             <tr>
                               <td>&nbsp;</td>
@@ -251,7 +251,7 @@ held postings.
                             <tr>
                               <td>&nbsp;</td>
                               <td><strong>Size:</strong></td>
-                              <td>374 bytes</td>
+                              <td>383 bytes</td>
                             </tr>
                             <tr>
                               <td>&nbsp;</td>
@@ -362,7 +362,7 @@ held postings.
                             <tr>
                               <td>&nbsp;</td>
                               <td><strong>Size:</strong></td>
-                              <td>376 bytes</td>
+                              <td>385 bytes</td>
                             </tr>
                             <tr>
                               <td>&nbsp;</td>

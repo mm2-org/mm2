@@ -22,6 +22,7 @@ import re
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import Errors
+from Mailman import Storage
 from Mailman.i18n import _
 
 NL = '\n'
@@ -91,7 +92,8 @@ class GUIBase:
                         bad_addrs.append(addr)
                 if property in ('regular_exclude_lists',
                                 'regular_include_lists'):
-                    if addr.lower() == mlist.GetListEmail().lower():
+                    if (Utils.lower_ascii(addr) ==
+                            Utils.lower_ascii(mlist.GetListEmail())):
                         bad_addrs.append(addr)
                 addrs.append(addr)
             if bad_addrs:
@@ -164,6 +166,17 @@ class GUIBase:
                 val = [x.value for x in cgidata[property]]
             else:
                 val = cgidata[property].value
+            # Where the configuration holds no text (addresses, regexps,
+            # host names, ...) it holds the bytes the browser sent.
+            if Storage.CONFIG_SCHEMA.get(property) is Storage.ASCII:
+                if isinstance(val, list):
+                    val = [cgidata.stored(v) for v in val]
+                else:
+                    val = cgidata.stored(val)
+            # The subject prefix is canonicalized from those bytes, which
+            # Utils.canonstr() decodes as 2.1.39 did.
+            elif property == 'subject_prefix' and isinstance(val, str):
+                val = cgidata.bytes_of(val)
             # Coerce the value to the expected type, raising exceptions if the
             # value is invalid.
             try:

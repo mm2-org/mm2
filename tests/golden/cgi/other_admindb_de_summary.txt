@@ -128,7 +128,7 @@ gestoppten Nachrichten anzeigen lassen.
                             <tr>
                               <td>&nbsp;</td>
                               <td><strong>Grösse:</strong></td>
-                              <td>526 Bytes</td>
+                              <td>535 Bytes</td>
                             </tr>
                             <tr>
                               <td>&nbsp;</td>
@@ -239,7 +239,7 @@ gestoppten Nachrichten anzeigen lassen.
                             <tr>
                               <td>&nbsp;</td>
                               <td><strong>Grösse:</strong></td>
-                              <td>562 Bytes</td>
+                              <td>571 Bytes</td>
                             </tr>
                             <tr>
                               <td>&nbsp;</td>

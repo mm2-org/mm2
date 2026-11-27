@@ -19,7 +19,6 @@
 from __future__ import print_function
 
 import os
-import cgi
 import sys
 import errno
 import shutil
@@ -30,6 +29,7 @@ from Mailman import MailList
 from Mailman import Errors
 from Mailman import i18n
 from Mailman.htmlformat import *
+from Mailman.Cgi.Form import FieldStorage
 from Mailman.Logging.Syslog import syslog
 
 # Set up i18n
@@ -42,7 +42,7 @@ def main():
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
-    cgidata = cgi.FieldStorage()
+    cgidata = FieldStorage()
     try:
         cgidata.getfirst('password', '')
     except TypeError:
@@ -68,7 +68,7 @@ def main():
         syslog('error', 'Bad URL specification: %s', parts)
         return
         
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     try:
         mlist = MailList.MailList(listname, lock=0)
     except Errors.MMListError as e:
@@ -90,6 +90,7 @@ def main():
     # Now that we have a valid mailing list, set the language
     i18n.set_language(mlist.preferred_language)
     doc.set_language(mlist.preferred_language)
+    cgidata.set_charset(Utils.GetCharSet(mlist.preferred_language))
 
     # Be sure the list owners are not sneaking around!
     if not mm_cfg.OWNERS_CAN_DELETE_THEIR_OWN_LISTS:
@@ -128,7 +129,8 @@ def process_request(doc, cgidata, mlist):
     if mlist.Authenticate((mm_cfg.AuthCreator,
                            mm_cfg.AuthListAdmin,
                            mm_cfg.AuthSiteAdmin),
-                          password) == mm_cfg.UnAuthorized:
+                          password, charset=cgidata.charset
+                          ) == mm_cfg.UnAuthorized:
         remote = os.environ.get('HTTP_FORWARDED_FOR',
                  os.environ.get('HTTP_X_FORWARDED_FOR',
                  os.environ.get('REMOTE_ADDR',
