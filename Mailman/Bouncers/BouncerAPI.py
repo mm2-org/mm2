@@ -24,6 +24,7 @@ the filename containing the bounce message.
 """
 
 import sys
+from io import BytesIO
 
 from Mailman.Logging.Syslog import syslog
 
@@ -58,6 +59,20 @@ BOUNCE_PIPELINE = [
 
 
 
+def body_lines(msg):
+    """The lines of the decoded payloads of msg and its subparts, as text.
+
+    Like email.iterators.body_line_iterator(msg, decode=True) on Python 2,
+    which gave the decoded bytes: lines end at \\n only, and the bytes
+    that are not ASCII are surrogate escapes.
+    """
+    for subpart in msg.walk():
+        payload = subpart.get_payload(decode=True)
+        if isinstance(payload, bytes):
+            for line in BytesIO(payload):
+                yield line.decode('ascii', 'surrogateescape')
+
+
 # msg must be a mimetools.Message
 def ScanMessages(mlist, msg):
     for module in BOUNCE_PIPELINE:

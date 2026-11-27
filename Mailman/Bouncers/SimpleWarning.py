@@ -18,9 +18,8 @@
 """Recognizes simple heuristically delimited warnings."""
 
 import email
-import email.iterators
 
-from Mailman.Bouncers.BouncerAPI import Stop
+from Mailman.Bouncers.BouncerAPI import Stop, body_lines
 from Mailman.Bouncers.SimpleMatch import _c
 
 
@@ -75,7 +74,7 @@ def process(msg):
     addrs = {}
     for scre, ecre, acre in patterns:
         state = 0
-        for line in email.iterators.body_line_iterator(msg, decode=True):
+        for line in body_lines(msg):
             if state == 0:
                 if scre.search(line):
                     state = 1

@@ -30,7 +30,10 @@ def process(msg):
         return
     addrs = []
     found = False
+    # The lines of the decoded payload, bytes that are not ASCII kept as
+    # surrogate escapes
     for line in msg.get_payload(decode=True).splitlines():
+        line = line.decode('ascii', 'surrogateescape')
         if scre.search(line):
             found = True
             continue
