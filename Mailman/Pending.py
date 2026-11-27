@@ -49,6 +49,16 @@ class Pending:
     def InitTempVars(self):
         self.__pendfile = os.path.join(self.fullpath(), 'pending.pck')
 
+    def _UpdatePending(self):
+        # Write the database of an earlier release in today's format.
+        # For the upgrade of the list, while the list still has the
+        # data_version it was stored with: load_pending() reads the byte
+        # strings of Python 2 by it.
+        assert self.Locked()
+        if os.path.exists(self.__pendfile):
+            # Every record is kept: the conversion changes no content.
+            self.__save(self.__load(), evict=False)
+
     def pend_new(self, op, *content, **kws):
         """Create a new entry in the pending database, returning cookie for it.
         """
@@ -88,15 +98,16 @@ class Pending:
             if e.errno != errno.ENOENT: raise
             return {'evictions': {}}
         try:
-            return Storage.load_pending(fp, self.preferred_language)
+            return Storage.load_pending(fp, self.preferred_language,
+                                        data_version=self.data_version)
         finally:
             fp.close()
 
-    def __save(self, db):
+    def __save(self, db, evict=True):
         evictions = db['evictions']
         now = time.time()
         for cookie, data in list(db.items()):
-            if cookie in ('evictions', 'version'):
+            if cookie in ('evictions', 'version') or not evict:
                 continue
             timestamp = evictions[cookie]
             if now > timestamp:

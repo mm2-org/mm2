@@ -25,6 +25,7 @@ from __future__ import print_function
 import io
 import os
 import pickle
+import time
 import unittest
 
 from mmtest import env
@@ -612,8 +613,265 @@ class NewRequestsDatabaseTest(VersionsTestCase):
         self.assertIn("VERY BAD NEWS.  Unknown pending request type "
                       "`frobnicate' found for list: u", self.error_log())
 
+    def test_old_requests_keep_their_bytes(self):
+        # The `requests' dict of a 1.x list holds byte strings in the
+        # list's charset, which Load() reads as text.  The post is held
+        # with the bytes it was stored with, and the address and the
+        # password of the subscription are read as ASCII, as everywhere:
+        # other bytes are surrogate escapes.
+        from Mailman import Storage
+        body = u'Grüße von Mailman 1.x.\n'.encode('iso-8859-1')
+        text = (b'From: outsider@example.org\nSubject: Alt\n'
+                b'Content-Type: text/plain; charset=iso-8859-1\n\n' + body)
+        password = u'passwört'.encode('iso-8859-1')
+        stored = {
+            b'data_version': 15, b'preferred_language': b'de',
+            b'requests': {
+                b'post': [(3, 900000000.0, (b'outsider@example.org', text),
+                           u'Nur für Mitglieder'.encode('iso-8859-1'),
+                           b'Alt')],
+                b'add_member': [(4, 900000001.0, 0, b'dave@example.com',
+                                 password)],
+            },
+        }
+        state = Storage.load_config(io.BytesIO(pickle.dumps(stored, 3)))
+        mlist = self.update(state)
+        [held] = mlist.GetHeldMessageIds()
+        [sub] = mlist.GetSubscriptionIds()
+        when, sender, subject, reason, filename, msgdata = \
+            mlist.GetRecord(held)
+        self.assertEqual(reason, u'Nur für Mitglieder')
+        from Mailman import ListAdmin
+        msg = ListAdmin.readMessage(os.path.join(self.mm_cfg.DATA_DIR,
+                                                 filename))
+        self.assertEqual(msg.as_stored_bytes().split(b'\n\n', 1)[1], body)
+        when, addr, fullname, pw, digest, lang = mlist.GetRecord(sub)
+        self.assertEqual((addr, pw), ('dave@example.com',
+                                      u'passw\udcf6rt'))
+        mlist.Save()
+        with open(os.path.join(mlist.fullpath(), 'request.pck'),
+                  'rb') as fp:
+            db = pickle.load(fp)
+        self.assertEqual(db[sub][1][3], u'passw\udcf6rt')
+        self.assertEqual(db['version'], (0, 2))
+
     def test_no_old_requests(self):
         mlist = self.update({'data_version': 15},
                             missing=('requests',))
         self.assertEqual(mlist.NumRequestsPending(), 0)
         self.assertNotIn('requests', mlist.__dict__)
+
+
+
+class FirstLoadTest(VersionsTestCase):
+    """The first load of a list that an earlier release stored converts
+    its configuration and, by the data_version it was stored with, its
+    pending and requests databases (MailList.CheckVersion())."""
+
+    def python2_list(self, name, language, version, text, **values):
+        """Store the list ``name`` as Python 2 did (pickle protocol 3
+        writes bytes as the reader gives a Python 2 str): the
+        configuration with ``values``, a pending subscription and a held
+        subscription with the full name ``text`` (bytes) and a held
+        message with that reason and rejection notice.  Return the
+        directory of the list."""
+        from Mailman.UserDesc import UserDesc
+        mlist = self.make_list(name)
+        mlist.Unlock()
+        lang = language.encode('ascii')
+
+        def path(base):
+            return os.path.join(mlist.fullpath(), base)
+        with open(path('config.pck'), 'rb') as fp:
+            config = pickle.load(fp)
+        config.update(data_version=version, preferred_language=lang,
+                      available_languages=[b'en', lang], **values)
+        ud = UserDesc()
+        ud.__dict__.update(address=b'a@example.com', fullname=text,
+                           password=b'pw', digest=0, language=lang)
+        pending = {b'c1': (b'S', ud), b'c2': (b'U', b'old@example.com'),
+                   b'version': 2,
+                   b'evictions': {b'c1': time.time() + 3600, b'c2': 1.5}}
+        requests = {
+            1: (1, (1.5, b's@example.org', b'Subject', text,
+                    b'heldmsg-x-1.pck',
+                    {b'lang': lang, b'rejection_notice': text})),
+            2: (2, (2.5, b'b@example.com', text, b'pw', 0, lang)),
+            b'version': (0, 1)}
+        for base, value in (('config.pck', config), ('pending.pck', pending),
+                            ('request.pck', requests)):
+            with open(path(base), 'wb') as fp:
+                pickle.dump(value, fp, 3)
+        return mlist.fullpath()
+
+    def load(self, name, lock=0):
+        from Mailman import MailList
+        mlist = MailList.MailList(name, lock=lock)
+        self._lists.append(mlist)
+        return mlist
+
+    def stored(self, dirname, base):
+        with open(os.path.join(dirname, base), 'rb') as fp:
+            data = fp.read()
+        self.assertEqual(data[:2], b'\x80\x04', base)
+        return pickle.loads(data)
+
+    def test_databases_read_by_the_stored_data_version(self):
+        # Russian and Romanian text was KOI8-R and ISO-8859-2 before
+        # data_version 108 and is UTF-8 since; once the list is saved,
+        # its data_version does not say any more which it was.
+        cases = (('ru', 107, 'koi8-r', RU_NAME), ('ro', 98, 'iso-8859-2',
+                                                  RO_TEXTS[2]),
+                 ('ru', 108, 'utf-8', RU_NAME), ('ru', 112, 'utf-8', RU_NAME))
+        for i, (language, version, charset, name) in enumerate(cases):
+            with self.subTest(language=language, version=version):
+                dirname = self.python2_list(
+                    'l%d' % i, language, version, name.encode(charset),
+                    description=name.encode(charset))
+                mlist = self.load('l%d' % i)
+                self.assertFalse(mlist.Locked())
+                self.assertEqual(mlist.description, name)
+                self.assertEqual(mlist.data_version,
+                                 self.mm_cfg.DATA_FILE_VERSION)
+                self.assertEqual(self.mm_cfg.DATA_FILE_VERSION, 113)
+                self.assertEqual(
+                    self.stored(dirname, 'config.pck')['data_version'], 113)
+                pending = self.stored(dirname, 'pending.pck')
+                self.assertEqual(pending['version'], 3)
+                self.assertEqual(pending['c1'][1].fullname, name)
+                # Also a record that has expired: nothing but the
+                # format changes.
+                self.assertEqual(pending['c2'], ('U', 'old@example.com'))
+                self.assertEqual(pending['evictions']['c2'], 1.5)
+                requests = self.stored(dirname, 'request.pck')
+                self.assertEqual(requests['version'], (0, 2))
+                self.assertEqual(requests[1][1][3], name)
+                self.assertEqual(requests[1][1][5]['rejection_notice'], name)
+                self.assertEqual(requests[2][1][2], name)
+                # And so they read from now on.
+                mlist.Lock()
+                self.assertEqual(mlist.GetRecord(2)[2], name)
+                self.assertEqual(mlist.pend_confirm('c1')[1].fullname, name)
+                mlist.Unlock()
+        # Text in the old charset of a list stored since: the bytes are
+        # kept, they are not text.
+        dirname = self.python2_list('late', 'ru', 108,
+                                    RU_NAME.encode('koi8-r'))
+        self.load('late')
+        escaped = RU_NAME.encode('koi8-r').decode('utf-8', 'surrogateescape')
+        self.assertEqual(self.stored(dirname, 'pending.pck')['c1'][1].fullname,
+                         escaped)
+        self.assertEqual(self.stored(dirname, 'request.pck')[2][1][2],
+                         escaped)
+        self.assertEqual(self.error_log(), u'')
+
+    def test_bytes_that_are_not_text_are_logged_once(self):
+        # Latin-1 bytes in a Japanese list (EUC-JP).
+        dirname = self.python2_list('ja', 'ja', 112, b'Ren\xe9',
+                                    description=b'caf\xe9', info=b'ascii',
+                                    subject_prefix=b'[caf\xe9] ')
+        mlist = self.load('ja')
+        self.assertEqual(mlist.description, u'caf\udce9')
+        self.assertEqual(mlist._escaped, ['description', 'subject_prefix'])
+        log = self.error_log()
+        for name in ('description', 'subject_prefix'):
+            self.assertIn(u'ja: %s holds bytes that are not euc-jp text'
+                          % name, log)
+        self.assertEqual(log.count(u'holds bytes'), 2)
+        config = self.stored(dirname, 'config.pck')
+        self.assertEqual(config['description'], u'caf\udce9')
+        # Loaded again, it is the same and nothing is said.
+        again = self.load('ja', lock=1)
+        self.assertEqual(again._escaped, [])
+        self.assertEqual(again.description, u'caf\udce9')
+        again.Save()
+        self.assertEqual(self.stored(dirname, 'config.pck'), config)
+        self.assertEqual(self.error_log(), log)
+
+    def test_database_that_cannot_be_read_is_left(self):
+        # The list loads all the same.
+        dirname = self.python2_list('bad', 'en', 112, b'Name')
+        for base in ('pending.pck', 'request.pck'):
+            with open(os.path.join(dirname, base), 'wb') as fp:
+                fp.write(b'garbage\n')
+        mlist = self.load('bad')
+        self.assertEqual(mlist.data_version, 113)
+        for base in ('pending.pck', 'request.pck'):
+            with open(os.path.join(dirname, base), 'rb') as fp:
+                self.assertEqual(fp.read(), b'garbage\n')
+        log = self.error_log()
+        self.assertIn(u'bad: requests database not updated: ', log)
+        self.assertIn(u'bad: pending database not updated: ', log)
+
+    def test_templates_recoded_with_the_configuration(self):
+        # A list that Python 2 stored before data_version 108 had its own
+        # templates of its language in KOI8-R (Russian) or ISO-8859-2
+        # (Romanian); they are recoded with its configuration.  A file
+        # that is UTF-8 already is left.  Nothing else says how old the
+        # files are, so for a list stored since, a list of another
+        # language or a file that Python 3 wrote, they are left too.
+        ru = u'<p>Добро пожаловать</p>\n'
+        ro = u'<p>Bine aţi venit</p>\n'
+        cases = (
+            # name, language, data_version, Python 2, dir, text, charset,
+            # recoded
+            ('r1', 'ru', 107, True, 'ru', ru, 'koi8-r', True),
+            ('r2', 'ro', 98, True, 'ro', ro, 'iso-8859-2', True),
+            ('r3', 'ru', 107, True, 'ru', ru, 'utf-8', False),
+            ('r4', 'ru', 108, True, 'ru', ru, 'koi8-r', False),
+            ('r5', 'ru', 107, False, 'ru', ru, 'koi8-r', False),
+            ('r6', 'en', 107, True, 'ru', ru, 'koi8-r', False),
+        )
+        for (name, language, version, python2, lang, text, charset,
+             recoded) in cases:
+            with self.subTest(name=name):
+                dirname = self.python2_list(name, language, version, b'N')
+                if python2:
+                    # Python 2 pickled the attribute names as str,
+                    # which Python 3 reads as bytes.
+                    path = os.path.join(dirname, 'config.pck')
+                    with open(path, 'rb') as fp:
+                        config = pickle.load(fp)
+                    with open(path, 'wb') as fp:
+                        pickle.dump(dict((k.encode('ascii'), v)
+                                         for k, v in config.items()), fp, 3)
+                os.mkdir(os.path.join(dirname, lang))
+                path = os.path.join(dirname, lang, 'listinfo.html')
+                with open(path, 'wb') as fp:
+                    fp.write(text.encode(charset))
+                mlist = self.load(name)
+                with open(path, 'rb') as fp:
+                    data = fp.read()
+                self.assertEqual(data, text.encode(
+                    'utf-8' if recoded else charset))
+                self.assertEqual(os.listdir(os.path.join(dirname, lang)),
+                                 ['listinfo.html'])
+                self.assertEqual(mlist._recoded_templates,
+                                 [path] if recoded else [])
+        self.assertEqual(self.error_log(), u'')
+        # Loaded again, nothing changes.
+        self.assertEqual(self.load('r1')._recoded_templates, [])
+
+    def test_pending_database_without_evictions_is_left(self):
+        dirname = self.python2_list('noev', 'en', 112, b'Name')
+        data = pickle.dumps({b'c1': (b'U', b'a@example.com'), b'version': 2},
+                            3)
+        with open(os.path.join(dirname, 'pending.pck'), 'wb') as fp:
+            fp.write(data)
+        mlist = self.load('noev')
+        self.assertEqual(mlist.data_version, 113)
+        with open(os.path.join(dirname, 'pending.pck'), 'rb') as fp:
+            self.assertEqual(fp.read(), data)
+        self.assertIn(u'noev: pending database not updated: ',
+                      self.error_log())
+        self.assertEqual(self.stored(dirname, 'request.pck')[2][1][1],
+                         'b@example.com')
+
+    def test_list_without_databases(self):
+        dirname = self.python2_list('none', 'en', 112, b'Name')
+        os.remove(os.path.join(dirname, 'pending.pck'))
+        os.remove(os.path.join(dirname, 'request.pck'))
+        self.load('none')
+        self.assertFalse(os.path.exists(os.path.join(dirname, 'pending.pck')))
+        self.assertEqual(self.stored(dirname, 'request.pck'),
+                         {'version': (0, 2)})

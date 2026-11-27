@@ -24,13 +24,17 @@ Bugs found here are in tests/KNOWN-BUGS.
 """
 from __future__ import print_function
 
+import collections
 import hashlib
 import io
 import os
+import pickle
 import re
 import shutil
+import signal
 import socket
 import stat
+import subprocess
 import time
 import unittest
 
@@ -312,6 +316,76 @@ class BinUpdateTest(CGIBase):
                     % (text, queues, self.delivered_text(msgs)))
         self.assertEqual(self.queue_files(), {})
 
+    def queue_contents(self):
+        """{path: bytes} of every file under var/qfiles."""
+        found = {}
+        for root, dirs, files in os.walk(self.var('qfiles')):
+            for name in files:
+                with open(os.path.join(root, name), 'rb') as f:
+                    found[os.path.join(root, name)] = f.read()
+        return found
+
+    def install_old_entries(self):
+        """The pairs of 2.1.4, and an entry as 2.1.5 to 2.1.39 write it
+        (one .pck, metadata version 3) in the shunt queue."""
+        self.make_oldlist()
+        self.install('qfiles-2.1', 'qfiles')
+        shunt = self.var('qfiles', 'shunt')
+        os.makedirs(shunt)
+        shutil.copy(
+            os.path.join(env.SRC, 'tests', 'fixtures', 'py2', 'qfile.pck'),
+            os.path.join(shunt, '1764072000.5+%s.pck' % ('6' * 40)))
+
+    def test_current_queue_entries_are_left_alone(self):
+        # The first run queues the old entries again in today's format;
+        # the second finds them in it and rewrites nothing.
+        self.install_old_entries()
+        self.allow_shunt = True
+        old = self.queue_contents()
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        converted = self.queue_contents()
+        self.assertEqual(len(converted), 3)
+        self.assertFalse(set(converted) & set(old))
+        for path, data in converted.items():
+            self.assertEqual(data[:2], b'\x80\x04', path)
+            self.assertIn(u"'version': 4", self.run_bin('dumpdb', path).out)
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertEqual(self.queue_contents(), converted)
+
+    def test_queue_entries_are_kept_until_queued_again(self):
+        # bin/update fails where it queues an entry again (a full
+        # disk).  The files of the entry are still there, and the next
+        # run converts them.
+        self.install_old_entries()
+        self.allow_shunt = True
+        def entries():
+            # (Not the .bak file that a bug of 2.1.9 left, which
+            # bin/update removes.)
+            return dict((path, data) for path, data
+                        in self.queue_contents().items()
+                        if not path.endswith('.bak'))
+        old = entries()
+        self.assertEqual(len(old), 5)
+        res = self.run_cmd(['-c', '''
+import errno, runpy, sys
+sys.path.insert(0, %r)
+import paths
+from Mailman.Queue.Switchboard import Switchboard
+def enqueue(self, *args, **kws):
+    raise OSError(errno.ENOSPC, 'No space left on device')
+Switchboard.enqueue = enqueue
+sys.argv = [%r, '-f']
+runpy.run_path(sys.argv[0], run_name='__main__')
+''' % (self.prefix('bin'), env.bin_path('update'))])
+        self.assertEqual(res.rc, 1, res.out + res.err)
+        self.assertIn(u'No space left on device', res.err)
+        self.assertEqual(entries(), old)
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertEqual(len(self.queue_contents()), 3)
+
     # -- pending databases -------------------------------------------------
 
     def test_pending_20(self):
@@ -414,7 +488,11 @@ class BinUpdateTest(CGIBase):
         # file in lists/<list>/, lists/<list>/en/ and the .prev backups,
         # and the templates/ file itself.  A copy that differs (a list's
         # customization) is left where 2.1 does not look, as Utils.py
-        # says bin/update cannot move it.  Nothing else is moved.
+        # says bin/update cannot move it.  Nothing else is moved.  The
+        # lists are updated in the order of their names, and the
+        # templates/ file is gone after the first one, the site list
+        # mailman: oldlist keeps its copies (see KNOWN-BUGS, "bin/update
+        # removes the 2.0 templates of the first list only").
         self.make_oldlist()
         templates = self.prefix('templates')
         listdir = self.var('lists', 'oldlist')
@@ -478,6 +556,24 @@ class BinUpdateTest(CGIBase):
         self.assertTrue(os.path.exists(os.path.join(listdir, 'roster.html')))
         self.assertTrue(os.path.exists(os.path.join(listdir,
                                                     'subscribe.html')))
+
+    @unittest.expectedFailure
+    def test_language_templates_of_every_list_removed(self):
+        # See KNOWN-BUGS, "bin/update removes the 2.0 templates of the
+        # first list only".
+        self.make_oldlist()
+        templates = self.prefix('templates')
+        listdir = self.var('lists', 'oldlist')
+        old = b'<html>listinfo of Mailman 2.0</html>\n'
+        self.remove_later(os.path.join(templates, 'listinfo.html'))
+        self.write(os.path.join(templates, 'listinfo.html'), old)
+        self.write(os.path.join(listdir, 'en', 'listinfo.html'), old)
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 0, text)
+        self.assertFalse(os.path.exists(os.path.join(templates,
+                                                     'listinfo.html')))
+        self.assertFalse(os.path.exists(os.path.join(listdir, 'en',
+                                                     'listinfo.html')))
 
     def html_archive(self):
         """A pre-1.0b6 archive layout for oldlist: the html archive in
@@ -659,9 +755,10 @@ class BinUpdateTest(CGIBase):
         os.utime(lock, (future, future))
 
     def write_marshal(self, path, value):
-        """Write ``value`` (a repr) with Python 2's marshal."""
+        """Write ``value`` (a repr) in the format of Python 2's marshal
+        (version 2, Python 2.7's default)."""
         res = self.run_cmd(['-c', 'import marshal; marshal.dump(%s, '
-                            'open(%r, "wb"))' % (value, path)])
+                            'open(%r, "wb"), 2)' % (value, path)])
         self.assert_ok(res)
 
     def test_locked_list(self):
@@ -818,6 +915,70 @@ class BinUpdateTest(CGIBase):
         self.assertIn(u'    unknown file in the way, moving\n        %s\n'
                       u'    to\n        %s\n' % (pub, away), out)
 
+    def test_site_templates_recoded_from_before_2_1_19(self):
+        # Mailman 2.1.18 and older wrote Russian in KOI8-R and Romanian
+        # in ISO-8859-2; the site's own templates of those languages
+        # are recoded to UTF-8 when the site comes from such a release.
+        # Files that are UTF-8 already, and other languages, are left.
+        ru = u'<p>Добро пожаловать</p>\n'
+        ro = u'<p>Bine aţi venit, Ştefan</p>\n'
+        de = u'<p>Grüße</p>\n'
+        files = {
+            ('site', 'ru', 'listinfo.html'): ru.encode('koi8-r'),
+            ('site', 'ru', 'utf8.html'): ru.encode('utf-8'),
+            ('lists.example.com', 'ro', 'subscribe.html'):
+                ro.encode('iso-8859-2'),
+            ('site', 'de', 'listinfo.html'): de.encode('iso-8859-1'),
+        }
+        for top in ('site', 'lists.example.com'):
+            self.remove_later(self.prefix('templates', top))
+        lmv = self.var('data', 'last_mailman_version')
+
+        def install(version):
+            self.write(lmv, version + u'\n')
+            for parts, data in files.items():
+                self.write(self.prefix('templates', *parts), data, 0o664)
+
+        def read(*parts):
+            with open(self.prefix('templates', *parts), 'rb') as f:
+                return f.read()
+        # 2.1.19 and later: nothing says what the files are.
+        install(hex_version('2.1.19'))
+        res, text = self.update()
+        self.assertEqual(res.rc, 0, text)
+        self.assertNotIn(u'Recoded', text)
+        for parts, data in files.items():
+            self.assertEqual(read(*parts), data)
+        # 2.1.18.
+        install(hex_version('2.1.18'))
+        res, text = self.update()
+        self.assertEqual(res.rc, 0, text)
+        self.assertEqual(read('site', 'ru', 'listinfo.html'),
+                         ru.encode('utf-8'))
+        self.assertEqual(read('lists.example.com', 'ro', 'subscribe.html'),
+                         ro.encode('utf-8'))
+        for parts in (('site', 'ru', 'utf8.html'),
+                      ('site', 'de', 'listinfo.html')):
+            self.assertEqual(read(*parts), files[parts])
+        mode = os.stat(self.prefix('templates', 'site', 'ru',
+                                   'listinfo.html')).st_mode
+        self.assertEqual(stat.S_IMODE(mode), 0o664)
+        self.assertEqual(text.count(u'Recoded'), 2, text)
+        self.assertIn(u'templates/site/ru/listinfo.html from koi8-r to '
+                      u'utf-8', text)
+        self.assertIn(u'templates/lists.example.com/ro/subscribe.html from '
+                      u'iso-8859-2 to utf-8', text)
+        # No temporary file is left.
+        self.assertEqual(sorted(os.listdir(self.prefix('templates', 'site',
+                                                       'ru'))),
+                         ['listinfo.html', 'utf8.html'])
+        # Run again (-f, the version is today's): nothing changes.
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 0, text)
+        self.assertNotIn(u'Recoded', text)
+        self.assertEqual(read('site', 'ru', 'listinfo.html'),
+                         ru.encode('utf-8'))
+
     def test_b4_templates_left_alone(self):
         # templates/<list>/ of <= 2.0b4: a template that the list has
         # already, and a dangling symbolic link, stay where they are.
@@ -889,6 +1050,396 @@ class BinUpdateTest(CGIBase):
         # The message is queued again, with empty metadata.
         self.assertFalse(os.path.exists(pck))
         self.assertEqual(len(self.queue_files().get('in', [])), 1)
+
+    def test_unreadable_files_are_kept(self):
+        # Queue files and databases that cannot be read are reported and
+        # left where they are, with the files that belong to them; the
+        # rest of the upgrade goes on and the version is recorded.
+        self.make_oldlist()
+        qin = self.var('qfiles', 'in')
+        kept = []
+        # A message pickle that is not one, with its metadata.
+        base = os.path.join(qin, '1075000000.5+' + 'a' * 40)
+        self.write(base + '.pck', b'garbage\n')
+        self.write_marshal(base + '.db', "{'listname': 'oldlist'}")
+        kept += [base + '.pck', base + '.db']
+        # Metadata that is not marshal data, with its message.
+        base = os.path.join(qin, '1075000001.5+' + 'b' * 40)
+        self.write(base + '.db', b'\x00\x01')
+        self.write(base + '.msg', u'From: x@example.com\n\nhi\n')
+        kept += [base + '.db', base + '.msg']
+        # A message followed by something that is not a pickle.
+        pck = os.path.join(qin, '1075000002.5+' + 'c' * 40 + '.pck')
+        self.assert_ok(self.run_cmd([
+            '-c', 'import pickle; f = open(%r, "wb"); '
+            'pickle.dump("From: x@example.com\\n\\nhi\\n", f, 1); '
+            'f.write(b"garbage\\n")' % pck]))
+        kept.append(pck)
+        for name in ('pending_subscriptions.db', 'pending.pck',
+                     'gate_watermarks'):
+            self.write(self.var('data', name), b'\x00garbage\n')
+            kept.append(self.var('data', name))
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        for path in kept:
+            self.assertTrue(os.path.exists(path), path)
+        for path in [kept[0], kept[2]] + kept[4:]:
+            self.assertIn(u'Warning!  Cannot read %s, leaving it in place: '
+                          % path, res.out)
+        self.assertIn(u'Updating Mailman 2.0 pending_subscriptions.db '
+                      u'database\n', text)
+        self.assertIn(u'Updating Mailman 2.1.4 pending.pck database\n', text)
+        self.assertEqual(sorted(self.queue_files()['in']),
+                         sorted(os.path.basename(p) for p in kept[:5]))
+        with io.open(self.var('data', 'last_mailman_version')) as f:
+            self.assertEqual(f.read().strip(), self.current_hex())
+
+    def list_locks(self):
+        return sorted(n for n in os.listdir(self.var('locks'))
+                      if not n.startswith('master-qrunner'))
+
+    def test_unreadable_list_files_are_kept(self):
+        # A list with a database that cannot be read is reported and
+        # left, without its lock; the lists after it are converted, the
+        # rest of the upgrade goes on, and the version is not recorded.
+        # the unreadable files are logged
+        self.allow_errors = True
+        for name in ('aaa', 'badcfg', 'badpend', 'badreq', 'zzz'):
+            self.make_python2_list(name)
+        bad = [self.var('lists', 'badcfg', 'config.pck'),
+               self.var('lists', 'badpend', 'pending.pck'),
+               self.var('lists', 'badreq', 'request.pck')]
+        self.assertFalse(os.path.exists(bad[0] + '.last'))
+        for path in bad:
+            self.write(path, b'garbage\n')
+        # The 2.1.4 confirmations are for every list.
+        self.install('pending.pck', 'data')
+        lmv = self.var('data', 'last_mailman_version')
+        with io.open(lmv) as f:
+            before = f.read()
+        for run in (1, 2):
+            res, text = self.update('-f')
+            self.assertEqual((res.rc, res.err), (0, u''), text)
+            for path in bad:
+                self.assertIn(u'Warning!  Cannot read %s, leaving it in '
+                              u'place: ' % path, res.out)
+                with open(path, 'rb') as f:
+                    self.assertEqual(f.read(), b'garbage\n')
+            self.assertEqual(self.list_locks(), [])
+            for name in ('aaa', 'badpend', 'badreq', 'zzz'):
+                self.assertEqual(
+                    self.stored(name, 'config.pck')['data_version'], 113)
+            for marker in (u'Updating mailing list: zzz\n',
+                           u'Updating Usenet watermarks\n',
+                           u'Updating Mailman 2.1.4 pending.pck database\n',
+                           u'updating old qfiles\n'):
+                self.assertIn(marker, text)
+            # The lists that can be read have their confirmations; the
+            # site-wide database stays for the others.
+            for name in ('aaa', 'zzz'):
+                self.assertIn(cookie_214(0), self.stored(name, 'pending.pck'))
+            self.assertTrue(os.path.exists(self.var('data', 'pending.pck')))
+            self.assertIn(u'\nERROR:\n\nFiles of these lists could not be '
+                          u'read: badcfg, badpend, badreq\n', text)
+            self.assertNotIn(u'The locks for some lists', text)
+            with io.open(lmv) as f:
+                self.assertEqual(f.read(), before)
+
+    def test_refused_config_is_not_replaced_by_the_last_one(self):
+        # config.pck holds an instance of a class that Mailman does not
+        # read, and config.pck.last an older state that it does.  The
+        # list is reported and left; bin/update does not go back to the
+        # older state, as a load outside it does.
+        # the unreadable file is logged
+        self.allow_errors = True
+        self.make_python2_list('aaa')
+        last = self.make_python2_list('refused', description=b'older')
+        path = self.var('lists', 'refused', 'config.pck')
+        self.write(path + '.last', last)
+        refused = pickle.dumps({'description': 'newer',
+                                'extended': collections.OrderedDict()}, 2)
+        self.write(path, refused)
+        before = self.list_files('refused')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertIn(u'Warning!  Cannot read %s, leaving it in place: '
+                      % path, res.out)
+        self.assertIn(u'\nERROR:\n\nFiles of these lists could not be '
+                      u'read: refused\n', text)
+        self.assertEqual(self.list_files('refused'), before)
+        with open(path + '.last', 'rb') as f:
+            self.assertEqual(f.read(), last)
+        self.assertEqual(set(os.listdir(os.path.dirname(path))),
+                         set(os.path.basename(p) for p in before)
+                         | set(['config.pck.last']))
+        self.assertEqual(self.list_locks(), [])
+        self.assertEqual(self.stored('aaa', 'config.pck')['data_version'],
+                         113)
+        # Mailman itself takes the older state, as 2.1.39 does for a
+        # damaged file.
+        self.assert_ok(self.run_bin('list_lists'))
+        self.assertEqual(
+            self.stored('refused', 'config.pck')['description'], u'older')
+        with open(path + '.corrupt', 'rb') as f:
+            self.assertEqual(f.read(), refused)
+
+    # -- data of Python 2 --------------------------------------------------
+
+    def make_python2_list(self, name, language='en', **values):
+        """A list whose config.pck holds the strings as the byte strings
+        of Python 2 (pickle protocol 3 writes bytes as Mailman reads a
+        Python 2 str), with data_version 112 and ``values`` on top.
+        Return the bytes of the file."""
+        self.create_list(name)
+        path = self.var('lists', name, 'config.pck')
+        with open(path, 'rb') as f:
+            config = pickle.load(f)
+
+        def py2(value):
+            if isinstance(value, str):
+                return value.encode('ascii')
+            if isinstance(value, (list, tuple)):
+                return type(value)(py2(v) for v in value)
+            if isinstance(value, dict):
+                return dict((py2(k), py2(v)) for k, v in value.items())
+            return value
+        config = py2(config)
+        config[b'data_version'] = 112
+        config[b'preferred_language'] = language.encode('ascii')
+        config[b'available_languages'] = [b'en', language.encode('ascii')]
+        for key, value in values.items():
+            config[key.encode('ascii')] = value
+        data = pickle.dumps(config, 3)
+        self.write(path, data)
+        return data
+
+    def list_files(self, *listnames):
+        """{path: bytes} of every file of the lists, but config.pck.last
+        (the configuration before the last save)."""
+        found = {}
+        for listname in listnames:
+            for root, dirs, files in os.walk(self.var('lists', listname)):
+                for name in files:
+                    if name != 'config.pck.last':
+                        path = os.path.join(root, name)
+                        with open(path, 'rb') as f:
+                            found[path] = f.read()
+        return found
+
+    def stored(self, listname, name):
+        with open(self.var('lists', listname, name), 'rb') as f:
+            data = f.read()
+        self.assertEqual(data[:2], b'\x80\x04', (listname, name))
+        return pickle.loads(data)
+
+    def test_bytes_that_are_not_text_are_reported(self):
+        # Latin-1 bytes in a Japanese list (EUC-JP): the list is
+        # converted, the bytes are kept as surrogate escapes, and
+        # bin/update names the list and the attribute, once.
+        self.allow_errors = True
+        self.make_python2_list('undecoded', 'ja', description=b'caf\xe9',
+                               info=b'ascii')
+        self.make_python2_list(
+            'decoded', 'ja',
+            description=u'\u30c6\u30b9\u30c8'.encode('euc-jp'))
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        warning = (u'Warning!  List undecoded: description holds bytes '
+                   u'that are not euc-jp text; they are kept as they are\n')
+        self.assertIn(u'Updating mailing list: undecoded\n' + warning,
+                      res.out)
+        self.assertEqual(res.out.count(u'Warning!'), 1, res.out)
+        self.assertIn(u'undecoded: description holds bytes that are not '
+                      u'euc-jp text', self.log('error'))
+        config = self.stored('undecoded', 'config.pck')
+        self.assertEqual(config['data_version'], 113)
+        self.assertEqual(config['description'], u'caf\udce9')
+        self.assertEqual(self.stored('decoded', 'config.pck')['description'],
+                         u'\u30c6\u30b9\u30c8')
+        # A second run decodes nothing again: no file changes and
+        # nothing is reported.
+        before = self.list_files('undecoded', 'decoded', 'mailman')
+        log = self.log('error')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertNotIn(u'Warning!', res.out)
+        self.assertEqual(self.log('error'), log)
+        self.assertEqual(self.list_files('undecoded', 'decoded', 'mailman'),
+                         before)
+        for listname in ('undecoded', 'decoded'):
+            with open(self.var('lists', listname, 'config.pck.last'),
+                      'rb') as f:
+                self.assertEqual(f.read(), before[self.var(
+                    'lists', listname, 'config.pck')])
+
+    def make_old_russian_list(self, name):
+        """The list russian of data_version 107, with the full name
+        ``name`` in KOI8-R in a pending and in a held subscription."""
+        koi8 = name.encode('koi8-r')
+        self.make_python2_list('russian', 'ru', data_version=107,
+                               description=koi8)
+        listdir = self.var('lists', 'russian')
+        self.assert_ok(self.run_cmd(['-c', '''
+import pickle, sys, time
+sys.path.insert(0, %r)
+import paths
+from Mailman.UserDesc import UserDesc
+ud = UserDesc()
+ud.__dict__.update(address=b'a@example.com', fullname=%r, password=b'pw',
+                   digest=0, language=b'ru')
+with open(%r, 'wb') as fp:
+    pickle.dump({b'c1': (b'S', ud), b'version': 2,
+                 b'evictions': {b'c1': time.time() + 3600}}, fp, 3)
+with open(%r, 'wb') as fp:
+    pickle.dump({1: (2, (2.5, b'b@example.com', %r, b'pw', 0, b'ru')),
+                 b'version': (0, 1)}, fp, 3)
+''' % (self.prefix('bin'), koi8, os.path.join(listdir, 'pending.pck'),
+       os.path.join(listdir, 'request.pck'), koi8)]))
+
+    def test_old_russian_list_keeps_its_charset(self):
+        # Russian text was KOI8-R before data_version 108.  bin/update
+        # reads the pending and the requests database of such a list
+        # that way too, although only its configuration says how old it
+        # is.
+        name = u'\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432'
+        self.make_old_russian_list(name)
+        listdir = self.var('lists', 'russian')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertNotIn(u'Warning!', res.out)
+        config = self.stored('russian', 'config.pck')
+        self.assertEqual((config['data_version'], config['description']),
+                         (113, name))
+        requests = self.stored('russian', 'request.pck')
+        self.assertEqual(requests, {
+            1: (2, (2.5, 'b@example.com', name, 'pw', 0, 'ru')),
+            'version': (0, 2)})
+        with open(os.path.join(listdir, 'pending.pck'), 'rb') as f:
+            self.assertEqual(f.read(2), b'\x80\x04')
+        state = self.dump_state('russian')
+        self.assertIn(u'  1 subscription address=b@example.com fullname=%s '
+                      % name, state)
+        self.assertIn(u'  <CONFIRM> S (UserDesc(address=a@example.com, '
+                      u'fullname=%s, ' % name, state)
+
+    def test_pending_214_names_in_the_charset_of_each_list(self):
+        # The site-wide database of 2.1.4 does not say which list a
+        # subscription is for: the full name is read for each list in
+        # the charset the list had then (KOI8-R for a Russian one).
+        german, russian = u'J\xfcrgen', (u'Иван '
+                                         u'Петров')
+        self.make_python2_list('german', 'de', data_version=88)
+        self.make_python2_list('russian', 'ru', data_version=88)
+        self.assert_ok(self.run_cmd(['-c', '''
+import pickle, sys
+sys.path.insert(0, %r)
+import paths
+from Mailman.UserDesc import UserDesc
+db = {b'evictions': {}, b'version': 1}
+for cookie, address, fullname in ((b'c1', b'j@example.com', %r),
+                                  (b'c2', b'i@example.com', %r)):
+    ud = UserDesc()
+    ud.__dict__.update(address=address, fullname=fullname, password=b'pw',
+                       digest=0, language=b'en')
+    db[cookie] = (b'S', ud)
+    db[b'evictions'][cookie] = 1075000000.0
+with open(%r, 'wb') as fp:
+    pickle.dump(db, fp, 3)
+''' % (self.prefix('bin'), german.encode('iso-8859-1'),
+       russian.encode('koi8-r'), self.var('data', 'pending.pck'))]))
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertFalse(os.path.exists(self.var('data', 'pending.pck')))
+        self.assertEqual(
+            self.stored('german', 'pending.pck')['c1'][1].fullname, german)
+        self.assertEqual(
+            self.stored('russian', 'pending.pck')['c2'][1].fullname, russian)
+
+    def test_killed_inside_a_list_and_run_again(self):
+        # bin/update dies after the requests and pending databases of a
+        # pre-108 Russian list are rewritten and before its
+        # configuration (still saying how old they are) is saved.  With
+        # the stale lock removed, the next run ends where an
+        # uninterrupted upgrade does.
+        name = u'Иван Петров'
+        self.make_old_russian_list(name)
+        self.make_python2_list('zzz')
+        listdir = self.var('lists')
+        saved = listdir + '.saved'
+        shutil.copytree(listdir, saved)
+        self.addCleanup(shutil.rmtree, saved, True)
+        res = self.run_cmd(['-c', '''
+import os, runpy, signal, sys
+sys.path.insert(0, %r)
+import paths
+from Mailman.MailList import MailList
+save = MailList.Save
+def Save(self):
+    if self.internal_name() == 'russian':
+        os.kill(os.getpid(), signal.SIGKILL)
+    save(self)
+MailList.Save = Save
+sys.argv = [%r, '-f']
+runpy.run_path(sys.argv[0], run_name='__main__')
+''' % (self.prefix('bin'), env.bin_path('update'))])
+        self.assertEqual(res.rc, -signal.SIGKILL, res.out + res.err)
+        # Killed between the databases and the configuration.
+        self.assertEqual(self.stored('russian', 'request.pck')['version'],
+                         (0, 2))
+        with open(os.path.join(listdir, 'russian', 'config.pck'), 'rb') as f:
+            self.assertEqual(pickle.load(f)[b'data_version'], 107)
+        self.assertEqual(self.list_locks()[:1], ['russian.lock'])
+        for lock in self.list_locks():
+            os.remove(self.var('locks', lock))
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        interrupted = self.list_files('russian', 'zzz')
+        shutil.rmtree(listdir)
+        shutil.copytree(saved, listdir)
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertEqual(interrupted, self.list_files('russian', 'zzz'))
+        self.assertEqual(self.stored('russian', 'request.pck')[1][1][2], name)
+        self.assertEqual(
+            self.stored('russian', 'pending.pck')['c1'][1].fullname, name)
+
+    def test_killed_and_run_again(self):
+        # bin/update is killed while it waits for the configuration of
+        # the last list (a FIFO nobody writes to).  The first list is
+        # converted by then; the next run converts the other and leaves
+        # the first as it is.
+        self.make_python2_list('first', description=b'caf\xe9')
+        last = self.make_python2_list('last', description=b'caf\xe9')
+        path = self.var('lists', 'last', 'config.pck')
+        os.remove(path)
+        os.mkfifo(path)
+        e = dict(self.env, PYTHONUNBUFFERED='1')
+        p = subprocess.Popen([env.PYTHON, env.bin_path('update'), '-f'],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             env=e)
+        try:
+            lines = []
+            for line in iter(p.stdout.readline, b''):
+                lines.append(line)
+                if line == b'Updating mailing list: last\n':
+                    break
+            self.assertEqual(lines[-1:], [b'Updating mailing list: last\n'],
+                             (lines, p.poll()))
+        finally:
+            p.kill()
+            p.communicate()
+        self.assertEqual(p.returncode, -signal.SIGKILL)
+        self.assertEqual(self.stored('first', 'config.pck')['description'],
+                         u'caf\xe9')
+        os.remove(path)
+        self.write(path, last)
+        before = self.list_files('first')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertEqual(self.list_files('first'), before)
+        config = self.stored('last', 'config.pck')
+        self.assertEqual((config['data_version'], config['description']),
+                         (113, u'caf\xe9'))
 
     def test_no_lists(self):
         self.assert_ok(self.run_bin('rmlist', '-a', 'mailman'))

@@ -1,4 +1,4 @@
-data_version: 112
+data_version: 113
 available_languages: en ru
 next_digest_number: 1
 volume: 1

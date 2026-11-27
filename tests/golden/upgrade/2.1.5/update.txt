@@ -32,6 +32,7 @@ Nothing to do.
 Fixing language templates: rich
 
 Updating mailing list: russian
+Recoded <PREFIX>/var/lists/russian/ru/listinfo.html from koi8-r to utf-8
 Updating the held requests database.
 - updating old private mbox file
 Nothing to do.

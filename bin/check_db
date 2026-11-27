@@ -54,13 +54,11 @@ import sys
 import os
 import errno
 import getopt
-import marshal
-import pickle
 
 import paths
 from Mailman import mm_cfg
+from Mailman import Storage
 from Mailman import Utils
-from Mailman.MailList import MailList
 from Mailman.i18n import C_
 
 PROGRAM = sys.argv[0]
@@ -80,15 +78,17 @@ def usage(code, msg=''):
 
 
 def testfile(dbfile):
+    # The file is read as MailList.Load() reads it; a file it cannot
+    # read raises Storage.CorruptDataError.
     if dbfile.endswith('.db') or dbfile.endswith('.db.last'):
-        loadfunc = marshal.load
+        marshalled = True
     elif dbfile.endswith('.pck') or dbfile.endswith('.pck.last'):
-        loadfunc = pickle.load
+        marshalled = False
     else:
         assert 0
-    fp = open(dbfile)
+    fp = open(dbfile, 'rb')
     try:
-        loadfunc(fp)
+        Storage.load_config(fp, marshalled)
     finally:
         fp.close()
 
@@ -120,10 +120,12 @@ def main():
         if not Utils.list_exists(listname):
             print(C_('No list named:'), listname)
             continue
-        mlist = MailList(listname, lock=0)
-        pfile = os.path.join(mlist.fullpath(), 'config.pck')
+        # The list is not loaded: it may have no file that can be read,
+        # and loading replaces an unreadable config.pck.
+        fullpath = os.path.join(mm_cfg.LIST_DATA_DIR, listname)
+        pfile = os.path.join(fullpath, 'config.pck')
         plast = pfile + '.last'
-        dfile = os.path.join(mlist.fullpath(), 'config.db')
+        dfile = os.path.join(fullpath, 'config.db')
         dlast = dfile + '.last'
 
         if verbose:

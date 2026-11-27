@@ -50,11 +50,10 @@ from __future__ import print_function
 import sys
 import getopt
 import pprint
-import pickle
-import marshal
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
+from Mailman import Storage
 from Mailman.i18n import C_
 
 PROGRAM = sys.argv[0]
@@ -115,32 +114,33 @@ def main():
     # Handle dbs
     pp = pprint.PrettyPrinter(indent=4)
     if filetype == 1:
-        load = marshal.load
         typename = 'marshal'
     else:
-        load = pickle.load
         typename = 'pickle'
-    fp = open(filename)
+    # The text of a message goes out with the bytes it came with.
+    sys.stdout.reconfigure(errors='surrogateescape')
+    fp = open(filename, 'rb')
     m = []
     try:
         cnt = 1
         if doprint:
             print(C_('[----- start %(typename)s file -----]'))
-        while True:
-            try:
-                obj = load(fp)
-            except EOFError:
-                if doprint:
-                    print(C_('[----- end %(typename)s file -----]'))
-                break
+        # The values as the file holds them, read without importing
+        # what it names: a byte string that Python 2 stored shows as
+        # bytes.
+        for obj in Storage.load_objects(fp, filetype == 1):
             if doprint:
                 print(C_('<----- start object %(cnt)s ----->'))
+                if isinstance(obj, bytes):
+                    obj = obj.decode('utf-8', 'surrogateescape')
                 if isinstance(obj, str):
                     print(obj)
                 else:
                     pp.pprint(obj)
             cnt += 1
             m.append(obj)
+        if doprint:
+            print(C_('[----- end %(typename)s file -----]'))
     finally:
         fp.close()
     return m

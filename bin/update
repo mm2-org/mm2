@@ -41,19 +41,20 @@ import sys
 import time
 import errno
 import getopt
+import io
 import shutil
-import pickle
-import marshal
 
 import paths
-import email
 import email.errors
 
 from Mailman import mm_cfg
+from Mailman import Errors
 from Mailman import Utils
 from Mailman import MailList
 from Mailman import Message
 from Mailman import Pending
+from Mailman import Storage
+from Mailman import versions
 from Mailman.LockFile import TimeOutError
 from Mailman.i18n import C_
 from Mailman.Queue.Switchboard import Switchboard
@@ -65,6 +66,16 @@ NOTFRESH = -1
 
 LMVFILE = os.path.join(mm_cfg.DATA_DIR, 'last_mailman_version')
 PROGRAM = sys.argv[0]
+# The first release (2.1.19a0) with Romanian and Russian in UTF-8.
+RECODED_SINCE = 0x20113a0
+
+# The lists that were left with a file that cannot be read, once for
+# each time one was counted as an error.
+unread = []
+
+# A list whose config.pck cannot be read is such a list: it is not
+# updated from the older state in config.pck.last.
+MailList.MailList.use_last_config = False
 
 
 
@@ -128,7 +139,7 @@ def move_language_templates(mlist):
         # BAW: get rid of old templates, e.g. admlogin.txt and
         # handle_opts.html
         try:
-            fp = open(os.path.join(mm_cfg.TEMPLATE_DIR, gtemplate))
+            fp = open(os.path.join(mm_cfg.TEMPLATE_DIR, gtemplate), 'rb')
         except IOError as e:
             if e.errno not in (errno.ENOENT, errno.EISDIR): raise
             # No global template or maybe a VCS directory
@@ -138,7 +149,7 @@ def move_language_templates(mlist):
         fp.close()
         # Match against the lists/<list>/* template
         try:
-            fp = open(os.path.join(mlist.fullpath(), gtemplate))
+            fp = open(os.path.join(mlist.fullpath(), gtemplate), 'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
         else:
@@ -148,7 +159,8 @@ def move_language_templates(mlist):
                 os.unlink(os.path.join(mlist.fullpath(), gtemplate))
         # Match against the lists/<list>/*.prev template
         try:
-            fp = open(os.path.join(mlist.fullpath(), gtemplate + '.prev'))
+            fp = open(os.path.join(mlist.fullpath(), gtemplate + '.prev'),
+                      'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
         else:
@@ -158,7 +170,7 @@ def move_language_templates(mlist):
                 os.unlink(os.path.join(mlist.fullpath(), gtemplate + '.prev'))
         # Match against the lists/<list>/en/* templates
         try:
-            fp = open(os.path.join(mlist.fullpath(), 'en', gtemplate))
+            fp = open(os.path.join(mlist.fullpath(), 'en', gtemplate), 'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
         else:
@@ -168,7 +180,7 @@ def move_language_templates(mlist):
                 os.unlink(os.path.join(mlist.fullpath(), 'en', gtemplate))
         # Match against the templates/* template
         try:
-            fp = open(os.path.join(mm_cfg.TEMPLATE_DIR, gtemplate))
+            fp = open(os.path.join(mm_cfg.TEMPLATE_DIR, gtemplate), 'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
         else:
@@ -178,7 +190,8 @@ def move_language_templates(mlist):
                 os.unlink(os.path.join(mm_cfg.TEMPLATE_DIR, gtemplate))
         # Match against the templates/*.prev template
         try:
-            fp = open(os.path.join(mm_cfg.TEMPLATE_DIR, gtemplate + '.prev'))
+            fp = open(os.path.join(mm_cfg.TEMPLATE_DIR, gtemplate + '.prev'),
+                      'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
         else:
@@ -192,7 +205,20 @@ def move_language_templates(mlist):
 
 def dolist(listname):
     errors = 0
-    mlist = MailList.MailList(listname, lock=0)
+    try:
+        mlist = MailList.MailList(listname, lock=0)
+    except Errors.MMCorruptListDatabaseError:
+        return unread_list(listname, 'config.pck')
+    # Loading the list has converted what an earlier release stored.
+    # Stored bytes that are not text in the list's charset are kept, as
+    # surrogate escapes, but somebody has to look at them.
+    charset = Storage.config_charset(mlist.preferred_language)
+    for name in mlist._escaped:
+        print(C_('Warning!  List %(listname)s: %(name)s holds bytes that '
+                 'are not %(charset)s text; they are kept as they are'))
+    oldcharset = mlist._recoded_from
+    for path in mlist._recoded_templates:
+        print(C_('Recoded %(path)s from %(oldcharset)s to utf-8'))
     try:
         mlist.Lock(0.5)
     except TimeOutError:
@@ -223,7 +249,14 @@ def dolist(listname):
 
     # Update the held requests database
     print(C_("""Updating the held requests database."""))
-    mlist._UpdateRecords()
+    try:
+        mlist._UpdateRecords()
+    except Storage.CorruptDataError as e:
+        mlist.Unlock()
+        name = 'request.db'
+        if not os.path.exists(os.path.join(mlist.fullpath(), name)):
+            name = 'request.pck'
+        return unread_list(listname, name, e)
 
     mbox_dir = make_varabs('archives/private/%s.mbox' % (listname))
     mbox_file = make_varabs('archives/private/%s.mbox/%s' % (listname,
@@ -356,7 +389,7 @@ script.
         if os.path.exists(b4_tmpl_dir):
             print(C_("""\
 - This list looks like it might have <= b4 list templates around"""))
-            for f in os.listdir(b4_tmpl_dir):
+            for f in sorted(os.listdir(b4_tmpl_dir)):
                 o_tmpl = os.path.join(b4_tmpl_dir, f)
                 n_tmpl = os.path.join(new_tmpl_dir, f)
                 if os.path.exists(o_tmpl):
@@ -432,7 +465,8 @@ def update_qfiles():
             os.rename(olddbfile, newdbfile)
     # Now update for the Mailman 2.1.5 qfile format.  For every filebase in
     # the qfiles/* directories that has both a .pck and a .db file, pull the
-    # data out and re-queue them.
+    # data out and re-queue them.  So are the entries of Python 2; an entry
+    # in today's format is left as it is.
     for dirname in os.listdir(mm_cfg.QUEUE_DIR):
         dirpath = os.path.join(mm_cfg.QUEUE_DIR, dirname)
         if dirpath == mm_cfg.BADQUEUE_DIR:
@@ -451,9 +485,16 @@ def update_qfiles():
                 # .pck or .msg message files.
                 if ext not in ('.pck', '.msg'):
                     continue
-                msg, data = dequeue(filebase)
+                if ext == '.pck' and is_current(filepath):
+                    continue
+                old = []
+                msg, data = dequeue(filebase, old)
                 if msg is not None and data is not None:
                     sb.enqueue(msg, data)
+                # Not before the entry is queued again: a run that ends
+                # in between loses no message.
+                for path in old:
+                    os.unlink(path)
         except EnvironmentError as e:
             if e.errno != errno.ENOTDIR:
                 raise
@@ -463,8 +504,11 @@ def update_qfiles():
 
 # Implementations taken from the pre-2.1.5 Switchboard
 def ext_read(filename):
-    fp = open(filename)
-    d = marshal.load(fp)
+    fp = open(filename, 'rb')
+    try:
+        d = Storage.queue_metadata_from_raw(Storage.load_marshal(fp))
+    finally:
+        fp.close()
     # Update from version 2 files
     if d.get('version', 0) == 2:
         del d['filebase']
@@ -479,11 +523,34 @@ def ext_read(filename):
             # environment.  This may not be strictly necessary since we
             # know they are floats, but it can't hurt.
             d[attr] = eval(sval, {'__builtins__': {}})
-    fp.close()
     return d
 
 
-def dequeue(filebase):
+def unreadable(path, error):
+    # A file that cannot be read is left where it is.
+    print(C_('Warning!  Cannot read %(path)s, leaving it in place: '
+             '%(error)s'))
+
+
+def unread_list(listname, name, error='see logs/error'):
+    # A list with a file that cannot be read is left as it is, and the
+    # upgrade goes on with the next one.  Returns the number of errors.
+    unreadable(os.path.join(mm_cfg.LIST_DATA_DIR, listname, name), error)
+    unread.append(listname)
+    return 1
+
+
+def is_current(pckfile):
+    # Is this the queue entry that Switchboard.enqueue() writes now?
+    try:
+        with open(pckfile, 'rb') as fp:
+            data = Storage.load_queue_entry(fp)[1]
+    except (EnvironmentError, Storage.CorruptDataError):
+        return False
+    return data.get('version') == mm_cfg.QFILE_SCHEMA_VERSION
+
+
+def dequeue(filebase, old):
     # Calculate the .db and .msg filenames from the given filebase.
     msgfile = os.path.join(filebase + '.msg')
     pckfile = os.path.join(filebase + '.pck')
@@ -491,16 +558,20 @@ def dequeue(filebase):
     # Now we are going to read the message and metadata for the given
     # filebase.  We want to read things in this order: first, the metadata
     # file to find out whether the message is stored as a pickle or as
-    # plain text.  Second, the actual message file.  However, we want to
-    # first unlink the message file and then the .db file, because the
-    # qrunner only cues off of the .db file
+    # plain text.  Second, the actual message file.  Neither is unlinked
+    # here: the files that were read are added to old, first the message
+    # file and then the .db file, because the qrunner only cues off of the
+    # .db file, and the caller unlinks them.
     msg = None
     try:
         data = ext_read(dbfile)
-        os.unlink(dbfile)
     except EnvironmentError as e:
         if e.errno != errno.ENOENT: raise
         data = {}
+        dbfile = None
+    except Storage.CorruptDataError as e:
+        unreadable(dbfile, e)
+        return None, None
     # Between 2.1b4 and 2.1b5, the `rejection-notice' key in the metadata
     # was renamed to `rejection_notice', since dashes in the keys are not
     # supported in METAFMT_ASCII.
@@ -510,25 +581,32 @@ def dequeue(filebase):
     msgfp = None
     try:
         try:
-            msgfp = open(pckfile)
-            msg = pickle.load(msgfp)
+            msgfp = open(pckfile, 'rb')
+            # The first pickle of a queue entry is read as a held
+            # message is: the message object or its text.
+            msg = Storage.load_held_message(msgfp)
             if not data:
                 # There was no .db file. Is this a post 2.1.5 .pck?
+                end = msgfp.tell()
                 try:
-                    data = pickle.load(msgfp)
-                except EOFError:
-                    pass
-            os.unlink(pckfile)
+                    data = Storage.queue_metadata_from_raw(
+                        Storage.load_pickle(msgfp))
+                except Storage.CorruptDataError:
+                    # Nothing after the message: there is no metadata.
+                    if os.fstat(msgfp.fileno()).st_size > end:
+                        raise
+            old.append(pckfile)
         except EnvironmentError as e:
             if e.errno != errno.ENOENT: raise
             msgfp = None
             try:
-                msgfp = open(msgfile)
-                msg = email.message_from_file(msgfp, Message.Message)
-                os.unlink(msgfile)
+                msgfp = open(msgfile, 'rb')
+                msg = Message.message_from_bytes(msgfp.read())
+                old.append(msgfile)
             except EnvironmentError as e:
                 if e.errno != errno.ENOENT: raise
-            except (email.errors.MessageParseError, ValueError) as e:
+            except (email.errors.MessageParseError, ValueError,
+                    LookupError) as e:
                 # This message was unparsable, most likely because its
                 # MIME encapsulation was broken.  For now, there's not
                 # much we can do about it.
@@ -544,13 +622,18 @@ def dequeue(filebase):
                 else:
                     os.unlink(msgfile)
                 msg = data = None
-        except EOFError:
+        except Storage.CorruptDataError as e:
+            if os.fstat(msgfp.fileno()).st_size:
+                unreadable(pckfile, e)
+                return None, None
             # For some reason the pckfile was empty.  Just delete it.
             print(C_('Warning!  Deleting empty .pck file: %(pckfile)s'))
             os.unlink(pckfile)
     finally:
         if msgfp:
             msgfp.close()
+    if dbfile:
+        old.append(dbfile)
     return msg, data
 
 
@@ -558,29 +641,48 @@ def dequeue(filebase):
 def update_pending():
     file20 = os.path.join(mm_cfg.DATA_DIR, 'pending_subscriptions.db')
     file214 = os.path.join(mm_cfg.DATA_DIR, 'pending.pck')
-    db = None
+    db = raw214 = None
+    errors = 0
+    # A file that cannot be read is kept.
+    kept = []
     # Try to load the Mailman 2.0 file
     try:
-        fp = open(file20)
+        fp = open(file20, 'rb')
     except IOError as e:
         if e.errno != errno.ENOENT: raise
     else:
         print(C_('Updating Mailman 2.0 pending_subscriptions.db database'))
-        db = marshal.load(fp)
-        # Convert to the pre-Mailman 2.1.5 format
-        db = Pending._update(db)
+        try:
+            try:
+                db = Storage.load_pending_subscriptions(fp)
+            finally:
+                fp.close()
+        except Storage.CorruptDataError as e:
+            unreadable(file20, e)
+            kept.append(file20)
+        else:
+            # Convert to the pre-Mailman 2.1.5 format
+            db = Pending._update(db)
     if db is None:
         # Try to load the Mailman 2.1.x where x < 5, file
         try:
-            fp = open(file214)
+            fp = open(file214, 'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
         else:
             print(C_('Updating Mailman 2.1.4 pending.pck database'))
-            db = pickle.load(fp)
+            try:
+                try:
+                    raw214 = fp.read()
+                finally:
+                    fp.close()
+                db = Storage.load_pending(io.BytesIO(raw214))
+            except Storage.CorruptDataError as e:
+                unreadable(file214, e)
+                kept.append(file214)
     if db is None:
         print(C_('Nothing to do.'))
-        return
+        return errors
     # Now upgrade the database to the 2.1.5 format.  Each list now has its own
     # pending.pck file, but only the RE_ENABLE operation actually recorded the
     # listname in the request.  For the SUBSCRIPTION, UNSUBSCRIPTION, and
@@ -623,28 +725,41 @@ def update_pending():
     # requests.  Note that this will reset all the expiration dates, but that
     # should be fine.
     for listname in Utils.list_names():
-        mlist = MailList.MailList(listname)
+        try:
+            mlist = MailList.MailList(listname)
+        except Errors.MMCorruptListDatabaseError:
+            errors += unread_list(listname, 'config.pck')
+            continue
         # This is not the most efficient way to do this because it loads and
         # saves the pending.pck file each time. :(
+        name = 'request.pck'
         try:
+            # Request ids are per list, and a subscription or an
+            # unsubscription awaiting approval has one too: only a held
+            # message with the id is a match.
+            held = mlist.GetHeldMessageIds()
+            name = 'pending.pck'
             for cookie, data in reenables_by_list.get(listname, []):
                 mlist.pend_repend(cookie, data)
             for id, (cookie, data) in list(holds_by_id.items()):
-                try:
-                    rec = mlist.GetRecord(id)
-                except KeyError:
-                    # Not for this list
-                    pass
-                else:
+                if id in held:
                     mlist.pend_repend(cookie, data)
                     del holds_by_id[id]
+            # The full name of a subscriber is text in the charset this
+            # list had when 2.1.4 or earlier wrote the file: every list
+            # was below data_version 108 then.
+            named = db
+            if raw214 is not None:
+                named = Storage.load_pending(
+                    io.BytesIO(raw214), mlist.preferred_language,
+                    data_version=0)
             for addr, recs in subs_by_address.items():
                 # We shouldn't have a subscription confirmation if the address
                 # is already a member of the mailing list.
                 if mlist.isMember(addr):
                     continue
                 for cookie, data in recs:
-                    mlist.pend_repend(cookie, data)
+                    mlist.pend_repend(cookie, named[cookie])
             for addr, recs in addrops_by_address.items():
                 # We shouldn't have unsubscriptions or change of address
                 # requests for addresses which aren't members of the list.
@@ -653,19 +768,46 @@ def update_pending():
                 for cookie, data in recs:
                     mlist.pend_repend(cookie, data)
             mlist.Save()
+        except Storage.CorruptDataError as e:
+            errors += unread_list(listname, name, e)
         finally:
             mlist.Unlock()
-    try:
-        os.unlink(file20)
-    except OSError as e:
-        if e.errno != errno.ENOENT: raise
-    try:
-        os.unlink(file214)
-    except OSError as e:
-        if e.errno != errno.ENOENT: raise
+    if errors:
+        # What is pending for the lists that were left is only in here.
+        kept += [file20, file214]
+    for path in (file20, file214):
+        if path in kept:
+            continue
+        try:
+            os.unlink(path)
+        except OSError as e:
+            if e.errno != errno.ENOENT: raise
+    return errors
 
 
 
+def recode_site_templates():
+    # Mailman 2.1.18 and older wrote Romanian and Russian in their old
+    # charsets; the templates of a list are recoded with its
+    # configuration (versions.RecodeTemplates()).  A later release left
+    # its site's templates as they were, so nothing says which they are.
+    if lastversion >= RECODED_SINCE:
+        return
+    try:
+        dirs = sorted(os.listdir(mm_cfg.TEMPLATE_DIR))
+    except OSError:
+        return
+    for lang in sorted(Storage._OLD_CHARSETS):
+        oldcharset = Storage._old_charset(lang, 0)
+        if not oldcharset:
+            continue
+        for d in dirs:
+            for path in versions.recode_templates(
+                    os.path.join(mm_cfg.TEMPLATE_DIR, d, lang), oldcharset):
+                print(C_('Recoded %(path)s from %(oldcharset)s to utf-8'))
+
+
+
 def main():
     errors = 0
     # get rid of old stuff
@@ -677,6 +819,7 @@ def main():
                 'scripts/mailowner', 'mail/wrapper', 'Mailman/pythonlib',
                 'cgi-bin/archives', 'Mailman/MailCommandHandler'):
         remove_old_sources(mod)
+    recode_site_templates()
     listnames = Utils.list_names()
     if not listnames:
         print(C_('no lists == nothing to do, exiting'))
@@ -693,24 +836,41 @@ If your archives are big, this could take a minute or two..."""))
                 "%s/public_html/archives" % mm_cfg.PREFIX):
             archive_path_fixer("", dirpath, dirnames + filenames)
         print(C_('done'))
-    for listname in listnames:
+    for listname in sorted(listnames):
         print(C_('Updating mailing list: %(listname)s'))
         errors = errors + dolist(listname)
         print()
     print(C_('Updating Usenet watermarks'))
     wmfile = os.path.join(mm_cfg.DATA_DIR, 'gate_watermarks')
     try:
-        fp = open(wmfile)
+        fp = open(wmfile, 'rb')
     except IOError:
         print(C_('- nothing to update here'))
+        d = None
     else:
-        d = marshal.load(fp)
-        fp.close()
+        try:
+            try:
+                d = Storage.load_marshal(fp)
+            finally:
+                fp.close()
+            if not isinstance(d, dict):
+                raise Storage.CorruptDataError('not a dict')
+        except Storage.CorruptDataError as e:
+            unreadable(wmfile, e)
+            d = None
+    if d is not None:
+        # The list names are Python 2 str (bytes here).
+        d = dict((k.decode('ascii', 'surrogateescape')
+                  if isinstance(k, bytes) else k, v) for k, v in d.items())
         for listname in d.keys():
             if listname not in listnames:
                 # this list no longer exists
                 continue
-            mlist = MailList.MailList(listname, lock=0)
+            try:
+                mlist = MailList.MailList(listname, lock=0)
+            except Errors.MMCorruptListDatabaseError:
+                errors += unread_list(listname, 'config.pck')
+                continue
             try:
                 mlist.Lock(0.5)
             except TimeOutError:
@@ -730,7 +890,7 @@ If your archives are big, this could take a minute or two..."""))
     # In Mailman 2.1, the pending database format and file name changed, but
     # in Mailman 2.1.5 it changed again.  This should update all existing
     # files to the 2.1.5 format.
-    update_pending()
+    errors += update_pending()
     # In Mailman 2.1, the qfiles directory has a different structure and a
     # different content.  Also, in Mailman 2.1.5 we collapsed the message
     # files from separate .msg (pickled Message objects) and .db (marshalled
@@ -806,13 +966,13 @@ This is probably not safe.
 Exiting."""))
         sys.exit(1)
     print(C_('Upgrading from version %(hexlversion)s to %(hextversion)s'))
-    errors = main()
+    errors = main() or 0
     if not errors:
         # Record the version we just upgraded to
         fp = open(LMVFILE, 'w')
         fp.write(hex(mm_cfg.HEX_VERSION) + '\n')
         fp.close()
-    else:
+    if errors > len(unread):
         lockdir = mm_cfg.LOCK_DIR
         print(C_('''\
 
@@ -824,4 +984,15 @@ Mailman was still active when you upgraded, or there were stale locks in the
 
 You must put Mailman into a quiescent state and remove all stale locks, then
 re-run "make update" manually.  See the INSTALL and UPGRADE files for details.
+'''))
+    if unread:
+        names = ', '.join(sorted(set(unread)))
+        print(C_('''\
+
+ERROR:
+
+Files of these lists could not be read: %(names)s
+
+The lists were not updated completely.  Repair or remove the files named in
+the warnings above, then re-run "make update" manually.
 '''))

@@ -12,8 +12,9 @@ the snapshot holds from its manifest, and with the mixins for what
 differs between releases: the charset of Russian (``Koi8RussianTests``,
 ``Utf8RussianTests``), what bin/update does to the queued message
 (``QueueUpdateTests``, ``QueueDeliveredTests``), the site-wide pending
-database of the releases before 2.1.5 (``SitePendingTests``) and data of
-the release under test, which needs no update (``CurrentDataTests``).
+database of the releases before 2.1.5 (``SitePendingTests``) and data
+that carries the version of the release under test, so that bin/update
+sees nothing to do (``CurrentDataTests``).
 
 Goldens are under tests/golden/upgrade/<release>/.  Values that change
 when a snapshot is regenerated are masked: times, cookies, queue file
@@ -32,6 +33,7 @@ import binascii
 import hashlib
 import io
 import os
+import pickle
 import re
 import unittest
 
@@ -66,6 +68,35 @@ MEMBER_VARIANTS = [
     ['-f', '-p'], ['-r'], ['--digest'], ['--digest=mime'], ['--digest=plain'],
     ['--nomail'], ['--nomail=byuser'], ['--nomail=byadmin'],
     ['--nomail=bybounce'], ['--nomail=enabled'], ['-m'], ['-i'], ['-u']]
+
+
+
+class _Stub(object):
+    def __init__(self, *args):
+        pass
+
+
+
+class _Unpickler(pickle.Unpickler):
+    """Reads a file of Mailman without Mailman: an instance of any class
+    becomes a _Stub with its attributes."""
+
+    def find_class(self, module, name):
+        return _Stub
+
+
+
+def bytes_in(value):
+    """The byte strings in a value read by _Unpickler."""
+    if isinstance(value, bytes):
+        return [value]
+    if isinstance(value, dict):
+        value = list(value.keys()) + list(value.values())
+    elif isinstance(value, _Stub):
+        value = list(value.__dict__.values())
+    if isinstance(value, (list, tuple)):
+        return [b for item in value for b in bytes_in(item)]
+    return []
 
 
 
@@ -173,6 +204,89 @@ class UpgradeTests(object):
             self.assertEqual((self.config_text(l), self.dump_state(l)),
                              before[l], l)
 
+    def test_stored_files_are_converted(self):
+        # bin/update leaves the configuration, the pending and the
+        # requests database of every list as pickles of Python 3 with
+        # today's versions and no byte string of Python 2 (the message
+        # of a bounce probe is stored as bytes); the held messages are
+        # not rewritten.
+        held = dict((name, self.snapshot_file(name))
+                    for name in self.manifest()[1]
+                    if name.startswith('data/heldmsg-'))
+        self.assertTrue(held)
+        self.assert_ok(self.run_update('--force'))
+        for listname in self.lists():
+            # A list that never pended anything has no pending.pck.
+            stored = {'pending.pck': {'version': 3}}
+            for name in ('config.pck', 'pending.pck', 'request.pck'):
+                path = os.path.join(env.VAR, 'lists', listname, name)
+                if name in stored and not os.path.exists(path):
+                    continue
+                with open(path, 'rb') as f:
+                    self.assertEqual(f.read(2), b'\x80\x04', path)
+                    f.seek(0)
+                    stored[name] = _Unpickler(f).load()
+            self.assertEqual(stored['config.pck']['data_version'], 113)
+            self.assertEqual(stored['pending.pck']['version'], 3)
+            self.assertEqual(stored['request.pck']['version'], (0, 2))
+            self.assertEqual(bytes_in(stored['config.pck']), [], listname)
+            self.assertEqual(bytes_in(stored['request.pck']), [], listname)
+            probes = [v[2] for v in stored['pending.pck'].values()
+                      if isinstance(v, tuple) and v[:1] == ('P',)]
+            self.assertEqual(sorted(bytes_in(stored['pending.pck'])),
+                             sorted(probes), listname)
+        for name, data in held.items():
+            with open(os.path.join(env.VAR, name), 'rb') as f:
+                self.assertEqual(f.read(), data, name)
+        self.assertEqual(self.log('error'), u'')
+
+    def test_dumpdb_reads_old_and_new_files(self):
+        # Every pickle and marshal file of the snapshot, and what
+        # bin/update makes of them.
+        def dump(path, *args):
+            res = self.run_bin('dumpdb', *(args + (path,)))
+            self.assertEqual((res.rc, res.err), (0, u''), path)
+            self.assertIn(u'<----- start object 1 ----->\n', res.out, path)
+            self.assertTrue(res.out.endswith(u' file -----]\n'), path)
+            return res.out
+        old = sorted(name for name in self.manifest()[1]
+                     if name.endswith(('.pck', '.db')))
+        for kind in ('lists/russian/config.', 'lists/rich/request.',
+                     'qfiles/shunt/', 'data/heldmsg-', 'archives/private/'):
+            self.assertTrue([n for n in old if n.startswith(kind)], kind)
+        for name in old:
+            dump(os.path.join(env.VAR, name))
+        # A byte string of Python 2 shows as bytes, the text it became
+        # as text.
+        config = [n for n in old if n.startswith('lists/russian/config.')][0]
+        description = SC.RUSSIAN['description']
+        shown = dump(os.path.join(env.VAR, config))
+        self.assertIn(u"b'description': b'", shown)
+        self.assertNotIn(description, shown)
+        self.assert_ok(self.run_update('--force'))
+        new = []
+        for top in ('lists', 'data', 'qfiles'):
+            for root, dirs, files in os.walk(os.path.join(env.VAR, top)):
+                new.extend(os.path.join(root, name) for name in files
+                           if name.endswith(('.pck', '.db')))
+        self.assertGreaterEqual(len(new), 3 * len(self.lists()))
+        for path in new:
+            dump(path)
+        shown = dump(os.path.join(env.VAR, 'lists', 'russian', 'config.pck'))
+        self.assertIn(u"'description': '%s'" % description, shown)
+        self.assertNotIn(u"b'", shown)
+        # A file that cannot be read ends in a traceback, as it always
+        # did.
+        path = os.path.join(env.VAR, 'lists', 'russian', 'config.pck')
+        with open(path, 'rb') as f:
+            data = f.read()
+        with open(path + '.cut', 'wb') as f:
+            f.write(data[:len(data) // 2])
+        res = self.run_bin('dumpdb', '-p', path + '.cut')
+        self.assertNotEqual(res.rc, 0)
+        self.assertIn(u'CorruptDataError', res.err)
+        self.assertEqual(self.log('error'), u'')
+
     def list_files_digest(self):
         """{path: sha1} of every file under var/lists."""
         found = {}
@@ -235,19 +349,16 @@ class UpgradeTests(object):
         state = self.dump_state('russian')
         for addr, name, flags, password in SC.CLI_MEMBERS['russian']:
             self.assertIn(u'  %s name=%s ' % (addr, name), state)
-        # A Python 2 fact (name_type, as in the options page tests):
-        # those names stay byte strings, now UTF-8 (recoded from KOI8-R
-        # where the release used it), while the names that the scenario
-        # stored the way the mass subscription page does (through
-        # Utils.canonstr) are text.
-        for addr, name, flags, password in SC.CLI_MEMBERS['russian']:
+        # Those names (byte strings in KOI8-R where the release used
+        # it) and the names that the scenario stored the way the mass
+        # subscription page does (as unicode) are the same text now.
+        names = [m[:2] for m in SC.CLI_MEMBERS['russian']] + [
+            m[:2] for m in SC.MEMBERS['russian']]
+        for addr, name in names:
             info = self.member_info('russian', addr)
             self.assertEqual(info['name_type'], 'str', addr)
             self.assertEqual(info['name_hex'], to_text(
                 binascii.hexlify(name.encode('utf-8'))), addr)
-        for addr, name, lang, flags, password in SC.MEMBERS['russian']:
-            self.assertEqual(self.member_info('russian', addr)['name_type'],
-                             'unicode', addr)
         # The bounce probe still waits, where the release sent one.
         self.assertEqual(u'> P (grace@example.com, ' in
                          self.dump_state('rich'),
@@ -581,29 +692,23 @@ class UpgradeTests(object):
 
 class Koi8RussianTests(object):
     """For a snapshot whose release kept Russian in KOI8-R (up to 2.1.18):
-    the list's own templates are not recoded (see KNOWN-BUGS)."""
+    the list's own templates are recoded with its settings."""
 
-    def test_russian_listinfo_template_keeps_old_charset(self):
-        # See KNOWN-BUGS, "bin/update does not recode the templates of a
-        # list whose charset changed": the page is sent as UTF-8, but the
-        # list's own template is still KOI8-R.
+    def test_russian_listinfo_template_is_recoded(self):
         self.assertEqual(self.old_charset('ru'), 'koi8-r')
+        template = os.path.join(env.VAR, 'lists', 'russian', 'ru',
+                                'listinfo.html')
+        with open(template, 'rb') as f:
+            self.assertRaises(UnicodeDecodeError, f.read().decode, 'utf-8')
         self.upgrade()
+        with open(template, 'rb') as f:
+            self.assertIn(SC.RUSSIAN['listinfo'], f.read().decode('utf-8'))
         page = self.request('listinfo', 'russian')
         self.assertEqual(page.status, 200)
         self.assertIn('charset=utf-8', page.header('Content-Type'))
-        self.assertIn(SC.RUSSIAN['listinfo'].encode('koi8-r'), page.body)
-        # The list's settings, which bin/update recoded, are UTF-8.
-        self.assertIn(SC.RUSSIAN['description'].encode('utf-8'), page.body)
-        self.assertRaises(UnicodeDecodeError, page.body.decode, 'utf-8')
-
-    @unittest.expectedFailure
-    def test_russian_listinfo_template_is_recoded(self):
-        # See KNOWN-BUGS, "bin/update does not recode the templates of a
-        # list whose charset changed".
-        self.upgrade()
-        page = self.request('listinfo', 'russian')
-        self.assertIn(SC.RUSSIAN['listinfo'], page.body.decode('utf-8'))
+        text = page.body.decode('utf-8')
+        self.assertIn(SC.RUSSIAN['listinfo'], text)
+        self.assertIn(SC.RUSSIAN['description'], text)
 
 
 
@@ -668,8 +773,9 @@ class QueueUpdateTests(object):
 
 
 class CurrentDataTests(object):
-    """For a snapshot written by the release under test: bin/update has
-    nothing to do and the data is used as it is."""
+    """For a snapshot that carries the version of the release under test:
+    bin/update sees nothing to do, and each list is converted when it is
+    first loaded."""
 
     def test_loads_without_update(self):
         lmv = os.path.join(env.VAR, 'data', 'last_mailman_version')
@@ -683,17 +789,23 @@ class CurrentDataTests(object):
         self.assertEqual(self.list_files_digest(), before)
         with io.open(lmv) as f:
             self.assertEqual(f.read().strip(), self.current_hex())
-        # The tools work on the data as it is (the lists are not
-        # upgraded when loaded: their data_version is current).
+        # The first tool that loads a list converts it, with its
+        # pending and requests databases.
         for listname in self.lists():
             state = self.dump_state(listname)
-            self.assertIn(u'data_version: %s\n' % self.manifest()[0][
-                'data_version'], state)
+            self.assertNotEqual(self.manifest()[0]['data_version'], '113')
+            self.assertIn(u'data_version: 113\n', state)
             self.assertTrue(self.config_text(listname))
             res = self.run_bin('list_members', listname)
             self.assert_ok(res)
             self.assertTrue(res.out.strip(), listname)
-        self.assertEqual(self.list_files_digest(), before)
+            for name in ('config.pck', 'pending.pck', 'request.pck'):
+                path = os.path.join(env.VAR, 'lists', listname, name)
+                if name == 'pending.pck' and not os.path.exists(path):
+                    continue
+                with open(path, 'rb') as f:
+                    self.assertEqual(f.read(2), b'\x80\x04',
+                                     (listname, name))
         self.assertEqual(self.log('error'), u'')
 
 
