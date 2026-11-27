@@ -29,4 +29,4 @@ from Mailman.Gui.Language import Language
 from Mailman.Gui.ContentFilter import ContentFilter
 
 # Don't export this symbol outside the package
-del GUIBase
+del GUIBase  # type: ignore[name-defined]

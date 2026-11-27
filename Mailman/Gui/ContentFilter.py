@@ -17,20 +17,28 @@
 
 """GUI component managing the content filtering options."""
 
+from __future__ import annotations
+
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman.i18n import _
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 NL = '\n'
 
 
 
 class ContentFilter(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'contentfilter', _('Content&nbsp;filtering')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'contentfilter':
             return None
         WIDTH = mm_cfg.TEXTFIELDWIDTH
@@ -153,7 +161,8 @@ class ContentFilter(GUIBase):
              administrator.""")),
             ]
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         if property in ('filter_mime_types', 'pass_mime_types'):
             types = []
             for spectype in [s.strip() for s in val.splitlines()]:
@@ -188,7 +197,8 @@ class ContentFilter(GUIBase):
         else:
             GUIBase._setValue(self, mlist, property, val, doc)
 
-    def getValue(self, mlist, kind, property, params):
+    def getValue(self, mlist: MailList, kind: int, property: str,
+                 params: Any) -> str | None:
         if property == 'filter_mime_types':
             return NL.join(mlist.filter_mime_types)
         if property == 'pass_mime_types':

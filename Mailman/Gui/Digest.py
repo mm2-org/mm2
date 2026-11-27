@@ -16,12 +16,19 @@
 
 """Administrative GUI for digest deliveries."""
 
+from __future__ import annotations
+
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman.i18n import _
 
 # Intra-package import
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 # Common b/w nondigest and digest headers & footers.  Personalizations may add
 # to this.
@@ -32,15 +39,16 @@ ALLOWEDS = ('real_name', 'list_name', 'host_name', 'web_page_url',
 
 
 class Digest(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'digest', _('Digest options')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'digest':
             return None
         WIDTH = mm_cfg.TEXTFIELDWIDTH
 
-        info = [
+        info: list[Any] = [
             _("Batched-delivery digest characteristics."),
 
             ('digestable', mm_cfg.Toggle, (_('No'), _('Yes')), 1,
@@ -136,7 +144,8 @@ class Digest(GUIBase):
 
         return info
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         # Watch for the special, immediate action attributes
         if property == '_new_volume' and val:
             mlist.bump_digest_volume()

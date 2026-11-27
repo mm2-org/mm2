@@ -17,6 +17,8 @@
 
 """Base class for all web GUI components."""
 
+from __future__ import annotations
+
 import re
 
 from Mailman import mm_cfg
@@ -24,6 +26,13 @@ from Mailman import Utils
 from Mailman import Errors
 from Mailman import Storage
 from Mailman.i18n import _
+from collections.abc import Callable, Sequence
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.Cgi.Form import FieldStorage
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 NL = '\n'
 BADJOINER = '</code>, <code>'
@@ -35,7 +44,12 @@ class GUIBase:
     # GUI components won't need to override anything, but some may want to
     # override _setValue() to provide some specialized processing for some
     # attributes.
-    def _getValidValue(self, mlist, property, wtype, val):
+    # Defined by the components that have configuration variables; MailList
+    # looks it up with hasattr(), so it is declared here for mypy only.
+    GetConfigInfo: Callable[[MailList, str, str | None], list[Any] | None]
+
+    def _getValidValue(self, mlist: MailList, property: str, wtype: int,
+                       val: Any) -> Any:
         # Coerce and validate the new value.
         #
         # Radio buttons and boolean toggles both have integral type
@@ -109,7 +123,7 @@ class GUIBase:
             # truncate the value to an int.
             if isinstance(val, float):
                 return val
-            num = -1
+            num: int | float = -1
             try:
                 num = int(val)
             except ValueError:
@@ -136,17 +150,21 @@ class GUIBase:
         # Should never get here
         assert 0, 'Bad gui widget type: %s' % wtype
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         # Set the value, or override to take special action on the property
         if not property.startswith('_') and getattr(mlist, property) != val:
             setattr(mlist, property, val)
 
-    def _postValidate(self, mlist, doc):
+    def _postValidate(self, mlist: MailList, doc: Document) -> None:
         # Validate all the attributes for this category
         pass
 
-    def handleForm(self, mlist, category, subcat, cgidata, doc):
-        for item in self.GetConfigInfo(mlist, category, subcat):
+    def handleForm(self, mlist: MailList, category: str, subcat: str | None,
+                   cgidata: FieldStorage, doc: Document) -> None:
+        info = self.GetConfigInfo(mlist, category, subcat)
+        assert info is not None
+        for item in info:
             # Skip descriptions and legacy non-attributes
             if not isinstance(item, tuple) or len(item) < 5:
                 continue
@@ -158,14 +176,14 @@ class GUIBase:
             #
             # The property may be uploadable...
             uploadprop = property + '_upload'
-            if uploadprop in cgidata and cgidata[uploadprop].value:
-                val = cgidata[uploadprop].value
+            if uploadprop in cgidata and cgidata[uploadprop].value:  # type: ignore[union-attr]
+                val = cgidata[uploadprop].value  # type: ignore[union-attr]
             elif property not in cgidata:
                 continue
             elif isinstance(cgidata[property], list):
-                val = [x.value for x in cgidata[property]]
+                val = [x.value for x in cgidata[property]]  # type: ignore[union-attr]
             else:
-                val = cgidata[property].value
+                val = cgidata[property].value  # type: ignore[union-attr]
             # Where the configuration holds no text (addresses, regexps,
             # host names, ...) it holds the bytes the browser sent.
             if Storage.CONFIG_SCHEMA.get(property) is Storage.ASCII:
@@ -185,7 +203,7 @@ class GUIBase:
                 doc.addError(_('Invalid value for variable: %(property)s'))
             # This is the parent of MMBadEmailError and MMHostileAddress
             except Errors.EmailAddressError as error:
-                error = Utils.websafe(str(error))
+                error = Utils.websafe(str(error))  # type: ignore[assignment]
                 doc.addError(
                     _('Bad email address for option %(property)s: %(error)s'))
             else:
@@ -196,7 +214,9 @@ class GUIBase:
         self._postValidate(mlist, doc)
 
     # Convenience method for handling $-string attributes
-    def _convertString(self, mlist, property, alloweds, val, doc):
+    def _convertString(self, mlist: MailList, property: str,
+                       alloweds: Sequence[str], val: str,
+                       doc: Document) -> str:
         # Is the list using $-strings?
         dollarp = getattr(mlist, 'use_dollar_strings', 0)
         if dollarp:

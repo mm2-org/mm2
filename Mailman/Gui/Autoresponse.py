@@ -16,10 +16,17 @@
 
 """Administrative GUI for the autoresponder."""
 
+from __future__ import annotations
+
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman.i18n import _
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 # These are the allowable string substitution variables
 ALLOWEDS = ('listname', 'listurl', 'requestemail', 'adminemail', 'owneremail')
@@ -27,10 +34,11 @@ ALLOWEDS = ('listname', 'listurl', 'requestemail', 'adminemail', 'owneremail')
 
 
 class Autoresponse(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'autoreply', _('Auto-responder')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'autoreply':
             return None
         WIDTH = mm_cfg.TEXTFIELDWIDTH
@@ -85,7 +93,8 @@ box, or you can specify a file on your local system to upload as the text."""),
              every message).''')),
             ]
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         # Handle these specially because we may need to convert to/from
         # external $-string representation.
         if property in ('autoresponse_postings_text',

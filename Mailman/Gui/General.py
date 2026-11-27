@@ -17,6 +17,8 @@
 
 """MailList mixin class managing the general options."""
 
+from __future__ import annotations
+
 import re
 
 
@@ -26,16 +28,21 @@ from Mailman import Errors
 from Mailman.i18n import _
 from Mailman.htmlformat import Document
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
 
 OPTIONS = ('hide', 'ack', 'notmetoo', 'nodupes')
 
 
 
 class General(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'general', _('General Options')
 
-    def GetConfigInfo(self, mlist, category, subcat):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None) -> list[Any] | None:
         if category != 'general':
             return None
         WIDTH = mm_cfg.TEXTFIELDWIDTH
@@ -526,7 +533,8 @@ class General(GUIBase):
 
         return rtn
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         if property == 'real_name' and \
                Utils.lower_ascii(val) != \
                Utils.lower_ascii(mlist.internal_name()):
@@ -584,7 +592,7 @@ mlist.info.
             GUIBase._setValue(self, mlist, property, val, doc)
 
 
-    def _postValidate(self, mlist, doc):
+    def _postValidate(self, mlist: MailList, doc: Document) -> None:
         if not mlist.reply_to_address.strip() and \
                mlist.reply_goes_to_list == 2:
             # You can't go to an explicit address that is blank
@@ -593,7 +601,8 @@ mlist.info.
             mlist.reply_to_address = ''
             mlist.reply_goes_to_list = 0
 
-    def getValue(self, mlist, kind, varname, params):
+    def getValue(self, mlist: MailList, kind: int, varname: str,
+                 params: Any) -> str | None:
         if varname != 'subject_prefix':
             return None
         # The subject_prefix may be Unicode

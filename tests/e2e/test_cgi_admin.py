@@ -96,11 +96,12 @@ def gui_pages_from_source():
             continue
         with io.open(os.path.join(GUI_DIR, name), encoding='utf-8') as f:
             text = f.read()
-        m = re.search(r"def GetConfigCategory\(self\):\s+return '(\w+)'",
-                      text)
+        m = re.search(r"def GetConfigCategory\(self\)[^\n]*:"
+                      r"\s+return '(\w+)'", text)
         if m:
             categories.add(m.group(1))
-        m = re.search(r'def GetConfigSubCategories\(self, category\):'
+        m = re.search(r'def GetConfigSubCategories'
+                      r'\(self, category[^)]*\)[^\n]*:'
                       r'\s+if category == \'(\w+)\':(.*?)\n    def ',
                       text + '\n    def ', re.S)
         if m:

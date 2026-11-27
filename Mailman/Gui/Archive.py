@@ -14,17 +14,24 @@
 # along with this program; if not, write to the Free Software 
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
+from __future__ import annotations
+
 from Mailman import mm_cfg
 from Mailman.i18n import _
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
 
 
 
 class Archive(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'archive', _('Archiving Options')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'archive':
             return None
         return [

@@ -14,18 +14,26 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
+from __future__ import annotations
+
 from Mailman import mm_cfg
 from Mailman.i18n import _
 from Mailman.mm_cfg import days
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 
 
 class Bounce(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'bounce', _('Bounce processing')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'bounce':
             return None
         return [
@@ -171,7 +179,8 @@ class Bounce(GUIBase):
 
             ]
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         # Do value conversion from web representation to internal
         # representation.
         try:
@@ -197,7 +206,8 @@ class Bounce(GUIBase):
             return
         GUIBase._setValue(self, mlist, property, val, doc)
 
-    def getValue(self, mlist, kind, varname, params):
+    def getValue(self, mlist: MailList, kind: int, varname: str,
+                 params: Any) -> int | None:
         if varname not in ('bounce_info_stale_after',
                            'bounce_you_are_disabled_warnings_interval'):
             return None

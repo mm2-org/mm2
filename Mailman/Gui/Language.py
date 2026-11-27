@@ -17,6 +17,8 @@
 """MailList mixin class managing the language options.
 """
 
+from __future__ import annotations
+
 import codecs
 
 from Mailman import mm_cfg
@@ -24,16 +26,22 @@ from Mailman import Utils
 from Mailman import i18n
 from Mailman.Logging.Syslog import syslog
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 _ = i18n._
 
 
 
 class Language(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'language', _('Language&nbsp;options')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'language':
             return None
 
@@ -49,7 +57,7 @@ class Language(GUIBase):
 
         # Only allow the admin to choose a language if the system has a
         # charset for it.  I think this is the best way to test for that.
-        def checkcodec(charset):
+        def checkcodec(charset: str) -> int:
             try:
                 codecs.lookup(charset)
                 return 1
@@ -113,7 +121,8 @@ class Language(GUIBase):
 
             ]
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         # If we're changing the list's preferred language, change the I18N
         # context as well
         if property == 'preferred_language':

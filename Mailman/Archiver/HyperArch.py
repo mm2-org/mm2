@@ -28,6 +28,7 @@
 
 from __future__ import nested_scopes
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import re
@@ -39,6 +40,7 @@ from Mailman.Archiver import pipermail
 import weakref
 import binascii
 import functools
+from typing import IO, TYPE_CHECKING, Any
 
 from email.header import decode_header, make_header
 from email.errors import HeaderParseError
@@ -54,11 +56,16 @@ from Mailman.SafeDict import SafeDict
 from Mailman.Logging.Syslog import syslog
 from Mailman.Mailbox import ArchiverMailbox
 
+if TYPE_CHECKING:
+    from types import ModuleType
+
+    from Mailman.Message import Message
+
 # Set up i18n.  Assume the current language has already been set in the caller.
 _ = i18n._
 C_ = i18n.C_
 
-gzip = None
+gzip: ModuleType | None = None
 if mm_cfg.GZIP_ARCHIVE_TXT_FILES:
     try:
         import gzip
@@ -96,7 +103,7 @@ _escapes = re.compile('[\udc80-\udcff]')
 
 
 
-def uncanonstr(s, lang=None):
+def uncanonstr(s: str, lang: str | None = None) -> str:
     """Return s as Python 2 gave a byte string that did not decode in the
     charset of lang: with a character reference for each 8-bit byte.
     """
@@ -109,7 +116,7 @@ def uncanonstr(s, lang=None):
     return Utils.uncanonstr(s, lang)
 
 
-def html_quote(s, lang=None):
+def html_quote(s: str, lang: str | None = None) -> str:
     repls = ( ('&', '&amp;'),
               ("<", '&lt;'),
               (">", '&gt;'),
@@ -119,7 +126,7 @@ def html_quote(s, lang=None):
     return uncanonstr(s, lang)
 
 
-def url_quote(s, charset=None):
+def url_quote(s: str | bytes, charset: str | None = None) -> str:
     # Text is quoted as the bytes Python 2 quoted: in the charset of the
     # page (UTF-8 without one), surrogate escapes as their bytes.
     if isinstance(s, bytes):
@@ -129,11 +136,11 @@ def url_quote(s, charset=None):
     return Utils.quote(Utils.encode_text(s, charset))
 
 
-def null_to_space(s):
+def null_to_space(s: str) -> str:
     return s.replace('\000', ' ')
 
 
-def sizeof(filename, lang):
+def sizeof(filename: str, lang: str) -> str:
     try:
         size = os.path.getsize(filename)
     except OSError as e:
@@ -159,7 +166,7 @@ def sizeof(filename, lang):
 html_charset = '<META http-equiv="Content-Type" ' \
                'content="text/html; charset=%s">'
 
-def CGIescape(arg, lang=None):
+def CGIescape(arg: str, lang: str | None = None) -> str:
     s = Utils.websafe(str(arg))
     return uncanonstr(s.replace('"', '&quot;'), lang)
 
@@ -193,7 +200,7 @@ quotedpat = re.compile(r'^([>|:]|&gt;)+')
 
 
 
-def _recode(s, charset):
+def _recode(s: str, charset: str) -> str:
     # Raw 8-bit bytes (surrogate escapes from the parser) as text in the
     # list's charset, where Python 2 kept them as bytes.
     if not s or s.isascii():
@@ -221,10 +228,12 @@ def _recode(s, charset):
 # is a one->one mapping.  Imagine 1000 lists all using the same default
 # English template.
 
-_templatefilepathcache = {}
-_templatecache = {}
+_templatefilepathcache: dict[tuple[str, str, str], str] = {}
+_templatecache: dict[str, str] = {}
 
-def quick_maketext(templatefile, dict=None, lang=None, mlist=None):
+def quick_maketext(templatefile: str, dict: dict[str, Any] | None = None,
+                   lang: str | None = None,
+                   mlist: MailList.MailList | None = None) -> str:
     if mlist is None:
         listname = ''
     else:
@@ -283,11 +292,14 @@ class Article(pipermail.Article):
 
     _last_article_time = time.time()
 
-    def __init__(self, message=None, sequence=0, keepHeaders=[],
-                       lang=mm_cfg.DEFAULT_SERVER_LANGUAGE, mlist=None):
+    def __init__(self, message: Message | None = None, sequence: int = 0,
+                       keepHeaders: list[str] = [],
+                       lang: str = mm_cfg.DEFAULT_SERVER_LANGUAGE,
+                       mlist: MailList.MailList | None = None) -> None:
         self.__super_init(message, sequence, keepHeaders)
-        self.prev = None
-        self.next = None
+        assert message is not None and mlist is not None
+        self.prev: Article | None = None
+        self.next: Article | None = None
         # The raw headers and the body as text in the list's charset.
         cset = Utils.GetCharSet(mlist.preferred_language)
         for attr in ('subject', 'author', 'email', 'msgid', 'in_reply_to',
@@ -337,7 +349,7 @@ class Article(pipermail.Article):
         ctype = message.get('Content-Type', 'text/plain')
         cenc = message.get('Content-Transfer-Encoding', '')
         self.ctype = _recode(Utils.lower_ascii(ctype), cset)
-        self.cenc = _recode(Utils.lower_ascii(cenc), cset)
+        self.cenc: str | None = _recode(Utils.lower_ascii(cenc), cset)
         self.decoded = {}
         cset_out = Charset(cset).output_charset or cset
         charset = message.get_content_charset(cset_out)
@@ -374,9 +386,10 @@ class Article(pipermail.Article):
     # be up-to-date.  Since we're creating a new HyperArchive instance for
     # each message being archived, we don't need to worry about that -- but it
     # does mean there are additional opportunities for optimization.
-    _listcache = weakref.WeakValueDictionary()
+    _listcache: weakref.WeakValueDictionary[str, MailList.MailList] = \
+        weakref.WeakValueDictionary()
 
-    def _open_list(self, listname):
+    def _open_list(self, listname: str) -> MailList.MailList | None:
         # Cache the open list so that any use of the list within this process
         # uses the same object.  We use a WeakValueDictionary so that when the
         # list is no longer necessary, its memory is freed.
@@ -391,7 +404,7 @@ class Article(pipermail.Article):
                 self._listcache[listname] = mlist
         return mlist
 
-    def __getstate__(self):
+    def __getstate__(self) -> dict[str, Any]:
         d = self.__dict__.copy()
         # We definitely don't want to pickle the MailList instance, so just
         # pickle a reference to it.
@@ -411,7 +424,7 @@ class Article(pipermail.Article):
         d['body'] = []
         return d
 
-    def __setstate__(self, d):
+    def __setstate__(self, d: dict[str, Any]) -> None:
         # For loading older Articles via pickle.  All this stuff was added
         # when Simone Piunni and Tokio Kikuchi i18n'ified Pipermail.  See SF
         # patch #594771.
@@ -430,11 +443,11 @@ class Article(pipermail.Article):
         if 'decoded' not in d:
             self.decoded = {}
 
-    def setListIfUnset(self, mlist):
+    def setListIfUnset(self, mlist: MailList.MailList | None) -> None:
         if getattr(self, '_mlist', None) is None:
-            self._mlist = mlist
+            self._mlist = mlist  # type: ignore[assignment]
 
-    def _charset(self):
+    def _charset(self) -> str:
         # The charset in which the strings that Python 2 kept as bytes
         # are text: the list's (see HyperDatabase).
         mlist = getattr(self, '_mlist', None)
@@ -442,10 +455,10 @@ class Article(pipermail.Article):
             return Utils.GetCharSet(mlist.preferred_language)
         return Utils.GetCharSet(self._lang)
 
-    def quote(self, buf):
+    def quote(self, buf: str) -> str:
         return html_quote(buf, self._lang)
 
-    def decode_headers(self):
+    def decode_headers(self) -> None:
         """MIME-decode headers.
 
         If the email, subject, or author attributes contain non-ASCII
@@ -477,7 +490,7 @@ class Article(pipermail.Article):
             self.decoded['subject'] = subject
         self.decoded['stripped'] = self.strip_subject(subject or self.subject)
 
-    def strip_subject(self, subject):
+    def strip_subject(self, subject: str) -> str:
         # Strip subject_prefix and Re: for subject sorting
         # This part was taken from CookHeaders.py (TK)
         prefix = self._mlist.subject_prefix.strip()
@@ -498,7 +511,7 @@ class Article(pipermail.Article):
         stripped = re.sub(r'\s', '', stripped, flags=re.ASCII)
         return stripped
 
-    def decode_charset(self, field):
+    def decode_charset(self, field: str) -> str:
         # TK: This function was rewritten for unifying to Unicode.
         # Convert 'field' into Unicode one line string.
         cset = Utils.GetCharSet(self._mlist.preferred_language)
@@ -521,7 +534,7 @@ class Article(pipermail.Article):
             ustr = raw.decode(cset, 'replace')
         return u''.join(ustr.splitlines())
 
-    def as_html(self):
+    def as_html(self) -> str:
         d = self.__dict__.copy()
         # avoid i18n side-effects
         otrans = i18n.get_translation()
@@ -564,7 +577,7 @@ class Article(pipermail.Article):
              'article.html', d,
              lang=self._lang, mlist=self._mlist)
 
-    def _get_prev(self):
+    def _get_prev(self) -> tuple[str, str]:
         """Return the href and subject for the previous message"""
         if self.prev:
             subject = self._get_subject_enc(self.prev)
@@ -578,7 +591,7 @@ class Article(pipermail.Article):
             prev = prev_wsubj = ""
         return prev, prev_wsubj
 
-    def _get_subject_enc(self, art):
+    def _get_subject_enc(self, art: Article) -> str:
         """Return the subject of art, decoded if possible.
 
         If the charset of the current message and art match and the
@@ -586,7 +599,7 @@ class Article(pipermail.Article):
         """
         return art.decoded.get('subject', art.subject)
 
-    def _get_next(self):
+    def _get_next(self) -> tuple[str, str]:
         """Return the href and subject for the previous message"""
         if self.next:
             subject = self._get_subject_enc(self.next)
@@ -603,7 +616,7 @@ class Article(pipermail.Article):
     _rx_quote = re.compile('=([A-F0-9][A-F0-9])')
     _rx_softline = re.compile('=[ \t]*$')
 
-    def _get_body(self):
+    def _get_body(self) -> str:
         """Return the message body ready for HTML, decoded if necessary"""
         try:
             body = self.html_body
@@ -611,7 +624,7 @@ class Article(pipermail.Article):
             body = self.body
         return null_to_space(EMPTYSTRING.join(body))
 
-    def _add_decoded(self, d):
+    def _add_decoded(self, d: dict[str, Any]) -> None:
         """Add encoded-word keys to HTML output"""
         for src, dst in (('author', 'author_html'),
                          ('email', 'email_html'),
@@ -620,7 +633,7 @@ class Article(pipermail.Article):
             if src in self.decoded:
                 d[dst] = self.quote(self.decoded[src])
 
-    def as_text(self):
+    def as_text(self) -> str:
         d = self.__dict__.copy()
         # We need to guarantee a valid From_ line, even if there are
         # bososities in the headers.
@@ -660,15 +673,16 @@ class Article(pipermail.Article):
         body = body.encode(cset, 'replace').decode(cset)
         return NL.join(headers) % d + '\n\n' + body + '\n'
 
-    def _set_date(self, message):
+    def _set_date(self, message: Message) -> None:
         self.__super_set_date(message)
         self.fromdate = time.ctime(int(self.date))
 
-    def loadbody_fromHTML(self,fileobj):
+    def loadbody_fromHTML(self, fileobj: IO[bytes]) -> None:
         # fileobj is the article's page, opened in binary mode.
         cset = Utils.GetCharSet(self._lang)
         self.body = []
         begin = 0
+        line: bytes | str
         while 1:
             line = fileobj.readline()
             if not line:
@@ -682,7 +696,7 @@ class Article(pipermail.Article):
                 break
             self.body.append(line)
 
-    def finished_update_article(self):
+    def finished_update_article(self) -> None:
         self.body = []
         try:
             del self.html_body
@@ -712,7 +726,7 @@ class HyperArchive(pipermail.T):
     IQUOTES = 1               # Italicize quoted text.
     SHOWBR = 0                # Add <br> onto every line
 
-    def __init__(self, maillist):
+    def __init__(self, maillist: MailList.MailList) -> None:
         # can't init the database while other processes are writing to it!
         # XXX TODO- implement native locking
         # with mailman's LockFile module for HyperDatabase.HyperDatabase
@@ -722,7 +736,7 @@ class HyperArchive(pipermail.T):
         self.__super_init(dir, reload=1, database=db)
 
         self.maillist = maillist
-        self._lock_file = None
+        self._lock_file: LockFile.LockFile | None = None
         self.lang = maillist.preferred_language
         self.charset = Utils.GetCharSet(maillist.preferred_language)
 
@@ -749,18 +763,18 @@ class HyperArchive(pipermail.T):
             'day':     '^' + yre + mre + dre + '$'
             }
 
-    def _makeArticle(self, msg, sequence):
+    def _makeArticle(self, msg: Message, sequence: int) -> Article:
         return Article(msg, sequence,
                        lang=self.maillist.preferred_language,
                        mlist=self.maillist)
 
-    def html_foot(self):
+    def html_foot(self) -> str:
         # avoid i18n side-effects
         mlist = self.maillist
         otrans = i18n.get_translation()
         i18n.set_language(mlist.preferred_language)
         # Convenience
-        def quotetime(s):
+        def quotetime(s: str) -> str:
             return html_quote(i18n.ctime(s), self.lang)
         try:
             d = {"lastdate": quotetime(self.lastdate),
@@ -788,13 +802,13 @@ class HyperArchive(pipermail.T):
             'archidxfoot.html', d,
             mlist=mlist)
 
-    def html_head(self):
+    def html_head(self) -> str:
         # avoid i18n side-effects
         mlist = self.maillist
         otrans = i18n.get_translation()
         i18n.set_language(mlist.preferred_language)
         # Convenience
-        def quotetime(s):
+        def quotetime(s: str) -> str:
             return html_quote(i18n.ctime(s), self.lang)
         try:
             d = {"listname": html_quote(mlist.real_name, self.lang),
@@ -829,7 +843,7 @@ class HyperArchive(pipermail.T):
             'archidxhead.html', d,
             mlist=mlist)
 
-    def html_TOC(self):
+    def html_TOC(self) -> str:
         mlist = self.maillist
         listname = mlist.internal_name()
         mbox = os.path.join(mlist.archive_dir()+'.mbox', listname+'.mbox')
@@ -874,7 +888,7 @@ class HyperArchive(pipermail.T):
             template = 'archtocnombox.html'
         return quick_maketext(template, d, mlist=mlist)
 
-    def html_TOC_entry(self, arch):
+    def html_TOC_entry(self, arch: str) -> str:
         # Check to see if the archive is gzip'd or not
         txtfile = os.path.join(self.maillist.archive_dir(), arch + '.txt')
         gzfile = txtfile + '.gz'
@@ -908,7 +922,7 @@ class HyperArchive(pipermail.T):
              },
             mlist=self.maillist)
 
-    def GetArchLock(self):
+    def GetArchLock(self) -> int:
         if self._lock_file:
             return 1
         self._lock_file = LockFile.LockFile(
@@ -920,12 +934,12 @@ class HyperArchive(pipermail.T):
             return 0
         return 1
 
-    def DropArchLock(self):
+    def DropArchLock(self) -> None:
         if self._lock_file:
             self._lock_file.unlock(unconditionally=1)
             self._lock_file = None
 
-    def processListArch(self):
+    def processListArch(self) -> None:
         name = self.maillist.ArchiveFileName()
         wname= name+'.working'
         ename= name+'.err_unarchived'
@@ -969,10 +983,10 @@ class HyperArchive(pipermail.T):
         os.unlink(wname)
         self.DropArchLock()
 
-    def get_filename(self, article):
+    def get_filename(self, article: pipermail.Article) -> str:
         return '%06i.html' % (article.sequence,)
 
-    def get_archives(self, article):
+    def get_archives(self, article: pipermail.Article) -> str:
         """Return a list of indexes where the article should be filed.
         A string can be returned if the list only contains one entry,
         and the empty list is legal."""
@@ -981,7 +995,7 @@ class HyperArchive(pipermail.T):
         self.message(res + "\n")
         return res
 
-    def volNameToDesc(self, volname):
+    def volNameToDesc(self, volname: str) -> str:
         volname = volname.strip()
         # Don't make these module global constants since we have to runtime
         # translate them anyway.
@@ -1022,7 +1036,7 @@ class HyperArchive(pipermail.T):
 
 # The following two methods should be inverses of each other. -ddm
 
-    def dateToVolName(self,date):
+    def dateToVolName(self, date: float) -> str:
         datetuple=time.localtime(date)
         if self.ARCHIVE_PERIOD=='year':
             return time.strftime("%Y",datetuple)
@@ -1049,7 +1063,7 @@ class HyperArchive(pipermail.T):
             return time.strftime("%Y-%B",datetuple)
 
 
-    def volNameToDate(self, volname):
+    def volNameToDate(self, volname: str) -> float:
         volname = volname.strip()
         for each in self._volre.keys():
             match = re.match(self._volre[each],volname)
@@ -1079,8 +1093,8 @@ class HyperArchive(pipermail.T):
                     return 0.0
         return 0.0
 
-    def sortarchives(self):
-        def sf(a, b):
+    def sortarchives(self) -> None:
+        def sf(a: str, b: str) -> int:
             al = self.volNameToDate(a)
             bl = self.volNameToDate(b)
             if al > bl:
@@ -1095,7 +1109,7 @@ class HyperArchive(pipermail.T):
             self.archives.sort()
         self.archives.reverse()
 
-    def message(self, msg):
+    def message(self, msg: str) -> None:
         if self.VERBOSE:
             f = sys.stderr
             f.write(msg)
@@ -1103,7 +1117,7 @@ class HyperArchive(pipermail.T):
                 f.write('\n')
             f.flush()
 
-    def open_new_archive(self, archive, archivedir):
+    def open_new_archive(self, archive: str, archivedir: str) -> None:
         index_html = os.path.join(archivedir, 'index.html')
         try:
             os.unlink(index_html)
@@ -1111,19 +1125,19 @@ class HyperArchive(pipermail.T):
             pass
         os.symlink(self.DEFAULTINDEX+'.html',index_html)
 
-    def write_index_header(self):
+    def write_index_header(self) -> None:
         self.depth=0
         print(self.html_head())
         if not self.THREADLAZY and self.type=='Thread':
             self.message(C_("Computing threaded index\n"))
             self.updateThreadedIndex()
 
-    def write_index_footer(self):
+    def write_index_footer(self) -> None:
         for i in range(self.depth):
             print('</UL>')
         print(self.html_foot())
 
-    def write_index_entry(self, article):
+    def write_index_entry(self, article: pipermail.Article) -> None:
         subject = self.get_header("subject", article)
         author = self.get_header("author", article)
         if mm_cfg.ARCHIVER_OBSCURES_EMAILADDRS:
@@ -1147,7 +1161,7 @@ class HyperArchive(pipermail.T):
             'archidxentry.html', d,
             mlist=self.maillist))
 
-    def get_header(self, field, article):
+    def get_header(self, field: str, article: pipermail.Article) -> str:
         # if we have no decoded header, return the encoded one
         result = article.decoded.get(field)
         if result is None:
@@ -1155,7 +1169,8 @@ class HyperArchive(pipermail.T):
         # otherwise, the decoded one will be Unicode
         return result
 
-    def write_threadindex_entry(self, article, depth):
+    def write_threadindex_entry(self, article: pipermail.Article,
+                                depth: int) -> None:
         if depth < 0:
             self.message('depth<0')
             depth = 0
@@ -1171,7 +1186,7 @@ class HyperArchive(pipermail.T):
         self.depth = depth
         self.write_index_entry(article)
 
-    def write_TOC(self):
+    def write_TOC(self) -> None:
         self.sortarchives()
         omask = os.umask(0o02)
         try:
@@ -1183,7 +1198,8 @@ class HyperArchive(pipermail.T):
             Utils.GetCharSet(self.maillist.preferred_language), html=True))
         toc.close()
 
-    def write_article(self, index, article, path):
+    def write_article(self, index: str, article: Article,  # type: ignore[override]
+                      path: str) -> None:
         # called by add_article
         cset = Utils.GetCharSet(article._lang)
         omask = os.umask(0o02)
@@ -1204,7 +1220,7 @@ class HyperArchive(pipermail.T):
         f.write(Utils.encode_text(article.as_text(), cset))
         f.close()
 
-    def update_archive(self, archive):
+    def update_archive(self, archive: str) -> None:
         self.__super_update_archive(archive)
         # only do this if the gzip module was imported globally, and
         # gzip'ing was enabled via mm_cfg.GZIP_ARCHIVE_TXT_FILES.  See
@@ -1246,7 +1262,7 @@ class HyperArchive(pipermail.T):
 
     _skip_attrs = ('maillist', '_lock_file', 'charset')
 
-    def getstate(self):
+    def getstate(self) -> dict[str, Any]:
         d={}
         for each in self.__dict__.keys():
             if not (each in self._skip_attrs
@@ -1256,16 +1272,18 @@ class HyperArchive(pipermail.T):
 
     # Add <A HREF="..."> tags around URLs and e-mail addresses.
 
-    def __processbody_URLquote(self, lines):
+    def __processbody_URLquote(self, lines: list[str]) -> None:
         # XXX a lot to do here:
         # 1. use lines directly, rather than source and dest
         # 2. make it clearer
         # 3. make it faster
         # TK: Prepare for unicode obscure.
         atmark = _(' at ')
-        source = lines[:]
+        # a line, or None once handled
+        source: list[Any] = lines[:]
         dest = lines
         last_line_was_quoted = 0
+        quoted: re.Match[str] | int | None
         for i in range(0, len(source)):
             Lorig = L = source[i]
             prefix = suffix = ""
@@ -1300,6 +1318,7 @@ class HyperArchive(pipermail.T):
                 else:
                     k = kr.start(0)
                 if j != -1 and (j < k or k == -1):
+                    assert jr is not None
                     text = jr.group(1)
                     length = len(text)
                     if mm_cfg.ARCHIVER_OBSCURES_EMAILADDRS:
@@ -1310,6 +1329,7 @@ class HyperArchive(pipermail.T):
                         URL = 'mailto:' + text
                     pos = j
                 elif k != -1 and (j > k or j == -1):
+                    assert kr is not None
                     text = URL = kr.group(1)
                     length = len(text)
                     pos = k
@@ -1335,9 +1355,10 @@ class HyperArchive(pipermail.T):
     # out precisely as they are; other lines will be passed to func2
     # for further processing .
 
-    def __processbody_HTML(self, lines):
+    def __processbody_HTML(self, lines: list[str]) -> None:
         # XXX need to make this method modify in place
-        source = lines[:]
+        # a line, or None once handled
+        source: list[Any] = lines[:]
         dest = lines
         l = len(source)
         i = 0
@@ -1354,7 +1375,7 @@ class HyperArchive(pipermail.T):
                 source[i] = None
                 i = i + 1
 
-    def format_article(self, article):
+    def format_article(self, article: pipermail.Article) -> pipermail.Article:
         # called from add_article
         # TBD: Why do the HTML formatting here and keep it in the
         # pipermail database?  It makes more sense to do the html
@@ -1380,10 +1401,12 @@ class HyperArchive(pipermail.T):
         article.html_body = lines
         return article
 
-    def update_article(self, arcdir, article, prev, next):
+    def update_article(self, arcdir: str, article: Article,  # type: ignore[override]
+                       prev: Article | None, next: Article | None) -> None:
         seq = article.sequence
         filename = os.path.join(arcdir, article.filename)
         self.message(C_('Updating HTML for article %(seq)s'))
+        f: IO[bytes]
         try:
             f = open(filename, 'rb')
             article.loadbody_fromHTML(f)

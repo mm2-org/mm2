@@ -18,12 +18,19 @@
 """GUI component for managing the non-digest delivery options.
 """
 
+from __future__ import annotations
+
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman.i18n import _
 from Mailman.Gui.GUIBase import GUIBase
 
 from Mailman.Gui.Digest import ALLOWEDS
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 PERSONALIZED_ALLOWEDS = ('user_address', 'user_delivered_to', 'user_password',
                          'user_name', 'user_optionsurl',
                          )
@@ -31,15 +38,16 @@ PERSONALIZED_ALLOWEDS = ('user_address', 'user_delivered_to', 'user_password',
 
 
 class NonDigest(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'nondigest', _('Non-digest&nbsp;options')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'nondigest':
             return None
         WIDTH = mm_cfg.TEXTFIELDWIDTH
 
-        info = [
+        info: list[Any] = [
             _("Policies concerning immediately delivered list traffic."),
 
             ('nondigestable', mm_cfg.Toggle, (_('No'), _('Yes')), 1,
@@ -182,7 +190,8 @@ and footers:
 
         return info
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         alloweds = list(ALLOWEDS)
         if mlist.personalize:
             alloweds.extend(PERSONALIZED_ALLOWEDS)

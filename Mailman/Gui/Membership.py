@@ -17,15 +17,22 @@
 """MailList mixin class managing the membership pseudo-options.
 """
 
+from __future__ import annotations
+
 from Mailman.i18n import _
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
 
 
 
 class Membership:
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'members', _('Membership&nbsp;Management...')
 
-    def GetConfigSubCategories(self, category):
+    def GetConfigSubCategories(self, category: str
+                               ) -> list[tuple[str, str]] | None:
         if category == 'members':
             return [('list',   _('Membership&nbsp;List')),
                     ('add',    _('Mass&nbsp;Subscription')),

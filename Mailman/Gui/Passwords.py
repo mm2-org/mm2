@@ -17,15 +17,24 @@
 """MailList mixin class managing the password pseudo-options.
 """
 
+from __future__ import annotations
+
 from Mailman.i18n import _
 from Mailman.Gui.GUIBase import GUIBase
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.Cgi.Form import FieldStorage
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 
 
 class Passwords(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'passwords', _('Passwords')
 
-    def handleForm(self, mlist, category, subcat, cgidata, doc):
+    def handleForm(self, mlist: MailList, category: str, subcat: str | None,
+                   cgidata: FieldStorage, doc: Document) -> None:
         # Nothing more needs to be done
         pass

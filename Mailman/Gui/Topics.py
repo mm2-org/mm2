@@ -15,6 +15,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301,
 # USA.
 
+from __future__ import annotations
+
 import re
 
 from Mailman import mm_cfg
@@ -22,16 +24,23 @@ from Mailman import Utils
 from Mailman.i18n import _
 from Mailman.Logging.Syslog import syslog
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.Cgi.Form import FieldStorage
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 OR = '|'
 
 
 
 class Topics(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'topics', _('Topics')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'topics':
             return None
         WIDTH = mm_cfg.TEXTFIELDWIDTH
@@ -87,11 +96,12 @@ class Topics(GUIBase):
 
             ]
 
-    def handleForm(self, mlist, category, subcat, cgidata, doc):
+    def handleForm(self, mlist: MailList, category: str, subcat: str | None,
+                   cgidata: FieldStorage, doc: Document) -> None:
         # MAS: Did we come from the authentication page?
         if 'topic_box_01' not in cgidata:
             return
-        topics = []
+        topics: list[tuple[str, str | None, str | None, bool]] = []
         # We start i at 1 and keep going until we no longer find items keyed
         # with the marked tags.
         i = 1
@@ -122,7 +132,7 @@ class Topics(GUIBase):
             # Make sure the pattern was a legal regular expression
             name = Utils.websafe(name)
             try:
-                orpattern = OR.join(pattern.splitlines())
+                orpattern = OR.join(pattern.splitlines())  # type: ignore[union-attr]
                 re.compile(orpattern)
             except (re.error, TypeError):
                 safepattern = Utils.websafe(orpattern)
@@ -146,7 +156,7 @@ class Topics(GUIBase):
                 topics.append((name, pattern, desc, False))
         # Add these topics to the mailing list object, and deal with other
         # options.
-        mlist.topics = topics
+        mlist.topics = topics  # type: ignore[assignment]
         try:
             mlist.topics_enabled = int(cgidata.getfirst(
                 'topics_enabled',

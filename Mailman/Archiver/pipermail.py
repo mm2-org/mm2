@@ -2,6 +2,7 @@
 
 from __future__ import nested_scopes
 from __future__ import print_function
+from __future__ import annotations
 
 import io
 import mailbox
@@ -9,9 +10,10 @@ import os
 import re
 import sys
 import time
-from email._parseaddr import _parsedate_tz
+from email._parseaddr import _parsedate_tz  # type: ignore[import-not-found]
 from email.utils import mktime_tz, formatdate
 from string import ascii_lowercase as lowercase
+from typing import IO, TYPE_CHECKING, Any
 
 __version__ = '0.09 (Mailman edition)'
 VERSION = __version__
@@ -26,12 +28,16 @@ from Mailman.Mailbox import ArchiverMailbox
 from Mailman.Logging.Syslog import syslog
 from Mailman.i18n import _, C_
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 SPACE = ' '
 
 
 
 msgid_pat = re.compile(r'(<.*>)')
-def strip_separators(s):
+def strip_separators(s: str | None) -> str:
     "Remove quotes or parenthesization from a Message-ID string"
     if not s:
         return ""
@@ -43,7 +49,7 @@ smallNameParts = ['van', 'von', 'der', 'de']
 
 
 
-def bad_name(path):
+def bad_name(path: str) -> str:
     """Return <path>.bad.<time>, with .<n> added if that exists."""
     base = new = '%s.bad.%d' % (path, int(time.time()))
     count = 0
@@ -54,7 +60,7 @@ def bad_name(path):
 
 
 
-def set_aside(path, error):
+def set_aside(path: str, error: BaseException) -> str:
     """Rename the unreadable archive file path to bad_name(path), so that
     it is started over without losing it; returns the new name."""
     new = bad_name(path)
@@ -66,7 +72,7 @@ def set_aside(path, error):
 
 
 
-def has_database(basedir):
+def has_database(basedir: str) -> bool:
     """Whether the archive in basedir has index files in its database."""
     try:
         names = os.listdir(os.path.join(basedir, 'database'))
@@ -77,7 +83,7 @@ def has_database(basedir):
 
 
 
-def save(path, data):
+def save(path: str, data: dict[Any, Any]) -> None:
     """Write the dict data as the archive database file path: with its
     version, see Mailman.Storage, and in one step, so that a crash
     leaves the old file or the new one."""
@@ -98,7 +104,7 @@ _minus_zero = re.compile(r'(?:^|\s)-00:?00(?![0-9])', re.ASCII)
 
 
 
-def parsedate_tz(data):
+def parsedate_tz(data: str) -> tuple[int | None, ...] | None:
     """parsedate_tz() as Python 2 had it: no (or an unknown) zone is None,
     i.e. local time, not UTC as Python 3 has it; -0000 is UTC."""
     date = _parsedate_tz(data)
@@ -108,7 +114,7 @@ def parsedate_tz(data):
         date[9] = 0
     return tuple(date)
 
-def fixAuthor(author):
+def fixAuthor(author: str) -> str:
     "Canonicalize a name into Last, First format"
     # If there's a comma, guess that it's already in "Last, First" format
     if ',' in author:
@@ -133,21 +139,23 @@ def fixAuthor(author):
 # Abstract class for databases
 
 class DatabaseInterface:
-    def __init__(self): pass
-    def close(self): pass
-    def getArticle(self, archive, msgid): pass
-    def hasArticle(self, archive, msgid): pass
-    def addArticle(self, archive, article, subject=None, author=None,
-                   date=None): pass
-    def firstdate(self, archive): pass
-    def lastdate(self, archive): pass
-    def first(self, archive, index): pass
-    def next(self, archive, index): pass
-    def numArticles(self, archive): pass
-    def newArchive(self, archive): pass
-    def setThreadKey(self, archive, key, msgid): pass
-    def getOldestArticle(self, subject): pass
-    def convert(self): pass
+    def __init__(self) -> None: pass
+    def close(self) -> None: pass
+    def getArticle(self, archive: str, msgid: str) -> Article: pass  # type: ignore[empty-body]
+    def hasArticle(self, archive: str, msgid: str) -> bool: pass  # type: ignore[empty-body]
+    def addArticle(self, archive: str, article: Article,
+                   subject: str | None = None, author: str | None = None,
+                   date: str | None = None) -> None: pass
+    def firstdate(self, archive: str) -> str: pass  # type: ignore[empty-body]
+    def lastdate(self, archive: str) -> str: pass  # type: ignore[empty-body]
+    def first(self, archive: str, index: str) -> str | None: pass
+    def next(self, archive: str, index: str) -> str | None: pass
+    def numArticles(self, archive: str) -> int: pass  # type: ignore[empty-body]
+    def newArchive(self, archive: str) -> None: pass
+    def setThreadKey(self, archive: str, key: tuple[str, str],
+                     msgid: str) -> None: pass
+    def getOldestArticle(self, subject: str) -> str | None: pass
+    def convert(self) -> None: pass
 
 class Database(DatabaseInterface):
     """Define the basic sorting logic for a database
@@ -159,17 +167,18 @@ class Database(DatabaseInterface):
     # TBD Factor out more of the logic of HyperDatabase and place it in
     # this class.
 
-    def __init__(self):
+    def __init__(self) -> None:
         # This method need not be called by subclasses that do their
         # own initialization.
-        self.dateIndex = {}
-        self.authorIndex = {}
-        self.subjectIndex = {}
-        self.articleIndex = {}
-        self.changed = {}
+        self.dateIndex: Any = {}
+        self.authorIndex: Any = {}
+        self.subjectIndex: Any = {}
+        self.articleIndex: Any = {}
+        self.changed: dict[tuple[str, str], None] = {}
 
-    def addArticle(self, archive, article, subject=None, author=None,
-                   date=None):
+    def addArticle(self, archive: str, article: Article,
+                   subject: str | None = None, author: str | None = None,
+                   date: str | None = None) -> None:
         # create the keys; always end w/ msgid which will be unique
         authorkey = (author or article.author, article.date,
                      article.msgid)
@@ -202,7 +211,7 @@ class Database(DatabaseInterface):
         key = myThreadKey, article.msgid
         self.setThreadKey(archive, key, article.msgid)
 
-    def store_article(self, article):
+    def store_article(self, article: Article) -> None:
         """Store article without message body to save space"""
         # TBD this is not thread safe!
         temp = article.body
@@ -233,13 +242,20 @@ class Database(DatabaseInterface):
 class Article:
     _last_article_time = time.time()
 
-    def __init__(self, message = None, sequence = 0, keepHeaders = []):
+    # Set by the archiver (T) and the HyperArch subclass.
+    filename: str
+    decoded: dict[str, str]
+    html_body: list[str]
+    threadKey: str
+
+    def __init__(self, message: Message | None = None, sequence: int = 0,
+                 keepHeaders: list[str] = []) -> None:
         if message is None:
             return
         self.sequence = sequence
 
-        self.parentID = None
-        self.threadKey = None
+        self.parentID: str | None = None
+        self.threadKey = None  # type: ignore[assignment]
         # otherwise the current sequence number is used.
         id = strip_separators(message['Message-Id'])
         if id == "":
@@ -304,11 +320,12 @@ class Article:
         self.body = [line.decode('ascii', 'surrogateescape')
                      for line in s.readlines()]
 
-    def _set_date(self, message):
-        def floatdate(datestr):
+    def _set_date(self, message: Message) -> None:
+        def floatdate(datestr: str | None) -> float | None:
             if not datestr:
                 return None
-            date = parsedate_tz(datestr)
+            # A date tuple, then the time; mktime_tz() of None is a TypeError.
+            date: Any = parsedate_tz(datestr)
             try:
                 date = mktime_tz(date)
                 if (date < 0 or
@@ -337,10 +354,10 @@ class Article:
                        or message.get('x-list-received-date') \
                        or formatdate(date)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return '<Article ID = '+repr(self.msgid)+'>'
 
-    def finished_update_article(self):
+    def finished_update_article(self) -> None:
         pass    
 
 # Pipermail formatter class
@@ -351,14 +368,19 @@ class T:
     INDEX_EXT = ".html" # Extension for indexes
     charset = 'us-ascii' # Charset of the pages written
 
-    def __init__(self, basedir = None, reload = 1, database = None):
+    # Set by the subclass (HyperArchive).
+    maillist: MailList
+    database: Database
+
+    def __init__(self, basedir: str | None = None, reload: int = 1,
+                 database: Database | None = None) -> None:
         # If basedir isn't provided, assume the current directory
         if basedir is None:
             self.basedir = os.getcwd()
         else:
             basedir = os.path.expanduser(basedir)
             self.basedir = basedir
-        self.database = database
+        self.database = database  # type: ignore[assignment]
 
         # If the directory doesn't exist, create it.  This code shouldn't get
         # run anymore, we create the directory in Archiver.py.  It should only
@@ -409,8 +431,9 @@ class T:
                 setattr(self, key, value)
         except (IOError, EOFError):
             # No pickled version, so initialize various attributes
-            self.archives = []        # Archives
-            self._dirty_archives = [] # Archives that will have to be updated
+            self.archives: list[str] = []        # Archives
+            # Archives that will have to be updated
+            self._dirty_archives: list[str] = []
             self.sequence = 0         # Sequence variable used for
                                       #   numbering articles
             self.update_TOC = 0       # Does the TOC need updating?
@@ -421,21 +444,21 @@ class T:
         # archive can be moved from one place to another and still work.
         #
         if basedir != self.basedir:
-            self.basedir = basedir
+            self.basedir = basedir  # type: ignore[assignment]
         # A database older than the state that close() writes is
         # converted as a whole.  pipermail.pck gets its version last, so
         # an interrupted conversion is taken up again here.
         if version < Version.ARCHIVE_DB_SCHEMA_VERSION:
             self.database.convert()
 
-    def close(self):
+    def close(self) -> None:
         "Close an archive, save its state, and update any changed archives."
         self.update_dirty_archives()
         self.update_TOC = 0
         self.write_TOC()
         self.save_state()
 
-    def save_state(self):
+    def save_state(self) -> None:
         "Close the database and save the archive's state; writes no page."
         # Save the collective state
         self.message(C_('Pickling archive state into ')
@@ -445,7 +468,7 @@ class T:
 
         save(os.path.join(self.basedir, 'pipermail.pck'), self.getstate())
 
-    def getstate(self):
+    def getstate(self) -> dict[str, Any]:
         # can override this in subclass
         return self.__dict__
 
@@ -458,7 +481,7 @@ class T:
 
     # Create a dictionary of various parameters that will be passed
     # to the write_index_{header,footer} functions
-    def __set_parameters(self, archive):
+    def __set_parameters(self, archive: str) -> None:
         # Determine the earliest and latest date in the archive
         firstdate = self.database.firstdate(archive)
         lastdate = self.database.lastdate(archive)
@@ -475,13 +498,14 @@ class T:
     # Find the message ID of an article's parent, or return None
     # if no parent can be found.
 
-    def __findParent(self, article, children = []):
+    def __findParent(self, article: Article,
+                     children: list[str] = []) -> str | None:
             parentID = None
             if article.in_reply_to:
                 parentID = article.in_reply_to
             elif article.references:
                 # Remove article IDs that aren't in the archive
-                refs = list(filter(self.articleIndex.has_key,
+                refs = list(filter(self.articleIndex.has_key,  # type: ignore[attr-defined]
                                    article.references))
                 if not refs:
                     return None
@@ -496,9 +520,9 @@ class T:
                 # Look for the oldest matching subject
                 try:
                     key, tempid = \
-                         self.subjectIndex.set_location(article.subject)
+                         self.subjectIndex.set_location(article.subject)  # type: ignore[attr-defined]
                     print(key, tempid)
-                    self.subjectIndex.next()
+                    self.subjectIndex.next()  # type: ignore[attr-defined]
                     [subject, date] = key.split('\0')
                     print(article.subject, subject, date)
                     if subject == article.subject and tempid not in children:
@@ -508,9 +532,9 @@ class T:
             return parentID
 
     # Update the threaded index completely
-    def updateThreadedIndex(self):
+    def updateThreadedIndex(self) -> None:
         # Erase the threaded index
-        self.database.clearIndex(self.archive, 'thread')
+        self.database.clearIndex(self.archive, 'thread')  # type: ignore[attr-defined]
 
         # Loop over all the articles
         msgid = self.database.first(self.archive, 'date')
@@ -545,7 +569,7 @@ class T:
 
     # Update a single archive's indices, whether the archive's been
     # dirtied or not.
-    def update_archive(self, archive):
+    def update_archive(self, archive: str) -> None:
         self.archive = archive
         self.message(C_("Updating index files for archive [%(archive)s]"))
         arcdir = os.path.join(self.basedir, archive)
@@ -556,7 +580,8 @@ class T:
 
         self._update_thread_index(archive, arcdir)
 
-    def _update_simple_index(self, hdr, archive, arcdir):
+    def _update_simple_index(self, hdr: str, archive: str,
+                             arcdir: str) -> None:
         self.message("  " + hdr)
         self.type = hdr
         hdr = hdr.lower()
@@ -579,7 +604,7 @@ class T:
         self.write_index_footer()
         self._restore_stdout()
 
-    def _update_thread_index(self, archive, arcdir):
+    def _update_thread_index(self, archive: str, arcdir: str) -> None:
         self.message(C_("  Thread"))
         self._open_index_file_as_stdout(arcdir, "thread")
         self.type = 'Thread'
@@ -589,7 +614,7 @@ class T:
         # track articles 5 at a time.
 
         # Get the first 5 articles
-        L = [None] * 5
+        L: list[Article | None] = [None] * 5
         i = 2
         msgid = self.database.first(self.archive, 'thread')
 
@@ -603,6 +628,7 @@ class T:
                 i = i + 1
             msgid = self.database.next(self.archive, 'thread')
 
+        article: Article | None
         while L[2] is not None:
             article = L[2]
             artkey = None
@@ -637,7 +663,8 @@ class T:
         self.write_index_footer()
         self._restore_stdout()
 
-    def _open_index_file_as_stdout(self, arcdir, index_name):
+    def _open_index_file_as_stdout(self, arcdir: str,
+                                   index_name: str) -> None:
         path = os.path.join(arcdir, index_name + self.INDEX_EXT)
         omask = os.umask(0o02)
         try:
@@ -648,14 +675,14 @@ class T:
         self.__stdout = sys.stdout
         sys.stdout = self.__f
 
-    def _restore_stdout(self):
+    def _restore_stdout(self) -> None:
         sys.stdout = self.__stdout
         self.__f.close()
         del self.__f
         del self.__stdout
 
     # Update only archives that have been marked as "changed".
-    def update_dirty_archives(self):
+    def update_dirty_archives(self) -> None:
         for i in self._dirty_archives:
             self.update_archive(i)
         self._dirty_archives = []
@@ -664,10 +691,11 @@ class T:
     # and create a series of Article objects.  Each article
     # object will then be archived.
 
-    def _makeArticle(self, msg, sequence):
+    def _makeArticle(self, msg: Message, sequence: int) -> Article:
         return Article(msg, sequence)
 
-    def processUnixMailbox(self, input, start=None, end=None):
+    def processUnixMailbox(self, input: IO[bytes], start: int | None = None,
+                           end: int | None = None) -> None:
         mbox = ArchiverMailbox(input, self.maillist)
         if start is None:
             start = 0
@@ -708,7 +736,7 @@ class T:
                break
             counter += 1
 
-    def new_archive(self, archive, archivedir):
+    def new_archive(self, archive: str, archivedir: str) -> None:
         self.archives.append(archive)
         self.update_TOC = 1
         self.database.newArchive(archive)
@@ -726,7 +754,7 @@ class T:
                 raise
         self.open_new_archive(archive, archivedir)
 
-    def add_article(self, article):
+    def add_article(self, article: Article) -> None:
         archives = self.get_archives(article)
         if not archives:
             return
@@ -777,7 +805,7 @@ class T:
             if arch not in self._dirty_archives:
                 self._dirty_archives.append(arch)
 
-    def get_parent_info(self, archive, article):
+    def get_parent_info(self, archive: str, article: Article) -> str | None:
         parentID = None
         if article.in_reply_to:
             if self.database.hasArticle(archive, article.in_reply_to):
@@ -804,13 +832,13 @@ class T:
                 subject = article.decoded['stripped'].lower()
             else:
                 subject = article.subject.lower()
-            parentID = self.database.getOldestArticle(archive, subject)
+            parentID = self.database.getOldestArticle(archive, subject)  # type: ignore[call-arg]
 
         if parentID and not self.database.hasArticle(archive, parentID):
             parentID = None
         return parentID
 
-    def write_article(self, index, article, path):
+    def write_article(self, index: str, article: Article, path: str) -> None:
         omask = os.umask(0o02)
         try:
             f = open(path, 'w')
@@ -823,7 +851,7 @@ class T:
         sys.stdout = temp_stdout
         f.close()
 
-    def _remove_external_references(self, refs):
+    def _remove_external_references(self, refs: list[str]) -> list[str]:
         keep = []
         for ref in refs:
             if self.database.hasArticle(self.archive, ref):
@@ -833,34 +861,35 @@ class T:
     # Abstract methods: these will need to be overridden by subclasses
     # before anything useful can be done.
 
-    def get_filename(self, article):
+    def get_filename(self, article: Article) -> str:  # type: ignore[empty-body]
         pass
-    def get_archives(self, article):
+    def get_archives(self, article: Article) -> str | list[str] | None:
         """Return a list of indexes where the article should be filed.
         A string can be returned if the list only contains one entry,
         and the empty list is legal."""
         pass
-    def format_article(self, article):
+    def format_article(self, article: Article) -> Article:  # type: ignore[empty-body]
         pass
-    def write_index_header(self):
+    def write_index_header(self) -> None:
         pass
-    def write_index_footer(self):
+    def write_index_footer(self) -> None:
         pass
-    def write_index_entry(self, article):
+    def write_index_entry(self, article: Article) -> None:
         pass
-    def write_threadindex_entry(self, article, depth):
+    def write_threadindex_entry(self, article: Article, depth: int) -> None:
         pass
-    def write_article_header(self, article):
+    def write_article_header(self, article: Article) -> None:
         pass
-    def write_article_footer(self, article):
+    def write_article_footer(self, article: Article) -> None:
         pass
-    def write_article_entry(self, article):
+    def write_article_entry(self, article: Article) -> None:
         pass
-    def update_article(self, archivedir, article, prev, next):
+    def update_article(self, archivedir: str, article: Article,
+                       prev: Article | None, next: Article | None) -> None:
         pass
-    def write_TOC(self):
+    def write_TOC(self) -> None:
         pass
-    def open_new_archive(self, archive, dir):
+    def open_new_archive(self, archive: str, dir: str) -> None:
         pass
-    def message(self, msg):
+    def message(self, msg: str) -> None:
         pass

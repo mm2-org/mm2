@@ -14,17 +14,25 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
+from __future__ import annotations
+
 from Mailman import mm_cfg
 from Mailman.i18n import _
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 
 
 class Usenet(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'gateway', _('Mail&lt;-&gt;News&nbsp;gateways')
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'gateway':
             return None
 
@@ -114,7 +122,8 @@ class Usenet(GUIBase):
 
             ]
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         # Watch for the special, immediate action attributes
         if property == '_mass_catchup' and val:
             mlist.usenet_watermark = None
@@ -122,7 +131,7 @@ class Usenet(GUIBase):
         else:
             GUIBase._setValue(self, mlist, property, val, doc)
 
-    def _postValidate(self, mlist, doc):
+    def _postValidate(self, mlist: MailList, doc: Document) -> None:
         # Make sure that if we're gating, that the newsgroups and host
         # information are not blank.
         if mlist.gateway_to_news or mlist.gateway_to_mail:

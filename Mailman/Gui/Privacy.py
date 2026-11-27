@@ -17,6 +17,8 @@
 
 """MailList mixin class managing the privacy options."""
 
+from __future__ import annotations
+
 import os
 import re
 
@@ -24,14 +26,21 @@ from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman.i18n import _
 from Mailman.Gui.GUIBase import GUIBase
+from typing import Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.Cgi.Form import FieldStorage
+    from Mailman.MailList import MailList
+    from Mailman.htmlformat import Document
 
 
 
 class Privacy(GUIBase):
-    def GetConfigCategory(self):
+    def GetConfigCategory(self) -> tuple[str, str]:
         return 'privacy', _('Privacy options...')
 
-    def GetConfigSubCategories(self, category):
+    def GetConfigSubCategories(self, category: str
+                               ) -> list[tuple[str, str]] | None:
         if category == 'privacy':
             return [('subscribing', _('Subscription&nbsp;rules')),
                     ('sender',      _('Sender&nbsp;filters')),
@@ -40,7 +49,8 @@ class Privacy(GUIBase):
                     ]
         return None
 
-    def GetConfigInfo(self, mlist, category, subcat=None):
+    def GetConfigInfo(self, mlist: MailList, category: str,
+                      subcat: str | None = None) -> list[Any] | None:
         if category != 'privacy':
             return None
         # Pre-calculate some stuff.  Technically, we shouldn't do the
@@ -48,7 +58,7 @@ class Privacy(GUIBase):
         # further, and besides, that'll mess up i18n catalogs.
         WIDTH = mm_cfg.TEXTFIELDWIDTH
         if mm_cfg.ALLOW_OPEN_SUBSCRIBE:
-            sub_cfentry = ('subscribe_policy', mm_cfg.Radio,
+            sub_cfentry: tuple[Any, ...] = ('subscribe_policy', mm_cfg.Radio,
                            # choices
                            (_('None'),
                             _('Confirm'),
@@ -604,7 +614,8 @@ class Privacy(GUIBase):
         else:
             return subscribing_rtn
 
-    def _setValue(self, mlist, property, val, doc):
+    def _setValue(self, mlist: MailList, property: str, val: Any,
+                  doc: Document) -> None:
         # Ignore any hdrfilter_* form variables
         if property.startswith('hdrfilter_'):
             return
@@ -625,7 +636,8 @@ class Privacy(GUIBase):
     # However, to do this we need an awful hack.  _setValue() and
     # _getValidValue() will essentially ignore any hdrfilter_* form variables.
     # TK: we should call this function only in subcat == 'spam'
-    def _handleForm(self, mlist, category, subcat, cgidata, doc):
+    def _handleForm(self, mlist: MailList, category: str, subcat: str | None,
+                    cgidata: FieldStorage, doc: Document) -> None:
         # TK: If there is no hdrfilter_* in cgidata, we should not touch
         # the header filter rules.
         if 'hdrfilter_rebox_01' not in cgidata:
@@ -652,7 +664,7 @@ class Privacy(GUIBase):
             # Get the data for the current box
             pattern = cgidata.getfirst(reboxtag)
             try:
-                action  = int(cgidata.getfirst(actiontag))
+                action  = int(cgidata.getfirst(actiontag))  # type: ignore[arg-type]
                 # We'll get a TypeError when the actiontag is missing and the
                 # .getvalue() call returns None.
             except (ValueError, TypeError):
@@ -722,7 +734,8 @@ class Privacy(GUIBase):
             rules.insert(downi+1, rule)
         mlist.header_filter_rules = rules
 
-    def handleForm(self, mlist, category, subcat, cgidata, doc):
+    def handleForm(self, mlist: MailList, category: str, subcat: str | None,
+                   cgidata: FieldStorage, doc: Document) -> None:
         if subcat == 'spam':
             self._handleForm(mlist, category, subcat, cgidata, doc)
         # Everything else is dealt with by the base handler
