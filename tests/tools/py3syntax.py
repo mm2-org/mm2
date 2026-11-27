@@ -12,9 +12,12 @@ The .in templates are parsed as they are, without substituting @VAR@.
 
 tests/PY3-UNPARSED lists the sources that do not parse yet.  It may only
 shrink: a source that does not parse and is not listed, and a listed
-source that parses or is gone, are both failures.  --update rewrites the
-list from the tree, keeping the "#" lines directly above an entry that
-is still listed.
+source that parses or is gone, are both failures.  "Does not parse" means
+that compile() of the running Python or the grammar of Python 3.10 (the
+oldest supported one, through ast.parse(feature_version=...)) rejects it,
+or that it has a Python 2 print statement that happens to parse (print
+>>fp, x; a bare print).  --update rewrites the list from the tree,
+keeping the "#" lines directly above an entry that is still listed.
 
 tests/tools/py2astdiff.py implements the same sources() rule for Python
 2.7, which cannot import this module; test_py3syntax.py checks that the
@@ -23,6 +26,7 @@ two agree.
 from __future__ import print_function
 
 import argparse
+import ast
 import os
 import re
 import sys
@@ -68,9 +72,39 @@ def sources(root):
     return sorted(found)
 
 
+FEATURE_VERSION = (3, 10)
+
+
+
+def _is_print_chevron(node):
+    return (isinstance(node, ast.BinOp) and isinstance(node.op, ast.RShift)
+            and isinstance(node.left, ast.Name) and node.left.id == 'print')
+
+
+
+def print_remnant(tree):
+    """The line of the first Python 2 print statement in tree that
+    happens to parse as an expression statement, or None: print >>fp, x
+    (a BinOp, or a tuple starting with one) and a bare print."""
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Expr):
+            continue
+        value = node.value
+        if isinstance(value, ast.Tuple) and value.elts:
+            value = value.elts[0]
+        if _is_print_chevron(value) or (
+                isinstance(value, ast.Name) and value.id == 'print'
+                and value is node.value):
+            return node.lineno
+    return None
+
+
 
 def unparsed(root):
-    """Map each source that Python 3 rejects to "line N: message"."""
+    """Map each source that Python 3 rejects, or that still has a Python 2
+    print statement, to "line N: message".  Rejected means rejected by
+    compile() of the running Python or by the grammar of FEATURE_VERSION
+    (the oldest supported Python: the running one may be more lenient)."""
     bad = {}
     for rel in sources(root):
         with open(os.path.join(root, rel), 'rb') as fp:
@@ -79,6 +113,11 @@ def unparsed(root):
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 compile(data, rel, 'exec', dont_inherit=True)
+                tree = ast.parse(data, rel,
+                                 feature_version=FEATURE_VERSION)
+            lineno = print_remnant(tree)
+            if lineno is not None:
+                bad[rel] = 'line %s: print statement' % lineno
         except SyntaxError as e:
             bad[rel] = 'line %s: %s' % (e.lineno, e.msg)
         # e.g. a null byte in the source

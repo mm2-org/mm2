@@ -2,6 +2,10 @@
 # This list may only shrink.  Regenerate it with
 #     python3 tests/tools/py3syntax.py --update
 # and read "git diff tests/PY3-UNPARSED": lines are only removed.
+# Keeps its print statements: execfile() passes the caller's
+# __future__ flags on to the file given with -i, which may contain print
+# statements, so print_function cannot be enabled here yet.
+bin/config_list
 # Keeps its print statements: Python 2 writes no space after
 # a printed value that ends in a tab or newline, no print() call does.
 scripts/driver
