@@ -11,12 +11,14 @@ import fcntl
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mmtest.failing import check, read_list, write_list  # noqa: E402
 from mmtest.partition import partition  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 'tools'))
@@ -27,11 +29,56 @@ SRC = os.path.dirname(TESTS)
 SUITES = ['py3syntax', 'selftest', 'legacy', 'e2e', 'unit']
 PARALLEL_SUITES = ['e2e', 'unit']
 MAX_AUTO_JOBS = 32
+FAILING = os.path.join(TESTS, 'PY3-FAILING')
+FAILING_HEADER = '''Tests that are expected to fail; see "Failing list" in
+tests/README.  Written by run.py --update-failing; do not edit by hand.'''
+TOLERATED_STEPS = ('check_perms', 'mmsitepass', 'newlist')
+TEST_TIMEOUT = 300
+# With the failing list, a runner process that lasts longer than this is
+# killed.  A healthy full run of one suite in one process takes well under
+# an hour; this only catches a hang outside the reach of --test-timeout
+# (module import, setUpModule, setUpClass, tearDownClass).
+RUNNER_TIMEOUT = 7200
 
 
 
 class StepFailed(Exception):
     pass
+
+
+
+class Stopped(Exception):
+    """run.py is stopping: a build step was killed or not started.  Not a
+    StepFailed, so that no step is tolerated or recorded as failed."""
+
+
+
+class Terminated(BaseException):
+    """run.py was sent a signal; not an Exception, so that nothing in the
+    way catches it (like the test time limit)."""
+
+    def __init__(self, signum):
+        BaseException.__init__(self, signum)
+        self.signum = signum
+
+
+# The processes that run.py started, each the leader of a process group of
+# its own, and the lock of the list.  When run.py ends, interrupted or
+# not, guarded() kills the groups: the runners, and what the tests started
+# under them (queue runners, mailmanctl, fake servers).  Once STOPPING is
+# set, nothing new is started and no build step counts as done.
+STARTED = []
+STARTED_LOCK = threading.Lock()
+STOPPING = []
+# The build threads, which guarded() waits for before it returns.
+BUILD_THREADS = []
+HANDLED_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+# The signals guarded() got; only the first one raises Terminated.
+SIGNALLED = []
+# Non-empty while the main thread starts and registers a process; a signal
+# then waits in DEFERRED until the process is registered.
+HOLD = []
+DEFERRED = []
 
 
 
@@ -81,7 +128,33 @@ def parse_args(argv):
     ap.add_argument('-v', dest='verbose', action='store_true',
                     help='print the name of every test (not for the legacy '
                     'suite)')
+    ap.add_argument('--update-failing', action='store_true',
+                    help='run as usual, then rewrite %s from the tests and '
+                    'build steps that failed, print the entries added and '
+                    'removed, and exit 0; not when a selftest or py3syntax '
+                    'failed' % FAILING)
+    ap.add_argument('--skip-listed', action='store_true',
+                    help='do not run the tests listed in %s' % FAILING)
+    ap.add_argument('--no-list', action='store_true',
+                    help='ignore %s: run every suite as if the file did '
+                    'not exist, so that the failures are reported with '
+                    'their tracebacks (build steps listed there as build:* '
+                    'are still tolerated, so that the build completes); '
+                    'with --suite and -k, the way to see why a listed test '
+                    'fails' % FAILING)
+    ap.add_argument('--runner-timeout', type=int, default=RUNNER_TIMEOUT,
+                    metavar='SECONDS',
+                    help='with %s, kill a test runner process that lasts '
+                    'longer than this; default %%(default)d' % FAILING)
     args = ap.parse_args(argv)
+    if args.update_failing and (args.substr or args.suite != 'all'):
+        ap.error('--update-failing cannot be used with -k or --suite')
+    if args.update_failing and args.skip_listed:
+        ap.error('--update-failing cannot be used with --skip-listed')
+    if args.no_list and args.update_failing:
+        ap.error('--no-list cannot be used with --update-failing')
+    if args.no_list and args.skip_listed:
+        ap.error('--no-list cannot be used with --skip-listed')
     if not args.build_dir:
         tmp = os.environ.get('TMPDIR') or '/tmp'
         args.build_dir = os.path.join(tmp, 'mailman-tests',
@@ -135,8 +208,9 @@ def lock_build_dir(build):
 
 
 
-def step(build, name, cmd, env, cwd, quiet=False):
-    """Run one build step, logging to $BUILD/logs/<name>.log."""
+def step(build, name, cmd, env, cwd, quiet=False, tail=True):
+    """Run one build step, logging to $BUILD/logs/<name>.log; a failure
+    prints the end of the log unless tail is false."""
     logdir = os.path.join(build, 'logs')
     if not os.path.isdir(logdir):
         os.makedirs(logdir)
@@ -144,13 +218,167 @@ def step(build, name, cmd, env, cwd, quiet=False):
     if not quiet:
         print('==> %s' % name)
     with open(log, 'wb') as fp:
-        rc = subprocess.call(cmd, cwd=cwd, env=env, stdout=fp,
-                             stderr=subprocess.STDOUT)
+        proc = spawn(cmd, cwd=cwd, env=env, stdout=fp,
+                     stderr=subprocess.STDOUT)
+        rc = proc.wait()
+        forget(proc)
+    if STOPPING:
+        # Killed by kill_started, or finished just as it ran: either way
+        # the build is not going to be finished.
+        raise Stopped('step %s: run.py is stopping' % name)
     if rc != 0:
-        with open(log, 'rb') as fp:
-            tail = fp.read().decode('utf-8', 'replace').splitlines()[-40:]
-        print('\n'.join(tail))
+        if tail:
+            with open(log, 'rb') as fp:
+                lines = fp.read().decode('utf-8', 'replace').splitlines()
+            print('\n'.join(lines[-40:]))
         raise StepFailed('step %s failed (rc=%d), log: %s' % (name, rc, log))
+
+
+
+def tolerant_step(args, name, build, sfx, cmd, env, cwd, quiet):
+    """Run a build step that the failing list may allow to fail.
+
+    The outcome goes to args.build_outcomes as 'build:<name>'.  A failure
+    stops the build unless the step is listed (or the list is being
+    rewritten); a tolerated failure prints one line, not the log's tail.
+    """
+    ident = 'build:' + name
+    tolerated = ident in args.failing or args.update_failing
+    try:
+        step(build, name + sfx, cmd, env, cwd, quiet, tail=not tolerated)
+    except StepFailed:
+        with args.build_lock:
+            args.build_outcomes[ident] = 'fail'
+        if not tolerated:
+            raise
+        # One line: a build of many workers would print a traceback each.
+        print('%s failed%s; log: %s' % (
+            ident, ' as listed' if ident in args.failing else
+            ' (going on, for --update-failing)',
+            os.path.join(build, 'logs', name + sfx + '.log')))
+    else:
+        with args.build_lock:
+            args.build_outcomes.setdefault(ident, 'pass')
+
+
+
+def spawn(cmd, **kw):
+    """Popen in a process group of its own, which guarded() will kill."""
+    main = threading.current_thread() is threading.main_thread()
+    try:
+        with STARTED_LOCK:
+            if STOPPING:
+                raise Stopped('not starting %s: run.py is stopping' % cmd[0])
+            # In the main thread a signal (handled there) must not come
+            # between the start and the registration: on_signal defers it.
+            if main:
+                HOLD.append(True)
+            try:
+                proc = subprocess.Popen(cmd, start_new_session=True, **kw)
+                STARTED.append(proc)
+            finally:
+                if main:
+                    HOLD.pop()
+    finally:
+        if main and DEFERRED:
+            raise Terminated(DEFERRED.pop())
+    return proc
+
+
+
+def forget(proc):
+    with STARTED_LOCK:
+        if proc in STARTED:
+            STARTED.remove(proc)
+
+
+
+def kill_started(grace=3.0):
+    """Kill the process group of every process that is still registered:
+    SIGTERM, then SIGKILL for what is left after grace seconds."""
+    with STARTED_LOCK:
+        STOPPING.append(True)
+        procs = list(STARTED)
+        del STARTED[:]
+
+    def signal_all(sig):
+        for proc in procs:
+            try:
+                os.killpg(proc.pid, sig)
+            except OSError:
+                pass
+
+    def groups_left():
+        # The leader is ours: reap it, or its group would stay (as a
+        # zombie) for ever.
+        left = 0
+        for proc in procs:
+            proc.poll()
+            try:
+                os.killpg(proc.pid, 0)
+                left += 1
+            except OSError:
+                pass
+        return left
+
+    signal_all(signal.SIGTERM)
+    deadline = time.time() + grace
+    while groups_left() and time.time() < deadline:
+        time.sleep(0.05)
+    signal_all(signal.SIGKILL)
+    for proc in procs:
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+
+def on_signal(signum, frame):
+    if SIGNALLED:
+        # already stopping
+        return
+    SIGNALLED.append(signum)
+    if HOLD:
+        DEFERRED.append(signum)
+    else:
+        raise Terminated(signum)
+
+
+
+def guarded(func):
+    """Return func(); when run.py gets SIGTERM, SIGINT or SIGHUP, or func
+    raises, first kill the processes that run.py started and wait for the
+    build threads.  A signal ends with the conventional status, 128 + the
+    signal number.  A signal that is ignored on entry (nohup) stays so."""
+    old = {}
+    for sig in HANDLED_SIGNALS:
+        if signal.getsignal(sig) != signal.SIG_IGN:
+            old[sig] = signal.signal(sig, on_signal)
+    try:
+        try:
+            return func()
+        except Terminated as e:
+            for sig in old:
+                signal.signal(sig, signal.SIG_IGN)
+            print('\nrun.py: got %s; stopping the test processes' %
+                  signal.Signals(e.signum).name, file=sys.stderr)
+            return 128 + e.signum
+        finally:
+            for sig in old:
+                signal.signal(sig, signal.SIG_IGN)
+            kill_started()
+            # They cannot start anything now, and their steps end at once.
+            for t in list(BUILD_THREADS):
+                t.join(60)
+    finally:
+        for sig, handler_ in old.items():
+            signal.signal(sig, handler_)
+        if not any(t.is_alive() for t in BUILD_THREADS):
+            del BUILD_THREADS[:]
+            del STOPPING[:]
+        del SIGNALLED[:]
+        del DEFERRED[:]
 
 
 
@@ -229,22 +457,25 @@ def build_worker(args, worker, src, user, group, tmp):
     step(build, 'install' + sfx, ['make', 'install'], env, src, quiet)
     # As the installation instructions say: make install leaves the
     # directories without the set-group-id bit that check_perms wants.
-    step(build, 'check_perms' + sfx,
-         [args.python, os.path.join(inst, 'bin', 'check_perms'), '-f'],
-         env, inst, quiet)
+    tolerant_step(args, 'check_perms', build, sfx,
+                  [args.python, os.path.join(inst, 'bin', 'check_perms'),
+                   '-f'], env, inst, quiet)
     shutil.copy(os.path.join(TESTS, 'mmtest', 'cfg', 'mm_cfg.py'),
                 os.path.join(inst, 'Mailman', 'mm_cfg.py'))
-    step(build, 'mmsitepass' + sfx,
-         [args.python, os.path.join(inst, 'bin', 'mmsitepass'), 'sitepw'],
-         env, inst, quiet)
-    step(build, 'newlist' + sfx,
-         [args.python, os.path.join(inst, 'bin', 'newlist'), '-q', 'mailman',
-          'site-owner@localhost.localdomain', 'sitepw'], env, inst,
-         quiet)
+    tolerant_step(args, 'mmsitepass', build, sfx,
+                  [args.python, os.path.join(inst, 'bin', 'mmsitepass'),
+                   'sitepw'], env, inst, quiet)
+    tolerant_step(args, 'newlist', build, sfx,
+                  [args.python, os.path.join(inst, 'bin', 'newlist'), '-q',
+                   'mailman', 'site-owner@localhost.localdomain', 'sitepw'],
+                  env, inst, quiet)
     shutil.copytree(os.path.join(inst, 'var'),
                     os.path.join(inst, 'var.pristine'), symlinks=True)
-    with open(os.path.join(inst, '.built'), 'w') as fp:
-        fp.write('ok\n')
+    with STARTED_LOCK:
+        if STOPPING:
+            raise Stopped('not finishing %s: run.py is stopping' % inst)
+        with open(os.path.join(inst, '.built'), 'w') as fp:
+            fp.write('ok\n')
 
 
 
@@ -295,11 +526,14 @@ def build_tree(args):
         except Exception as e:
             errors.append(e)
 
-    threads = [threading.Thread(target=job, args=(i,)) for i in workers]
+    threads = [threading.Thread(target=job, args=(i,), daemon=True)
+               for i in workers]
+    BUILD_THREADS.extend(threads)
     for t in threads:
         t.start()
     for t in threads:
         t.join()
+    del BUILD_THREADS[:]
     if errors:
         raise errors[0]
     shutil.rmtree(tmp)
@@ -312,6 +546,8 @@ def runner_cmd(args, name, *extra):
         cmd += ['-k', args.substr]
     if args.verbose:
         cmd.append('-v')
+    if args.skip_listed:
+        cmd.append('--skip-listed')
     return cmd + list(extra)
 
 
@@ -346,16 +582,84 @@ def update_timings(build, files):
 
 
 
-def run_serial(args, env, name):
+def list_options(args, base):
+    """The runner options that go with the failing list, and the file the
+    outcomes will be in; empty without the list."""
+    if not use_list(args):
+        return [], None
+    out = base + '.outcomes'
+    # A stale file of an earlier run must never be taken for this one's.
+    if os.path.lexists(out):
+        os.remove(out)
+    return ['--failing-list', FAILING, '--outcomes-out', out,
+            '--test-timeout', str(TEST_TIMEOUT)], out
+
+
+
+def use_list(args):
+    return not args.no_list and (os.path.exists(FAILING) or
+                                 args.update_failing)
+
+
+
+def wait_or_kill(proc, deadline):
+    """Wait for proc until deadline (None: for ever); kill its process
+    group when that passes.  Return (returncode, killed)."""
+    timeout = None if deadline is None else max(0, deadline - time.time())
+    try:
+        rc, killed = proc.wait(timeout=timeout), False
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            proc.kill()
+        rc, killed = proc.wait(), True
+    forget(proc)
+    return rc, killed
+
+
+
+def start_runner(args, cmd, **kw):
+    """Popen a test runner in a process group of its own, so that
+    wait_or_kill and guarded can kill it with whatever it started."""
+    return spawn(cmd, **kw)
+
+
+
+def deadline_of(args):
+    return time.time() + args.runner_timeout if use_list(args) else None
+
+
+
+def read_outcomes(path, into):
+    if path and os.path.isfile(path):
+        with open(path, 'rb') as fp:
+            for line in fp.read().decode('utf-8').splitlines():
+                ident, _, outcome = line.partition('\t')
+                if outcome:
+                    if into.get(ident) != 'fail':
+                        into[ident] = outcome
+
+
+
+def run_serial(args, env, name, outcomes=None):
     inst = inst_path(args, 1)
     extra = []
+    lopts, ofile = list_options(
+        args, os.path.join(args.build_dir, 'logs', 'serial-%s' % name))
+    if ofile and not os.path.isdir(os.path.dirname(ofile)):
+        os.makedirs(os.path.dirname(ofile))
     if name == 'legacy':
-        cmd = [args.python, os.path.join(TESTS, 'testall.py')]
         cwd = inst
         # The legacy tests do a bare `import paths`, which lives in bin/.
         env = dict(env)
         env['PYTHONPATH'] = os.pathsep.join(
             [os.path.join(inst, 'bin'), env['PYTHONPATH']])
+        if lopts or args.no_list:
+            # Through the runner, which gives the legacy tests ids.
+            cmd = runner_cmd(args, name, *lopts)
+        else:
+            cmd = [args.python, os.path.join(TESTS, 'testall.py')]
     else:
         if name in PARALLEL_SUITES:
             tfile = os.path.join(args.build_dir, 'logs',
@@ -363,11 +667,20 @@ def run_serial(args, env, name):
             if not os.path.isdir(os.path.dirname(tfile)):
                 os.makedirs(os.path.dirname(tfile))
             extra = ['--timings-out', tfile]
-        cmd = runner_cmd(args, name, *extra)
+        cmd = runner_cmd(args, name, *(extra + lopts))
         cwd = TESTS if name == 'selftest' else inst
     print('==> suite %s' % name)
     sys.stdout.flush()
-    ok = subprocess.call(cmd, cwd=cwd, env=env) == 0
+    proc = start_runner(args, cmd, cwd=cwd, env=env)
+    rc, killed = wait_or_kill(proc, deadline_of(args))
+    ok = rc == 0
+    if killed:
+        print('suite %s: runner killed after %d seconds' % (
+            name, args.runner_timeout))
+    if ofile and (killed or not os.path.isfile(ofile)):
+        args.crashed.append('suite %s' % name)
+        ok = False
+    read_outcomes(ofile, outcomes if outcomes is not None else {})
     if extra:
         update_timings(args.build_dir, [extra[1]])
     return ok
@@ -410,20 +723,33 @@ def parse_log(path):
 
 
 
-def run_parallel(args, name):
+def run_parallel(args, name, outcomes=None):
     """Run one suite in args.jobs workers; return True if all passed."""
     build = args.build_dir
     logdir = os.path.join(build, 'logs')
     if not os.path.isdir(logdir):
         os.makedirs(logdir)
     env1 = make_env(args, 1)
-    listing = subprocess.Popen(
-        runner_cmd(args, name, '--list-classes'), cwd=inst_path(args, 1),
-        env=env1, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    out, err = listing.communicate()
+    # The listing must count what the workers will run: with --skip-listed
+    # that is what the list leaves, so it needs the list as they do.
+    lopts = ['--failing-list', FAILING] if use_list(args) else []
+    listing = start_runner(
+        args, runner_cmd(args, name, '--list-classes', *lopts),
+        cwd=inst_path(args, 1), env=env1, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE)
+    try:
+        out, err = listing.communicate(
+            timeout=args.runner_timeout if use_list(args) else None)
+    except subprocess.TimeoutExpired:
+        os.killpg(listing.pid, signal.SIGKILL)
+        out, err = listing.communicate()
+        err += ('\nlisting killed after %d seconds' %
+                args.runner_timeout).encode()
+    forget(listing)
     print('==> suite %s (%d workers)' % (name, args.jobs))
     if listing.returncode != 0:
         print(err.decode('utf-8', 'replace'))
+        args.crashed.append('suite %s (listing)' % name)
         return False
     counts = {}
     for line in out.decode('utf-8').splitlines():
@@ -442,14 +768,29 @@ def run_parallel(args, name):
             fp.write(''.join(c + '\n' for c in classes))
         log = open(os.path.join(logdir, 'worker-%s-%d.log' % (name, idx)),
                    'wb')
+        lopts, _ = list_options(args, base)
         cmd = runner_cmd(args, name, '--classes-file', base + '.classes',
-                         '--timings-out', base + '.timings')
-        procs.append((idx, classes, base, log, subprocess.Popen(
-            cmd, cwd=inst_path(args, idx), env=make_env(args, idx),
+                         '--timings-out', base + '.timings', *lopts)
+        procs.append((idx, classes, base, log, start_runner(
+            args, cmd, cwd=inst_path(args, idx), env=make_env(args, idx),
             stdout=log, stderr=subprocess.STDOUT)))
-    rcs = [(p[4].wait(), p[3].close())[0] for p in procs]
+    deadline = deadline_of(args)
+    waited = [wait_or_kill(p[4], deadline) for p in procs]
+    for p in procs:
+        p[3].close()
+    rcs = [w[0] for w in waited]
+    for p, (rc, killed) in zip(procs, waited):
+        if killed:
+            print('suite %s worker %d: killed after %d seconds' % (
+                name, p[0], args.runner_timeout))
+        if killed or (use_list(args) and
+                      not os.path.isfile(p[2] + '.outcomes')):
+            args.crashed.append('suite %s worker %d' % (name, p[0]))
     wall = time.time() - start
     update_timings(build, [p[2] + '.timings' for p in procs])
+    for p in procs:
+        read_outcomes(p[2] + '.outcomes',
+                      outcomes if outcomes is not None else {})
     total = 0
     merged = {}
     ok = True
@@ -531,9 +872,93 @@ def write_coverage_report(args, env, covdir):
     print('(saved to %s)' % report)
 
 
+MAX_IDS = 30
+
+
+
+def report_changes(what, ids):
+    """Print how many entries of the failing list were added or removed,
+    and the first MAX_IDS of them."""
+    print('%s: %d' % (what, len(ids)))
+    for ident in sorted(ids)[:MAX_IDS]:
+        print('  ' + ident)
+    if len(ids) > MAX_IDS:
+        print('  ... and %d more' % (len(ids) - MAX_IDS))
+
+
+
+def finish_list(args, outcomes, ok):
+    """Check the merged outcomes against the failing list, or rewrite it."""
+    outcomes = dict(outcomes)
+    listed = set(args.failing)
+    if args.build_outcomes:
+        outcomes.update(args.build_outcomes)
+    else:
+        # No build step ran, so nothing can be said of the listed ones.
+        listed = set(i for i in listed if not i.startswith('build:'))
+    if args.update_failing:
+        if args.crashed:
+            print('not rewriting %s: %s crashed or was killed' % (
+                FAILING, ', '.join(args.crashed)))
+            return 1
+        # Selftests are fixed, never listed.
+        broken = list(args.broken) + sorted(
+            i for i, o in outcomes.items()
+            if o == 'fail' and i.startswith('selftest.'))
+        if broken:
+            print('not rewriting %s: these failed, and the selftest and '
+                  'py3syntax suites must pass:' % FAILING)
+            for ident in broken[:MAX_IDS]:
+                print('  ' + ident)
+            if len(broken) > MAX_IDS:
+                print('  ... and %d more' % (len(broken) - MAX_IDS))
+            return 1
+        entries = set(i for i, o in outcomes.items() if o == 'fail')
+        if not args.build_outcomes:
+            entries |= set(i for i in args.failing
+                           if i.startswith('build:'))
+        write_list(FAILING, entries, FAILING_HEADER)
+        print('wrote %d entries to %s' % (len(entries), FAILING))
+        report_changes('added', entries - set(args.failing))
+        report_changes('removed', set(args.failing) - entries)
+        if entries - set(args.failing):
+            print('WARNING: %d entries were added: tests that passed or '
+                  'did not exist before now fail.  A commit may only '
+                  'remove lines from %s (see "Failing list" in '
+                  'tests/README); find out why before committing it.' % (
+                      len(entries - set(args.failing)), FAILING))
+        return 0
+    complete = (not args.substr and args.suite == 'all' and
+                not args.skip_listed)
+    messages = check(listed, outcomes, complete)
+    if messages:
+        print('\n' + '#' * 70)
+        print('the failing list (%s) does not match this run:' % FAILING)
+        for m in messages:
+            print('  ' + m)
+    return 0 if ok and not messages else 1
+
+
 
 def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
+    args.lock = None
+    try:
+        return guarded(lambda: run_all(args))
+    finally:
+        # Released only now that guarded() has killed what run.py started,
+        # not when the frame of run_all goes.
+        if args.lock is not None:
+            args.lock.close()
+
+
+
+def run_all(args):
+    args.failing = read_list(FAILING)
+    args.build_outcomes = {}
+    args.crashed = []
+    args.broken = []
+    args.build_lock = threading.Lock()
     env = make_env(args)
     if args.suite == 'all':
         # Only `all` skips suites whose directory does not exist yet.
@@ -542,14 +967,15 @@ def main(argv=None):
     else:
         names = [args.suite]
     needs_build = any(n not in ('py3syntax', 'selftest') for n in names)
-    lock = None
     if needs_build:
         error = check_python(args)
         if error:
             print(error)
             return 1
-        lock = lock_build_dir(args.build_dir)
-        if lock is None:
+        # Kept in args, not in a local, which a signal would let go of
+        # before guarded() has stopped the processes; main() releases it.
+        args.lock = lock_build_dir(args.build_dir)
+        if args.lock is None:
             print('another run.py is using build dir %s (it holds %s); '
                   'wait for it or use --build-dir' % (
                       args.build_dir,
@@ -565,17 +991,22 @@ def main(argv=None):
     if covdir and os.path.isdir(covdir):
         shutil.rmtree(covdir)
     ok = True
+    outcomes = {}
     for n in names:
         if n == 'py3syntax':
             print('==> suite %s' % n)
             sys.stdout.flush()
-            ok = py3syntax.main([]) == 0 and ok
+            if py3syntax.main([]) != 0:
+                args.broken.append('suite py3syntax')
+                ok = False
         elif args.jobs > 1 and n in PARALLEL_SUITES:
-            ok = run_parallel(args, n) and ok
+            ok = run_parallel(args, n, outcomes) and ok
         else:
-            ok = run_serial(args, env, n) and ok
+            ok = run_serial(args, env, n, outcomes) and ok
     if covdir:
         write_coverage_report(args, env, covdir)
+    if use_list(args):
+        return finish_list(args, outcomes, ok)
     return 0 if ok else 1
 
 
