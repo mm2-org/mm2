@@ -445,7 +445,7 @@ def Secure_MakeRandomPassword(length):
                 newbytes = os.read(fd, length - bytesread)
             bytes.append(newbytes)
             bytesread += len(newbytes)
-        s = base64.encodestring(EMPTYSTRING.join(bytes))
+        s = base64.encodebytes(EMPTYSTRING.join(bytes))
         # base64 will expand the string by 4/3rds
         return s.replace('\n', '')[:length]
     finally:
@@ -925,7 +925,7 @@ def canonstr(s, lang=None):
     parts = re.split(r'&(?P<ref>[^;]+);', s)
     def appchr(i):
         # do everything in unicode
-        newparts.append(unichr(i))
+        newparts.append(chr(i))
     def tounicode(s):
         # We want the default fallback to be iso-8859-1 even if the language
         # is English (us-ascii).  This seems like a practical compromise so
@@ -1537,9 +1537,9 @@ def _invert_xml(mo):
     # escapes to unicodes.
     try:
         if mo.group(1)[:1] == '#':
-            return unichr(int(mo.group(1)[1:]))
+            return chr(int(mo.group(1)[1:]))
         elif mo.group(1)[:1].lower() == 'u':
-            return unichr(int(mo.group(1)[1:], 16))
+            return chr(int(mo.group(1)[1:], 16))
         else:
             return(u'\ufffd')
     except ValueError:

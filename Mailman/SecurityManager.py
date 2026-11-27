@@ -52,7 +52,7 @@ from __future__ import print_function
 import os
 import re
 import time
-import Cookie
+import http.cookies
 import marshal
 import binascii
 import urllib.parse
@@ -68,6 +68,25 @@ from Mailman import Utils
 from Mailman import Errors
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import md5_new, sha_new
+
+
+
+class _SimpleCookie(http.cookies.SimpleCookie):
+    # Write the Set-Cookie header as Python 2's Cookie module did: an
+    # empty value (the one ZapCookie() sets) without quotes, and the
+    # secure flag in lower case.  Neither keys nor values that Mailman
+    # sets can contain "; ", so only the flag can produce "; Secure".
+    def value_encode(self, val):
+        strval, codedval = http.cookies.SimpleCookie.value_encode(self, val)
+        if strval == '':
+            codedval = ''
+        return strval, codedval
+
+    def output(self, attrs=None, header='Set-Cookie:', sep='\r\n'):
+        return http.cookies.SimpleCookie.output(
+            self, attrs, header, sep).replace('; Secure', '; secure')
+
+    __str__ = output
 
 
 
@@ -248,7 +267,7 @@ class SecurityManager:
         # Get a digest of the secret, plus other information.
         mac = sha_new(secret + repr(issued)).hexdigest()
         # Create the cookie object.
-        c = Cookie.SimpleCookie()
+        c = _SimpleCookie()
         c[key] = binascii.hexlify(marshal.dumps((issued, mac)))
         # The path to all Mailman stuff, minus the scheme and host,
         # i.e. usually the string `/mailman'
@@ -270,7 +289,7 @@ class SecurityManager:
         # Logout of the session by zapping the cookie.  For safety both set
         # max-age=0 (as per RFC2109) and set the cookie data to the empty
         # string.
-        c = Cookie.SimpleCookie()
+        c = _SimpleCookie()
         c[key] = ''
         # The path to all Mailman stuff, minus the scheme and host,
         # i.e. usually the string `/mailman'
