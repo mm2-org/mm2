@@ -43,7 +43,7 @@ DATA_FILE_VERSION = 113
 QFILE_SCHEMA_VERSION = 3
 
 # version number for the lists/<listname>/pending.db file schema
-PENDING_FILE_SCHEMA_VERSION = 2
+PENDING_FILE_SCHEMA_VERSION = 3
 
 # version number for the lists/<listname>/request.db file schema
 REQUESTS_FILE_SCHEMA_VERSION = 1

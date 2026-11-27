@@ -13,3 +13,12 @@ canonstr('Emoji &#55357; Fan') (u'Emoji \ud83d Fan') and
 canonstr('Bad \xed\xb3\xa4 utf8', 'ru') (u'Bad \udce4 utf8'), a name as
 bin/add_members stores it (the UTF-8 bytes of 'Ольга') and a member
 password typed as ISO-8859-1 bytes ('p\xe4sswort').
+
+pending-latin1.pck: a pending.pck in the shape of Mailman 2.1 (cookie to
+record, 'evictions', 'version': 2), made by Python 2.7.18 with
+cPickle.dump(db, fp, 2) and read by tests/unit/test_pending.py.  It
+holds one subscription, ('S', UserDesc), under the cookie 'c0ffee'
+followed by 34 zeros, which expires in 2100: a classic instance of
+Mailman.UserDesc.UserDesc with address 'rene@example.com', fullname
+'Ren\xe9 M\xfcller' (a byte string in ISO-8859-1), password 'renepw',
+digest 0 and language 'de'.

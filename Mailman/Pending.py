@@ -21,9 +21,9 @@ import os
 import time
 import errno
 import random
-import pickle
 
 from Mailman import mm_cfg
+from Mailman import Storage
 from Mailman import UserDesc
 from Mailman.Utils import sha_new
 
@@ -59,15 +59,14 @@ class Pending:
         assert self.Locked()
         # Load the database
         db = self.__load()
-        # Calculate a unique cookie.  Algorithm vetted by the Timbot.  time()
-        # has high resolution on Linux, clock() on Windows.  random gives us
-        # about 45 bits in Python 2.2, 53 bits on Python 2.3.  The time and
-        # clock values basically help obscure the random number generator, as
-        # does the hash calculation.  The integral parts of the time values
-        # are discarded because they're the most predictable bits.
+        # Calculate a unique cookie.  Algorithm vetted by the Timbot.  random
+        # gives us 53 bits.  The time and the processor time used so far
+        # basically help obscure the random number generator, as does the
+        # hash calculation.  The integral parts of the time values are
+        # discarded because they're the most predictable bits.
         while True:
             now = time.time()
-            x = random.random() + now % 1.0 + time.clock() % 1.0
+            x = random.random() + now % 1.0 + time.process_time() % 1.0
             cookie = sha_new(repr(x)).hexdigest()
             # We'll never get a duplicate, but we'll be anal about checking
             # anyway.
@@ -82,13 +81,14 @@ class Pending:
         return cookie
 
     def __load(self):
+        # A file that cannot be read raises Storage.CorruptDataError.
         try:
-            fp = open(self.__pendfile)
+            fp = open(self.__pendfile, 'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
             return {'evictions': {}}
         try:
-            return pickle.load(fp)
+            return Storage.load_pending(fp, self.preferred_language)
         finally:
             fp.close()
 
@@ -108,12 +108,24 @@ class Pending:
             if cookie not in db:
                 del evictions[cookie]
         db['version'] = mm_cfg.PENDING_FILE_SCHEMA_VERSION
+        # The message of a probe is stored as its text, which
+        # Storage.load_pending() parses.
+        stored = dict(db)
+        for cookie, data in db.items():
+            if (type(data) is tuple and data[:1] == (PROBE_BOUNCE,)
+                    and len(data) > 2):
+                stored[cookie] = (data[:2] + (data[2].as_stored_bytes(),)
+                                  + data[3:])
+        # Serialised before the temporary file is opened, so that a record
+        # that cannot be stored (TypeError, or AttributeError for a probe
+        # without a message) leaves the database alone.
+        pickled = Storage.dumps(stored)
         tmpfile = '%s.tmp.%d.%d' % (self.__pendfile, os.getpid(), now)
         omask = os.umask(0o07)
         try:
-            fp = open(tmpfile, 'w')
+            fp = open(tmpfile, 'wb')
             try:
-                pickle.dump(db, fp)
+                fp.write(pickled)
                 fp.flush()
                 os.fsync(fp.fileno())
             finally:
@@ -146,6 +158,9 @@ class Pending:
 
     def pend_repend(self, cookie, data, lifetime=mm_cfg.PENDING_REQUEST_LIFE):
         assert self.Locked()
+        # Anything else would be written, and then no load could read the
+        # database.
+        assert type(data) is tuple, 'data: %s' % type(data).__name__
         db = self.__load()
         db[cookie] = data
         db['evictions'][cookie] = time.time() + lifetime

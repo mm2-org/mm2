@@ -1,24 +1,31 @@
 # -*- coding: utf-8 -*-
 """Mailman.Pending (the confirmation database) and Mailman.UserDesc.
 
-The database is a pickle in the list directory.  Records go through
-pickle, so strings must come back with the type they went in with; the
-tests store text, UTF-8 bytes and ISO-8859-1 bytes.
+The database is a pickle in the list directory.  Its strings are text;
+the byte strings that Mailman 2.1 on Python 2 stored are decoded when
+the database is read, and bytes that do not decode are kept as surrogate
+escapes.
 """
 from __future__ import print_function
 
+import hashlib
 import os
 import pickle
 import re
+import shutil
+import tarfile
 import time
 import unittest
 
-from mmtest.compat import text_type
+from mmtest import env
 from unit.base import UnitTestCase
 
 JOERG_UTF8 = b'J\xc3\xb6rg'
 JOERG_LATIN1 = b'J\xf6rg'
 JOERG_TEXT = u'J\xf6rg'
+# The bytes above as they are held when they did not decode.
+JOERG_ESCAPED_UTF8 = JOERG_UTF8.decode('ascii', 'surrogateescape')
+JOERG_ESCAPED_LATIN1 = JOERG_LATIN1.decode('ascii', 'surrogateescape')
 
 
 
@@ -29,8 +36,8 @@ class FakeTime(object):
     def time(self):
         return time.time() + self.offset
 
-    def clock(self):
-        return time.clock()
+    def process_time(self):
+        return time.process_time()
 
 
 
@@ -121,36 +128,33 @@ class RoundTripTest(PendingTestCase):
 
 
 class NonAsciiContentTest(PendingTestCase):
-    def test_text_and_bytes_keep_their_type(self):
-        content = (JOERG_TEXT, JOERG_UTF8, JOERG_LATIN1)
+    def test_text_round_trips(self):
+        content = (JOERG_TEXT, JOERG_ESCAPED_UTF8, JOERG_ESCAPED_LATIN1)
         cookie = self.mlist.pend_new(self.Pending.HELD_MESSAGE, *content)
-        res = self.mlist.pend_confirm(cookie)
-        self.assertEqual(res, ('H',) + content)
-        self.assertIsInstance(res[1], text_type)
-        self.assertIsInstance(res[2], bytes)
-        self.assertIsInstance(res[3], bytes)
+        # Stored as it is.
+        self.assertEqual(self.load_db()[cookie], ('H',) + content)
+        self.assertEqual(self.mlist.pend_confirm(cookie), ('H',) + content)
 
     def test_a_user_description_round_trips(self):
-        for name in (JOERG_TEXT, JOERG_UTF8, JOERG_LATIN1):
-            ud = self.UserDesc.UserDesc('j@example.com', name, 'secret', 1,
-                                        'de')
+        for name in (JOERG_TEXT, JOERG_ESCAPED_LATIN1):
+            ud = self.UserDesc.UserDesc('j@example.com', name,
+                                        u'p\xe4ss\udce4', 1, 'de')
             cookie = self.mlist.pend_new(self.Pending.SUBSCRIPTION, ud)
             op, back = self.mlist.pend_confirm(cookie)
             self.assertEqual(op, 'S')
-            self.assertEqual(back.address, 'j@example.com')
-            self.assertEqual(back.fullname, name)
-            self.assertIs(type(back.fullname), type(name))
-            self.assertEqual((back.password, back.digest, back.language),
-                             ('secret', 1, 'de'))
+            self.assertIs(type(back), self.UserDesc.UserDesc)
+            self.assertEqual(vars(back), vars(ud))
 
     def test_non_ascii_content_survives_a_second_load(self):
-        cookie = self.mlist.pend_new(self.Pending.HELD_MESSAGE, JOERG_TEXT)
-        other = self.mlist.pend_new(self.Pending.HELD_MESSAGE, JOERG_UTF8)
+        ud = self.UserDesc.UserDesc('j@example.com', JOERG_TEXT, 'pw', 0,
+                                    'de')
+        cookie = self.mlist.pend_new(self.Pending.SUBSCRIPTION, ud)
+        other = self.mlist.pend_new(self.Pending.HELD_MESSAGE, JOERG_TEXT)
         # Saving for the second record rewrote the file: the first is
         # still readable, without removing it.
-        self.assertEqual(self.mlist.pend_confirm(cookie, expunge=False),
-                         ('H', JOERG_TEXT))
-        self.assertEqual(self.mlist.pend_confirm(other), ('H', JOERG_UTF8))
+        op, back = self.mlist.pend_confirm(cookie, expunge=False)
+        self.assertEqual(back.fullname, JOERG_TEXT)
+        self.assertEqual(self.mlist.pend_confirm(other), ('H', JOERG_TEXT))
 
     def test_list_instance_reads_the_database_of_another(self):
         cookie = self.mlist.pend_new(self.Pending.HELD_MESSAGE, JOERG_TEXT)
@@ -202,6 +206,184 @@ class ExpiryTest(PendingTestCase):
         self.assertEqual(self.mlist.pend_confirm(cookie),
                          ('H', JOERG_TEXT))
 
+    def test_repend_refuses_a_record_that_is_not_a_tuple(self):
+        # It would be written, and then no load could read the database.
+        cookie = self.mlist.pend_new(self.Pending.HELD_MESSAGE, 1)
+        self.assertRaises(AssertionError, self.mlist.pend_repend, cookie,
+                          ['H', 2])
+        self.assertEqual(self.mlist.pend_confirm(cookie), ('H', 1))
+
+
+
+class StoredDataTest(PendingTestCase):
+    def storage(self):
+        from Mailman import Storage
+        return Storage
+
+    def install(self, *fixture):
+        shutil.copy(os.path.join(env.SRC, 'tests', 'fixtures', *fixture),
+                    self.pending_file())
+
+    def test_cookie_is_the_sha1_of_the_seed(self):
+        class Fixed(object):
+            def time(self):
+                return 1000.5
+
+            def process_time(self):
+                return 3.125
+
+        class Random(object):
+            def random(self):
+                return 0.25
+
+        self.patch(self.Pending, 'time', Fixed())
+        self.patch(self.Pending, 'random', Random())
+        cookie = self.mlist.pend_new(self.Pending.HELD_MESSAGE, 1)
+        # 0.25 + 1000.5 % 1.0 + 3.125 % 1.0
+        self.assertEqual(cookie, hashlib.sha1(b'0.875').hexdigest())
+
+    def test_database_of_python2_is_read(self):
+        self.install('oldfmt', 'pending.pck')
+        op, ud = self.mlist.pend_confirm(
+            '63281777d895fb2afb06a66f789a8f64dee36786', expunge=False)
+        self.assertEqual(op, 'S')
+        self.assertIs(type(ud), self.UserDesc.UserDesc)
+        self.assertEqual(vars(ud), {
+            'address': 'alice@example.com', 'fullname': 'Alice Old',
+            'password': 'alicepw', 'digest': 1, 'language': 'en'})
+        # Reading does not rewrite the file.
+        with open(self.pending_file(), 'rb') as fp:
+            self.assertEqual(fp.read(3), b'(dp')
+        # The next save does, here after the stale records (all of them,
+        # from 2004) are gone.
+        cookie = self.mlist.pend_new(self.Pending.UNSUBSCRIPTION,
+                                     'a@example.com')
+        db = self.load_db()
+        self.assertEqual(sorted(db), sorted([cookie, 'evictions', 'version']))
+        self.assertEqual(db['version'], 3)
+
+    def test_database_of_python2_is_converted_by_a_save(self):
+        self.install('oldfmt', 'pending.pck')
+        # nothing is stale
+        self.clock.offset = -40 * 365 * 86400
+        self.mlist.pend_new(self.Pending.HELD_MESSAGE, 5)
+        self.clock.offset = 0
+        db = self.load_db()
+        self.assertEqual(db['version'], 3)
+        self.assertEqual(len(db), 12)
+        self.assertEqual(db['98a22a3238daf513b64b7a7738ffb17fbac3346c'],
+                         ('C', 'alice@example.com', 'alice@example.net', 0))
+        ud = db['63281777d895fb2afb06a66f789a8f64dee36786'][1]
+        self.assertEqual(vars(ud), {
+            'address': 'alice@example.com', 'fullname': 'Alice Old',
+            'password': 'alicepw', 'digest': 1, 'language': 'en'})
+
+    def test_fullname_bytes_are_text_in_the_charset_of_the_list(self):
+        self.mlist.preferred_language = 'de'
+        cookie = '1' * 40
+        # as Python 2 pickled it
+        with open(self.pending_file(), 'wb') as fp:
+            fp.write(b"(dp0\nS'" + cookie.encode() + b"'\np1\n(S'S'\np2\n"
+                     b"(iMailman.UserDesc\nUserDesc\np3\n(dp4\n"
+                     b"S'fullname'\np5\nS'J\\xf6rg'\np6\n"
+                     b"sS'password'\np7\nS'p\\xe4ss'\np8\nsbtp9\n"
+                     b"sS'evictions'\np10\n(dp11\ng1\nF9999999999.0\ns"
+                     b"sS'version'\np12\nI2\ns.")
+        op, ud = self.mlist.pend_confirm(cookie, expunge=False)
+        self.assertEqual(vars(ud), {'fullname': JOERG_TEXT,
+                                    'password': u'p\udce4ss'})
+
+    def test_latin1_fullname_of_python2(self):
+        # Decoded in the charset of the list's language; what does not
+        # decode in it is kept as surrogate escapes.
+        cookie = 'c0ffee' + '0' * 34
+        for language, fullname in (('de', u'Ren\xe9 M\xfcller'),
+                                   ('ja', u'Ren\udce9 M\udcfcller')):
+            with self.subTest(language):
+                self.install('py2', 'pending-latin1.pck')
+                self.mlist.preferred_language = language
+                op, ud = self.mlist.pend_confirm(cookie, expunge=False)
+                self.assertEqual(vars(ud), {
+                    'address': 'rene@example.com', 'fullname': fullname,
+                    'password': 'renepw', 'digest': 0, 'language': 'de'})
+
+    def test_written_as_a_python3_pickle(self):
+        Storage = self.storage()
+        ud = self.UserDesc.UserDesc('j@example.com', JOERG_TEXT, 'secret', 0,
+                                    'de')
+        cookie = self.mlist.pend_new(self.Pending.SUBSCRIPTION, ud)
+        with open(self.pending_file(), 'rb') as fp:
+            data = fp.read()
+        self.assertEqual(data[:2], b'\x80\x04')
+        raw = Storage.loads_pickle(data)
+        self.assertEqual(raw[cookie][0], 'S')
+        self.assertEqual(raw[cookie][1].state, {
+            'address': 'j@example.com', 'fullname': JOERG_TEXT,
+            'password': 'secret', 'digest': 0, 'language': 'de'})
+        self.assertEqual(raw['version'], 3)
+        self.assertEqual(self.mm_cfg.PENDING_FILE_SCHEMA_VERSION, 3)
+
+    def test_message_of_a_probe(self):
+        from Mailman import Message
+        text = (b'From: MAILER-DAEMON@example.com\n'
+                b'Subject: Gr\xfc\xdfe\n\nFrom the body\n\xff\n')
+        cookie = self.mlist.pend_new(
+            self.Pending.PROBE_BOUNCE, 'a@example.com',
+            Message.message_from_bytes(text))
+        # The file holds the text of the message.
+        self.assertEqual(self.load_db()[cookie], ('P', 'a@example.com', text))
+        for expunge in (False, True):
+            op, addr, msg = self.mlist.pend_confirm(cookie, expunge=expunge)
+            self.assertEqual((op, addr), ('P', 'a@example.com'))
+            self.assertIs(type(msg), Message.Message)
+            self.assertEqual(msg.as_stored_bytes(), text)
+        self.assertIsNone(self.mlist.pend_confirm(cookie))
+
+    def test_probe_of_python2_survives_a_save(self):
+        name = 'lists/rich/pending.pck'
+        with tarfile.open(os.path.join(env.SRC, 'tests', 'fixtures',
+                                       'upgrade', '2.1.39.tar.gz')) as tar:
+            data = tar.extractfile(name).read()
+        with open(self.pending_file(), 'wb') as fp:
+            fp.write(data)
+        cookie = 'bcc53f1a3cee200e7556baec6313add3b71de821'
+        # nothing is stale
+        self.clock.offset = -40 * 365 * 86400
+        before = self.mlist.pend_confirm(cookie, expunge=False)
+        self.mlist.pend_new(self.Pending.HELD_MESSAGE, 5)
+        self.assertEqual(self.load_db()['version'], 3)
+        after = self.mlist.pend_confirm(cookie)
+        self.assertEqual(after[:2], ('P', 'grace@example.com'))
+        self.assertEqual(after[2].as_stored_bytes(),
+                         before[2].as_stored_bytes())
+        with open(os.path.join(env.SRC, 'tests', 'fixtures', 'py2msg',
+                               '2.1.39-pending-rich.txt'), 'rb') as fp:
+            self.assertEqual(after[2].as_stored_bytes(), fp.read())
+
+    def test_record_that_cannot_be_stored_leaves_the_database_alone(self):
+        cookie = self.mlist.pend_new(self.Pending.HELD_MESSAGE, 1)
+        with open(self.pending_file(), 'rb') as fp:
+            before = fp.read()
+        self.assertRaises(TypeError, self.mlist.pend_new,
+                          self.Pending.HELD_MESSAGE, object())
+        # It would be written, but not read back.
+        self.assertRaises(AttributeError, self.mlist.pend_new,
+                          self.Pending.PROBE_BOUNCE, 'a@example.com', 'text')
+        with open(self.pending_file(), 'rb') as fp:
+            self.assertEqual(fp.read(), before)
+        self.assertEqual([n for n in os.listdir(self.mlist.fullpath())
+                          if '.tmp.' in n], [])
+        self.assertEqual(self.mlist.pend_confirm(cookie), ('H', 1))
+
+    def test_corrupt_database_raises(self):
+        Storage = self.storage()
+        with open(self.pending_file(), 'wb') as fp:
+            fp.write(b'(dp0\nS\'trunc')
+        self.assertRaises(Storage.CorruptDataError, self.mlist.pend_confirm,
+                          '0' * 40, expunge=False)
+        self.assertRaises(Storage.CorruptDataError, self.mlist.pend_new,
+                          self.Pending.HELD_MESSAGE, 1)
+
 
 
 class UserDescTest(UnitTestCase):
@@ -222,9 +404,9 @@ class UserDescTest(UnitTestCase):
 
     def test_inplace_add_overrides_with_the_attributes_that_are_set(self):
         ud = self.UserDesc('a@example.com', JOERG_TEXT, 'pw', 0, 'en')
-        ud += self.UserDesc(fullname=JOERG_UTF8, lang='ja')
+        ud += self.UserDesc(fullname='Joerg', lang='ja')
         self.assertEqual(ud.address, 'a@example.com')
-        self.assertEqual(ud.fullname, JOERG_UTF8)
+        self.assertEqual(ud.fullname, 'Joerg')
         self.assertEqual((ud.password, ud.digest, ud.language),
                          ('pw', 0, 'ja'))
 
@@ -235,11 +417,12 @@ class UserDescTest(UnitTestCase):
             res, '<UserDesc a@example.com (J?rg) [p?ss] [digest? yes] [de]>')
         self.assertIsInstance(res, str)
 
-    def test_repr_passes_byte_names_through(self):
-        ud = self.UserDesc('a@example.com', JOERG_UTF8, 'pw', 0, 'de')
+    def test_repr_shows_bytes_that_did_not_decode_as_ascii(self):
+        ud = self.UserDesc('a@example.com', JOERG_ESCAPED_UTF8,
+                           u'p\udce4ss', 0, 'de')
         self.assertEqual(
             repr(ud),
-            b'<UserDesc a@example.com (J\xc3\xb6rg) [pw] [digest? no] [de]>')
+            '<UserDesc a@example.com (J??rg) [p?ss] [digest? no] [de]>')
 
     def test_repr_of_an_empty_description(self):
         self.assertEqual(

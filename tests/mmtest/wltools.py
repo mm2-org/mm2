@@ -314,10 +314,6 @@ def shift_times(mlist, seconds):
     been written just now (a pending confirmation expires three days
     after it was made)."""
     from Mailman.Bouncer import ZEROHOUR_PLUSONEDAY
-    try:
-        import cPickle as pickle
-    except ImportError:
-        import pickle
     delta = float(seconds)
 
     def day(date):
@@ -329,14 +325,7 @@ def shift_times(mlist, seconds):
     for cookie in list(evictions):
         evictions[cookie] += delta
     if len(db) > 1:
-        path = os.path.join(mlist.fullpath(), 'pending.pck')
-        tmp = path + '.shift'
-        fp = open(tmp, 'wb')
-        try:
-            pickle.dump(db, fp, 1)
-        finally:
-            fp.close()
-        os.rename(tmp, path)
+        mlist._Pending__save(db)
 
     mlist._ListAdmin__opendb()
     requests = mlist._ListAdmin__db
