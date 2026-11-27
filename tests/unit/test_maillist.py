@@ -891,6 +891,19 @@ class ProcessConfirmationTest(MailListTestCase):
         (msg, data), = self.queued('INQUEUE_DIR')
         self.assertEqual(msg['message-id'], '<held@example.org>')
 
+    def test_held_message_approved_with_a_non_ascii_password(self):
+        # The password on the first line of the body is compared as its
+        # bytes, as Python 2 compared them.
+        id, cookie = self.hold()
+        self.mlist.password = self.Utils.sha_new(b'caf\xe9').hexdigest()
+        reply = self.message(
+            'Content-Type: text/plain; charset=iso-8859-1\n'
+            'Content-Transfer-Encoding: quoted-printable\n\n'
+            'Approved: caf=E9\n')
+        self.assertEqual(self.mlist.ProcessConfirmation(cookie, reply),
+                         (self.Pending.HELD_MESSAGE, self.mm_cfg.APPROVE))
+        self.assertEqual(self.mlist.GetHeldMessageIds(), [])
+
     def test_held_message_reply_without_a_text_part(self):
         id, cookie = self.hold()
         reply = self.message(

@@ -1474,12 +1474,13 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                                 break
                             if not line.strip():
                                 continue
-                            i = line.find(':')
+                            i = line.find(b':')
                             if i > 0:
-                                if (line[:i].strip().lower() == 'approve' or
-                                    line[:i].strip().lower() == 'approved'):
+                                if (line[:i].strip().lower() == b'approve' or
+                                    line[:i].strip().lower() == b'approved'):
                                     # then
-                                    approved = line[i+1:].strip()
+                                    approved = line[i+1:].strip().decode(
+                                        'ascii', 'surrogateescape')
                             break
             # Is there an approved header?
             if approved is not None:
