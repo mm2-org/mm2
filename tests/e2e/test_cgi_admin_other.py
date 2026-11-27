@@ -866,8 +866,8 @@ class CSRFTest(AdminDBBase):
         self.assertEqual(self.held_files(), [])
 
     def test_csrf_empty_token_crashes_the_script(self):
-        # See KNOWN-BUGS, entry 'Empty CSRF token crashes the options
-        # CGI': admindb calls csrf_check in the same way.
+        # See KNOWN-BUGS, entry 'Empty CSRF token crashes the admin
+        # CGIs': admindb calls csrf_check in the same way.
         cookies, page = self.make_held()
         self.allow_errors = True
         res = self.attempt(page, cookies, u'')
@@ -878,8 +878,8 @@ class CSRFTest(AdminDBBase):
 
     @unittest.expectedFailure
     def test_csrf_empty_token_is_refused(self):
-        # See KNOWN-BUGS, entry 'Empty CSRF token crashes the options
-        # CGI'.
+        # See KNOWN-BUGS, entry 'Empty CSRF token crashes the admin
+        # CGIs'.
         cookies, page = self.make_held()
         self.allow_errors = True
         res = self.attempt(page, cookies, u'')
@@ -1284,7 +1284,7 @@ class EditHTMLTest(AdminDBBase):
         # Unlike admin.py and admindb.py, edithtml.py reads the form
         # without keep_blank_values, so an empty csrf_token is dropped and
         # counts as a missing one: the EOFError of the KNOWN-BUGS entry
-        # 'Empty CSRF token crashes the options CGI' cannot happen here.
+        # 'Empty CSRF token crashes the admin CGIs' cannot happen here.
         cookies = self.make_list()
         res = self.request('edithtml', 'test/listinfo.html', method='POST',
                            params=[('html_code', u'<b>x</b>'),
