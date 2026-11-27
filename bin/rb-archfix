@@ -49,11 +49,15 @@ from __future__ import print_function
 import os
 import sys
 import getopt
-import marshal
-import pickle
 
 # Required to get the right classes for unpickling
 import paths
+from Mailman import Errors
+from Mailman import MailList
+from Mailman import Storage
+from Mailman import Utils
+from Mailman.Archiver import pipermail
+from Mailman.Archiver.HyperArch import Article
 from Mailman.i18n import C_
 
 PROGRAM = sys.argv[0]
@@ -72,6 +76,21 @@ def usage(code, msg=''):
 
 
 
+def charset(filename):
+    # The byte strings of a file that Python 2 wrote are text in the
+    # charset of the language of its list, the archiver's choice, for
+    # archives/private/<list>/database/<file>.  For a file elsewhere
+    # they become surrogate escapes.
+    listname = os.path.basename(os.path.dirname(os.path.dirname(
+        os.path.abspath(filename))))
+    try:
+        mlist = MailList.MailList(listname, lock=False)
+    except Errors.MMListError:
+        return 'us-ascii'
+    return Utils.GetCharSet(mlist.preferred_language)
+
+
+
 def main():
     # get command line arguments
     try:
@@ -85,20 +104,20 @@ def main():
 
     for filename in args:
         print('processing:', filename)
+        cset = charset(filename)
         fp = open(filename, 'rb')
-        d = marshal.load(fp)
+        d = Storage.load_archive_index(fp, cset, 'article')
         fp.close()
         newd = {}
         for key, pckstr in d.items():
-            article = pickle.loads(pckstr)
+            article = Article.__new__(Article)
+            article.__setstate__(Storage.loads_article(pckstr, cset))
             try:
                 del article.html_body
             except AttributeError:
                 pass
-            newd[key] = pickle.dumps(article)
-        fp = open(filename + '.tmp', 'wb')
-        marshal.dump(newd, fp)
-        fp.close()
+            newd[key] = Storage.dumps(article)
+        pipermail.save(filename + '.tmp', newd)
         os.rename(filename, filename + '.bak')
         os.rename(filename + '.tmp', filename)
 

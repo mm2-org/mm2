@@ -165,7 +165,7 @@ def main():
         lock.lock()
         # Try to open mbox before wiping old archive.
         try:
-            fp = open(mbox)
+            fp = open(mbox, 'rb')
         except IOError as msg:
             usage(3, C_('Cannot open mbox file %(mbox)s: %(msg)s'))
         # Maybe wipe the old archives
