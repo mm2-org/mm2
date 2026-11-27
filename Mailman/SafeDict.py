@@ -16,7 +16,7 @@
 
 """A `safe' dictionary for string interpolation."""
 
-from UserDict import UserDict
+from collections import UserDict
 
 COMMASPACE = ', '
 
