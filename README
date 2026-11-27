@@ -29,15 +29,13 @@ INTRODUCTION
         http://www.gnu.org/software/mailman
         http://mailman.sf.net
 
-    Mailman 2.1 requires Python 2.4 or greater, which can be downloaded from:
+    This version of Mailman requires Python 3.10 to 3.15, which can be
+    downloaded from:
 
         http://www.python.org
 
-    It is recommended that you use Python 2.7.9, the latest 2.7 patch release
-    as of this writing (10-Feb-2015).
-
-    Mailman 2.1 is not compatible with Python 2.2 or any earlier version and
-    not all features may work with Python 2.3.
+    It also needs dnspython 2.0 or newer.  Mailman 2.1.39 is the last
+    version that runs on Python 2.
 
     You will also need an ANSI C compiler to build both Python and Mailman;
     gcc (the GNU C compiler) works just fine.  Mailman currently works only on

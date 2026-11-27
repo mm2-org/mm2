@@ -39,9 +39,14 @@ GNU Mailman - Installation Manual
    To install Mailman from source, you will need an ANSI C compiler to
    build Mailman's security wrappers. The GNU C compiler gcc works well.
 
-   You must have the Python interpreter installed somewhere on your
-   system. As of this writing, Python 2.4.4 is recommended, but see the
-   wiki page above for the latest information.
+   You must have the Python 3 interpreter installed somewhere on your
+   system: this version of Mailman runs on Python 3.10 to 3.15. It also
+   needs the dnspython module, version 2.0 or newer. Python 3 provides
+   the email package and the codecs Mailman needs, so the email,
+   JapaneseCodecs and KoreanCodecs packages that older versions installed
+   are not used any more, and neither the Python development package nor
+   distutils is needed. Python 2 is no longer supported; Mailman 2.1.39 is
+   the last version that runs on it.
 
                               2 Set up your system
 
@@ -154,8 +159,9 @@ GNU Mailman - Installation Manual
 
    --with-python=/path/to/python
           Specify an alternative Python interpreter to use for the wrapper
-          programs. The default is to use the interpreter found first on
-          your shell's $PATH.
+          programs. The default is to use the first python3, or else
+          python, found on your shell's $PATH; configure checks that it is
+          Python 3.10 or newer and that it has dnspython 2.0 or newer.
 
    --with-username=username-or-uid
           Specify a different username than mailman. The value of this
@@ -222,7 +228,10 @@ GNU Mailman - Installation Manual
 3.2 Make and install
 
    Once you've run configure, you can simply run make, then make install
-   to build and install Mailman.
+   to build and install Mailman. Then run bin/check_perms -f in the
+   installation directory, as described in the next section: make install
+   leaves some directories without the set-group-id bit that check_perms
+   wants.
 
                            4 Check your installation
 
@@ -1448,26 +1457,9 @@ fi
        build as the mailman user, you need to be sure mailman is in the
        cctools group.
      * If you installed Python from your Linux distribution's package
-       manager (e.g. .rpms for Redhat-derived systems or .deb for Debian),
-       you must install the ``development'' package of Python, or you may
-       not get everything you need.
-       For example, using Python 2.2 on Debian, you will need to install
-       the python2.2-dev package. On Redhat, you probably need the
-       python2-devel package.
-       If you install Python from source, you should be fine.
-       One symptom of this problem, although for unknown reasons, is that
-       you might get an error such as this during your install:
-          Traceback (most recent call last):
-            File "bin/update", line 44, in ?
-              import paths
-          ImportError: No module named paths
-          make: *** [update] Error 1
-
-       If this happens, install the Python development package and try
-       configure and make install again. Or install the latest version of
-       Python from source, available from http://www.python.org.
-       This problem can manifest itself in other Linux distributions in
-       different ways, although usually it appears as ImportErrors.
+       manager, the python3 package and its dnspython package (for
+       example python3-dnspython or python3-dns) are all Mailman needs;
+       the ``development'' package of Python is not needed.
 
 15.2 BSD issues
 
@@ -1494,9 +1486,8 @@ fi
    Many people run Mailman on MacOSX. Here are some pointers that have
    been collected on getting Mailman to run on MacOSX.
 
-     * Jaguar (MacOSX 10.2) comes with Python 2.2. While this isn't the
-       very latest stable version of Python, it ought to be sufficient to
-       run Mailman 2.1.
+     * Old versions of MacOSX come with Python 2, which this version of
+       Mailman does not run on: install Python 3.10 or newer.
      * David B. O'Donnell has a web page describing his configuration of
        Mailman 2.0.13 and Postfix on MacOSX Server.
        http://www.afp548.com/Articles/mail/python-mailman.html
@@ -1547,7 +1538,7 @@ fi
    will come in handy at a later date should you need other tools. The
    developer's tools are also know by the name XCode tools.
 
-   As a minimum, the Python version should be 2.2, but 2.3 is recommended.
+   The Python version must be 3.10 or newer, with dnspython 2.0 or newer.
 
    If you wish to add a user and group using the command line in OSX
    instead of via Webmin or another GUI interface, open your terminal

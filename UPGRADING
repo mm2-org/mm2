@@ -31,14 +31,202 @@ UPGRADING FROM PREVIOUS VERSIONS
 
 UPGRADING PYTHON
 
-    If you are replacing Python with a newer version in the same location,
-    you don't need to do anything special for Mailman.
+    If you are replacing Python 3 with a newer Python 3 version in the same
+    location, you don't need to do anything special for Mailman.  Moving
+    from Python 2 to Python 3 is an upgrade of its own: see the next
+    section.
 
     If you are installing a Python upgrade to be used by Mailman along side
     an existing Python, you will need to configure Mailman with the
     --with-python option to point to your new Python and you will need to
     check Mailman's crontab and any /etc/init.d/ script and manually fix any
     python commands as needed.
+
+
+UPGRADING FROM 2.1.x ON PYTHON 2 TO 2.1.40 ON PYTHON 3
+
+    Mailman 2.1.40 runs on Python 3.10 to 3.15 only, with dnspython 2.0 or
+    newer installed in that Python; configure stops with an error when
+    either is missing.  The email package and the Japanese and Korean
+    codecs are those of Python, and need no separate installation.  List
+    administrator passwords that Mailman 2.0 stored as crypt() hashes, and
+    that nobody has logged in with since, are checked with the system's
+    crypt(3) library; without one that supports traditional DES crypt()
+    they no longer match, and must be set again with bin/change_pw.
+
+    This upgrade is one way.  The data files that Mailman 2.0 and 2.1 wrote
+    on Python 2 are read and converted to a new format (Python 3 pickles
+    that hold all text as str; see NEWS).  Mailman 2.1.39 and older cannot
+    read the converted files, and nothing converts them back.  The only
+    way back is to restore a backup, so make one.  To upgrade:
+
+    - Turn off Mailman as described at the top of this file.
+
+    - Back up the installation while Mailman is off.  Under the var prefix
+      that is lists/ (list configurations, pending and held requests),
+      data/ (held messages, bounce events, the recorded version),
+      archives/ (the archive databases and pages) and qfiles/ (queued and
+      shunted messages); under the installation prefix it is the installed
+      code with your Mailman/mm_cfg.py and any templates and code of your
+      own.  "make install" writes over the code and removes
+      pythonlib/email*, and bin/update converts the data in place.  The
+      config.pck.last of a list is no backup: the next save of the list
+      writes over it.
+
+    - Convert your Mailman/mm_cfg.py, and any lists/<listname>/extend.py,
+      to Python 3 syntax: print() instead of print statements, 0o755
+      instead of 0755, "except X as e" instead of "except X, e", and so on.
+      "from Defaults import *" keeps working.
+
+    - Run configure with the options you used before, adding
+      --with-python=/path/to/python3 if python3 is not the first Python on
+      your PATH (configure now looks for python3 before python), then
+      "make" and "make install".  The CGI and mail wrappers are compiled
+      with the path of the interpreter, so they must be rebuilt, not
+      copied.
+
+    - bin/update runs as part of "make install", as for any upgrade.  It
+      converts the config.pck, pending.pck and request.pck of every list,
+      the archive databases (pipermail.pck and database/*) and the queue
+      entries, and leaves the held message files as they are: Mailman
+      reads those in either form.  Data it did not convert, such as a list
+      restored from a backup afterwards, is converted when Mailman first
+      uses it.  bin/update -f, run by hand, goes through all lists again
+      whatever version is recorded.
+
+    - Read what bin/update printed, and logs/error:
+
+      "Warning!  List <list>: <attribute> holds bytes that are not
+      <charset> text; they are kept as they are" (in logs/error: "...
+      kept as surrogate escapes") names a setting whose stored bytes were
+      not text in the charset of the list's language, for example Latin-1
+      text on a list whose language uses UTF-8.  Nothing is lost by the
+      upgrade: the bytes are kept and are written out as they were, but
+      Mailman does not know what characters they are.  The warning comes
+      once, when the list is converted.  Look at the setting on the admin
+      pages or with bin/config_list -o, which shows such bytes as \udcNN,
+      and enter the text again.  Do not just submit the admin page as it
+      is: a browser cannot send such bytes back, and saving the page
+      stores what the browser made of them (as a rule a replacement
+      character) in their place.
+
+      "Recoded <file> from koi8-r to utf-8" (iso-8859-2 for Romanian)
+      names a template that Mailman 2.1.18 or older wrote in the old
+      charset of Russian or Romanian, which are UTF-8 since 2.1.19: a
+      template a list edited (lists/<listname>/ru/ or ro/), when Python 2
+      last saved the list before 2.1.19, and on a site that comes from
+      2.1.18 or older those under templates/site/ and templates/<domain>/.
+      A file that is UTF-8 already is left.  The templates of a site or
+      list that 2.1.19 or later ran are left as they are, since nothing
+      says which charset they are in; if you never recoded those, do it
+      by hand (iconv -f koi8-r -t utf-8).
+
+      "Warning!  Cannot read <file>, leaving it in place" names a file
+      that is damaged or holds something Mailman does not accept.  A queue
+      file, an old site-wide pending database or a watermark file is
+      skipped and the upgrade goes on.  A list whose config.pck cannot be
+      read is left with all its files as they are, also when its
+      config.pck.last can be read.  A list whose request.pck (request.db)
+      cannot be read has its config.pck converted all the same; the
+      requests file is left, and the rest of the update of that list is
+      not done.  In both cases bin/update goes on with the other lists and
+      ends with "ERROR: Files of these lists could not be read: ..."
+      without recording the new version.  Restore the file from the
+      backup or repair it (bin/dumpdb shows what a file holds; removing a
+      request.pck drops the held requests of the list), then run "make
+      update" again, before Mailman is started: Mailman itself replaces a
+      config.pck it cannot read with a readable config.pck.last, the list
+      before its last change, and keeps the file as config.pck.corrupt.  A
+      request.pck restored after the configuration was converted is read
+      in the charset the list has now, so for a Romanian or Russian list
+      last saved before 2.1.19 restore its config.pck together with it.
+
+      "<list>: pending database not updated", in logs/error only, names a
+      list whose pending.pck cannot be read.  The list is converted, the
+      file is left, and confirmations for that list fail until the file
+      is restored or removed.
+
+      "Warning!  The archive of list <list> was not converted" leaves that
+      archive as it was while the other lists go on.  When the cause is an
+      unreadable pipermail.pck, restore it from the backup: until then
+      messages for that archive are shunted.
+
+    - Run bin/check_perms -f as root.
+
+    - Reinstall Mailman's crontab (cron/crontab.in), and fix any init
+      script or local script that starts Mailman's programs with a Python
+      2 interpreter.
+
+    - Convert the files that you keep for bin/config_list -i, such as the
+      output of bin/config_list -o of a list that serves as a template
+      for new lists.  They are Python 2 code, in which a string is bytes
+      in the charset of the list, and bin/config_list -i now runs its
+      file as Python 3 code and takes only a file that has the line
+      "# config_list format: 2.3" among the comments at its top:
+
+          bin/convert_py2_config_template template.cfg template3.cfg
+
+      The script names the lines that it cannot convert, which are to be
+      changed by hand; "bin/convert_py2_config_template --help" tells
+      more.  A file written by hand in Python 3 syntax only needs that
+      line added.  The output of bin/config_list -o of this version has
+      it.
+
+    - Archives of Mailman 2.1b4 and 2.1b5 whose article pickles hold a list
+      object cannot be read by this version.  If you still have such an
+      archive, run bin/b4b5-archfix of Mailman 2.1.39 on it before
+      upgrading.
+
+    - A config.pck that holds an instance of a class of your own (set up by
+      an extend.py) cannot be read: only Mailman's own classes and those of
+      the email package are accepted.  bin/check_db reports such a list.
+
+    Custom code written for Python 2 (handlers in Mailman/Handlers, a
+    GLOBAL_PIPELINE or a list's pipeline, extend.py, bin/withlist scripts)
+    must be ported.  What changed for it:
+
+    - Text is str.  The list's settings, translations from _() and header
+      values are str.  Bytes that did not decode (raw 8-bit bytes in a
+      header, bytes of stored data that are not valid in the list's
+      charset) are held as surrogate escapes (errors='surrogateescape'),
+      and Mailman writes them out as the bytes they stand for.  Lowercase
+      addresses with Utils.lower_ascii(), not str.lower(), and parse them
+      with Utils.getaddresses() and Utils.parseaddr(), which are lenient as
+      Python 2's were.
+
+    - Messages are Mailman.Message.Message objects with Mailman's policy
+      of the email package.  Parse with Message.message_from_bytes() or
+      Message.message_from_binary_file().  msg.as_string() returns text,
+      msg.as_bytes() the bytes, and bytes(msg) the bytes with the envelope
+      header and mangled From_ lines, which is what str(msg) gave on
+      Python 2.  get_payload(decode=True) returns bytes.  Make text parts
+      with Message.text_part(), set a text payload with
+      Utils.set_text_payload() and make header values with
+      Utils.make_header_text(): Python 3's MIMEText, set_payload() and
+      Header raise for a character the charset cannot hold, where these
+      helpers write '?'.
+
+    - The metadata of a queue entry (msgdata), like every value stored in
+      a list, should only hold str, int, float, bool, None,
+      email.header.Header values, and lists, tuples and dicts of these.
+      An instance of a class of your own is refused when the data is
+      saved (TypeError, before anything is written): the entry cannot be
+      queued and the message is shunted, or the list is not saved.
+
+    - A password typed by a user is stored with Utils.stored_password(),
+      which gives the bytes the browser or terminal sent, as Python 2
+      stored them.
+
+    - Data files of your own that Python 2 pickled cannot be read with
+      Python 3's pickle module if they hold 8-bit strings.
+      Mailman/SafePickle.py reads Python 2's pickle and marshal formats
+      without importing a class, and writes Python 3 pickles.
+
+    There is no way back to 2.1.39 from the converted data.  To go back,
+    turn off Mailman and restore the backup made before the upgrade: the
+    installed code and lists/, data/, archives/ and qfiles/.  Whatever
+    changed after the upgrade (subscriptions, settings, archived and
+    queued messages) is not in it and is lost.
 
 
 UPGRADING FROM 2.1.5+ to 2.1.18+

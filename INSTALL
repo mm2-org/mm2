@@ -2,23 +2,32 @@ Mailman - The GNU Mailing List Management System
 Copyright (C) 1998-2018 Free Software Foundation, Inc.
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA
 
-The installation and upgrading instructions are now completely contained in
-the Mailman Installation Guide.  Web, PostScript, PDF, and plaintext formats
-for this guide are available both within this source distribution and online.
+The installation instructions are contained in the Mailman Installation
+Guide, doc/mailman-install.txt in this source distribution.  The other
+formats of the guide (HTML, PostScript, PDF) are no longer included: they
+were made from a LaTeX source that is not part of this distribution, and
+described the Python 2 requirements.  If you are upgrading, read the
+UPGRADING file too.
 
-All manuals within this source distribution are provided in the doc/
-directory:
+In short:
 
-    HTML        : doc/mailman-install/index.html
-    PostScript  : doc/mailman-install.ps
-    PDF         : doc/mailman-install.pdf
-    plain text  : doc/mailman-install.txt
+    - Mailman needs Python 3.10 to 3.15 with dnspython 2.0 or newer.
+      Python 3 provides the email package and the Japanese and Korean
+      codecs; no separate packages, no Python development package and no
+      distutils are needed.
 
-Or go online at http://www.list.org/site.html to find the online installation
-guide.
+    - configure looks for python3, then python, on your PATH; give
+      --with-python=/path/to/python3 to choose another interpreter.
+
+    - After "make install", run bin/check_perms -f in the installation
+      directory.
+
+    - Mailman 2.1.39 is the last version that runs on Python 2.  Upgrading
+      from it converts the data files and cannot be undone: make a backup
+      first, as UPGRADING describes.
 
 
-
+
 Local Variables:
 mode: indented-text
 indent-tabs-mode: nil

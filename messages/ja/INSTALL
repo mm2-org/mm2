@@ -11,9 +11,6 @@ installation Guide.」に書かれています。 Web, PostScript, PDF
 このソースディストリビューションでは全てのマニュアル文書は
 doc/ ディレクトリ以下で提供しています。(訳注:英語です)
 
-    HTML        : doc/mailman-install/index.html
-    PostScript  : doc/mailman-install.ps
-    PDF         : doc/mailman-install.pdf
     plain text  : doc/mailman-install.txt
 
 あるいは http://www.list.org/site.html にアクセスしてオンラインの

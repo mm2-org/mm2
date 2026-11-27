@@ -20,7 +20,7 @@
 # Send bug reports or suggestions to Lindsay Haisley <fmouse@fmp.com>
 
 """Show basic statistics about, and build options for this
-installation of Mailman. Requires python 2."""
+installation of Mailman."""
 
 from __future__ import print_function
 

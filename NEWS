@@ -7,7 +7,248 @@ Here is a history of user visible changes to Mailman.
 
 2.1.40 (xx-xxx-xxxx)
 
+  Python 3
+
+    - Mailman now runs on Python 3.10 to 3.15.  Python 2 is no longer
+      supported.  configure looks for python3 before python;
+      --with-python names any other interpreter.
+
+    - dnspython 2.0 or newer is required.  As before, "options ndots" of
+      resolv.conf is ignored and Spamhaus lookups wait up to 30 seconds.
+
+    - The email package and the Japanese and Korean codecs are removed
+      from misc/ and no longer installed: Python's own are used.  An email
+      package that an older version installed in pythonlib/ is removed on
+      install.  Python 3.13 removed the cgi, nntplib and crypt modules;
+      Mailman has its own form parser and NNTP client, and checks crypt()
+      passwords of old lists with the system's crypt(3).
+
+    - A site's mm_cfg.py and a list's extend.py are run as Python 3 code.
+      "from Defaults import *" in mm_cfg.py works as before, but Python 2
+      syntax (print statements, 0755 octal literals, "except X, e") must
+      be converted.  See UPGRADING.
+
+    - The data files have a new format and the upgrade is one way.  Mailman
+      2.1.39 and older cannot read what this version writes, and nothing
+      converts the files back: back up lists/, data/, archives/ and
+      qfiles/ before upgrading (see UPGRADING).  Authentication cookies
+      and CSRF tokens keep their format, so sessions survive the upgrade.
+
+    - Every data file Mailman writes is a Python 3 pickle (protocol 4) in
+      which all text is str: list configurations (config.pck), pending and
+      held requests (pending.pck, request.pck), held messages, queue
+      entries, bounce events and the archive databases (pipermail.pck and
+      database/*, the latter marshal files before).  Nothing is written
+      with marshal any more.  The schema versions are DATA_FILE_VERSION
+      113, QFILE_SCHEMA_VERSION 4, PENDING_FILE_SCHEMA_VERSION 3,
+      REQUESTS_FILE_SCHEMA_VERSION 2 and the new ARCHIVE_DB_SCHEMA_VERSION
+      1.
+
+    - The files that Mailman 2.0 and 2.1 wrote on Python 2 are read and
+      converted.  bin/update, which "make install" runs, converts the
+      config.pck, pending.pck and request.pck of every list, the archive
+      databases and the queue entries.  A file it did not convert (one
+      restored later, say) is converted when Mailman next uses it: the
+      files of a list when the list is loaded, an archive when the
+      archiver opens it, a queue entry when it is dequeued.  Held message
+      files are never rewritten; those of Python 2 are still read.
+
+    - The byte strings that Python 2 stored are decoded once, in the
+      charset the list used: that of its preferred language (ISO-8859-2
+      and KOI8-R for Romanian and Russian lists last saved before 2.1.19),
+      and ASCII for addresses, passwords and the like.  UTF-8 is not
+      guessed first.  Bytes that do not decode are kept as surrogate
+      escapes, which Mailman writes out as the bytes they were.  For a
+      list setting they are reported, once, when the list is converted:
+      bin/update prints "Warning!  List <list>: <attribute> holds bytes
+      that are not <charset> text; they are kept as they are", and the
+      error log gets a line.  See UPGRADING.
+
+    - The Romanian and Russian templates that Mailman 2.1.18 or older
+      wrote in ISO-8859-2 and KOI8-R are recoded to UTF-8: those a list
+      edited, when its configuration (stored by Python 2 before
+      data_version 108) is converted, and on a site that comes from
+      2.1.18 or older those under templates/site/ and
+      templates/<domain>/.  bin/update prints "Recoded <file> from koi8-r
+      to utf-8" for each.  Files that are UTF-8 already are left.
+
+    - Since stored text no longer depends on a charset, the text settings
+      of a list stay what they were when its preferred language is
+      changed.  2.1.39 kept the old bytes, which then showed as garbage.
+
+    - HOLD_MESSAGES_AS_PICKLES works as before and is still Yes by
+      default: a held message is stored in heldmsg-<listname>-<id>.pck,
+      now as a Python 3 pickle of the message, and with No as its text in
+      heldmsg-<listname>-<id>.txt.  Queue entries hold the pickled message,
+      or its text for a message queued by the mail scripts, as in 2.1.39.
+      The pended record of a bounce probe holds the message as its text.
+
+    - Data files may only hold Mailman's and the email package's classes
+      (see Security).  A config.pck holding an instance of a site's own
+      class (from an extend.py) cannot be read, and a list, request or
+      queue entry holding a value of such a class is not saved: the save
+      raises TypeError before anything is written.  Attributes that a
+      site's handler added to a message pickled by Python 2 are dropped
+      when it is read, and their names are logged.
+
+    - bin/dumpdb shows a file as it is stored, without converting it: the
+      byte strings of a file of Python 2 as b'...', text as '...'.
+
+  Security
+
+    - A regular expression that does not compile, entered in the member
+      search of the admin members page, was shown unescaped in the error
+      message: a reflected XSS against a logged-in list administrator.  It
+      is now escaped.
+
+    - A POST with an empty csrf_token field crashed the options, admin and
+      admindb CGIs with a traceback before authentication.  On lists with
+      private rosters it also told members from non-members on the options
+      page.  An empty token is now refused like any other bad token.
+
+    - Pickle and marshal data files are read by Mailman's own reader, which
+      imports nothing, refuses classes other than Mailman's and the email
+      package's, and does not allocate more than the data can hold.  No
+      code from a data file is run, and a damaged file is reported as
+      unreadable.  A file crafted for the purpose can still crash or stall
+      the process that reads it.
+
+    - Mailman refuses to write a header value with a line break that does
+      not begin a continuation line, or that ends in a line break (header
+      injection).  2.1.39 wrote such a value as it was.
+
+    - A password typed on a web page is compared only as its bytes in the
+      charset of that page, exactly what 2.1.39 hashed and stored.
+
+  Changes in behaviour
+
+    - Log files are written in UTF-8, with a byte that is not UTF-8 written
+      as \xNN, instead of ISO-8859-1 with '?' for what it could not hold.
+      Lines already in a log file are not rewritten, so a log continued
+      from 2.1.39 can hold both encodings.
+
+    - In notices and other text that Mailman writes, a character that the
+      charset of the language cannot hold becomes '?' (a character
+      reference in HTML pages), and raw bytes kept from stored data go out
+      as they were.  So English notices about a list whose texts are not
+      ASCII carry '?' where 2.1.39 sent the list's 8-bit text labelled
+      us-ascii.  Inside an encoded word, a byte that is not valid in the
+      header's charset becomes '?' (2.1.39 kept it).
+
+    - Japanese notices whose subject holds bytes that are not valid EUC-JP
+      show one '?' for each invalid byte.  Python 2.7's decoder also
+      dropped the byte after an invalid lead byte, ASCII letters included.
+      Names typed into the web pages of Japanese and Korean lists are
+      decoded the same way.
+
+    - Addresses are parsed leniently, as Python 2 did, on every supported
+      Python: the strict parsing of Python 3.12.6 and later (CVE-2023-27043)
+      would lose addresses that Mailman found before, such as
+      "a@example.com (Doe, J)".
+
+    - Archives of Mailman 2.1b4 and 2.1b5 whose article pickles hold a list
+      object cannot be read.  Run bin/b4b5-archfix of Mailman 2.1.39 on
+      them before upgrading; this version's b4b5-archfix cannot read such
+      a file either and leaves it untouched.
+
+    - An archive index file (archives/private/<list>/database/*) that
+      cannot be read is renamed to <name>.bad.<time>, with an error in the
+      error log, and started over; an article that cannot be read is
+      saved to database/<volume>-article.bad.<time> and left out of the
+      index.  2.1.39 started the file over too, but lost it.  An
+      unreadable pipermail.pck is set aside in the same way only when the
+      archive has no index files.  When it has, the file is left as it is
+      and messages for that archive are shunted, since starting over
+      would number the articles from 0 and write over the old pages.
+
+    - The List-* headers, the X-Topics: header and the headers kept in
+      digests come in a fixed order, where 2.1.39 took the order of a
+      Python 2 dict.
+
+    - cron/mailpasswds sends a member of lists in different languages the
+      reminder in the language of most of them; a tie goes to the server's
+      default language if it is one of them, else to the first in sorted
+      order.  2.1.39 broke the tie by the order of a Python 2 dict.
+
+    - A malformed Subject: is decoded the way Python 3's email package
+      decodes it in a few cases: an encoded word directly followed by text
+      is decoded, a form feed or vertical tab between parts becomes a
+      space, and an encoded word holding raw 8-bit bytes is left alone.
+      Topic matching, held message subjects and scrubbed attachment names
+      follow from the decoded text.
+
+    - When a queue runner meets one of the exceptions MMMustDigestError,
+      MMCantDigestError, MMNeedApproval, MMSubscribeNeedsConfirmation,
+      MMBadConfirmation, MMAlreadyDigested or MMAlreadyUndigested that
+      nothing else catches, it logs it and shunts the message.  In 2.1.39
+      such an exception ended the runner.
+
+    - An unreadable record in a bounce events file is logged and ends the
+      reading of that file: the events before it are registered, those
+      after it are lost.  2.1.39 registered the event before it a second
+      time and read on, or stopped when the first record was the bad one.
+
+    - bin/config_list -o writes a UTF-8 file, whatever the charset of the
+      list and of the locale, and says so in its coding line.  Its header
+      has the line "# config_list format: 2.3".  Text is written as Python 3
+      shows it ("""...""" for a text of several lines), with surrogate
+      escapes and unprintable characters as backslash escapes.
+
+    - bin/config_list -i runs its file as Python 3 code, decoded by its
+      coding line or as UTF-8, in which a plain string literal is text.
+      It takes only a file that has the line "# config_list format: 2.3"
+      among the comments at its top.  The files that config_list -o of
+      2.1.39 wrote, where a plain string literal was bytes in the charset
+      of the list, lack it: they are refused and the list is left as it
+      was.  So is a file whose line names another format than 2.3.
+
+    - New script bin/convert_py2_config_template, which converts a file
+      written for bin/config_list -i of 2.1.39, such as a saved output of
+      its config_list -o, to the format above (see UPGRADING).
+
+    - A configuration written by 2.1.39 can hold a subject_prefix with
+      non-ASCII bytes.  With OLD_STYLE_PREFIXING, 2.1.39 added no prefix at
+      all on such a list; this version adds it.
+
+    - Command-line tools on a UTF-8 terminal show characters of
+      translations that Python 2 printed as '?'.  Under the C locale
+      Python 3 may switch the output to UTF-8 (PEP 538).
+
+    - bin/list_lists writes the descriptions in the charset of the
+      locale, with '?' for a character that charset lacks.  2.1.39 wrote
+      the bytes it had stored, those of the list's charset, whatever the
+      terminal expected.
+
+    - bin/update reports a queue file, pending database or watermark file
+      it cannot read ("Warning!  Cannot read ..., leaving it in place")
+      and goes on with the rest of the upgrade; 2.1.39 stopped with a
+      traceback.  A list whose config.pck or request.pck cannot be read is
+      reported in the same way and skipped; the other lists are updated,
+      and the run ends with an error that names the skipped lists and
+      does not record the new version, so that "make update" can be run
+      again.  An archive that cannot be converted is reported with a
+      warning.  bin/update takes the lists in sorted order.
+
+    - bin/update leaves a queue entry that is in the current format as it
+      is, and queues an older one again before it removes the old files.
+      2.1.39 rewrote every entry on every run and removed the files first:
+      a run that was killed or failed in between lost the message.
+
+    - bin/update does not go back to config.pck.last when the config.pck
+      of a list cannot be read: it reports the list and leaves its files
+      as they are.  Mailman itself still does, as 2.1.39 did.
+
+    - bin/check_db no longer loads the list it checks: it reports a list
+      with no readable file instead of stopping there, and no longer
+      replaces an unreadable config.pck with config.pck.last.
+
   i18n
+
+    - Dutch and Basque texts are no longer garbled.  Their message catalogs
+      are UTF-8, but pages and mail in these languages are labelled
+      ISO-8859-1 and ISO-8859-15; 2.1.39 sent the UTF-8 bytes with that
+      label.  Characters those charsets lack become '?' (a character
+      reference in HTML).
 
     - The German translation of `Esperanto` is fixed.  (LP: #1966685)
 
@@ -26,6 +267,29 @@ Here is a history of user visible changes to Mailman.
       fixed.  (LP: #2017813)
     - The Google reCAPTCHA urls have been updated for global useability.
       (LP: #2047306)
+    - With personalized delivery, a member's non-ASCII name stored by
+      bin/add_members is shown in the footer; 2.1.39 showed the address.
+    - Submitting the options page of a member whose non-ASCII name was
+      stored by bin/add_members no longer reports the unchanged name as
+      changed, logs no UnicodeWarning and keeps the stored name.
+    - A placeholder that a template's dictionary does not fill stays
+      %(name)s in every language; in languages with non-ASCII templates
+      2.1.39 wrote "<Missing key: u'name'>".
+    - A notice whose subject is given as unicode is encoded in the charset
+      of its language; 2.1.39 turned every non-ASCII character into '?'.
+    - bin/update no longer breaks messages queued as text by the mail
+      scripts: 2.1.39 re-queued them unparsed, and the incoming runner
+      shunted them.
+    - bin/list_lists no longer crashes on a description stored as unicode.
+    - &eacute; and the other named character references typed into a
+      name give the same character in every language; 2.1.39 gave U+FFFD
+      on lists in UTF-8 and EUC-JP.
+    - A UTF-8 post with JIS X 0212 characters to a Japanese list with a
+      header or footer is no longer sent as EUC-JP bytes labelled
+      ISO-2022-JP; it stays in its charset, or the header and footer are
+      added as separate parts.
+    - The admindb page reports a held message that cannot be read and
+      still lets the moderator discard it; 2.1.39 showed the error page.
 
 2.1.39 (13-Dec-2021)
 
