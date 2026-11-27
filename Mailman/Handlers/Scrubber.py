@@ -17,8 +17,6 @@
 
 """Cleanse a message for archiving."""
 
-from __future__ import nested_scopes
-
 import os
 import re
 import time
@@ -45,7 +43,7 @@ from Mailman.Utils import sha_new
 pre = re.compile(r'[/\\:]')
 # All other characters to strip out of Content-Disposition: filenames
 # (essentially anything that isn't an alphanum, dot, dash, or underscore).
-sre = re.compile(r'[^-\w.]')
+sre = re.compile(r'[^-\w.]', re.ASCII)
 # Regexp to strip out leading dots
 dre = re.compile(r'^\.*')
 
@@ -72,12 +70,46 @@ except ImportError:
 
 
 
+# Python 2.7's first extension for the types whose first extension in
+# Python 3's mimetypes differs or which it does not know, from the built-in
+# tables (Python 2's order followed its dict hashes).  Generated with
+#     import mimetypes
+#     mimetypes.init([])
+#     for t in set(mimetypes.types_map.values()) | \
+#              set(mimetypes.common_types.values()):
+#         print(t, mimetypes.guess_all_extensions(t, strict=False)[0])
+# run by python2 and python3, keeping the types where the two differ.
+# Types that Python 2 did not know get Python 3's extension.
+_PY2_FIRST_EXTENSION = {
+    'application/javascript':          '.js',
+    'application/msword':              '.dot',
+    'application/octet-stream':        '.obj',
+    'application/postscript':          '.ai',
+    'application/vnd.ms-excel':        '.xlb',
+    'application/x-netcdf':            '.nc',
+    'application/x-troff':             '.tr',
+    'application/xml':                 '.wsdl',
+    'audio/midi':                      '.mid',
+    'audio/x-wav':                     '.wav',
+    'image/jpeg':                      '.jpe',
+    'image/pict':                      '.pic',
+    'image/tiff':                      '.tif',
+    'image/x-ms-bmp':                  '.bmp',
+    'text/html':                       '.htm',
+    'text/plain':                      '.ksh',
+    'video/x-msvideo':                 '.avi',
+    }
+
+
 def guess_extension(ctype, ext):
     # mimetypes maps multiple extensions to the same type, e.g. .doc, .dot,
     # and .wiz are all mapped to application/msword.  This sucks for finding
     # the best reverse mapping.  If the extension is one of the giving
     # mappings, we'll trust that, otherwise we'll just guess. :/
     all = guess_all_extensions(ctype, strict=False)
+    first = _PY2_FIRST_EXTENSION.get(ctype)
+    if first:
+        all = [first] + [e for e in all if e != first]
     if ext in all:
         return ext
     if ctype.lower == 'application/octet-stream':
@@ -91,6 +123,9 @@ def guess_extension(ctype, ext):
 
 def safe_strftime(fmt, t):
     try:
+        # Python 2's strftime() refused years before 1900.
+        if t[0] < 1900:
+            return None
         return time.strftime(fmt, t)
     except (TypeError, ValueError, OverflowError):
         return None
@@ -136,19 +171,20 @@ def calculate_attachments_dir(mlist, msg, msgdata):
     if msgid is None:
         msgid = msg['Message-ID'] = Utils.unique_message_id(mlist)
     # We assume that the message id actually /is/ unique!
-    digest = sha_new(msgid).hexdigest()
+    digest = sha_new(msgid.encode('utf-8', 'surrogateescape')).hexdigest()
     return os.path.join('attachments', datedir, digest[:4] + digest[-4:])
 
 
 def replace_payload_by_text(msg, text, charset):
     # TK: This is a common function in replacing the attachment and the main
-    # message by a text (scrubbing).
+    # message by a text (scrubbing).  text is Mailman's own text, or bytes
+    # already in charset.
     del msg['content-type']
     del msg['content-transfer-encoding']
-    if isinstance(charset, unicode):
-        # email 3.0.1 (python 2.4) doesn't like unicode
-        charset = charset.encode('us-ascii')
-    msg.set_payload(text, charset)
+    if isinstance(text, bytes):
+        Utils.set_bytes_payload(msg, text, charset)
+    else:
+        Utils.set_text_payload(msg, text, charset)
 
 
 
@@ -237,7 +273,9 @@ URL: %(url)s
             else:
                 # HTML-escape it and store it as an attachment, but make it
                 # look a /little/ bit prettier. :(
-                payload = Utils.websafe(part.get_payload(decode=True))
+                payload = Utils.websafe(
+                    part.get_payload(decode=True).decode('ascii',
+                                                         'surrogateescape'))
                 # For whitespace in the margin, change spaces into
                 # non-breaking spaces, and tabs into 8 of those.  Then use a
                 # mono-space font.  Still looks hideous to me, but then I'd
@@ -331,6 +369,8 @@ URL: %(url)s
         # encoding, so we'll use the 'replace' key in the coercion call.
         # BAW: Martin's original patch suggested we might want to try
         # generalizing to utf-8, and that's probably a good idea (eventually).
+        # The parts are joined as bytes, as they were in Python 2: a part in
+        # the chosen charset is kept as it is, raw bytes and all.
         text = []
         for part in msg.walk():
             # TK: bug-id 1099138 and multipart
@@ -343,17 +383,19 @@ URL: %(url)s
             partctype = part.get_content_type()
             if partctype != 'text/plain' and (partctype != 'text/html' or
                                               sanitize != 2):
-                text.append(_('Skipped content of type %(partctype)s\n'))
+                text.append(Utils.encode_text(
+                    _('Skipped content of type %(partctype)s\n'), lcset))
                 continue
             try:
-                t = part.get_payload(decode=True) or ''
+                t = part.get_payload(decode=True) or b''
             # MAS: TypeError exception can occur if payload is None. This
             # was observed with a message that contained an attached
             # message/delivery-status part. Because of the special parsing
             # of this type, this resulted in a text/plain sub-part with a
             # null body. See bug 1430236.
             except (binascii.Error, TypeError):
-                t = part.get_payload() or ''
+                t = (part.get_payload() or '').encode('ascii',
+                                                      'surrogateescape')
             # TK: get_content_charset() returns 'iso-2022-jp' for internally
             # crafted (scrubbed) 'euc-jp' text part. So, first try
             # get_charset(), then get_content_charset() for the parts
@@ -365,12 +407,12 @@ URL: %(url)s
                 partcharset = part.get_content_charset()
             if partcharset and partcharset != charset:
                 try:
-                    t = unicode(t, partcharset, 'replace')
+                    t = t.decode(partcharset, 'replace')
                 except (UnicodeError, LookupError, ValueError,
                         AssertionError):
                     # We can get here if partcharset is bogus in come way.
                     # Replace funny characters.  We use errors='replace'
-                    t = unicode(t, 'ascii', 'replace')
+                    t = t.decode('ascii', 'replace')
                 try:
                     # Should use HTML-Escape, or try generalizing to UTF-8
                     t = t.encode(charset, 'replace')
@@ -379,20 +421,19 @@ URL: %(url)s
                     # if the message charset is bogus, use the list's.
                     t = t.encode(lcset, 'replace')
             # Separation is useful
-            if isinstance(t, str):
-                if not t.endswith('\n'):
-                    t += '\n'
+            if isinstance(t, bytes):
+                if not t.endswith(b'\n'):
+                    t += b'\n'
                 text.append(t)
         # Now join the text and set the payload
-        sep = _('-------------- next part --------------\n')
+        s = _('-------------- next part --------------\n')
         # The i18n separator is in the list's charset. Coerce it to the
         # message charset.
         try:
-            s = unicode(sep, lcset, 'replace')
             sep = s.encode(charset, 'replace')
         except (UnicodeError, LookupError, ValueError,
                 AssertionError):
-            pass
+            sep = Utils.encode_text(s, lcset)
         replace_payload_by_text(msg, sep.join(text), charset)
         if format:
             msg.set_param('Format', format)
@@ -498,13 +539,14 @@ def save_attachment(mlist, msg, dir, filter_html=True):
     if filter_html and ctype == 'text/html':
         base, ext = os.path.splitext(path)
         tmppath = base + '-tmp' + ext
-        fp = open(tmppath, 'w')
+        fp = open(tmppath, 'wb')
         try:
             fp.write(decodedpayload)
             fp.close()
             cmd = mm_cfg.ARCHIVE_HTML_SANITIZER % {'filename' : tmppath}
             progfp = os.popen(cmd, 'r')
-            decodedpayload = progfp.read()
+            # The output is bytes, whatever its charset.
+            decodedpayload = progfp.buffer.read()
             status = progfp.close()
             if status:
                 syslog('error',
@@ -521,8 +563,9 @@ def save_attachment(mlist, msg, dir, filter_html=True):
     elif ctype == 'message/rfc822':
         submsg = msg.get_payload()
         # BAW: I'm sure we can eventually do better than this. :(
-        decodedpayload = Utils.websafe(str(submsg))
-    fp = open(path, 'w')
+        decodedpayload = Utils.websafe(str(submsg)).encode('utf-8',
+                                                           'surrogateescape')
+    fp = open(path, 'wb')
     fp.write(decodedpayload)
     fp.close()
     # Now calculate the url
