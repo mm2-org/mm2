@@ -25,7 +25,7 @@ import time
 import errno
 import binascii
 import tempfile
-from cStringIO import StringIO
+from io import StringIO
 
 from email.utils import parsedate
 from email.parser import HeaderParser

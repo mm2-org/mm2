@@ -21,7 +21,7 @@ from __future__ import print_function
 
 import sys
 import email.utils
-from cStringIO import StringIO
+from io import StringIO
 
 from Mailman import mm_cfg
 from Mailman import Message

@@ -26,7 +26,7 @@ import os
 import errno
 import traceback
 import re
-from cStringIO import StringIO
+from io import BytesIO
 
 from Mailman import mm_cfg
 from Mailman import Mailbox
@@ -204,7 +204,7 @@ class Archiver:
             self.ExternalArchive(mm_cfg.PRIVATE_EXTERNAL_ARCHIVER, txt)
         else:
             # use the internal archiver
-            f = StringIO(txt)
+            f = BytesIO(txt)
             from Mailman.Archiver import HyperArch
             h = HyperArch.HyperArchive(self)
             h.processUnixMailbox(f)
