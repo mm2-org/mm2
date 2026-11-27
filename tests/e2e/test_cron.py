@@ -246,6 +246,32 @@ class MailpasswdsTest(MailFlowMixin, MailmanTestCase):
         self.assertIn(b'charset="iso-8859-1"', msgs[0].data)
         self.assert_delivered_golden('cron_mailpasswds_german', msgs[0])
 
+    def test_language_tie_is_broken_deterministically(self):
+        # A member of lists in as many languages of each gets the reminder
+        # in the server's default language if it is one of them, else in
+        # the first in sorted order, whatever the order of the lists.
+        self.make_list('one', [SHARED], language='fr')
+        self.make_list('two', [SHARED], language='de')
+        self.make_list('three', [SOLO], language='de')
+        self.make_list('four', [SOLO])
+        for order in (('one', 'two', 'three', 'four'),
+                      ('four', 'three', 'two', 'one')):
+            args = []
+            for name in order:
+                args += ['-l', name]
+            msgs = self.reminders(*args)
+            self.assertEqual(self.subject(self.only(msgs, SHARED)),
+                             u'%s Mitgliedschafts-Erinnerung' % HOST, order)
+            self.assertEqual(self.subject(self.only(msgs, SOLO)),
+                             u'%s mailing list memberships reminder' % HOST,
+                             order)
+
+    def subject(self, msg):
+        import email
+        from email.header import decode_header, make_header
+        header = email.message_from_bytes(msg.data)['subject']
+        return str(make_header(decode_header(header)))
+
     def test_long_list_address_is_wrapped(self):
         name = 'a-list-with-a-very-long-name'
         self.make_list(name, [SOLO])
