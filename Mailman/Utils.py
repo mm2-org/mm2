@@ -92,7 +92,6 @@ except ImportError:
     have_ipaddress = False
 
 EMPTYSTRING = ''
-UEMPTYSTRING = u''
 CR = '\r'
 NL = '\n'
 DOT = '.'
@@ -942,98 +941,135 @@ def percent_identifiers(s):
 _entitydefs = dict((name, chr(cp) if cp <= 0xff else '&#%d;' % cp)
                    for name, cp in html.entities.name2codepoint.items())
 
+
+
+def _charref(digits):
+    # ASCII digits only, as int() of bytes took; no surrogates, which in
+    # text stand for undecodable bytes.
+    if not digits.isascii() or '_' in digits:
+        raise ValueError(digits)
+    i = int(digits)
+    if not 0 <= i <= 0x10ffff or 0xd800 <= i <= 0xdfff:
+        raise ValueError(digits)
+    return i
+
+
+# Lone surrogates (a narrow build of Python 2 could store others too)
+_surrogate_escapes = re.compile('[\ud800-\udfff]')
+
+
+
+def _replace_undecodable(s):
+    # As Python 2's 'replace' decoding: the results are stored and go into
+    # mail headers, where a surrogate cannot be encoded.
+    return _surrogate_escapes.sub('\ufffd', s)
+
+
 # Utilities to canonicalize a string, which means un-HTML-ifying the string to
-# produce a Unicode string or an 8-bit string if all the characters are ASCII.
+# produce text.  Undecodable bytes become U+FFFD.
 def canonstr(s, lang=None):
-    newparts = []
-    parts = re.split(r'&(?P<ref>[^;]+);', s)
-    def appchr(i):
-        # do everything in unicode
-        newparts.append(chr(i))
-    def tounicode(s):
+    if isinstance(s, bytes):
         # We want the default fallback to be iso-8859-1 even if the language
         # is English (us-ascii).  This seems like a practical compromise so
         # that non-ASCII characters in names can be used in English lists w/o
         # having to change the global charset for English from us-ascii (which
         # I superstitiously think may have unintended consequences).
-        if isinstance(s, unicode):
-            return s
         if lang is None:
             charset = 'iso-8859-1'
         else:
             charset = GetCharSet(lang)
             if charset == 'us-ascii':
                 charset = 'iso-8859-1'
-        return unicode(s, charset, 'replace')
+        s = s.decode(charset, 'replace')
+    else:
+        s = _replace_undecodable(s)
+    newparts = []
+    parts = re.split(r'&(?P<ref>[^;]+);', s)
+    def appchr(i):
+        newparts.append(chr(i))
     while True:
-        newparts.append(tounicode(parts.pop(0)))
+        newparts.append(parts.pop(0))
         if not parts:
             break
         ref = parts.pop(0)
         if ref.startswith('#'):
             try:
-                appchr(int(ref[1:]))
+                appchr(_charref(ref[1:]))
             except ValueError:
                 # Non-convertable, stick with what we got
-                newparts.append(tounicode('&'+ref+';'))
+                newparts.append('&'+ref+';')
         else:
             c = _entitydefs.get(ref, '?')
             if c.startswith('#') and c.endswith(';'):
                 appchr(int(ref[1:-1]))
             else:
-                newparts.append(tounicode(c))
-    newstr = EMPTYSTRING.join(newparts)
-    # newstr is unicode
-    return newstr
+                newparts.append(c)
+    return EMPTYSTRING.join(newparts)
 
 
-# The opposite of canonstr() -- sorta.  I.e. it attempts to encode s in the
-# charset of the given language, which is the character set that the page will
-# be rendered in, and failing that, replaces non-ASCII characters with their
-# html references.  It always returns a byte string.
+# The opposite of canonstr() -- sorta.  I.e. it checks that s can be encoded in
+# the charset of the given language, which is the character set that the page
+# will be rendered in, and failing that, replaces all non-ASCII characters with
+# their html references.  It returns text.
 def uncanonstr(s, lang=None):
     if s is None:
-        s = u''
+        s = ''
     if lang is None:
         charset = 'us-ascii'
     else:
         charset = GetCharSet(lang)
+    if isinstance(s, bytes):
+        s = s.decode(charset, 'surrogateescape')
     # See if the string contains characters only in the desired character
-    # set.  If so, return it unchanged, except for coercing it to a byte
-    # string.
+    # set.  If so, return it unchanged.
     try:
-        if isinstance(s, unicode):
-            return s.encode(charset)
-        else:
-            u = unicode(s, charset)
-            return s
+        s.encode(charset)
+        return s
     except UnicodeError:
         # Nope, it contains funny characters, so html-ref it
         return uquote(s)
 
 
 def uquote(s):
+    if isinstance(s, bytes):
+        # One reference for each byte.
+        s = s.decode('iso-8859-1')
     a = []
     for c in s:
         o = ord(c)
+        if 0xdc80 <= o <= 0xdcff:
+            # A surrogate escape stands for the byte it holds.
+            o -= 0xdc00
         if o > 127:
             a.append('&#%3d;' % o)
         else:
             a.append(c)
-    # Join characters together and coerce to byte string
-    return str(EMPTYSTRING.join(a))
+    return EMPTYSTRING.join(a)
 
+
+# Line breaks as splitlines() of a byte string saw them; str.splitlines() also
+# breaks at \v, \f, \x1c-\x1e, \x85, \u2028 and \u2029.
+_linebreaks = re.compile(r'\r\n?|\n')
 
 def oneline(s, cset):
-    # Decode header string in one line and convert into specified charset
+    # Decode header string in one line and convert into specified charset.
+    # Decoded text holds only characters of cset, with '?' for those that
+    # cset lacks; a header returned as it is may hold others.
+    if isinstance(s, bytes):
+        try:
+            s = s.decode(cset, 'surrogateescape')
+        except LookupError:
+            s = s.decode('us-ascii', 'surrogateescape')
     try:
+        if not s.isascii():
+            # Raw 8-bit text in a header: not decodable as us-ascii.
+            raise UnicodeError
         h = email.header.make_header(email.header.decode_header(s))
-        ustr = h.__unicode__()
-        line = UEMPTYSTRING.join(ustr.splitlines())
-        return line.encode(cset, 'replace')
+        line = EMPTYSTRING.join(str(h).splitlines())
+        return line.encode(cset, 'replace').decode(cset)
     except (LookupError, UnicodeError, ValueError, HeaderParseError):
         # possibly charset problem. return with undecoded string in one line.
-        return EMPTYSTRING.join(s.splitlines())
+        return _linebreaks.sub('', s)
 
 
 def strip_verbose_pattern(pattern):
@@ -1569,41 +1605,48 @@ def check_eq_domains(email, domains_list):
 
 def _invert_xml(mo):
     # This is used with re.sub below to convert XML char refs and textual \u
-    # escapes to unicodes.
+    # escapes to characters.
     try:
         if mo.group(1)[:1] == '#':
-            return chr(int(mo.group(1)[1:]))
+            i = int(mo.group(1)[1:])
         elif mo.group(1)[:1].lower() == 'u':
-            return chr(int(mo.group(1)[1:], 16))
+            i = int(mo.group(1)[1:], 16)
         else:
-            return(u'\ufffd')
+            return '\ufffd'
+        if not 0 <= i <= 0x10ffff or 0xd800 <= i <= 0xdfff:
+            # Out of range, or a surrogate, which in text would stand for
+            # an undecodable byte.
+            return '\ufffd'
+        return chr(i)
     except ValueError:
         # Value is out of range.  Return the unicode replace character.
-        return(u'\ufffd')
+        return '\ufffd'
 
 
 def xml_to_unicode(s, cset):
-    r"""This converts a string s, encoded in cset to a unicode with translation
+    r"""This converts a string s, encoded in cset, to text with translation
     of XML character references and textual \uxxxx escapes.  It is more or less
-    the inverse of unicode.decode(cset, errors='xmlcharrefreplace').  It is
+    the inverse of str.encode(cset, errors='xmlcharrefreplace').  It is
     similar to canonstr above except for replacing invalid refs with the
-    unicode replace character and recognizing \u escapes.
+    unicode replace character and recognizing \u escapes.  Undecodable
+    bytes become U+FFFD.
     """
-    if isinstance(s, str):
-        us = s.decode(cset, 'replace')
-        us = re.sub(u'&(#[0-9]+);', _invert_xml, us)
-        us = re.sub(u'(?i)\\\\(u[a-f0-9]{4})', _invert_xml, us)
-        return us
+    if isinstance(s, bytes):
+        s = s.decode(cset, 'replace')
     else:
-        return s
+        s = _replace_undecodable(s)
+    us = re.sub('&(#[0-9]+);', _invert_xml, s)
+    us = re.sub('(?i)\\\\(u[a-f0-9]{4})', _invert_xml, us)
+    return us
 
 def banned_ip(ip):
     if not dns_resolver:
         return False
     if have_ipaddress:
         try:
-            uip = unicode(ip, encoding='us-ascii', errors='replace')
-            ptr = ipaddress.ip_address(uip).reverse_pointer
+            if isinstance(ip, bytes):
+                ip = ip.decode('us-ascii', 'replace')
+            ptr = ipaddress.ip_address(ip).reverse_pointer
         except ValueError:
             return False
         lookup = '{0}.zen.spamhaus.org'.format('.'.join(ptr.split('.')[:-2]))

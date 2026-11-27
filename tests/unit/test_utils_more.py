@@ -644,15 +644,45 @@ class XmlToUnicodeTest(UtilsCase):
         self.assertEqual(self.Utils.xml_to_unicode(b'J\xc3\xb6rg', 'utf-8'),
                          u'J\xf6rg')
         self.assertEqual(self.Utils.xml_to_unicode(b'J\xf6rg', 'us-ascii'),
-                         u'J�rg')
+                         u'J\ufffdrg')
+        # (Python 2's EUC-JP codec took the following byte with the
+        # invalid one: u'J\ufffdg'.)
+        self.assertEqual(self.Utils.xml_to_unicode(b'J\xf6rg', 'euc-jp'),
+                         u'J\ufffdrg')
+
+    def test_undecodable_input_becomes_the_replacement_character(self):
+        # As on Python 2, so that the stored result can go into a header.
+        from email.header import Header
+        from email.utils import formataddr
+        for arg in (b'J\xf6rg', u'J\udcf6rg'):
+            res = self.Utils.xml_to_unicode(arg, 'utf-8')
+            self.assertEqual(res, u'J\ufffdrg')
+            Header(res, 'utf-8').encode()
+            formataddr((res, 'a@x.com'))
+        # Any lone surrogate, not only a surrogate escape.
+        self.assertEqual(self.Utils.xml_to_unicode(u'\ud800x', 'utf-8'),
+                         u'\ufffdx')
+
+    def test_huge_reference(self):
+        self.assertEqual(
+            self.Utils.xml_to_unicode(u'&#99999999999999999999;x', 'utf-8'),
+            u'\ufffdx')
 
     def test_hex_references_are_not_converted(self):
         self.assertEqual(self.Utils.xml_to_unicode(b'&#xe9;', 'utf-8'),
                          u'&#xe9;')
 
-    def test_text_is_returned_unchanged(self):
+    def test_text_is_converted(self):
         self.assertEqual(self.Utils.xml_to_unicode(u'x&#233;\\u00e9', 'utf-8'),
-                         u'x&#233;\\u00e9')
+                         u'x\xe9\xe9')
+        self.assertEqual(self.Utils.xml_to_unicode(u'&#8364;', 'iso-8859-1'),
+                         u'\u20ac')
+
+    def test_surrogate_references_are_replaced(self):
+        # In text a lone surrogate stands for an undecodable byte.
+        self.assertEqual(
+            self.Utils.xml_to_unicode(u'&#56566;\\udcf6x', 'utf-8'),
+            u'\ufffd\ufffdx')
 
 
 PSL = u"""\

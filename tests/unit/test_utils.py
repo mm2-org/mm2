@@ -360,7 +360,7 @@ class WrapTest(UtilsTestCase):
 
 
 class CanonStrTest(UtilsTestCase):
-    """canonstr() makes text, uncanonstr() a byte string for a page."""
+    """canonstr() makes text, uncanonstr() text that a page can hold."""
 
     def test_uquote_replaces_each_byte_or_character(self):
         self.assertEqual(self.Utils.uquote(u'\xf6'), '&#246;')
@@ -372,7 +372,12 @@ class CanonStrTest(UtilsTestCase):
     def test_uquote_returns_a_native_string(self):
         self.assertIsInstance(self.Utils.uquote(u'\xf6'), str)
 
-    def test_uncanonstr_ascii_is_returned_as_bytes(self):
+    def test_uquote_surrogate_escape_is_the_byte(self):
+        # The byte that did not decode, as Python 2 quoted b'J\xf6rg'.
+        self.assertEqual(self.Utils.uquote(u'J\udcf6rg'), 'J&#246;rg')
+        self.assertEqual(self.Utils.uquote(u'\u20ac'), '&#8364;')
+
+    def test_uncanonstr_ascii_is_returned_as_text(self):
         for lang in (None, 'en', 'de', 'ja'):
             for arg in ('abc', u'abc'):
                 res = self.Utils.uncanonstr(arg, lang)
@@ -380,12 +385,16 @@ class CanonStrTest(UtilsTestCase):
                 self.assertIsInstance(res, str)
         self.assertEqual(self.Utils.uncanonstr(None), '')
 
-    def test_uncanonstr_encodes_text_in_the_charset_of_the_language(self):
+    def test_uncanonstr_keeps_text_the_charset_of_the_language_holds(self):
         un = self.Utils.uncanonstr
-        self.assertEqual(un(u'\xf6', 'de'), b'\xf6')
-        self.assertEqual(un(u'\xf6', 'fr'), b'\xf6')
-        self.assertEqual(un(KONN_TEXT, 'ja'), KONN_EUCJP)
-        self.assertIsInstance(un(KONN_TEXT, 'ja'), bytes)
+        self.assertEqual(un(u'\xf6', 'de'), u'\xf6')
+        self.assertEqual(un(u'\xf6', 'fr'), u'\xf6')
+        self.assertEqual(un(KONN_TEXT, 'ja'), KONN_TEXT)
+        self.assertIsInstance(un(KONN_TEXT, 'ja'), text_type)
+
+    def test_uncanonstr_text_partly_outside_the_charset_is_all_quoted(self):
+        self.assertEqual(self.Utils.uncanonstr(u'\xf6' + KONN_TEXT, 'de'),
+                         '&#246;&#12371;&#12435;')
 
     def test_uncanonstr_uses_references_for_unencodable_text(self):
         un = self.Utils.uncanonstr
@@ -393,12 +402,12 @@ class CanonStrTest(UtilsTestCase):
         self.assertEqual(un(u'\xf6', 'en'), '&#246;')
         self.assertEqual(un(KONN_TEXT, 'de'), '&#12371;&#12435;')
 
-    def test_uncanonstr_bytes_valid_in_the_charset_are_unchanged(self):
+    def test_uncanonstr_bytes_valid_in_the_charset_are_decoded(self):
         un = self.Utils.uncanonstr
-        self.assertEqual(un(JOERG_LATIN1, 'de'), JOERG_LATIN1)
+        self.assertEqual(un(JOERG_LATIN1, 'de'), JOERG_TEXT)
         # Latin-1 accepts any byte, so UTF-8 bytes are "valid" too.
-        self.assertEqual(un(JOERG_UTF8, 'de'), JOERG_UTF8)
-        self.assertEqual(un(KONN_EUCJP, 'ja'), KONN_EUCJP)
+        self.assertEqual(un(JOERG_UTF8, 'de'), u'J\xc3\xb6rg')
+        self.assertEqual(un(KONN_EUCJP, 'ja'), KONN_TEXT)
 
     def test_uncanonstr_bytes_invalid_in_the_charset_are_quoted(self):
         un = self.Utils.uncanonstr
@@ -407,6 +416,19 @@ class CanonStrTest(UtilsTestCase):
         self.assertEqual(un(JOERG_LATIN1, 'ja'), 'J&#246;rg')
         self.assertEqual(un(u'\xe3\x81\x93'.encode('latin-1'), 'ja'),
                          '&#227;&#129;&#147;')
+
+    def test_uncanonstr_bytes_partly_invalid_keep_their_characters(self):
+        # The bytes are decoded first, so the characters that decode are
+        # quoted as characters, and only the bytes that do not as bytes.
+        # (Python 2 quoted every byte: '&#164;&#179;&#246;' and
+        # 'J&#195;&#182;rg&#255;'.)
+        un = self.Utils.uncanonstr
+        self.assertEqual(un(KONN_EUCJP[:2] + b'\xf6', 'ja'), '&#12371;&#246;')
+        self.assertEqual(un(JOERG_UTF8 + b'\xff', 'ru'), 'J&#246;rg&#255;')
+
+    def test_uncanonstr_surrogate_escapes_are_quoted_as_bytes(self):
+        self.assertEqual(self.Utils.uncanonstr(u'J\udcf6rg', 'de'),
+                         'J&#246;rg')
 
     def test_canonstr_returns_text(self):
         cs = self.Utils.canonstr
@@ -427,9 +449,23 @@ class CanonStrTest(UtilsTestCase):
     def test_canonstr_decodes_bytes_in_the_charset_of_the_language(self):
         cs = self.Utils.canonstr
         self.assertEqual(cs(KONN_EUCJP, 'ja'), KONN_TEXT)
-        # Bytes that are not valid there are replaced (the invalid lead
-        # byte takes the following one with it).
-        self.assertEqual(cs(JOERG_LATIN1, 'ja'), u'J\ufffdg')
+        # Bytes that are not valid there are replaced.  (Python 2's EUC-JP
+        # codec took the following byte with the invalid one: u'J\ufffdg'.)
+        self.assertEqual(cs(JOERG_LATIN1, 'ja'), u'J\ufffdrg')
+        self.assertEqual(cs(JOERG_LATIN1, 'ru'), u'J\ufffdrg')
+
+    def test_canonstr_undecodable_input_becomes_replacement_chars(self):
+        # As on Python 2, so that the stored result can go into a header.
+        from email.header import Header
+        from email.utils import formataddr
+        for arg in (b'J\xf6rg', u'J\udcf6rg'):
+            res = self.Utils.canonstr(arg, 'uk')
+            self.assertEqual(res, u'J\ufffdrg')
+            Header(res, 'utf-8').encode()
+            formataddr((res, 'a@x.com'))
+        # Any lone surrogate, not only a surrogate escape.
+        self.assertEqual(self.Utils.canonstr(u'\ud800x\udbff', 'de'),
+                         u'\ufffdx\ufffd')
 
     def test_canonstr_text_is_unchanged(self):
         for lang in (None, 'en', 'de', 'ja'):
@@ -440,6 +476,28 @@ class CanonStrTest(UtilsTestCase):
         res = self.Utils.canonstr('a&amp;b&#246;&eacute;&bogus;&#xyz;c', 'de')
         self.assertEqual(res, u'a&b\xf6\xe9?&#xyz;c')
         self.assertIsInstance(res, text_type)
+
+    def test_canonstr_named_entity_is_the_same_in_every_language(self):
+        # Python 2 decoded the Latin-1 byte of the entity in the charset of
+        # the language, which gave U+FFFD for ja and ru.
+        for lang in (None, 'en', 'de', 'cs', 'ja', 'ru'):
+            self.assertEqual(self.Utils.canonstr('&eacute;', lang), u'\xe9')
+
+    def test_canonstr_reference_digits_are_ascii(self):
+        cs = self.Utils.canonstr
+        self.assertEqual(cs('&#2_4;x', 'de'), u'&#2_4;x')
+        self.assertEqual(cs(u'&#\u0661\u0662;', 'ru'), u'&#\u0661\u0662;')
+        self.assertEqual(cs('&#65;&# 66;', 'de'), u'AB')
+
+    def test_canonstr_surrogate_reference_is_kept(self):
+        # In text a lone surrogate stands for an undecodable byte.
+        self.assertEqual(self.Utils.canonstr('&#56566;x', 'de'), u'&#56566;x')
+
+    def test_canonstr_huge_reference_is_kept(self):
+        self.assertEqual(self.Utils.canonstr('&#99999999999999999999;', 'de'),
+                         u'&#99999999999999999999;')
+        self.assertEqual(self.Utils.canonstr('&#1114112;', 'de'),
+                         u'&#1114112;')
 
     def test_round_trip_through_the_page_charset(self):
         for lang, text in (('de', JOERG_TEXT), ('ja', KONN_TEXT),
@@ -457,27 +515,76 @@ class CanonStrTest(UtilsTestCase):
 class OnelineTest(UtilsTestCase):
     def test_decodes_rfc2047_into_the_charset(self):
         res = self.Utils.oneline('=?utf-8?b?w7Y=?= x', 'utf-8')
-        self.assertEqual(res, b'\xc3\xb6 x')
-        self.assertIsInstance(res, bytes)
+        self.assertEqual(res, u'\xf6 x')
+        self.assertIsInstance(res, text_type)
         res = self.Utils.oneline('=?iso-8859-1?q?=F6?= x', 'iso-8859-1')
-        self.assertEqual(res, b'\xf6 x')
+        self.assertEqual(res, u'\xf6 x')
         res = self.Utils.oneline('=?iso-8859-1?q?=F6?= x', 'utf-8')
-        self.assertEqual(res, b'\xc3\xb6 x')
+        self.assertEqual(res, u'\xf6 x')
 
     def test_unrepresentable_characters_become_question_marks(self):
         self.assertEqual(
-            self.Utils.oneline('=?utf-8?b?w7Y=?=', 'us-ascii'), b'?')
+            self.Utils.oneline('=?utf-8?b?w7Y=?=', 'us-ascii'), u'?')
 
     def test_joins_lines(self):
         self.assertEqual(self.Utils.oneline('plain\r\nline', 'us-ascii'),
-                         b'plainline')
+                         u'plainline')
+
+    def test_the_results_of_python_2(self):
+        # Each value is the text that Python 2's byte string result
+        # decodes to in the charset.
+        cases = [
+            (u'Hello world', 'iso-8859-1', u'Hello world'),
+            (u'=?iso-8859-1?q?J=F6rg?= x', 'iso-8859-1', u'J\xf6rg x'),
+            (u'=?utf-8?b?w7Y=?= x', 'iso-8859-1', u'\xf6 x'),
+            (u'=?utf-8?b?44GT?= x', 'iso-8859-1', u'? x'),
+            (u'=?iso-8859-1?q?J=F6?= =?iso-8859-1?q?rg?=', 'iso-8859-1',
+             u'J\xf6rg'),
+            (u'=?iso-8859-1?q?J=F6?= =?utf-8?q?rg?=', 'utf-8', u'J\xf6rg'),
+            (u'Re: =?utf-8?q?J=C3=B6rg?= said', 'utf-8', u'Re: J\xf6rg said'),
+            # unknown charset, broken base64, a byte that is not UTF-8:
+            # the header as it is
+            (u'=?x-bogus?q?abc?= def', 'utf-8', u'=?x-bogus?q?abc?= def'),
+            (u'=?utf-8?b?w?= x', 'utf-8', u'=?utf-8?b?w?= x'),
+            (u'=?utf-8?b?w7Y?= x', 'utf-8', u'\xf6 x'),
+            (u'=?utf-8?b?/w==?= x', 'utf-8', u'=?utf-8?b?/w==?= x'),
+            (u'=?utf-8?b?w7Y=?=', 'x-unknown', u'=?utf-8?b?w7Y=?='),
+            # raw 8-bit bytes, here as surrogate escapes, pass through
+            (u'J\udcc3\udcb6rg', 'utf-8', u'J\udcc3\udcb6rg'),
+            (u'J\udcf6rg', 'utf-8', u'J\udcf6rg'),
+            (u'J\udcc3\udcb6rg =?utf-8?q?x?=', 'utf-8',
+             u'J\udcc3\udcb6rg =?utf-8?q?x?='),
+            (u'', 'utf-8', u''),
+            (u'plain\r\n line', 'us-ascii', u'plain line'),
+            (u'=?utf-8?q?a?=\r\n =?utf-8?q?b?=', 'utf-8', u'ab'),
+            (u'=?utf-8?q?a=E2=80=A8b?=', 'utf-8', u'ab'),
+        ]
+        for header, cset, expected in cases:
+            self.assertEqual(self.Utils.oneline(header, cset), expected,
+                             (header, cset))
+
+    def test_form_feed_between_parts(self):
+        # Python 3's email package splits the header at a form feed too:
+        # Python 2 gave u'ab x' and u'a?==?utf-8?q?b'.
+        self.assertEqual(self.Utils.oneline(u'a\x0cb =?utf-8?q?x?=', 'utf-8'),
+                         u'a b x')
+        self.assertEqual(
+            self.Utils.oneline(u'=?utf-8?q?a?=\x0c=?utf-8?q?b?=', 'utf-8'),
+            u'ab')
+
+    def test_raw_text_keeps_other_line_separators(self):
+        # A header that is returned as it is loses only CR and LF, as
+        # with the bytes of Python 2.
+        self.assertEqual(self.Utils.oneline(u'J\udcf6\x0crg\u2028\r\n x',
+                                            'utf-8'),
+                         u'J\udcf6\x0crg\u2028 x')
 
     def test_undecodable_header_is_returned_in_one_line(self):
         self.assertEqual(self.Utils.oneline('=?bogus?q?x?=\nz', 'utf-8'),
                          '=?bogus?q?x?=z')
 
     def test_raw_8bit_bytes_pass_through(self):
-        self.assertEqual(self.Utils.oneline(JOERG_UTF8, 'utf-8'), JOERG_UTF8)
+        self.assertEqual(self.Utils.oneline(JOERG_UTF8, 'utf-8'), JOERG_TEXT)
 
 
 
