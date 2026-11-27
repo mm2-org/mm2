@@ -807,3 +807,149 @@ def load_objects(fp, marshalled=False):
         decoder = _ObjectDecoder(None, (_BOUNCE_INFO, _USERDESC))
         decoder.where = 'an object'
         yield decoder.decode(raw, _ASCII)
+
+
+# =====================================================================
+# Archive databases: pipermail.pck, the indexes and the articles
+#
+# pipermail.pck is the state of an archive, HyperArchive.getstate(): a
+# dict of attributes.  Each volume has five indexes, the dicts of
+# database/<volume>-<index>:
+#
+#     article   msgid -> the pickled article
+#     date      (date, msgid) -> msgid
+#     author    (author, date, msgid) -> msgid
+#     subject   (subject, date, msgid) -> msgid
+#     thread    (thread key, msgid) -> msgid
+#
+# Every file written is the pickle of {'version': n, 'data': the dict},
+# n being Version.ARCHIVE_DB_SCHEMA_VERSION.  The version is not a key
+# of the dict itself because there it could be taken for an attribute of
+# the archive (pipermail has one of that name) or for a message id.
+#
+# Python 2 pickled the state at protocol 0, marshalled the indexes and
+# pickled each article, a classic HyperArch.Article, at protocol 0.  Its
+# strings are byte strings, except the author and subject of a key and
+# the decoded headers of an article (unicode since 2.1.9).  The byte
+# strings of the state are ASCII; those of the indexes and articles are
+# text in the charset of the list's language, in which the archiver
+# wrote them to its pages.
+
+__all__ += ['ARCHIVE_INDEXES', 'archive_version', 'load_archive_index',
+            'load_pipermail_state', 'loads_article']
+
+ARCHIVE_INDEXES = ('date', 'author', 'subject', 'article', 'thread')
+_ARTICLE = ('Mailman.Archiver.HyperArch', 'Article')
+# The article index has plain string keys.
+_KEY_LENGTHS = {'date': 2, 'author': 3, 'subject': 3, 'thread': 2}
+
+
+
+def _archive_file(data):
+    # (version, raw value) of an archive database file; version 0 is
+    # what Python 2 wrote.  An empty file is an empty dict, as the
+    # archiver has always taken it.  No pickle starts as a marshalled
+    # dict does.
+    if not data:
+        return 0, {}
+    if data[:1] == b'{':
+        return 0, loads_marshal(data)
+    raw = loads_pickle(data)
+    if (type(raw) is dict and type(raw.get('version')) is int
+            and 'data' in raw):
+        return raw['version'], raw['data']
+    return 0, raw
+
+
+
+def _archive_decoder(charset, where):
+    try:
+        codecs.lookup(charset)
+    except (LookupError, TypeError):
+        charset = 'us-ascii'
+    decoder = _Decoder(charset, ())
+    decoder.where = where
+    return decoder
+
+
+
+def archive_version(fp):
+    """Return the version that the archive database file fp (binary)
+    says it has: 0 for a file of Python 2, which has none.  Raises
+    CorruptDataError.
+    """
+    return _archive_file(fp.read())[0]
+
+
+
+def load_pipermail_state(fp):
+    """Read the state of an archive (pipermail.pck) from the binary
+    file fp and return it as a dict of native values, byte strings as
+    ASCII with surrogate escapes.  An empty file gives an empty dict.
+    Raises CorruptDataError.
+    """
+    raw = _archive_file(fp.read())[1]
+    if type(raw) is not dict:
+        raise CorruptDataError('archive state %s is not a dict' % _short(raw))
+    state = _archive_decoder('ascii', 'archive state').items(
+        raw, _ASCII, _ASCII, 1)
+    for name in state:
+        if type(name) is not str:
+            raise CorruptDataError('archive state with the name %s'
+                                   % _short(name))
+    return state
+
+
+
+def loads_article(data, charset):
+    """Return the state of the article pickled in data (a value of an
+    article index) for HyperArch.Article.__setstate__(), byte strings as
+    text in charset with surrogate escapes.  Raises CorruptDataError.
+    """
+    raw = loads_pickle(data)
+    if (not isinstance(raw, Instance) or (raw.module, raw.name) != _ARTICLE
+            or type(raw.state) is not dict):
+        raise CorruptDataError('not a pickled article: %s' % _short(raw))
+    return _archive_decoder(charset, 'archived article').items(
+        raw.state, _TEXT, _TEXT, 1)
+
+
+
+def _index_fault(key, value, index):
+    # The indexes are sorted by their keys, which must compare.
+    if index == 'article':
+        return type(key) is not str or type(value) is not bytes
+    length = _KEY_LENGTHS.get(index)
+    if length is None:
+        return False
+    return (type(key) is not tuple or len(key) != length
+            or any(type(x) is not str for x in key) or type(value) is not str)
+
+
+
+def load_archive_index(fp, charset, index=None):
+    """Read the archive index database/<volume>-<index> from the binary
+    file fp and return its dict.
+
+    index is one of ARCHIVE_INDEXES, or None for any dict.  Byte strings
+    become text in charset with surrogate escapes, except the pickled
+    articles of the article index (see loads_article()); str is taken as
+    it is, so a file written by dump() comes back unchanged.  An empty
+    file gives an empty dict.  Raises CorruptDataError.
+    """
+    raw = _archive_file(fp.read())[1]
+    if type(raw) is not dict:
+        raise CorruptDataError('archive index %s is not a dict' % _short(raw))
+    where = 'archive index %s' % (index or '')
+    decoder = _archive_decoder(charset, where)
+    out = {}
+    for k, v in raw.items():
+        key = decoder.decode(k, _TEXT, 1)
+        value = v if index == 'article' else decoder.decode(v, _TEXT, 1)
+        if _index_fault(key, value, index):
+            raise CorruptDataError('%s with the entry %s: %s'
+                                   % (where, _short(k), _short(v)))
+        # Two spellings of a key, as bytes and as unicode, have the same
+        # message id: one entry.
+        out.setdefault(key, value)
+    return out
