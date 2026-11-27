@@ -15,6 +15,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301,
 # USA.
 
+import ast
 import sys
 import time
 import struct
@@ -23,6 +24,7 @@ import gettext
 
 from Mailman import mm_cfg
 from Mailman.SafeDict import SafeDict
+from Mailman.Logging.Syslog import syslog
 
 _translation = None
 
@@ -156,6 +158,43 @@ def set_language(language=None):
 
 def get_translation():
     return _translation
+
+
+_docstrings = {}
+
+
+
+def docstring(name):
+    """Return the docstring of the module called name as its source has it.
+
+    Translate a module docstring with _(docstring(__name__)), not
+    _(__doc__): the msgid keeps the source's indentation, which Python
+    3.13 strips from __doc__.
+    """
+    if name in _docstrings:
+        return _docstrings[name]
+    module = sys.modules[name]
+    doc = module.__doc__
+    if doc is None:
+        return doc
+    raw = None
+    try:
+        source = module.__loader__.get_source(name)
+    except (AttributeError, ImportError, OSError):
+        source = None
+    try:
+        if source is None:
+            with open(module.__file__, 'rb') as fp:
+                source = fp.read()
+        raw = ast.get_docstring(ast.parse(source), clean=False)
+    except (AttributeError, TypeError, OSError, SyntaxError, ValueError):
+        pass
+    if raw is None:
+        syslog('error', 'No source for the docstring of %s, using __doc__',
+               name)
+        raw = doc
+    _docstrings[name] = raw
+    return raw
 
 def set_translation(translation):
     global _translation
