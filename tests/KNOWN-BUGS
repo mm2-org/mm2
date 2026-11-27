@@ -575,23 +575,6 @@ Asserted by the `expectedFailure` test
 `DMARCTest.test_two_dmarc_records_are_ignored`.  (The DNS stub of the tests
 answers with one RRset holding the records, as a resolver does.)
 
-## UserNotification replaces characters of a text subject
-
-Found by: `tests/unit/test_safedict_message.py`
-`UserNotificationTest.test_text_subject_loses_non_ascii_characters`.
-
-`Message.UserNotification` builds the subject as
-`Header(subject, charset, errors='replace')`.  When `subject` is text (not
-bytes), the email package first tries to encode it as ASCII with the
-`replace` error handler, so every non-ASCII character is turned into a literal
-`?` before the language's charset is considered: `u'J\xf6rg'` gives the header
-`Subject: J?rg`, in German as well, where ISO-8859-1 could carry it.  Byte
-string subjects are encoded correctly.  Callers pass byte strings today, but
-`OwnerNotification` and every other user of the class share the code.
-Expected: the subject is encoded in the charset of the language.  Asserted by
-the `expectedFailure` test
-`UserNotificationTest.test_text_subject_is_encoded_in_the_language_charset`.
-
 ## Non-ASCII byte string subject prefix is never added with old style prefixing
 
 Found by: `tests/unit/test_cookheaders.py`
