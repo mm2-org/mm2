@@ -18,9 +18,11 @@
 """Confirm a pending action via URL."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import signal
 import time
+from types import FrameType
 
 from Mailman import mm_cfg
 from Mailman import Errors
@@ -38,7 +40,7 @@ i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
 
 
-def main():
+def main() -> None:
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
@@ -180,14 +182,14 @@ def main():
 
 
 
-def bad_confirmation(doc, extra=''):
+def bad_confirmation(doc: Document, extra: str = '') -> None:
     title = _('Bad confirmation string')
     doc.SetTitle(title)
     doc.AddItem(Header(3, Bold(FontAttr(title, color='#ff0000', size='+2'))))
     doc.AddItem(extra)
 
 
-def expunge(mlist, cookie):
+def expunge(mlist: MailList.MailList, cookie: str) -> None:
     # Expunge this record from the list's pending database.  This requires
     # that the list lock be acquired, however the list doesn't need to be
     # saved because this operation doesn't touch the config.pck file.
@@ -199,7 +201,8 @@ def expunge(mlist, cookie):
 
 
 
-def ask_for_cookie(mlist, doc, extra=''):
+def ask_for_cookie(mlist: MailList.MailList, doc: Document,
+                   extra: str = '') -> None:
     title = _('Enter confirmation cookie')
     doc.SetTitle(title)
     form = Form(mlist.GetScriptURL('confirm', 1))
@@ -229,7 +232,8 @@ def ask_for_cookie(mlist, doc, extra=''):
 
 
 
-def subscription_prompt(mlist, doc, cookie, userdesc):
+def subscription_prompt(mlist: MailList.MailList, doc: Document, cookie: str,
+                        userdesc: UserDesc) -> None:
     email = userdesc.address
     password = userdesc.password
     digest = userdesc.digest
@@ -318,11 +322,12 @@ def subscription_prompt(mlist, doc, cookie, userdesc):
 
 
 
-def subscription_cancel(mlist, doc, cookie):
+def subscription_cancel(mlist: MailList.MailList, doc: Document,
+                        cookie: str) -> None:
     mlist.Lock()
     try:
         # Discard this cookie
-        userdesc = mlist.pend_confirm(cookie)[1]
+        userdesc = mlist.pend_confirm(cookie)[1]  # type: ignore[index]
     except TypeError:
         # See comment about TypeError in subscription_confirm.
         # Give a generic message.  It doesn't much matter what since it's a
@@ -338,12 +343,14 @@ def subscription_cancel(mlist, doc, cookie):
 
 
 
-def subscription_confirm(mlist, doc, cookie, cgidata):
+def subscription_confirm(mlist: MailList.MailList, doc: Document, cookie: str,
+                         cgidata: FieldStorage) -> None:
     # See the comment in admin.py about the need for the signal
     # handler.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         mlist.Unlock()
-        sys.exit(0)
+        sys.exit(0)  # type: ignore[name-defined]
 
     listname = mlist.real_name
     mlist.Lock()
@@ -358,12 +365,12 @@ def subscription_confirm(mlist, doc, cookie, cgidata):
             doc.set_language(lang)
             if 'digests' in cgidata:
                 try:
-                    digest = int(cgidata.getfirst('digests'))
+                    digest = int(cgidata.getfirst('digests'))  # type: ignore[arg-type]
                 except ValueError:
                     digest = None
             else:
                 digest = None
-            userdesc = mlist.pend_confirm(cookie, expunge=False)[1]
+            userdesc = mlist.pend_confirm(cookie, expunge=False)[1]  # type: ignore[index]
             # There is a potential race condition if two (robotic?) clients try
             # to confirm the same token simultaneously.  If they both succeed in
             # retrieving the data above, when the second gets here, the cookie
@@ -430,26 +437,29 @@ def subscription_confirm(mlist, doc, cookie, cgidata):
 
 
 
-def unsubscription_cancel(mlist, doc, cookie):
+def unsubscription_cancel(mlist: MailList.MailList, doc: Document,
+                          cookie: str) -> None:
     # Expunge this record from the pending database
     expunge(mlist, cookie)
     doc.AddItem(_('You have canceled your unsubscription request.'))
 
 
 
-def unsubscription_confirm(mlist, doc, cookie):
+def unsubscription_confirm(mlist: MailList.MailList, doc: Document,
+                           cookie: str) -> None:
     # See the comment in admin.py about the need for the signal
     # handler.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         mlist.Unlock()
-        sys.exit(0)
+        sys.exit(0)  # type: ignore[name-defined]
 
     mlist.Lock()
     try:
         try:
             # Do this in two steps so we can get the preferred language for
             # the user who is unsubscribing.
-            op, addr = mlist.pend_confirm(cookie, expunge=False)
+            op, addr = mlist.pend_confirm(cookie, expunge=False)  # type: ignore[misc]
             lang = mlist.getMemberLanguage(addr)
             i18n.set_language(lang)
             doc.set_language(lang)
@@ -476,7 +486,8 @@ def unsubscription_confirm(mlist, doc, cookie):
 
 
 
-def unsubscription_prompt(mlist, doc, cookie, addr):
+def unsubscription_prompt(mlist: MailList.MailList, doc: Document,
+                          cookie: str, addr: str) -> None:
     title = _('Confirm unsubscription request')
     doc.SetTitle(title)
     lang = mlist.getMemberLanguage(addr)
@@ -519,26 +530,29 @@ def unsubscription_prompt(mlist, doc, cookie, addr):
 
 
 
-def addrchange_cancel(mlist, doc, cookie):
+def addrchange_cancel(mlist: MailList.MailList, doc: Document,
+                      cookie: str) -> None:
     # Expunge this record from the pending database
     expunge(mlist, cookie)
     doc.AddItem(_('You have canceled your change of address request.'))
 
 
 
-def addrchange_confirm(mlist, doc, cookie):
+def addrchange_confirm(mlist: MailList.MailList, doc: Document,
+                       cookie: str) -> None:
     # See the comment in admin.py about the need for the signal
     # handler.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         mlist.Unlock()
-        sys.exit(0)
+        sys.exit(0)  # type: ignore[name-defined]
 
     mlist.Lock()
     try:
         try:
             # Do this in two steps so we can get the preferred language for
             # the user who is unsubscribing.
-            op, oldaddr, newaddr, globally = mlist.pend_confirm(
+            op, oldaddr, newaddr, globally = mlist.pend_confirm(  # type: ignore[misc]
                 cookie, expunge=False)
             lang = mlist.getMemberLanguage(oldaddr)
             i18n.set_language(lang)
@@ -579,7 +593,9 @@ def addrchange_confirm(mlist, doc, cookie):
 
 
 
-def addrchange_prompt(mlist, doc, cookie, oldaddr, newaddr, globally):
+def addrchange_prompt(mlist: MailList.MailList, doc: Document, cookie: str,
+                      oldaddr: str, newaddr: str,
+                      globally: str | int | None) -> None:
     title = _('Confirm change of address request')
     doc.SetTitle(title)
     lang = mlist.getMemberLanguage(oldaddr)
@@ -631,7 +647,8 @@ def addrchange_prompt(mlist, doc, cookie, oldaddr, newaddr, globally):
 
 
 
-def heldmsg_cancel(mlist, doc, cookie):
+def heldmsg_cancel(mlist: MailList.MailList, doc: Document,
+                   cookie: str) -> None:
     title = _('Continue awaiting approval')
     doc.SetTitle(title)
     table = Table(border=0, width='100%')
@@ -646,12 +663,14 @@ def heldmsg_cancel(mlist, doc, cookie):
 
 
 
-def heldmsg_confirm(mlist, doc, cookie):
+def heldmsg_confirm(mlist: MailList.MailList, doc: Document,
+                    cookie: str) -> None:
     # See the comment in admin.py about the need for the signal
     # handler.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         mlist.Unlock()
-        sys.exit(0)
+        sys.exit(0)  # type: ignore[name-defined]
 
     mlist.Lock()
     try:
@@ -659,7 +678,7 @@ def heldmsg_confirm(mlist, doc, cookie):
             # Do this in two steps so we can get the preferred language for
             # the user who posted the message.
             subject = 'n/a'
-            op, id = mlist.pend_confirm(cookie)
+            op, id = mlist.pend_confirm(cookie)  # type: ignore[misc]
             ign, sender, msgsubject, ign, ign, ign = mlist.GetRecord(id)
             lang = mlist.getMemberLanguage(sender)
             subject = Utils.websafe(Utils.oneline(msgsubject,
@@ -692,7 +711,8 @@ def heldmsg_confirm(mlist, doc, cookie):
 
 
 
-def heldmsg_prompt(mlist, doc, cookie, id):
+def heldmsg_prompt(mlist: MailList.MailList, doc: Document, cookie: str,
+                   id: int) -> None:
     title = _('Cancel held message posting')
     doc.SetTitle(title)
     form = Form(mlist.GetScriptURL('confirm', 1))
@@ -703,9 +723,10 @@ def heldmsg_prompt(mlist, doc, cookie, id):
     # Blarg.  The list must be locked in order to interact with the ListAdmin
     # database, even for read-only.  See the comment in admin.py about the
     # need for the signal handler.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         mlist.Unlock()
-        sys.exit(0)
+        sys.exit(0)  # type: ignore[name-defined]
     # Get the record, but watch for KeyErrors which mean the admin has already
     # disposed of this message.
     mlist.Lock()
@@ -756,7 +777,8 @@ def heldmsg_prompt(mlist, doc, cookie, id):
 
 
 
-def reenable_cancel(mlist, doc, cookie):
+def reenable_cancel(mlist: MailList.MailList, doc: Document,
+                    cookie: str) -> None:
     # Don't actually discard this cookie, since the user may decide to
     # re-enable their membership at a future time, and we may be sending out
     # future notifications with this cookie value.
@@ -766,19 +788,21 @@ def reenable_cancel(mlist, doc, cookie):
 
 
 
-def reenable_confirm(mlist, doc, cookie):
+def reenable_confirm(mlist: MailList.MailList, doc: Document,
+                     cookie: str) -> None:
     # See the comment in admin.py about the need for the signal
     # handler.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         mlist.Unlock()
-        sys.exit(0)
+        sys.exit(0)  # type: ignore[name-defined]
 
     mlist.Lock()
     try:
         try:
             # Do this in two steps so we can get the preferred language for
             # the user who is unsubscribing.
-            op, listname, addr = mlist.pend_confirm(cookie, expunge=False)
+            op, listname, addr = mlist.pend_confirm(cookie, expunge=False)  # type: ignore[misc]
             lang = mlist.getMemberLanguage(addr)
             i18n.set_language(lang)
             doc.set_language(lang)
@@ -806,7 +830,8 @@ def reenable_confirm(mlist, doc, cookie):
 
 
 
-def reenable_prompt(mlist, doc, cookie, list, member):
+def reenable_prompt(mlist: MailList.MailList, doc: Document, cookie: str,
+                    list: str, member: str) -> None:
     title = _('Re-enable mailing list membership')
     doc.SetTitle(title)
     form = Form(mlist.GetScriptURL('confirm', 1))

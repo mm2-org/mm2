@@ -19,6 +19,7 @@
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 # No lock needed in this script, because we don't change data.
 
@@ -40,7 +41,7 @@ i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
 
 
-def main():
+def main() -> None:
     parts = Utils.GetPathPieces()
     if not parts:
         listinfo_overview()
@@ -80,7 +81,7 @@ def main():
 
 
 
-def listinfo_overview(msg=''):
+def listinfo_overview(msg: str = '') -> None:
     # Present the general listinfo overview
     hostname = Utils.get_domain()
     # Set up the document and assign it the correct language.  The only one we
@@ -122,7 +123,7 @@ def listinfo_overview(msg=''):
     else:
         greeting = FontAttr(_('Welcome!'), size='+2')
 
-    welcome = [greeting]
+    welcome: list[FontAttr | Link | str] = [greeting]
     mailmanlink = Link(mm_cfg.MAILMAN_URL, _('Mailman')).Format()
     if not advertised:
         welcome.extend(
@@ -175,7 +176,7 @@ def listinfo_overview(msg=''):
 
 
 
-def list_listinfo(mlist, lang):
+def list_listinfo(mlist: MailList.MailList, lang: str) -> None:
     # Generate list specific listinfo
     doc = HeadlessDocument()
     doc.set_language(lang)

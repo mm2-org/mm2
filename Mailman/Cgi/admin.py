@@ -20,12 +20,16 @@
 # For Python 2.1.x compatibility
 from __future__ import nested_scopes
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
 import re
 import urllib.parse
 import signal
+from collections.abc import Iterable, Sequence
+from types import FrameType
+from typing import Any
 
 from Mailman.Utils import parseaddr
 
@@ -43,12 +47,12 @@ from Mailman.Cgi import Auth
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import sha_new
 from Mailman.CSRFcheck import csrf_check
-from Mailman.Cgi.Form import FieldStorage
+from Mailman.Cgi.Form import Field, FieldStorage
 
 # Set up i18n
 _ = i18n._
 i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
-def D_(s):
+def D_(s: str) -> str:
     return s
 
 NL = '\n'
@@ -58,7 +62,7 @@ AUTH_CONTEXTS = (mm_cfg.AuthListAdmin, mm_cfg.AuthSiteAdmin)
 
 
 
-def main():
+def main() -> None:
     # Try to find out which list is being administered
     parts = Utils.GetPathPieces()
     if not parts:
@@ -199,7 +203,8 @@ def main():
     #
     # BAW: This may not be portable to other web servers or cgi execution
     # models.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         # Make sure the list gets unlocked...
         mlist.Unlock()
         # ...and ensure we exit, otherwise race conditions could cause us to
@@ -257,7 +262,7 @@ def main():
 
 
 
-def admin_overview(msg=''):
+def admin_overview(msg: str = '') -> None:
     # Show the administrative overview page, with the list of all the lists on
     # this host.  msg is an optional error message to display at the top of
     # the page.
@@ -361,7 +366,7 @@ def admin_overview(msg=''):
 
 
 
-def option_help(mlist, varhelp):
+def option_help(mlist: MailList.MailList, varhelp: str) -> None:
     # The html page document
     doc = Document()
     doc.set_language(mlist.preferred_language)
@@ -374,7 +379,7 @@ def option_help(mlist, varhelp):
             category, varname = reflist
         elif len(reflist) == 3:
             category, subcat, varname = reflist
-        options = mlist.GetConfigInfo(category, subcat)
+        options = mlist.GetConfigInfo(category, subcat)  # type: ignore[arg-type]
         if options:
             for i in options:
                 if i and i[0] == varname:
@@ -387,6 +392,7 @@ def option_help(mlist, varhelp):
         doc.AddItem(mlist.GetMailmanFooter())
         print(doc.Format())
         return
+    assert category is not None
     # Get the details about the variable
     varname, kind, params, dependancies, description, elaboration = \
              get_item_characteristics(item)
@@ -435,7 +441,8 @@ def option_help(mlist, varhelp):
 
 
 
-def show_results(mlist, doc, category, subcat, cgidata):
+def show_results(mlist: MailList.MailList, doc: Document, category: str,
+                 subcat: str | None, cgidata: FieldStorage) -> None:
     # Produce the results page
     adminurl = mlist.GetScriptURL('admin')
     categories = mlist.GetConfigCategories()
@@ -488,7 +495,7 @@ def show_results(mlist, doc, category, subcat, cgidata):
                             _('Logout')))
     # These are links to other categories and live in the left column
     categorylinks_1 = categorylinks = UnorderedList()
-    categorylinks_2 = ''
+    categorylinks_2: str | UnorderedList = ''
     categorykeys = categories.keys()
     half = len(categorykeys) // 2
     counter = 0
@@ -500,7 +507,7 @@ def show_results(mlist, doc, category, subcat, cgidata):
             # Handle subcategories
             subcats = mlist.GetConfigSubCategories(k)
             if subcats:
-                subcat = Utils.GetPathPieces()[-1]
+                subcat = Utils.GetPathPieces()[-1]  # type: ignore[index]
                 for k, v in subcats:
                     if k == subcat:
                         break
@@ -548,7 +555,7 @@ def show_results(mlist, doc, category, subcat, cgidata):
     # defined in terms of gui elements.  Create those pages here.
     if category == 'members':
         # Figure out which subcategory we should display
-        subcat = Utils.GetPathPieces()[-1]
+        subcat = Utils.GetPathPieces()[-1]  # type: ignore[index]
         if subcat not in ('list', 'add', 'remove', 'change', 'sync'):
             subcat = 'list'
         # Add member category specific tables
@@ -584,8 +591,11 @@ def show_results(mlist, doc, category, subcat, cgidata):
 
 
 
-def show_variables(mlist, category, subcat, cgidata, doc):
+def show_variables(mlist: MailList.MailList, category: str,
+                   subcat: str | None, cgidata: FieldStorage,
+                   doc: Document) -> Table:
     options = mlist.GetConfigInfo(category, subcat)
+    assert options is not None
 
     # The table containing the results
     table = Table(cellspacing=3, cellpadding=4, width='100%')
@@ -632,7 +642,9 @@ def show_variables(mlist, category, subcat, cgidata, doc):
 
 
 
-def add_options_table_item(mlist, category, subcat, table, item, detailsp=1):
+def add_options_table_item(mlist: MailList.MailList, category: str,
+                           subcat: str | None, table: Table,
+                           item: Sequence[Any], detailsp: int = 1) -> None:
     # Add a row to an options table with the item description and value.
     varname, kind, params, extra, descr, elaboration = \
              get_item_characteristics(item)
@@ -649,7 +661,8 @@ def add_options_table_item(mlist, category, subcat, table, item, detailsp=1):
 
 
 
-def get_item_characteristics(record):
+def get_item_characteristics(record: Sequence[Any]
+                             ) -> tuple[str, int, Any, Any, str, str | None]:
     # Break out the components of an item description from its description
     # record:
     #
@@ -670,10 +683,14 @@ def get_item_characteristics(record):
 
 
 
-def get_item_gui_value(mlist, category, kind, varname, params, extra):
+def get_item_gui_value(mlist: MailList.MailList, category: str, kind: int,
+                       varname: str, params: Any, extra: Any
+                       ) -> (TextBox | TextArea | RadioButtonArray
+                             | CheckBoxArray | SelectOptions | Table
+                             | Container):
     """Return a representation of an item's settings."""
     # Give the category a chance to return the value for the variable
-    value = None
+    value: Any = None
     label, gui = mlist.GetConfigCategories()[category]
     if hasattr(gui, 'getValue'):
         value = gui.getValue(mlist, kind, varname, params)
@@ -747,7 +764,8 @@ def get_item_gui_value(mlist, category, kind, varname, params, extra):
         # and a delete button.  Yeesh!  params are ignored.
         table = Table(border=0)
         # This adds the html for the entry widget
-        def makebox(i, name, pattern, desc, empty=False, table=table):
+        def makebox(i: int, name: str, pattern: str, desc: str,
+                    empty: bool = False, table: Table = table) -> None:
             deltag   = 'topic_delete_%02d' % i
             boxtag   = 'topic_box_%02d' % i
             reboxtag = 'topic_rebox_%02d' % i
@@ -795,7 +813,9 @@ def get_item_gui_value(mlist, category, kind, varname, params, extra):
         # params are ignored.
         table = Table(border=0)
         # This adds the html for the entry widget
-        def makebox(i, pattern, action, empty=False, table=table):
+        def makebox(i: int, pattern: str,  # type: ignore[misc]
+                    action: int, empty: bool = False,
+                    table: Table = table) -> None:
             deltag    = 'hdrfilter_delete_%02d' % i
             reboxtag  = 'hdrfilter_rebox_%02d' % i
             actiontag = 'hdrfilter_action_%02d' % i
@@ -849,7 +869,7 @@ def get_item_gui_value(mlist, category, kind, varname, params, extra):
         # Add one more non-deleteable widget as the first blank entry, but
         # only if there are no real entries.
         if i == 1:
-            makebox(i, '', mm_cfg.DEFER, empty=True)
+            makebox(i, '', mm_cfg.DEFER, empty=True)  # type: ignore[call-arg, arg-type]
         return table
     elif kind == mm_cfg.Checkbox:
         return CheckBoxArray(varname, *params)
@@ -858,8 +878,9 @@ def get_item_gui_value(mlist, category, kind, varname, params, extra):
 
 
 
-def get_item_gui_description(mlist, category, subcat,
-                             varname, descr, elaboration, detailsp):
+def get_item_gui_description(mlist: MailList.MailList, category: str,
+                             subcat: str | None, varname: str, descr: str,
+                             elaboration: str, detailsp: int) -> str:
     # Return the item's description, with link to details.
     #
     # Details are not included if this is a VARHELP page, because that /is/
@@ -886,7 +907,9 @@ def get_item_gui_description(mlist, category, subcat,
 
 
 
-def membership_options(mlist, subcat, cgidata, doc, form):
+def membership_options(mlist: MailList.MailList, subcat: str | None,
+                       cgidata: FieldStorage, doc: Document,
+                       form: Form) -> Container:
     # Show the main stuff
     adminurl = mlist.GetScriptURL('admin', absolute=1)
     container = Container()
@@ -927,6 +950,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
     container.AddItem(header)
     # Add a "search for member" button
     table = Table(width='100%')
+    link: str | Link
     link = Link('https://docs.python.org/2/library/re.html'
                 '#regular-expression-syntax',
                 _('(help)')).Format()
@@ -976,7 +1000,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
     else:
         # Split them up alphabetically, and then split the alphabetical
         # listing by chunks
-        buckets = {}
+        buckets: dict[str, list[str]] = {}
         for addr in all:
             members = buckets.setdefault(Utils.lower_ascii(addr[0]), [])
             members.append(addr)
@@ -1026,7 +1050,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
                           bgcolor=mm_cfg.WEB_ADMINITEM_COLOR)
     # Add the alphabetical links
     if bucket:
-        cells = []
+        cells: list[Any] = []
         for letter in keys:
             findfrag = ''
             if regexp:
@@ -1190,7 +1214,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
     parsedqs = 0
     qsenviron = os.environ.get('QUERY_STRING')
     if qsenviron:
-        qs = urllib.parse.parse_qs(
+        qs = urllib.parse.parse_qs(  # type: ignore[assignment]
             qsenviron, errors='surrogateescape').get('legend')
         if qs and isinstance(qs, list):
             qs = qs[0]
@@ -1209,7 +1233,9 @@ def membership_options(mlist, subcat, cgidata, doc, form):
 
     # There may be additional chunks
     if chunkindex is not None:
+        buttons: list[Link] | UnorderedList
         buttons = []
+        assert bucket is not None
         url = adminurl + '/members?%sletter=%s&' % (addlegend, bucket)
         footer = _('''<p><em>To view more members, click on the appropriate
         range listed below:</em>''')
@@ -1229,7 +1255,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
 
 
 
-def mass_subscribe(mlist, container):
+def mass_subscribe(mlist: MailList.MailList, container: Container) -> None:
     # MASS SUBSCRIBE
     GREY = mm_cfg.WEB_ADMINITEM_COLOR
     table = Table(width='90%')
@@ -1280,7 +1306,7 @@ def mass_subscribe(mlist, container):
 
 
 
-def mass_remove(mlist, container):
+def mass_remove(mlist: MailList.MailList, container: Container) -> None:
     # MASS UNSUBSCRIBE
     GREY = mm_cfg.WEB_ADMINITEM_COLOR
     table = Table(width='90%')
@@ -1312,7 +1338,7 @@ def mass_remove(mlist, container):
 
 
 
-def address_change(mlist, container):
+def address_change(mlist: MailList.MailList, container: Container) -> None:
     # ADDRESS CHANGE
     GREY = mm_cfg.WEB_ADMINITEM_COLOR
     table = Table(width='90%')
@@ -1344,7 +1370,7 @@ def address_change(mlist, container):
 
 
 
-def mass_sync(mlist, container):
+def mass_sync(mlist: MailList.MailList, container: Container) -> None:
     # MASS SYNC
     table = Table(width='90%')
     table.AddRow([Italic(_('Enter one address per line below...'))])
@@ -1358,7 +1384,7 @@ def mass_sync(mlist, container):
 
 
 
-def password_inputs(mlist):
+def password_inputs(mlist: MailList.MailList) -> Table:
     adminurl = mlist.GetScriptURL('admin', absolute=1)
     table = Table(cellspacing=3, cellpadding=4)
     table.AddRow([Center(Header(2, _('Change list ownership passwords')))])
@@ -1416,7 +1442,7 @@ no other.""")])
 
 
 
-def submit_button(name='submit'):
+def submit_button(name: str = 'submit') -> Table:
     table = Table(border=0, cellspacing=0, cellpadding=2)
     table.AddRow([Bold(SubmitButton(name, _('Submit Your Changes')))])
     table.AddCellInfo(table.GetCurrentRowIndex(), 0, align='middle')
@@ -1430,7 +1456,7 @@ _linebreak = re.compile(r'\r\n?|\n')
 
 
 
-def splitlines(s):
+def splitlines(s: str) -> list[str]:
     """Return the lines of s, split at CRLF, CR or LF."""
     lines = _linebreak.split(s)
     if lines and not lines[-1]:
@@ -1439,11 +1465,13 @@ def splitlines(s):
 
 
 
-def change_options(mlist, category, subcat, cgidata, doc):
+def change_options(mlist: MailList.MailList, category: str,
+                   subcat: str | None, cgidata: FieldStorage,
+                   doc: Document) -> None:
     global _
-    def safeint(formvar, defaultval=None):
+    def safeint(formvar: str, defaultval: int | None = None) -> int | None:
         try:
-            return int(cgidata.getfirst(formvar))
+            return int(cgidata.getfirst(formvar))  # type: ignore[arg-type]
         except (ValueError, TypeError):
             return defaultval
     confirmed = 0
@@ -1498,7 +1526,8 @@ def change_options(mlist, category, subcat, cgidata, doc):
     subscribers += cgidata.getfirst('subscribees', '')
     subscribers += cgidata.getfirst('subscribees_upload', '')
     if subscribers:
-        entries = filter(None, [n.strip() for n in splitlines(subscribers)])
+        entries: Iterable[str] = filter(
+            None, [n.strip() for n in splitlines(subscribers)])
         send_welcome_msg = safeint('send_welcome_msg_to_this_batch',
                                    mlist.send_welcome_msg)
         send_admin_notif = safeint('send_notifications_to_list_owner',
@@ -1506,7 +1535,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
         # Default is to subscribe
         subscribe_or_invite = safeint('subscribe_or_invite', 0)
         invitation = cgidata.getfirst('invitation', '')
-        digest = mlist.digest_is_default
+        digest: int = mlist.digest_is_default
         if not mlist.digestable:
             digest = 0
         if not mlist.nondigestable:
@@ -1532,7 +1561,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
                     else:
                         mlist.InviteNewMember(userdesc, invitation)
                 else:
-                    _ = D_
+                    _ = D_  # type: ignore[assignment]
                     whence = _('admin mass sub')
                     _ = i18n._
                     mlist.ApprovedAddMember(userdesc, send_welcome_msg,
@@ -1575,10 +1604,10 @@ def change_options(mlist, category, subcat, cgidata, doc):
     # Unsubscriptions
     removals = ''
     if 'unsubscribees' in cgidata:
-        removals += cgidata['unsubscribees'].value
+        removals += cgidata['unsubscribees'].value  # type: ignore[union-attr]
     if 'unsubscribees_upload' in cgidata and \
-           cgidata['unsubscribees_upload'].value:
-        removals += cgidata['unsubscribees_upload'].value
+           cgidata['unsubscribees_upload'].value:  # type: ignore[union-attr]
+        removals += cgidata['unsubscribees_upload'].value  # type: ignore[union-attr]
     if removals:
         # The addresses as the bytes the browser sent, as they are stored.
         names = filter(None, [cgidata.stored(n.strip())
@@ -1593,7 +1622,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
         unsubscribe_success = []
         for addr in names:
             try:
-                _ = D_
+                _ = D_  # type: ignore[assignment]
                 whence = _('admin mass unsub')
                 _ = i18n._
                 mlist.ApprovedDeleteMember(
@@ -1620,7 +1649,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
         schange_from = Utils.websafe(change_from)
         schange_to = Utils.websafe(change_to)
         success = False
-        msg = None
+        msg: str | Message.UserNotification | None = None
         if not (change_from and change_to):
             msg = _('You must provide both current and new addresses.')
         elif change_from == change_to:
@@ -1684,15 +1713,15 @@ def change_options(mlist, category, subcat, cgidata, doc):
 
     # sync operation
     memberlist = ''
-    memberlist += cgidata.getvalue('memberlist', '')
-    memberlist += cgidata.getvalue('memberlist_upload', '')
+    memberlist += cgidata.getvalue('memberlist', '')  # type: ignore[operator]
+    memberlist += cgidata.getvalue('memberlist_upload', '')  # type: ignore[operator]
     if memberlist:
         # Browsers will convert special characters in the text box to HTML
         # entities. We need to fix those.
-        def i_to_c(mo):
+        def i_to_c(mo: re.Match[str]) -> str:
             # Convert a matched string of digits to the corresponding unicode.
             return chr(int(mo.group(1)))
-        def clean_input(x):
+        def clean_input(x: str) -> str:
             # Strip leading/trailing whitespace and convert numeric HTML
             # entities.
             return re.sub(r'&#(\d+);', i_to_c, x.strip())
@@ -1715,7 +1744,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
                                 0, mlist.preferred_language)
             try:
                 # Add a member if not yet member.
-                    mlist.ApprovedAddMember(userdesc, 0, 0, 0,
+                    mlist.ApprovedAddMember(userdesc, 0, 0, 0,  # type: ignore[arg-type]
                                             whence='admin sync members')
             except Errors.MMBadEmailError:
                 if userdesc.address == '':
@@ -1744,7 +1773,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             # remove the member.
             if not(entry in lc_addresses):
                 try:
-                    mlist.ApprovedDeleteMember(entry, 0, 0)
+                    mlist.ApprovedDeleteMember(entry, 0, 0)  # type: ignore[arg-type]
                 except Errors.NotAMemberError:
                     # This can happen if the address is illegal (i.e. can't be
                     # parsed by email.utils.parseaddr()) but for legacy
@@ -1778,6 +1807,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
                 mlist.setMemberOption(member, mm_cfg.Moderate, val)
     # do the user options for members category
     if 'setmemberopts_btn' in cgidata and 'user' in cgidata:
+        user: Field | list[Field] | str
         user = cgidata['user']
         if type(user) is list:
             users = []
@@ -1786,7 +1816,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
                     user[ui].value, encoding='ascii',
                     errors='surrogateescape'))
         else:
-            users = [urllib.parse.unquote(user.value, encoding='ascii',
+            users = [urllib.parse.unquote(user.value, encoding='ascii',  # type: ignore[union-attr]
                                           errors='surrogateescape')]
         errors = []
         removes = []
@@ -1794,7 +1824,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
             quser = Utils.quote(user, errors='surrogateescape')
             if '%s_unsub' % quser in cgidata:
                 try:
-                    _ = D_
+                    _ = D_  # type: ignore[assignment]
                     whence=_('member mgt page')
                     _ = i18n._
                     mlist.ApprovedDeleteMember(user, whence=whence)

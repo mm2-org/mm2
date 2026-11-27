@@ -19,6 +19,9 @@ and list moderator interface.
 """
 
 from __future__ import print_function
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -26,17 +29,21 @@ from Mailman import Errors
 from Mailman.htmlformat import FontAttr
 from Mailman.i18n import _
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 
 
 class NotLoggedInError(Exception):
     """Exception raised when no matching admin cookie was found."""
-    def __init__(self, message):
+    def __init__(self, message: str) -> None:
         Exception.__init__(self, message)
         self.message = message
 
 
 
-def loginpage(mlist, scriptname, msg='', frontpage=None):
+def loginpage(mlist: MailList, scriptname: str, msg: str = '',
+              frontpage: int | None = None) -> None:
     url = mlist.GetScriptURL(scriptname)
     if frontpage:
         actionurl = url

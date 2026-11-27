@@ -18,10 +18,13 @@
 """Create mailing lists through the web."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
 import signal
+from types import FrameType
+from typing import TypeVar
 
 from Mailman import mm_cfg
 from Mailman import MailList
@@ -33,13 +36,15 @@ from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import sha_new
 from Mailman.Cgi.Form import FieldStorage
 
+_T = TypeVar('_T')
+
 # Set up i18n
 _ = i18n._
 i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
 
 
-def main():
+def main() -> None:
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
@@ -86,7 +91,7 @@ def main():
 
 
 
-def process_request(doc, cgidata):
+def process_request(doc: Document, cgidata: FieldStorage) -> None:
     # Lowercase the listname since this is treated as the "internal" name.
     listname = Utils.lower_ascii(cgidata.getfirst('listname', '').strip())
     owner    = cgidata.getfirst('owner', '').strip()
@@ -159,7 +164,7 @@ def process_request(doc, cgidata):
             return
     # The authorization password must be non-empty, and it must match either
     # the list creation password or the site admin password
-    ok = 0
+    ok: int | None = 0
     if auth:
         # The passwords are compared as the bytes the browser sent.
         auth = cgidata.stored(auth)
@@ -191,7 +196,8 @@ def process_request(doc, cgidata):
     # See admin.py for why we need to set up the signal handler.
     mlist = MailList.MailList()
 
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         # Make sure the list gets unlocked...
         mlist.Unlock()
         # ...and ensure we exit, otherwise race conditions could cause us to
@@ -304,13 +310,14 @@ def process_request(doc, cgidata):
 
 # Because the cgi module blows
 class Dummy:
-    def getfirst(self, name, default):
+    def getfirst(self, name: str, default: _T) -> _T:
         return default
 dummy = Dummy()
 
 
 
-def request_creation(doc, cgidata=dummy, errmsg=None):
+def request_creation(doc: Document, cgidata: Dummy | FieldStorage = dummy,
+                     errmsg: str | None = None) -> None:
     # What virtual domain are we using?
     hostname = Utils.get_domain()
     # Set up the document

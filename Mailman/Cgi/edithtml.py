@@ -18,6 +18,7 @@
 """Script which implements admin editing of the list's html templates."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import os
 import errno
@@ -40,10 +41,10 @@ AUTH_CONTEXTS = (mm_cfg.AuthListAdmin, mm_cfg.AuthSiteAdmin)
 
 
 
-def main():
+def main() -> None:
     # Trick out pygettext since we want to mark template_data as translatable,
     # but we don't want to actually translate it here.
-    def _(s):
+    def _(s: str) -> str:
         return s
 
     template_data = (
@@ -197,7 +198,8 @@ def main():
 
 
 
-def FormatHTML(mlist, doc, template_name, template_info, lang=None):
+def FormatHTML(mlist: MailList.MailList, doc: Document, template_name: str,
+               template_info: str, lang: str | None = None) -> None:
     if lang not in mlist.GetAvailableLanguages():
         lang = mlist.preferred_language
     lcset = Utils.GetCharSet(lang)
@@ -238,7 +240,9 @@ def FormatHTML(mlist, doc, template_name, template_info, lang=None):
 
 
 
-def ChangeHTML(mlist, cgi_info, template_name, doc, lang=None):
+def ChangeHTML(mlist: MailList.MailList, cgi_info: FieldStorage,
+               template_name: str, doc: Document,
+               lang: str | None = None) -> None:
     if lang not in mlist.GetAvailableLanguages():
         lang = mlist.preferred_language
     if 'html_code' not in cgi_info:
@@ -246,7 +250,7 @@ def ChangeHTML(mlist, cgi_info, template_name, doc, lang=None):
         doc.AddItem(Header(3,_("HTML Unchanged.")))
         doc.AddItem('<hr>')
         return
-    code = cgi_info['html_code'].value
+    code = cgi_info['html_code'].value  # type: ignore[union-attr]
     if Utils.suspiciousHTML(code):
         doc.AddItem(Header(3,
            _("""The page you saved contains suspicious HTML that could

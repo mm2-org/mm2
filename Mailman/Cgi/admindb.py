@@ -18,6 +18,7 @@
 """Produce and process the pending-approval items for a list."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
@@ -27,6 +28,9 @@ import email
 import email.errors
 import io
 import time
+from collections.abc import Iterator, Sequence
+from types import FrameType
+from typing import Any
 from urllib.parse import parse_qs, unquote_plus
 
 from Mailman import mm_cfg
@@ -58,6 +62,7 @@ EXCERPT_WIDTH = 76
 SSENDER = mm_cfg.SSENDER
 SSENDERTIME = mm_cfg.SSENDERTIME
 STIME = mm_cfg.STIME
+ssort: int
 if mm_cfg.DISPLAY_HELD_SUMMARY_SORT_BUTTONS in (SSENDERTIME, STIME):
     ssort = mm_cfg.DISPLAY_HELD_SUMMARY_SORT_BUTTONS
 else:
@@ -68,9 +73,10 @@ AUTH_CONTEXTS = (mm_cfg.AuthListModerator, mm_cfg.AuthListAdmin,
 
 
 
-def helds_by_skey(mlist, ssort=SSENDER):
+def helds_by_skey(mlist: MailList.MailList, ssort: int = SSENDER
+                  ) -> dict[tuple[float, str], list[tuple[float, int]]]:
     heldmsgs = mlist.GetHeldMessageIds()
-    byskey = {}
+    byskey: dict[tuple[float, str], list[tuple[float, int]]] = {}
     for id in heldmsgs:
         ptime = mlist.GetRecord(id)[0]
         sender = mlist.GetRecord(id)[1]
@@ -93,7 +99,7 @@ def helds_by_skey(mlist, ssort=SSENDER):
 
 
 
-def py2repr(s):
+def py2repr(s: str) -> str:
     """Return repr() of s as Python 2 wrote it for the byte string that
     the text s (an address, with surrogate escapes for the bytes outside
     ASCII) stands for: 'caf\\xe9' rather than 'caf\\udce9'.
@@ -107,7 +113,7 @@ def py2repr(s):
 
 
 
-def body_line_iterator(msg):
+def body_line_iterator(msg: Message.Message) -> Iterator[bytes]:
     """Yield the lines of the decoded payloads of the parts of msg, as
     bytes: what email.iterators.body_line_iterator(msg, decode=True) gave
     in Python 2.
@@ -119,21 +125,23 @@ def body_line_iterator(msg):
                 yield line
 
 
-def hacky_radio_buttons(btnname, labels, values, defaults, spacing=3):
+def hacky_radio_buttons(btnname: str | int, labels: Sequence[str],
+                        values: Sequence[int], defaults: Sequence[int],
+                        spacing: int = 3) -> Table:
     # We can't use a RadioButtonArray here because horizontal placement can be
     # confusing to the user and vertical placement takes up too much
     # real-estate.  This is a hack!
     space = '&nbsp;' * spacing
     btns = Table(cellspacing='5', cellpadding='0')
     btns.AddRow([space + text + space for text in labels])
-    btns.AddRow([Center(RadioButton(btnname, value, default).Format()
+    btns.AddRow([Center(RadioButton(btnname, value, default).Format()  # type: ignore[arg-type]
                      + '<div class=hidden>' + label + '</div>')
                  for label, value, default in zip(labels, values, defaults)])
     return btns
 
 
 
-def main():
+def main() -> None:
     global ssort
     # Figure out which list is being requested
     parts = Utils.GetPathPieces()
@@ -252,7 +260,8 @@ def main():
     # read the request database.  However the request database asserts that
     # the list is locked in order to load it and it's not worth complicating
     # that logic.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         # Make sure the list gets unlocked...
         mlist.Unlock()
         # ...and ensure we exit, otherwise race conditions could cause us to
@@ -385,7 +394,7 @@ def main():
 
 
 
-def handle_no_list(msg=''):
+def handle_no_list(msg: str = '') -> None:
     # Print something useful if no list was given.
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
@@ -403,7 +412,7 @@ def handle_no_list(msg=''):
 
 
 
-def show_pending_subs(mlist, form):
+def show_pending_subs(mlist: MailList.MailList, form: Form) -> int:
     # Add the subscription request section
     pendingsubs = mlist.GetSubscriptionIds()
     if not pendingsubs:
@@ -416,7 +425,7 @@ def show_pending_subs(mlist, form):
                   Center(Bold(_('Reason for refusal')))
                   ])
     # Alphabetical order by email address
-    byaddrs = {}
+    byaddrs: dict[str, list[int]] = {}
     for id in pendingsubs:
         addr = mlist.GetRecord(id)[1]
         byaddrs.setdefault(addr, []).append(id)
@@ -431,7 +440,7 @@ def show_pending_subs(mlist, form):
         stime, addr, fullname, passwd, digest, lang = mlist.GetRecord(id)
         fullname = Utils.uncanonstr(fullname, mlist.preferred_language)
         displaytime = time.ctime(stime)
-        radio = RadioButtonArray(id, (_('Defer'),
+        radio = RadioButtonArray(id, (_('Defer'),  # type: ignore[arg-type]
                                       _('Approve'),
                                       _('Reject'),
                                       _('Discard')),
@@ -460,7 +469,7 @@ def show_pending_subs(mlist, form):
 
 
 
-def show_pending_unsubs(mlist, form):
+def show_pending_unsubs(mlist: MailList.MailList, form: Form) -> int:
     # Add the pending unsubscription request section
     lang = mlist.preferred_language
     pendingunsubs = mlist.GetUnsubscriptionIds()
@@ -472,7 +481,7 @@ def show_pending_unsubs(mlist, form):
                   Center(Bold(_('Reason for refusal')))
                   ])
     # Alphabetical order by email address
-    byaddrs = {}
+    byaddrs: dict[str, list[int]] = {}
     for id in pendingunsubs:
         addr = mlist.GetRecord(id)
         byaddrs.setdefault(addr, []).append(id)
@@ -494,7 +503,7 @@ def show_pending_unsubs(mlist, form):
             continue
         num += 1
         table.AddRow(['%s<br><em>%s</em>' % (addr, Utils.websafe(fullname)),
-                      RadioButtonArray(id, (_('Defer'),
+                      RadioButtonArray(id, (_('Defer'),  # type: ignore[arg-type]
                                             _('Approve'),
                                             _('Reject'),
                                             _('Discard')),
@@ -513,7 +522,8 @@ def show_pending_unsubs(mlist, form):
 
 
 
-def show_helds_overview(mlist, form, ssort=SSENDER):
+def show_helds_overview(mlist: MailList.MailList, form: Form,
+                        ssort: int = SSENDER) -> int:
     # Sort the held messages.
     byskey = helds_by_skey(mlist, ssort)
     if not byskey:
@@ -667,11 +677,12 @@ def show_helds_overview(mlist, form, ssort=SSENDER):
 
 
 
-def show_sender_requests(mlist, form, sender):
+def show_sender_requests(mlist: MailList.MailList, form: Form,
+                         sender: str) -> None:
     byskey = helds_by_skey(mlist, SSENDER)
     if not byskey:
         return
-    sender_ids = byskey.get((0, sender))
+    sender_ids: list[Any] | None = byskey.get((0, sender))
     if sender_ids is None:
         # BAW: should we print an error message?
         return
@@ -685,7 +696,8 @@ def show_sender_requests(mlist, form, sender):
 
 
 
-def show_message_requests(mlist, form, id):
+def show_message_requests(mlist: MailList.MailList, form: Form,
+                          id: str | int) -> None:
     try:
         id = int(id)
         info = mlist.GetRecord(id)
@@ -696,7 +708,7 @@ def show_message_requests(mlist, form, id):
 
 
 
-def show_detailed_requests(mlist, form):
+def show_detailed_requests(mlist: MailList.MailList, form: Form) -> None:
     all = mlist.GetHeldMessageIds()
     total = len(all)
     count = 1
@@ -707,11 +719,14 @@ def show_detailed_requests(mlist, form):
 
 
 
-def show_post_requests(mlist, id, info, total, count, form):
+def show_post_requests(mlist: MailList.MailList, id: int,
+                       info: tuple[float, str, str, str, str, dict[str, Any]],
+                       total: int, count: int, form: Form) -> None:
     # Mailman.ListAdmin.__handlepost no longer tests for pre 2.0beta3
     ptime, sender, subject, reason, filename, msgdata = info
     form.AddItem('<hr>')
     # Header shown on each held posting (including count of total)
+    msg: str | Message.Message
     msg = _('Posting Held for Approval')
     if total != 1:
         msg += _(' (%(count)d of %(total)d)')
@@ -755,7 +770,7 @@ def show_post_requests(mlist, id, info, total, count, form):
             pass
         return
     # Get the header text and the message body excerpt
-    lines = []
+    lines: list[bytes] = []
     chars = 0
     # A negative value means, include the entire message regardless of size
     limit = mm_cfg.ADMINDB_PAGE_TEXT_LIMIT
@@ -766,6 +781,7 @@ def show_post_requests(mlist, id, info, total, count, form):
             break
     # We may have gone over the limit on the last line, but keep the full line
     # anyway to avoid losing part of a multibyte character.
+    body: bytes | str
     body = b''.join(lines)
     # Get message charset and try encode in list charset
     # We get it from the first text part.
@@ -853,9 +869,12 @@ def show_post_requests(mlist, id, info, total, count, form):
 
 
 
-def process_form(mlist, doc, cgidata):
+def process_form(mlist: MailList.MailList, doc: Document,
+                 cgidata: FieldStorage) -> None:
     global ssort
-    senderactions = {}
+    senderactions: dict[str, dict[str, Any]] = {}
+    action: str | int
+    id: str | int
     badaddrs = []
     # Sender-centric actions
     for k in cgidata.keys():
@@ -924,8 +943,9 @@ def process_form(mlist, doc, cgidata):
                 # Don't check for dups.  Report it once for each checked box.
                 badaddrs.append(sender)
             else:
+                which: int | str
                 try:
-                    which = int(actions.get('senderfilter'))
+                    which = int(actions.get('senderfilter'))  # type: ignore[arg-type]
                 except ValueError:
                     # Bogus form
                     which = 'ignore'
@@ -958,13 +978,13 @@ def process_form(mlist, doc, cgidata):
                     mlist.ban_list.append(sender)
     # Now, do message specific actions
     banaddrs = []
-    erroraddrs = []
+    erroraddrs: list[str] = []
     for k in cgidata.keys():
         formv = cgidata[k]
         if type(formv) == list:
             continue
         try:
-            v = int(formv.value)
+            v = int(formv.value)  # type: ignore[union-attr]
             request_id = int(k)
         except ValueError:
             continue
@@ -993,13 +1013,13 @@ def process_form(mlist, doc, cgidata):
         forward = 0
         forwardaddr = ''
         if commentkey in cgidata:
-            comment = cgidata[commentkey].value
+            comment = cgidata[commentkey].value  # type: ignore[union-attr]
         if preservekey in cgidata:
-            preserve = cgidata[preservekey].value
+            preserve = cgidata[preservekey].value  # type: ignore[union-attr]
         if forwardkey in cgidata:
-            forward = cgidata[forwardkey].value
+            forward = cgidata[forwardkey].value  # type: ignore[union-attr]
         if forwardaddrkey in cgidata:
-            forwardaddr = cgidata[forwardaddrkey].value
+            forwardaddr = cgidata[forwardaddrkey].value  # type: ignore[union-attr]
         # Should we ban this address?  Do this check before handling the
         # request id because that will evict the record.
         if cgidata.getfirst(bankey):
@@ -1022,7 +1042,7 @@ def process_form(mlist, doc, cgidata):
             doc.addError(_('<em>Message with id #%(id)d is corrupted.'))
             continue
         except Errors.MMAlreadyAMember as v:
-            erroraddrs.append(v)
+            erroraddrs.append(v)  # type: ignore[arg-type]
         except Errors.MembershipIsBanned as pattern:
             sender = mlist.GetRecord(request_id)[1]
             banaddrs.append((sender, pattern))

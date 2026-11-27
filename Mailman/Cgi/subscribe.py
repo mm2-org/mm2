@@ -18,6 +18,7 @@
 """Process subscription or roster requests from listinfo form."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import os
@@ -27,6 +28,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import json
+from types import FrameType
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -49,7 +51,7 @@ i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
 
 
-def main():
+def main() -> None:
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
@@ -101,7 +103,8 @@ def main():
     # read the request database.  However the request database asserts that
     # the list is locked in order to load it and it's not worth complicating
     # that logic.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         # Make sure the list gets unlocked...
         mlist.Unlock()
         # ...and ensure we exit, otherwise race conditions could cause us to
@@ -121,15 +124,16 @@ def main():
 
 
 
-def process_form(mlist, doc, cgidata, lang):
+def process_form(mlist: MailList.MailList, doc: Document,
+                 cgidata: FieldStorage, lang: str) -> None:
     listowner = mlist.GetOwnerEmail()
     realname = mlist.real_name
-    results = []
+    errors = []
 
     # The email address being subscribed, required
     email = cgidata.getfirst('email', '').strip()
     if not email:
-        results.append(_('You must supply a valid email address.'))
+        errors.append(_('You must supply a valid email address.'))
 
     fullname = cgidata.getfirst('fullname', '')
     # Canonicalize the full name
@@ -148,17 +152,18 @@ def process_form(mlist, doc, cgidata, lang):
                 'secret': mm_cfg.RECAPTCHA_SECRET_KEY,
                 'response': cgidata.getvalue('g-recaptcha-response', ''),
                 'remoteip': remote},
-                quote_via=Utils.quote_plus).encode('ascii'))
+                # typeshed wants a quote_via that takes bytes too; all are str
+                quote_via=Utils.quote_plus).encode('ascii'))  # type: ignore[arg-type]
         try:
             httpresp = urllib.request.urlopen(request)
             captcha_response = json.load(httpresp)
             httpresp.close()
             if not captcha_response['success']:
                 e_codes = COMMASPACE.join(captcha_response['error-codes'])
-                results.append(_('reCAPTCHA validation failed: %(e_codes)s'))
+                errors.append(_('reCAPTCHA validation failed: %(e_codes)s'))
         except urllib.error.URLError as e:
             e_reason = e.reason
-            results.append(_('reCAPTCHA could not be validated: %(e_reason)s'))
+            errors.append(_('reCAPTCHA could not be validated: %(e_reason)s'))
 
     # Are we checking the hidden data?
     if mm_cfg.SUBSCRIBE_FORM_SECRET:
@@ -185,28 +190,28 @@ def process_form(mlist, doc, cgidata, lang):
                               mlist.internal_name() + ":" +
                               remote1).hexdigest()
         if ftime and now - then > mm_cfg.FORM_LIFETIME:
-            results.append(_('The form is too old.  Please GET it again.'))
+            errors.append(_('The form is too old.  Please GET it again.'))
         if ftime and now - then < mm_cfg.SUBSCRIBE_FORM_MIN_TIME:
-            results.append(
+            errors.append(
     _('Please take a few seconds to fill out the form before submitting it.'))
         if ftime and token != fhash:
-            results.append(
+            errors.append(
                 _("The hidden token didn't match.  Did your IP change?"))
         if not ftime:
-            results.append(
+            errors.append(
     _('There was no hidden token in your submission or it was corrupted.'))
-            results.append(_('You must GET the form before submitting it.'))
+            errors.append(_('You must GET the form before submitting it.'))
         # Check captcha
         if isinstance(mm_cfg.CAPTCHAS, dict):
             captcha_answer = cgidata.getvalue('captcha_answer', '')
             if not Utils.captcha_verify(
                     fcaptcha_idx, captcha_answer, mm_cfg.CAPTCHAS):
-                results.append(_(
+                errors.append(_(
                     'This was not the right answer to the CAPTCHA question.'))
     # Was an attempt made to subscribe the list to itself?
     if email == mlist.GetListEmail():
         syslog('mischief', 'Attempt to self subscribe %s: %s', email, remote)
-        results.append(_('You may not subscribe a list to itself!'))
+        errors.append(_('You may not subscribe a list to itself!'))
     # If the user did not supply a password, generate one for him
     password = cgidata.getfirst('pw', '').strip()
     confirmed = cgidata.getfirst('pw-conf', '').strip()
@@ -214,9 +219,9 @@ def process_form(mlist, doc, cgidata, lang):
     if not password and not confirmed:
         password = Utils.MakeRandomPassword()
     elif not password or not confirmed:
-        results.append(_('If you supply a password, you must confirm it.'))
+        errors.append(_('If you supply a password, you must confirm it.'))
     elif password != confirmed:
-        results.append(_('Your passwords did not match.'))
+        errors.append(_('Your passwords did not match.'))
 
     # Get the digest option for the subscription.
     digestflag = cgidata.getfirst('digest')
@@ -236,8 +241,8 @@ def process_form(mlist, doc, cgidata, lang):
     elif not mlist.nondigestable:
         digest = 1
 
-    if results:
-        print_results(mlist, ERRORSEP.join(results), doc, lang)
+    if errors:
+        print_results(mlist, ERRORSEP.join(errors), doc, lang)
         return
 
     # If this list has private rosters, we have to be careful about the
@@ -293,7 +298,7 @@ your subscription.""")
             results = privacy_results
         else:
             # We need to interpolate into x.__str__()
-            x = _(str(x))
+            x = _(str(x))  # type: ignore[assignment]
             results = _("""\
 Your subscription request was deferred because %(x)s.  Your request has been
 forwarded to the list moderator.  You will receive email informing you of the
@@ -355,7 +360,8 @@ You have been successfully subscribed to the %(realname)s mailing list.""")
 
 
 
-def print_results(mlist, results, doc, lang):
+def print_results(mlist: MailList.MailList, results: str, doc: Document,
+                  lang: str) -> None:
     # The bulk of the document will come from the options.html template, which
     # includes its own html armor (head tags, etc.).  Suppress the head that
     # Document() derived pages get automatically.

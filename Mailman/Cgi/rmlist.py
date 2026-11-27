@@ -17,6 +17,7 @@
 """Remove/delete mailing lists through the web."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import os
 import sys
@@ -38,7 +39,7 @@ i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
 
 
-def main():
+def main() -> None:
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
@@ -115,7 +116,8 @@ def main():
 
 
 
-def process_request(doc, cgidata, mlist):
+def process_request(doc: Document, cgidata: FieldStorage,
+                    mlist: MailList.MailList) -> None:
     password = cgidata.getfirst('password', '').strip()
     try:
         delarchives = int(cgidata.getfirst('delarchives', '0'))
@@ -207,7 +209,8 @@ def process_request(doc, cgidata, mlist):
 
 
 
-def request_deletion(doc, mlist, errmsg=None):
+def request_deletion(doc: Document, mlist: MailList.MailList,
+                     errmsg: str | None = None) -> None:
     realname = mlist.real_name
     title = _('Permanently remove mailing list <em>%(realname)s</em>')
     doc.SetTitle(_('Permanently remove mailing list %(realname)s'))

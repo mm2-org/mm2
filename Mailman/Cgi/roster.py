@@ -20,6 +20,7 @@ Takes listname in PATH_INFO.
 """
 
 from __future__ import print_function
+from __future__ import annotations
 
 
 # We don't need to lock in this script, because we're never going to change
@@ -44,7 +45,7 @@ i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
 
 
-def main():
+def main() -> None:
     parts = Utils.GetPathPieces()
     if not parts:
         error_page(_('Invalid options to CGI script'))
@@ -147,14 +148,14 @@ def main():
 
 
 
-def error_page(errmsg):
+def error_page(errmsg: str) -> None:
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
     error_page_doc(doc, errmsg)
     print(doc.Format())
 
 
-def error_page_doc(doc, errmsg):
+def error_page_doc(doc: Document, errmsg: str) -> None:
     # Produce a simple error-message page on stdout and exit.
     doc.SetTitle(_("Error"))
     doc.AddItem(Header(2, _("Error")))

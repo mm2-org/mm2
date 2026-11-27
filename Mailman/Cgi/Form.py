@@ -31,23 +31,32 @@ without a name is ignored; a POST of another content type has no fields
 and indexing it raises TypeError, as cgi.FieldStorage did.
 """
 
+from __future__ import annotations
+
 import io
 import os
 import re
 import sys
 import urllib.parse
+from collections.abc import Callable, Iterator
+from typing import IO, TypeVar, overload
 
 from Mailman import Utils
 
+_T = TypeVar('_T')
+
+# A field as read: its name, its value and its file name or None.
+_RawField = tuple[bytes, bytes, bytes | None]
+
 
 
-def _getenv(name):
+def _getenv(name: str) -> bytes | None:
     # The value of an environment variable as the bytes it holds, or None.
     return os.environb.get(name.encode('ascii'))
 
 
 
-def _parseparam(s):
+def _parseparam(s: bytes) -> Iterator[bytes]:
     # The ;-separated parts of a header value (bytes), as Python 2's
     # cgi._parseparam() split them: a ; inside double quotes is kept.
     while s[:1] == b';':
@@ -63,14 +72,14 @@ def _parseparam(s):
 
 
 
-def _parse_header(line):
+def _parse_header(line: bytes) -> tuple[bytes, dict[bytes, bytes]]:
     # The value of a header and its parameters, as bytes, as Python 2's
     # cgi.parse_header() made them: the names lowercased, double quotes
     # and their backslash escapes removed, nothing decoded (an RFC 2231
     # name*= is just another parameter).
     parts = _parseparam(b';' + line)
     key = next(parts)
-    pdict = {}
+    pdict: dict[bytes, bytes] = {}
     for p in parts:
         i = p.find(b'=')
         if i >= 0:
@@ -85,11 +94,11 @@ def _parse_header(line):
 
 
 
-def _parse_qs(qs, keep_blank_values):
+def _parse_qs(qs: bytes, keep_blank_values: bool | int) -> list[_RawField]:
     # The (name, value) pairs of a query string, as bytes, as Python 2's
     # urlparse.parse_qsl() gave them to cgi.FieldStorage (with the
     # separator '&' that its CVE-2021-23336 fix made the default).
-    fields = []
+    fields: list[_RawField] = []
     for name_value in qs.split(b'&'):
         if not name_value:
             continue
@@ -112,11 +121,12 @@ _valid_boundary = re.compile(rb'^[ -~]{0,200}[!-~]$')
 
 
 
-def _read_to_boundary(lines, nxt, last):
+def _read_to_boundary(lines: Iterator[bytes], nxt: bytes,
+                      last: bytes) -> tuple[bytes, str]:
     # The data up to the next boundary line, without the line end before
     # it, as cgi.FieldStorage.read_lines_to_outerboundary() read it, and
     # what ended it: 'next', 'last' or 'eof'.
-    out = []
+    out: list[bytes] = []
     delim = b''
     last_line_lfend = True
     for line in lines:
@@ -147,12 +157,12 @@ def _read_to_boundary(lines, nxt, last):
 
 
 
-def _read_headers(lines):
+def _read_headers(lines: Iterator[bytes]) -> dict[bytes, bytes]:
     # The header lines of a part up to the blank line, as a dict of the
     # lowercased names and the values (bytes), continuation lines joined
     # as Python 2's rfc822 module joined them.
-    headers = {}
-    current = None
+    headers: dict[bytes, bytes] = {}
+    current: bytes | None = None
     for line in lines:
         if line in (b'\r\n', b'\n'):
             break
@@ -167,7 +177,7 @@ def _read_headers(lines):
 
 
 
-def _parse_multipart(body, boundary):
+def _parse_multipart(body: bytes, boundary: bytes) -> list[_RawField]:
     # The (name, value, filename) of each part with a name, as bytes: the
     # raw body of the part, whatever its Content-Transfer-Encoding or
     # type says, as cgi.FieldStorage read it.  Every part is kept, blank
@@ -179,7 +189,7 @@ def _parse_multipart(body, boundary):
     last = nxt + b'--'
     lines = iter(io.BytesIO(body))
     _, status = _read_to_boundary(lines, nxt, last)
-    fields = []
+    fields: list[_RawField] = []
     while status == 'next':
         headers = _read_headers(lines)
         data, status = _read_to_boundary(lines, nxt, last)
@@ -199,30 +209,31 @@ class Field:
     """One field of a form: its name and value as text, and for a file
     upload the file name the browser gave (text) or else None."""
 
-    def __init__(self, storage, name, value, filename=None):
+    def __init__(self, storage: FieldStorage, name: bytes, value: bytes,
+                 filename: bytes | None = None) -> None:
         self._storage = storage
         self._name = name
         self._value = value
         self._filename = filename
 
     @property
-    def name(self):
+    def name(self) -> str:
         """The name of the field, as text."""
         return self._storage._decode(self._name)
 
     @property
-    def value(self):
+    def value(self) -> str:
         """The value of the field, as text."""
         return self._storage._decode(self._value)
 
     @property
-    def filename(self):
+    def filename(self) -> str | None:
         """The file name of an upload, as text; None if there is none."""
         if self._filename is None:
             return None
         return self._storage._decode(self._filename)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'Field(%r, %r)' % (self.name, self.value)
 
 
@@ -231,14 +242,16 @@ class FieldStorage:
     """The fields of the form sent to this CGI script (see the module
     docstring)."""
 
-    def __init__(self, keep_blank_values=False, charset='us-ascii',
-                 fp=None, getenv=_getenv):
+    def __init__(self, keep_blank_values: bool | int = False,
+                 charset: str = 'us-ascii', fp: IO[bytes] | None = None,
+                 getenv: Callable[[str], bytes | None] = _getenv) -> None:
         self.keep_blank_values = keep_blank_values
         self.charset = charset
         # The values and file names (bytes) of the fields by their names
         # (bytes), in the order received; None when the request has no
         # form data.
-        self._fields = None
+        self._fields: dict[bytes, list[tuple[bytes, bytes | None]]] | None \
+            = None
         if fp is None:
             fp = sys.stdin.buffer
         method = (getenv('REQUEST_METHOD') or b'GET').upper()
@@ -276,63 +289,67 @@ class FieldStorage:
         for name, value, filename in fields:
             self._fields.setdefault(name, []).append((value, filename))
 
-    def set_charset(self, charset):
+    def set_charset(self, charset: str) -> None:
         """Decode names and values with charset from now on."""
         self.charset = charset
 
-    def bytes_of(self, text):
+    def bytes_of(self, text: str) -> bytes:
         """The bytes the browser sent for text, a value of this form."""
         return text.encode(self.charset, 'surrogateescape')
 
-    def canonstr(self, text, lang):
+    def canonstr(self, text: str, lang: str | None) -> str:
         """Utils.canonstr() of text, a value of this form, as Python 2 made
         it of the bytes the browser sent; text that the charset cannot
         hold (which did not come from the form as it is) is canonicalized
         as it is."""
+        data: str | bytes = text
         try:
-            text = self.bytes_of(text)
+            data = self.bytes_of(text)
         except UnicodeEncodeError:
             pass
-        return Utils.canonstr(text, lang)
+        return Utils.canonstr(data, lang)
 
-    def stored(self, text):
+    def stored(self, text: str) -> str:
         """text, a value of this form, as the bytes the browser sent, those
         outside ASCII as surrogate escapes: the form in which typed
         passwords and addresses are stored (Utils.stored_password())."""
         return Utils.stored_password(text, self.charset)
 
-    def _decode(self, value):
+    def _decode(self, value: bytes) -> str:
         return value.decode(self.charset, 'surrogateescape')
 
-    def _check(self):
+    def _check(self) -> None:
         if self._fields is None:
             raise TypeError('not indexable')
 
-    def __contains__(self, key):
+    def __contains__(self, key: str) -> bool:
         self._check()
+        assert self._fields is not None
         try:
-            key = self.bytes_of(key)
+            bkey = self.bytes_of(key)
         except UnicodeEncodeError:
             return False
-        return key in self._fields
+        return bkey in self._fields
 
-    def keys(self):
+    def keys(self) -> list[str]:
         """The names of the fields, each once, in the order received."""
         self._check()
+        assert self._fields is not None
         return list(dict.fromkeys(self._decode(name)
                                   for name in self._fields))
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return iter(self.keys())
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.keys())
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return bool(self._fields)
 
-    def _found(self, key):
+    def _found(self, key: str) -> list[Field]:
         self._check()
+        assert self._fields is not None
         try:
             bkey = self.bytes_of(key)
         except UnicodeEncodeError:
@@ -340,7 +357,7 @@ class FieldStorage:
         return [Field(self, bkey, value, filename)
                 for value, filename in self._fields.get(bkey, ())]
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> Field | list[Field]:
         found = self._found(key)
         if not found:
             raise KeyError(key)
@@ -348,7 +365,11 @@ class FieldStorage:
             return found[0]
         return found
 
-    def getvalue(self, key, default=None):
+    @overload
+    def getvalue(self, key: str) -> str | list[str] | None: ...
+    @overload
+    def getvalue(self, key: str, default: _T) -> str | list[str] | _T: ...
+    def getvalue(self, key: str, default: object = None) -> object:
         """The value of the field, a list of values if there are several,
         or default."""
         found = self._found(key)
@@ -358,13 +379,17 @@ class FieldStorage:
             return found[0].value
         return [f.value for f in found]
 
-    def getfirst(self, key, default=None):
+    @overload
+    def getfirst(self, key: str) -> str | None: ...
+    @overload
+    def getfirst(self, key: str, default: _T) -> str | _T: ...
+    def getfirst(self, key: str, default: object = None) -> object:
         """The value of the first field called key, or default."""
         found = self._found(key)
         if not found:
             return default
         return found[0].value
 
-    def getlist(self, key):
+    def getlist(self, key: str) -> list[str]:
         """The values of the fields called key."""
         return [f.value for f in self._found(key)]

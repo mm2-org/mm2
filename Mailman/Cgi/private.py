@@ -18,7 +18,9 @@
 """Provide a password-interface wrapper around private archives."""
 
 from __future__ import print_function
+from __future__ import annotations
 
+import io
 import os
 import sys
 import mimetypes
@@ -41,14 +43,14 @@ SLASH = '/'
 
 
 
-def guess_type(url, strict):
+def guess_type(url: str, strict: bool) -> tuple[str | None, str | None]:
     if hasattr(mimetypes, 'common_types'):
         return mimetypes.guess_type(url, strict)
     return mimetypes.guess_type(url)
 
 
 
-def main():
+def main() -> None:
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
@@ -210,9 +212,10 @@ def main():
 
     # Authorization confirmed... output the desired file
     try:
-        ctype, enc = guess_type(path, strict=0)
+        ctype, enc = guess_type(path, strict=False)
         if ctype is None:
             ctype = 'text/html'
+        f: io.BufferedIOBase
         if mboxfile:
             f = open(os.path.join(mlist.archive_dir() + '.mbox',
                                   mlist.internal_name() + '.mbox'), 'rb')

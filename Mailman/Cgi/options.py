@@ -18,12 +18,15 @@
 """Produce and handle the member options."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import re
 import sys
 import os
 import signal
 import urllib.parse
+from types import FrameType
+from typing import Any
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -47,16 +50,17 @@ DIGRE = re.compile(
 # Set up i18n
 _ = i18n._
 i18n.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
-def D_(s):
+def D_(s: str) -> str:
     return s
 
 
-def main():
+def main() -> None:
     global _
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
     method = Utils.GetRequestMethod()
+    assert method is not None
     if method.lower() not in ('get', 'post'):
         title = _('CGI script error')
         doc.SetTitle(title)
@@ -70,7 +74,7 @@ def main():
 
     parts = Utils.GetPathPieces()
     lenparts = parts and len(parts)
-    if not parts or lenparts < 1:
+    if not parts or lenparts < 1:  # type: ignore[operator]
         title = _('CGI script error')
         doc.SetTitle(title)
         doc.AddItem(Header(2, title))
@@ -129,7 +133,8 @@ def main():
     # The forms are on pages in that language.
     cgidata.set_charset(Utils.GetCharSet(language))
 
-    if lenparts < 2:
+    user: str | None
+    if lenparts < 2:  # type: ignore[operator]
         # The address as the bytes the browser sent, as addresses are
         # stored.
         user = cgidata.stored(cgidata.getfirst('email', '').strip())
@@ -281,6 +286,7 @@ def main():
     # or the site admin, because they are the only ones who are allowed to
     # change things globally.  Specifically, the list admin may not change
     # values globally.
+    user_or_siteadmin_context: tuple[int, ...]
     if mm_cfg.ALLOW_SITE_ADMIN_COOKIES:
         user_or_siteadmin_context = (mm_cfg.AuthUser, mm_cfg.AuthSiteAdmin)
     else:
@@ -347,7 +353,7 @@ def main():
     # See if this is VARHELP on topics.
     varhelp = None
     if 'VARHELP' in cgidata:
-        varhelp = cgidata['VARHELP'].value
+        varhelp = cgidata['VARHELP'].value  # type: ignore[union-attr]
     elif os.environ.get('QUERY_STRING'):
         # POST methods, even if their actions have a query string, don't get
         # put into FieldStorage's keys :-(
@@ -400,6 +406,7 @@ def main():
         # Troll through all the mailing lists that match host_name and see if
         # the user is a member.  If so, add it to the list.
         onlists = []
+        link: Link | str
         for gmlist in lists_of_member(mlist, user) + [mlist]:
             extra = ''
             url = gmlist.GetOptionsURL(user)
@@ -421,7 +428,7 @@ def main():
         # Watch out for non-ASCII characters in the member's name.
         membername = cgidata.getfirst('fullname')
         # Canonicalize the member's name
-        membername = cgidata.canonstr(membername, language)
+        membername = cgidata.canonstr(membername, language)  # type: ignore[arg-type]
         newaddr = cgidata.getfirst('new-address')
         confirmaddr = cgidata.getfirst('confirm-address')
         # The addresses as the bytes the browser sent, as they are stored.
@@ -435,6 +442,7 @@ def main():
 
         # See if the user wants to change their email address globally.  The
         # list admin is /not/ allowed to make global changes.
+        globally: str | bool | None
         globally = cgidata.getfirst('changeaddr-globally')
         if globally and not is_user_or_siteadmin:
             doc.addError(_("""The list administrator may not change the names
@@ -497,12 +505,14 @@ address.  Upon confirmation, any other mailing list containing the address
             return
 
         # Standard sigterm handler.
-        def sigterm_handler(signum, frame, mlist=mlist):
+        def sigterm_handler(signum: int, frame: FrameType | None,
+                            mlist: MailList.MailList = mlist) -> None:
             mlist.Unlock()
             sys.exit(0)
 
         signal.signal(signal.SIGTERM, sigterm_handler)
         if set_address:
+            assert newaddr is not None
             if cpuser is None:
                 cpuser = user
             # Register the pending change after the list is locked
@@ -563,6 +573,7 @@ address.  Upon confirmation, any other mailing list containing the address
 
         # See if the user wants to change their passwords globally, however
         # the list admin is /not/ allowed to change passwords globally.
+        pw_globally: str | bool | None
         pw_globally = cgidata.getfirst('pw-globally')
         if pw_globally and not is_user_or_siteadmin:
             doc.addError(_("""The list administrator may not change the
@@ -600,7 +611,8 @@ address.  Upon confirmation, any other mailing list containing the address
             return
 
         # Standard signal handler
-        def sigterm_handler(signum, frame, mlist=mlist):
+        def sigterm_handler(signum: int, frame: FrameType | None,
+                            mlist: MailList.MailList = mlist) -> None:
             mlist.Unlock()
             sys.exit(0)
 
@@ -611,7 +623,7 @@ address.  Upon confirmation, any other mailing list containing the address
         mlist.Lock()
         needapproval = False
         try:
-            _ = D_
+            _ = D_  # type: ignore[assignment]
             try:
                 mlist.DeleteMember(
                     user, _('via the member options page'), userack=1)
@@ -658,7 +670,7 @@ address.  Upon confirmation, any other mailing list containing the address
         cantdigest = 0
         mustdigest = 0
 
-        newvals = []
+        newvals: list[tuple[int, Any]] = []
         # First figure out which options have changed.  The item names come
         # from FormatOptionButton() in HTMLFormatter.py
         for item, flag in (('digest',      mm_cfg.Digests),
@@ -672,7 +684,7 @@ address.  Upon confirmation, any other mailing list containing the address
                            ('nodupes',     mm_cfg.DontReceiveDuplicates),
                            ):
             try:
-                newval = int(cgidata.getfirst(item))
+                newval = int(cgidata.getfirst(item))  # type: ignore[arg-type]
             except (TypeError, ValueError):
                 newval = None
 
@@ -724,7 +736,8 @@ address.  Upon confirmation, any other mailing list containing the address
                           for n in topicnames]
 
         # The standard sigterm handler (see above)
-        def sigterm_handler(signum, frame, mlist=mlist):
+        def sigterm_handler(signum: int, frame: FrameType | None,
+                            mlist: MailList.MailList = mlist) -> None:
             mlist.Unlock()
             sys.exit(0)
 
@@ -748,18 +761,18 @@ address.  Upon confirmation, any other mailing list containing the address
                     except Errors.MustDigestError:
                         mustdigest = 1
             # Set the topics information.
-            mlist.setMemberTopics(user, topicnames)
+            mlist.setMemberTopics(user, topicnames)  # type: ignore[arg-type]
             mlist.Save()
         finally:
             mlist.Unlock()
 
         # A bag of attributes for the global options
         class Global:
-            enable = None
-            remind = None
-            nodupes = None
-            mime = None
-            def __nonzero__(self):
+            enable: int | None = None
+            remind: int | None = None
+            nodupes: int | None = None
+            mime: int | None = None
+            def __nonzero__(self) -> bool:
                  return len(self.__dict__.keys()) > 0
             __bool__ = __nonzero__
 
@@ -832,7 +845,8 @@ address.  Upon confirmation, any other mailing list containing the address
 
 
 
-def options_page(mlist, doc, user, cpuser, userlang, message=''):
+def options_page(mlist: MailList.MailList, doc: Document, user: str,
+                 cpuser: str | None, userlang: str, message: str = '') -> None:
     # The bulk of the document will come from the options.html template, which
     # includes it's own html armor (head tags, etc.).  Suppress the head that
     # Document() derived pages get automatically.
@@ -983,7 +997,8 @@ You are subscribed to this list with the case-preserved address
     doc.AddItem(page_text)
 
 
-def loginpage(mlist, doc, user, lang):
+def loginpage(mlist: MailList.MailList, doc: Document, user: str | None,
+              lang: str) -> None:
     realname = mlist.real_name
     actionurl = mlist.GetScriptURL('options')
     if user is None:
@@ -1068,7 +1083,8 @@ def loginpage(mlist, doc, user, lang):
 
 
 
-def lists_of_member(mlist, user):
+def lists_of_member(mlist: MailList.MailList,
+                    user: str) -> list[MailList.MailList]:
     hostname = mlist.host_name
     onlists = []
     for listname in Utils.list_names():
@@ -1085,11 +1101,13 @@ def lists_of_member(mlist, user):
 
 
 
-def change_password(mlist, user, newpw, confirmpw):
+def change_password(mlist: MailList.MailList, user: str, newpw: str,
+                    confirmpw: str) -> None:
     # This operation requires the list lock, so let's set up the signal
     # handling so the list lock will get released when the user hits the
     # browser stop button.
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         # Make sure the list gets unlocked...
         mlist.Unlock()
         # ...and ensure we exit, otherwise race conditions could cause us to
@@ -1112,7 +1130,8 @@ def change_password(mlist, user, newpw, confirmpw):
 
 
 
-def global_options(mlist, user, globalopts):
+def global_options(mlist: MailList.MailList, user: str,
+                   globalopts: Any) -> None:
     # Is there anything to do?
     for attr in dir(globalopts):
         if attr.startswith('_'):
@@ -1122,7 +1141,8 @@ def global_options(mlist, user, globalopts):
     else:
         return
 
-    def sigterm_handler(signum, frame, mlist=mlist):
+    def sigterm_handler(signum: int, frame: FrameType | None,
+                        mlist: MailList.MailList = mlist) -> None:
         # Make sure the list gets unlocked...
         mlist.Unlock()
         # ...and ensure we exit, otherwise race conditions could cause us to
@@ -1156,7 +1176,8 @@ def global_options(mlist, user, globalopts):
 
 
 
-def topic_details(mlist, doc, user, cpuser, userlang, varhelp):
+def topic_details(mlist: MailList.MailList, doc: Document, user: str,
+                  cpuser: str | None, userlang: str, varhelp: str) -> None:
     # Find out which topic the user wants to get details of
     reflist = varhelp.split('/')
     name = None
