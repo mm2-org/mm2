@@ -1,6 +1,5 @@
 # Tests that are expected to fail; see "Failing list" in
 # tests/README.  Written by run.py --update-failing; do not edit by hand.
-e2e.test_post_transform.ContentFilterTest.test_collapse_alternatives
 unit.test_delivery_handlers.TaggerBodyTest.test_encoded_keywords_match_in_the_header_not_in_the_body
 unit.test_delivery_handlers.TaggerBodyTest.test_forgiving_parser_override_is_not_used
 unit.test_maillist.DelivererTest.test_forward_message_with_subject_and_without_text

@@ -935,8 +935,8 @@ class ContentFilterTest(TransformBase):
     def test_collapse_alternatives(self):
         alt_ctype, alt_body = self.multipart('alternative', [
             TEXT_PART, HTML_PART], boundary='ALT')
-        outer_parts = [u'Content-Type: %s\n\n%s' % (alt_ctype, alt_body),
-                       attachment(u'image/png', u'a.png')]
+        outer_parts = [to_bytes(u'Content-Type: %s\n\n' % alt_ctype) +
+                       alt_body, attachment(u'image/png', u'a.png')]
         self.cf_list(collapse_alternatives=True)
         got = self.copy('test', self.mixed(*outer_parts))
         self.assertEqual(self.kinds(got), [u'text/plain', u'image/png'])
