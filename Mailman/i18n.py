@@ -17,6 +17,7 @@
 
 import sys
 import time
+import struct
 import locale
 import gettext
 
@@ -24,6 +25,101 @@ from Mailman import mm_cfg
 from Mailman.SafeDict import SafeDict
 
 _translation = None
+
+
+# See "The Format of GNU MO Files" in the GNU gettext manual.
+MO_MAGIC_LE = 0x950412de
+MO_MAGIC_BE = 0xde120495
+MO_MAJOR_VERSIONS = (0, 1)
+
+
+
+class _Translations(gettext.NullTranslations):
+    """A GNU message catalog whose texts are decoded without loss.
+
+    gettext.GNUTranslations refuses catalogs with a non-UTF-8 header or
+    with bytes invalid in their charset, as several of ours have; here
+    everything is decoded in the catalog's charset with surrogateescape.
+    No plural forms or contexts: Mailman uses neither.
+    """
+
+    def _parse(self, fp):
+        filename = getattr(fp, 'name', '')
+        buf = fp.read()
+        buflen = len(buf)
+        magic = struct.unpack('<I', buf[:4])[0]
+        if magic == MO_MAGIC_LE:
+            order = '<'
+        elif magic == MO_MAGIC_BE:
+            order = '>'
+        else:
+            raise OSError(0, 'Bad magic number', filename)
+        version, msgcount, masteridx, transidx = struct.unpack(
+            order + '4I', buf[4:20])
+        if version >> 16 not in MO_MAJOR_VERSIONS:
+            raise OSError(0, 'Bad version number ' + str(version >> 16),
+                          filename)
+        entries = []
+        for i in range(msgcount):
+            mlen, moff = struct.unpack(order + 'II',
+                                       buf[masteridx:masteridx+8])
+            tlen, toff = struct.unpack(order + 'II',
+                                       buf[transidx:transidx+8])
+            if moff + mlen >= buflen or toff + tlen >= buflen:
+                raise OSError(0, 'File is corrupt', filename)
+            entries.append((buf[moff:moff+mlen], buf[toff:toff+tlen]))
+            masteridx += 8
+            transidx += 8
+        self.mm_info = {}
+        self.mm_charset = None
+        for msg, tmsg in entries:
+            if msg == b'':
+                self.mm_read_header(tmsg)
+        charset = self.mm_charset or 'ascii'
+
+        def decode(b):
+            return str(b, charset, 'surrogateescape')
+
+        self.mm_catalog = catalog = {}
+        for msg, tmsg in entries:
+            catalog[decode(msg)] = decode(tmsg)
+
+    def mm_read_header(self, tmsg):
+        charset = 'ascii'
+        for b_item in tmsg.split(b'\n'):
+            k, sep, v = b_item.partition(b':')
+            if k.strip().lower() == b'content-type' and b'charset=' in v:
+                charset = v.split(b'charset=')[1].strip().decode('ascii')
+        lastk = None
+        for item in str(tmsg, charset, 'surrogateescape').split('\n'):
+            item = item.strip()
+            if not item:
+                continue
+            if item.startswith('#-#-#-#-#') and item.endswith('#-#-#-#-#'):
+                continue
+            k = v = None
+            if ':' in item:
+                k, v = item.split(':', 1)
+                k = k.strip().lower()
+                v = v.strip()
+                self.mm_info[k] = v
+                lastk = k
+            elif lastk:
+                self.mm_info[lastk] += '\n' + item
+            if k == 'content-type':
+                self.mm_charset = v.split('charset=')[1]
+
+    def gettext(self, message):
+        try:
+            return self.mm_catalog[message]
+        except KeyError:
+            return gettext.NullTranslations.gettext(self, message)
+
+    def info(self):
+        return self.mm_info
+
+    def charset(self):
+        return self.mm_charset
 
 
 def _get_ctype_charset():
@@ -42,14 +138,21 @@ else:
 def set_language(language=None):
     global _translation
     if language is not None:
-        language = [language]
+        languages = [language]
+    else:
+        languages = None
     try:
         _translation = gettext.translation('mailman', mm_cfg.MESSAGES_DIR,
-                                           language)
+                                           languages, class_=_Translations)
     except IOError:
         # The selected language was not installed in messages, so fall back to
         # untranslated English.
         _translation = gettext.NullTranslations()
+    # The language's charset, which need not be the catalog's, for _().
+    # gettext.translation() returns a copy, so this is per language.
+    description = mm_cfg.LC_DESCRIPTIONS.get(language)
+    if description:
+        _translation.mm_language_charset = description[1]
 
 def get_translation():
     return _translation
@@ -87,18 +190,15 @@ def _(s, frame=1):
     # missing key in the dictionary.
     dict = SafeDict(frame.f_globals.copy())
     dict.update(frame.f_locals)
-    # Translating the string returns an encoded 8-bit string.  Rather than
-    # turn that into a Unicode, we turn any Unicodes in the dictionary values
-    # into encoded 8-bit strings.  BAW: Returning a Unicode here broke too
-    # much other stuff and _() has many tentacles.  Eventually I think we want
-    # to use Unicode everywhere.
+    # Byte string values are decoded in the language's charset, keeping
+    # the bytes invalid there as surrogate escapes.
     tns = _translation.gettext(s)
-    charset = _translation.charset()
+    charset = getattr(_translation, 'mm_language_charset', None)
     if not charset:
-        charset = 'us-ascii'
+        charset = _translation.charset() or 'us-ascii'
     for k, v in dict.items():
-        if isinstance(v, unicode):
-            dict[k] = v.encode(charset, 'replace')
+        if isinstance(v, bytes):
+            dict[k] = v.decode(charset, 'surrogateescape')
     try:
         return tns % dict
     except (ValueError, TypeError):
@@ -109,12 +209,14 @@ def _(s, frame=1):
 
 def tolocale(s):
     global _ctype_charset
-    if isinstance(s, unicode) or _ctype_charset is None:
+    if _ctype_charset is None:
         return s
+    if isinstance(s, str):
+        return s.encode(_ctype_charset, 'replace').decode(_ctype_charset)
     source = _translation.charset ()
     if not source:
         return s
-    return unicode(s, source, 'replace').encode(_ctype_charset, 'replace')
+    return str(s, source, 'replace').encode(_ctype_charset, 'replace')
 
 if mm_cfg.DISABLE_COMMAND_LOCALE_CSET:
     C_ = _
