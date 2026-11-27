@@ -85,7 +85,7 @@ def main():
             if not os.path.isdir(qdir):
                 usage(1, C_('Bad queue directory: %(qdir)s'))
         elif opt in ('-l', '--listname'):
-            listname = arg.lower()
+            listname = Utils.lower_ascii(arg)
 
     if listname is None:
         usage(1, C_('A list name is required'))
@@ -94,9 +94,9 @@ def main():
 
     if len(args) == 0:
         # Use standard input
-        msgtext = sys.stdin.read()
+        msgtext = sys.stdin.buffer.read()
     elif len(args) == 1:
-        fp = open(args[0])
+        fp = open(args[0], 'rb')
         msgtext = fp.read()
         fp.close()
     else:

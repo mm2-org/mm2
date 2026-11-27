@@ -49,13 +49,15 @@ if __name__ == '__main__':
     # line 3 - 3+recipnum: explicit recipients, one per line
     # line 4+recipnum - end of file: the message in RFC 822 format (may
     #         include an initial Unix-from header)
-    listname = sys.stdin.readline().strip()
-    numrecips = int(sys.stdin.readline())
+    stdin = sys.stdin.buffer
+    listname = stdin.readline().strip().decode('ascii', 'surrogateescape')
+    numrecips = int(stdin.readline())
     if numrecips == 0:
         recips = None
     else:
         recips = []
         for i in range(numrecips):
-            recips.append(sys.stdin.readline().strip())
+            recips.append(
+                stdin.readline().strip().decode('ascii', 'surrogateescape'))
     # If the message isn't parsable, we won't get an error here
-    inject(listname, sys.stdin.read(), recips)
+    inject(listname, stdin.read(), recips)

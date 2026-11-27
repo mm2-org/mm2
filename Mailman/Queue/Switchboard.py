@@ -88,14 +88,8 @@ class Switchboard:
         return self.__whichq
 
     def enqueue(self, _msg, _metadata={}, **_kws):
-        # Calculate the SHA hexdigest of the message to get a unique base
-        # filename.  We're also going to use the digest as a hash into the set
-        # of parallel qrunner processes.
         data = _metadata.copy()
         data.update(_kws)
-        listname = data.get('listname', '--nolist--')
-        # Get some data for the input to the sha hash
-        now = time.time()
         if isinstance(_msg, str):
             # Text as the mail scripts read it: the bytes that were not
             # UTF-8 are surrogate escapes.
@@ -103,7 +97,32 @@ class Switchboard:
         elif not isinstance(_msg, bytes) and (
                 data.get('_plaintext') or not SAVE_MSGS_AS_PICKLES):
             _msg = _msg.as_stored_bytes()
-        msgsave = Storage.dumps(_msg)
+        return self._enqueue(Storage.dumps(_msg), isinstance(_msg, bytes),
+                             data)
+
+    def enqueue_stored(self, path, _metadata={}, **_kws):
+        """Enqueue the stored message (the first pickle) of the entry in
+        path as is, with new metadata.  Return the name of the new entry.
+        """
+        fp = open(path, 'rb')
+        try:
+            stored = Storage.load_pickle(fp)
+            end = fp.tell()
+            fp.seek(0)
+            msgsave = fp.read(end)
+        finally:
+            fp.close()
+        data = _metadata.copy()
+        data.update(_kws)
+        return self._enqueue(msgsave, isinstance(stored, bytes), data)
+
+    def _enqueue(self, msgsave, parsemsg, data):
+        # Calculate the SHA hexdigest of the message to get a unique base
+        # filename.  We're also going to use the digest as a hash into the set
+        # of parallel qrunner processes.
+        listname = data.get('listname', '--nolist--')
+        # Get some data for the input to the sha hash
+        now = time.time()
         hashfood = (msgsave + listname.encode('ascii', 'surrogateescape') +
                     repr(now).encode('ascii'))
         # Encode the current time into the file name for FIFO sorting in
@@ -123,7 +142,7 @@ class Switchboard:
                 del data[k]
         # We have to tell the dequeue() method whether to parse the message
         # object or not.
-        data['_parsemsg'] = isinstance(_msg, bytes)
+        data['_parsemsg'] = parsemsg
         # Pickled before the file is made: a value that cannot be stored
         # raises here.
         datasave = Storage.dumps(data)
