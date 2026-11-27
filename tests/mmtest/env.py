@@ -27,13 +27,16 @@ def cron_path(name):
 
 
 
-def reset_var():
-    """Replace PREFIX/var with a fresh copy of PREFIX/var.pristine."""
-    if os.path.isdir(VAR):
-        shutil.rmtree(VAR)
-    shutil.copytree(os.path.join(PREFIX, 'var.pristine'), VAR, symlinks=True)
+def reset_var(prefix=None):
+    """Replace <prefix>/var with a fresh copy of <prefix>/var.pristine
+    (prefix: the install, PREFIX by default)."""
+    prefix = prefix or PREFIX
+    var = os.path.join(prefix, 'var')
+    if os.path.isdir(var):
+        shutil.rmtree(var)
+    shutil.copytree(os.path.join(prefix, 'var.pristine'), var, symlinks=True)
     # The legacy tests run in PREFIX and hold messages for a list made by
     # MailList.Create(), whose pending database is then PREFIX/pending.pck.
-    pending = os.path.join(PREFIX, 'pending.pck')
+    pending = os.path.join(prefix, 'pending.pck')
     if os.path.exists(pending):
         os.remove(pending)

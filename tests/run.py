@@ -18,6 +18,7 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mmtest import env as mmenv  # noqa: E402
 from mmtest.failing import check, read_list, write_list  # noqa: E402
 from mmtest.partition import partition  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -655,6 +656,11 @@ def run_serial(args, env, name, outcomes=None):
         os.makedirs(os.path.dirname(ofile))
     if name == 'legacy':
         cwd = inst
+        # The legacy tests count the files of the queues and expect them
+        # empty, but the install keeps what the tests of an earlier run
+        # (the e2e and unit tests reset var/ before each test, not after)
+        # left in var/: start from the var/ of the build.
+        mmenv.reset_var(inst)
         # The legacy tests do a bare `import paths`, which lives in bin/.
         env = dict(env)
         env['PYTHONPATH'] = os.pathsep.join(
