@@ -16,11 +16,13 @@
 
 """A factory of Switchboards with caching."""
 
+from __future__ import annotations
+
 from Mailman.Queue.Switchboard import Switchboard
 
 # a mapping from queue directory to Switchboard instance
-_sbcache = {}
+_sbcache: dict[str, Switchboard] = {}
 
-def get_switchboard(qdir):
+def get_switchboard(qdir: str) -> Switchboard:
     switchboard = _sbcache.setdefault(qdir, Switchboard(qdir))
     return switchboard

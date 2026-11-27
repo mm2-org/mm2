@@ -17,13 +17,17 @@
 
 """Recognizes simple heuristically delimited bounces."""
 
+from __future__ import annotations
+
 import re
+import email.message
+from collections.abc import Sequence
 
 from Mailman.Bouncers.BouncerAPI import body_lines
 
 
 
-def _c(pattern):
+def _c(pattern: str) -> re.Pattern[str]:
     return re.compile(pattern, re.IGNORECASE)
 
 # Pattern to match any valid email address and not much more.
@@ -209,7 +213,10 @@ PATTERNS = [
 
 
 
-def process(msg, patterns=None):
+def process(msg: email.message.Message,
+            patterns: Sequence[tuple[re.Pattern[str], re.Pattern[str],
+                                     re.Pattern[str]]] | None = None
+            ) -> list[str]:
     if patterns is None:
         patterns = PATTERNS
     # simple state machine

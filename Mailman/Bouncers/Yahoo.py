@@ -17,6 +17,9 @@
 
 """Yahoo! has its own weird format for bounces."""
 
+from __future__ import annotations
+
+import email.message
 import re
 import email
 import email.iterators
@@ -34,7 +37,7 @@ ecre = (re.compile(r'--- Original message follows'),
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | None:
     # Yahoo! bounces seem to have a known subject value and something called
     # an x-uidl: header, the value of which seems unimportant.
     sender = parseaddr(lower_ascii(msg.get('from', '')))[1] or ''

@@ -26,6 +26,9 @@ This module should be conformant.
 
 """
 
+from __future__ import annotations
+
+import email.message
 import re
 import email.iterators
 
@@ -43,7 +46,7 @@ acre = re.compile(r'<(?P<addr>[^>]*)>:')
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str]:
     addrs = []
     # simple state machine
     #    0 = nothing seen yet

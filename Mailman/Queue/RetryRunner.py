@@ -14,11 +14,18 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
+from __future__ import annotations
+
 import time
+from typing import TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman.Queue.Runner import Runner
 from Mailman.Queue.Switchboard import Switchboard
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
 
 
 
@@ -26,11 +33,12 @@ class RetryRunner(Runner):
     QDIR = mm_cfg.RETRYQUEUE_DIR
     SLEEPTIME = mm_cfg.minutes(15)
 
-    def __init__(self, slice=None, numslices=1):
+    def __init__(self, slice: int | None = None, numslices: int = 1) -> None:
         Runner.__init__(self, slice, numslices)
         self.__outq = Switchboard(mm_cfg.OUTQUEUE_DIR)
 
-    def _dispose(self, mlist, msg, msgdata):
+    def _dispose(self, mlist: MailList, msg: Message,
+                 msgdata: dict[str, Any]) -> bool:
         # Move it to the out queue for another retry if it's time.
         deliver_after = msgdata.get('deliver_after', 0)
         if time.time() < deliver_after:
@@ -38,6 +46,6 @@ class RetryRunner(Runner):
         self.__outq.enqueue(msg, msgdata)
         return False
 
-    def _snooze(self, filecnt):
+    def _snooze(self, filecnt: int) -> None:
         # We always want to snooze
         self._sleep(self.SLEEPTIME)

@@ -21,14 +21,18 @@ RFC 3464 obsoletes 1894 which was the old DSN standard.  This module has not
 been audited for differences between the two.
 """
 
+from __future__ import annotations
+
+import email.message
+from typing import cast
 from email.iterators import typed_subpart_iterator
 from Mailman.Utils import parseaddr
 
-from Mailman.Bouncers.BouncerAPI import Stop
+from Mailman.Bouncers.BouncerAPI import Stop, _Stop
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | _Stop:
     # Iterate over each message/delivery-status subpart
     addrs = []
     for part in typed_subpart_iterator(msg, 'message', 'delivery-status'):
@@ -37,7 +41,8 @@ def process(msg):
             continue
         # Each message/delivery-status contains a list of Message objects
         # which are the header blocks.  Iterate over those too.
-        for msgblock in part.get_payload():
+        for msgblock in cast('list[email.message.Message]',
+                             part.get_payload()):
             # We try to dig out the Original-Recipient (which is optional) and
             # Final-Recipient (which is mandatory, but may not exactly match
             # an address on our list).  Some MTA's also use X-Actual-Recipient

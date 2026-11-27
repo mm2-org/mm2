@@ -17,9 +17,12 @@
 
 """Bounce queue runner."""
 
+from __future__ import annotations
+
 import os
 import re
 import time
+from typing import IO, TYPE_CHECKING, Any
 
 from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
@@ -38,12 +41,16 @@ from Mailman.Queue.sbcache import get_switchboard
 from Mailman.Logging.Syslog import syslog
 from Mailman.i18n import _
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 COMMASPACE = ', '
 
 
 
 class BounceMixin:
-    def __init__(self):
+    def __init__(self) -> None:
         # Registering a bounce means acquiring the list lock, and it would be
         # too expensive to do this for each message.  Instead, each bounce
         # runner maintains an event log which is essentially a file with
@@ -78,11 +85,15 @@ class BounceMixin:
         # password reminder bounces.
         self._bounce_events_file = os.path.join(
             mm_cfg.DATA_DIR, 'bounce-events-%05d.pck' % os.getpid())
-        self._bounce_events_fp = None
+        self._bounce_events_fp: IO[bytes] | None = None
         self._bouncecnt = 0
         self._nextaction = time.time() + mm_cfg.REGISTER_BOUNCES_EVERY
 
-    def _queue_bounces(self, listname, addrs, msg):
+    if TYPE_CHECKING:
+        def _open_list(self, listname: str) -> MailList | None: ...
+
+    def _queue_bounces(self, listname: str, addrs: list[str],
+                       msg: Message) -> None:
         today = time.localtime()[:3]
         if self._bounce_events_fp is None:
             omask = os.umask(0o06)
@@ -99,12 +110,14 @@ class BounceMixin:
         os.fsync(self._bounce_events_fp.fileno())
         self._bouncecnt += len(addrs)
 
-    def _register_bounces(self):
+    def _register_bounces(self) -> None:
+        assert self._bounce_events_fp is not None
         syslog('bounce', '%s processing %s queued bounces',
                self, self._bouncecnt)
         # Read all the records from the bounce file, then unlink it.  Sort the
         # records by listname for more efficient processing.
-        events = {}
+        events: dict[str, list[tuple[str, tuple[int, int, int],
+                                     Message]]] = {}
         self._bounce_events_fp.seek(0)
         try:
             for listname, addr, day, msg in Storage.load_bounce_events(
@@ -116,7 +129,7 @@ class BounceMixin:
             syslog('bounce', 'Error reading bounce events: %s', e)
         # Now register all events sorted by list
         for listname in events.keys():
-            mlist = self._open_list(listname)
+            mlist: MailList = self._open_list(listname)  # type: ignore[assignment]
             mlist.Lock()
             try:
                 for addr, day, msg in events[listname]:
@@ -130,11 +143,11 @@ class BounceMixin:
         os.unlink(self._bounce_events_file)
         self._bouncecnt = 0
 
-    def _cleanup(self):
+    def _cleanup(self) -> None:
         if self._bouncecnt > 0:
             self._register_bounces()
 
-    def _doperiodic(self):
+    def _doperiodic(self) -> None:
         now = time.time()
         if self._nextaction > now or self._bouncecnt == 0:
             return
@@ -142,12 +155,12 @@ class BounceMixin:
         self._nextaction = now + mm_cfg.REGISTER_BOUNCES_EVERY
         self._register_bounces()
 
-    def _probe_bounce(self, mlist, token):
+    def _probe_bounce(self, mlist: MailList, token: str) -> None:
         locked = mlist.Locked()
         if not locked:
             mlist.Lock()
         try:
-            op, addr, bmsg = mlist.pend_confirm(token)
+            op, addr, bmsg = mlist.pend_confirm(token)  # type: ignore[misc]
             # For Python 2.4 compatibility we need an inner try because
             # try: ... except: ... finally: requires Python 2.5+
             try:
@@ -177,11 +190,12 @@ class BounceMixin:
 class BounceRunner(Runner, BounceMixin):
     QDIR = mm_cfg.BOUNCEQUEUE_DIR
 
-    def __init__(self, slice=None, numslices=1):
+    def __init__(self, slice: int | None = None, numslices: int = 1) -> None:
         Runner.__init__(self, slice, numslices)
         BounceMixin.__init__(self)
 
-    def _dispose(self, mlist, msg, msgdata):
+    def _dispose(self, mlist: MailList, msg: Message,
+                 msgdata: dict[str, Any]) -> None:
         # Make sure we have the most up-to-date state
         mlist.Load()
         outq = get_switchboard(mm_cfg.OUTQUEUE_DIR)
@@ -238,7 +252,7 @@ class BounceRunner(Runner, BounceMixin):
         if not mlist.bounce_processing:
             return
         # Try VERP detection first, since it's quick and easy
-        addrs = verp_bounce(mlist, msg)
+        addrs: list[str] | BouncerAPI._Stop | None = verp_bounce(mlist, msg)
         if addrs:
             # We have an address, but check if the message is non-fatal.
             if BouncerAPI.ScanMessages(mlist, msg) is BouncerAPI.Stop:
@@ -257,6 +271,7 @@ class BounceRunner(Runner, BounceMixin):
                 return
         # If that still didn't return us any useful addresses, then send it on
         # or discard it.
+        assert isinstance(addrs, list)
         addrs = list(filter(None, addrs))
         if not addrs:
             syslog('bounce',
@@ -274,13 +289,13 @@ class BounceRunner(Runner, BounceMixin):
 
     _doperiodic = BounceMixin._doperiodic
 
-    def _cleanup(self):
+    def _cleanup(self) -> None:
         BounceMixin._cleanup(self)
         Runner._cleanup(self)
 
 
 
-def verp_bounce(mlist, msg):
+def verp_bounce(mlist: MailList, msg: Message) -> list[str] | None:
     bmailbox, bdomain = Utils.ParseEmail(mlist.GetBouncesEmail())
     # Sadly not every MTA bounces VERP messages correctly, or consistently.
     # Fall back to Delivered-To: (Postfix), Envelope-To: (Exim) and
@@ -309,10 +324,11 @@ def verp_bounce(mlist, msg):
                    mm_cfg.VERP_REGEXP)
             return []
         return [addr]
+    return None
 
 
 
-def verp_probe(mlist, msg):
+def verp_probe(mlist: MailList, msg: Message) -> str | None:
     bmailbox, bdomain = Utils.ParseEmail(mlist.GetBouncesEmail())
     # Sadly not every MTA bounces VERP messages correctly, or consistently.
     # Fall back to Delivered-To: (Postfix), Envelope-To: (Exim) and
@@ -347,7 +363,7 @@ def verp_probe(mlist, msg):
 
 
 
-def maybe_forward(mlist, msg):
+def maybe_forward(mlist: MailList, msg: Message) -> None:
     # Does the list owner want to get non-matching bounce messages?
     # If not, simply discard it.
     if mlist.bounce_unrecognized_goes_to_list_owner:

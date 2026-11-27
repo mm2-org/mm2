@@ -21,10 +21,13 @@ an `addresslist' of failed addresses.
 
 """
 
+from __future__ import annotations
+
+import email.message
 from Mailman.Utils import getaddresses
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str]:
     all = msg.get_all('x-failed-recipients', [])
     return [a for n, a in getaddresses(all)]

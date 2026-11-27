@@ -23,10 +23,18 @@ the filename containing the bounce message.
 
 """
 
+from __future__ import annotations
+
 import sys
+import email.message
+from collections.abc import Iterator
 from io import BytesIO
+from typing import TYPE_CHECKING
 
 from Mailman.Logging.Syslog import syslog
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
 
 # If a bounce detector returns Stop, that means to just discard the message.
 # An example is warning messages for temporary delivery problems.  These
@@ -59,7 +67,7 @@ BOUNCE_PIPELINE = [
 
 
 
-def body_lines(msg):
+def body_lines(msg: email.message.Message) -> Iterator[str]:
     """The lines of the decoded payloads of msg and its subparts, as text.
 
     Like email.iterators.body_line_iterator(msg, decode=True) on Python 2,
@@ -74,7 +82,8 @@ def body_lines(msg):
 
 
 # msg must be a mimetools.Message
-def ScanMessages(mlist, msg):
+def ScanMessages(mlist: MailList | None,
+                 msg: email.message.Message) -> list[str] | _Stop:
     for module in BOUNCE_PIPELINE:
         modname = 'Mailman.Bouncers.' + module
         __import__(modname)

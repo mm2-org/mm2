@@ -18,10 +18,12 @@
 """Creation/deletion hooks for manual /etc/aliases files."""
 
 from __future__ import print_function
+from __future__ import annotations
 
 import sys
 import email.utils
 from io import StringIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 from Mailman import mm_cfg
 from Mailman import Message
@@ -30,25 +32,29 @@ from Mailman.Queue.sbcache import get_switchboard
 from Mailman.i18n import _, C_
 from Mailman.MTA.Utils import makealiases
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 
 
 # no-ops for interface compliance
-def makelock():
+def makelock() -> Any:
     class Dummy:
-        def lock(self):
+        def lock(self) -> None:
             pass
-        def unlock(self, unconditionally=False):
+        def unlock(self, unconditionally: bool = False) -> None:
             pass
     return Dummy()
 
 
-def clear():
+def clear() -> None:
     pass
 
 
 
 # nolock argument is ignored, but exists for interface compliance
-def create(mlist, cgi=False, nolock=False, quiet=False):
+def create(mlist: MailList | None, cgi: int = False, nolock: bool = False,
+           quiet: bool = False) -> None:
     if mlist is None:
         return
     listname = mlist.internal_name()
@@ -67,7 +73,7 @@ proper /etc/aliases (or equivalent) file must be updated.  The program
 
 Here are the entries for the /etc/aliases file:
 """), file=sfp)
-        outfp = sfp
+        outfp: TextIO = sfp
     else:
         if not quiet:
             print(C_("""\
@@ -98,7 +104,7 @@ equivalent) file by adding the following lines, and possibly running the
 
 
 
-def remove(mlist, cgi=False):
+def remove(mlist: MailList, cgi: int = False) -> None:
     listname = mlist.internal_name()
     fieldsz = len(listname) + len('-unsubscribe')
     if cgi:
@@ -114,7 +120,7 @@ appropriate /etc/aliases (or equivalent) file must be updated.  The program
 
 Here are the entries in the /etc/aliases file that should be removed:
 """), file=sfp)
-        outfp = sfp
+        outfp: TextIO = sfp
     else:
         print(C_("""
 To finish removing your mailing list, you must edit your /etc/aliases (or
@@ -137,6 +143,6 @@ equivalent) file by removing the following lines, and possibly running the
         siteowner, siteowner,
         _('Mailing list removal request for list %(listname)s'),
         sfp.getvalue(), mm_cfg.DEFAULT_SERVER_LANGUAGE)
-    msg['Date'] = email.utils.formatdate(localtime=1)
+    msg['Date'] = email.utils.formatdate(localtime=1)  # type: ignore[arg-type]
     outq = get_switchboard(mm_cfg.OUTQUEUE_DIR)
     outq.enqueue(msg, recips=[siteowner], nodecorate=1)

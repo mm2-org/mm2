@@ -18,10 +18,13 @@
 """Generic queue runner class.
 """
 
+from __future__ import annotations
+
 import os
 import time
 import traceback
 from io import StringIO
+from typing import TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -35,28 +38,32 @@ from Mailman.Queue.Switchboard import Switchboard
 
 import email.errors
 
+if TYPE_CHECKING:
+    from Mailman.Message import Message
+
 
 
 class Runner:
-    QDIR = None
+    QDIR: str | None = None
     SLEEPTIME = mm_cfg.QRUNNER_SLEEP_TIME
 
-    def __init__(self, slice=None, numslices=1):
-        self._kids = {}
+    def __init__(self, slice: int | None = None, numslices: int = 1) -> None:
+        self._kids: dict[int, Any] = {}
         # Create our own switchboard.  Don't use the switchboard cache because
         # we want to provide slice and numslice arguments.
+        assert self.QDIR is not None
         self._switchboard = Switchboard(self.QDIR, slice, numslices, True)
         # Create the shunt switchboard
         self._shunt = Switchboard(mm_cfg.SHUNTQUEUE_DIR)
-        self._stop = False
+        self._stop: int = False
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return '<%s at %s>' % (self.__class__.__name__, id(self))
 
-    def stop(self):
+    def stop(self) -> None:
         self._stop = True
 
-    def run(self):
+    def run(self) -> None:
         # Start the main loop for this queue runner.
         try:
             try:
@@ -82,7 +89,7 @@ class Runner:
             # subprocesses we've created and do any other necessary cleanups.
             self._cleanup()
 
-    def _oneloop(self):
+    def _oneloop(self) -> int:
         # First, list all the files in our queue directory.
         # Switchboard.files() is guaranteed to hand us the files in FIFO
         # order.  Return an integer count of the number of files that were
@@ -151,14 +158,15 @@ class Runner:
                 break
         return len(files)
 
-    def _can_store(self, msg):
+    def _can_store(self, msg: Message) -> bool:
         try:
             Storage.dumps(msg)
         except Exception:
             return False
         return True
 
-    def _shunt_preserved(self, filebase, msgdata):
+    def _shunt_preserved(self, filebase: str,
+                         msgdata: dict[str, Any]) -> None:
         psvfile = os.path.join(mm_cfg.BADQUEUE_DIR, filebase + '.psv')
         try:
             new_filebase = self._shunt.enqueue_stored(psvfile, msgdata)
@@ -166,7 +174,7 @@ class Runner:
         except Exception as e:
             self._log(e)
 
-    def _onefile(self, msg, msgdata):
+    def _onefile(self, msg: Message, msgdata: dict[str, Any]) -> None:
         # Do some common sanity checking on the message metadata.  It's got to
         # be destined for a particular mailing list.  This switchboard is used
         # to shunt off badly formatted messages.  We don't want to just trash
@@ -212,7 +220,7 @@ class Runner:
         if keepqueued:
             self._switchboard.enqueue(msg, msgdata)
 
-    def _open_list(self, listname):
+    def _open_list(self, listname: str) -> MailList.MailList | None:
         # We no longer cache the list instances.  Because of changes to
         # MailList.py needed to avoid not reloading an updated list, caching
         # is not as effective as it once was.  Also, with OldStyleMemberships
@@ -226,7 +234,7 @@ class Runner:
             return None
         return mlist
 
-    def _log(self, exc):
+    def _log(self, exc: BaseException) -> None:
         syslog('error', 'Uncaught runner exception: %s', exc)
         s = StringIO()
         traceback.print_exc(file=s)
@@ -235,7 +243,7 @@ class Runner:
     #
     # Subclasses can override these methods.
     #
-    def _cleanup(self):
+    def _cleanup(self) -> None:
         """Clean up upon exit from the main processing loop.
 
         Called when the Runner's main loop is stopped, this should perform
@@ -243,7 +251,8 @@ class Runner:
         """
         Utils.reap(self._kids)
 
-    def _dispose(self, mlist, msg, msgdata):
+    def _dispose(self, mlist: MailList.MailList, msg: Message,
+                 msgdata: dict[str, Any]) -> int | None:
         """Dispose of a single message destined for a mailing list.
 
         Called for each message that the Runner is responsible for, this is
@@ -258,7 +267,7 @@ class Runner:
         """
         raise NotImplementedError
 
-    def _doperiodic(self):
+    def _doperiodic(self) -> None:
         """Do some processing `every once in a while'.
 
         Called every once in a while both from the Runner's main loop, and
@@ -268,7 +277,7 @@ class Runner:
         """
         pass
 
-    def _snooze(self, filecnt):
+    def _snooze(self, filecnt: int) -> None:
         """Sleep for a little while.
 
         filecnt is the number of messages in the queue the last time through.
@@ -280,7 +289,7 @@ class Runner:
             return
         self._sleep(self.SLEEPTIME)
 
-    def _sleep(self, seconds):
+    def _sleep(self, seconds: float) -> None:
         # Python 3's time.sleep() goes on after a signal handler has run
         # (PEP 475), so sleep in short steps until stop() was called.
         remaining = seconds
@@ -289,7 +298,7 @@ class Runner:
             time.sleep(min(remaining, 1))
             remaining = end - time.time()
 
-    def _shortcircuit(self):
+    def _shortcircuit(self) -> int:
         """Return a true value if the individual file processing loop should
         exit before it's finished processing each message in the current slice
         of hash space.  A false value tells _oneloop() to continue processing

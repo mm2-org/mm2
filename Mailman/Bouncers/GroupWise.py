@@ -21,18 +21,21 @@ X-Mailer: NTMail v4.30.0012
 X-Mailer: Internet Mail Service (5.5.2653.19)
 """
 
+from __future__ import annotations
+
 import re
 from email.message import Message
 from io import StringIO
+from typing import cast
 
 acre = re.compile(r'<(?P<addr>[^>]*)>')
 
 
 
-def find_textplain(msg):
+def find_textplain(msg: Message) -> Message | None:
     if msg.get_content_type() == 'text/plain':
         return msg
-    if msg.is_multipart:
+    if msg.is_multipart:  # type: ignore[truthy-function]
         for part in msg.get_payload():
             if not isinstance(part, Message):
                 continue
@@ -43,7 +46,7 @@ def find_textplain(msg):
 
 
 
-def process(msg):
+def process(msg: Message) -> list[str] | None:
     if msg.get_content_type() != 'multipart/mixed' or not msg['x-mailer']:
         return None
     if msg['x-mailer'][:3].lower() not in ('nov', 'ntm', 'int'):
@@ -53,7 +56,7 @@ def process(msg):
     textplain = find_textplain(msg)
     if not textplain:
         return None
-    body = StringIO(textplain.get_payload())
+    body = StringIO(cast(str, textplain.get_payload()))
     while 1:
         line = body.readline()
         if not line:

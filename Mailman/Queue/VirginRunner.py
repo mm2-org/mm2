@@ -22,22 +22,32 @@ to go through some minimal processing before they can be sent out to the
 recipient.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from Mailman import mm_cfg
 from Mailman.Queue.Runner import Runner
 from Mailman.Queue.IncomingRunner import IncomingRunner
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
 
 
 
 class VirginRunner(IncomingRunner):
     QDIR = mm_cfg.VIRGINQUEUE_DIR
 
-    def _dispose(self, mlist, msg, msgdata):
+    def _dispose(self, mlist: MailList, msg: Message,
+                 msgdata: dict[str, Any]) -> int:
         # We need to fasttrack this message through any handlers that touch
         # it.  E.g. especially CookHeaders.
         msgdata['_fasttrack'] = 1
         return IncomingRunner._dispose(self, mlist, msg, msgdata)
 
-    def _get_pipeline(self, mlist, msg, msgdata):
+    def _get_pipeline(self, mlist: MailList, msg: Message,
+                      msgdata: dict[str, Any]) -> list[str]:
         # It's okay to hardcode this, since it'll be the same for all
         # internally crafted messages.
         return ['CookHeaders', 'ToOutgoing']

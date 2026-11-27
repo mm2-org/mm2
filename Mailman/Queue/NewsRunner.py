@@ -17,9 +17,12 @@
 
 """NNTP queue runner."""
 
+from __future__ import annotations
+
 import re
 import socket
 from io import BytesIO
+from typing import TYPE_CHECKING, Any
 
 import email
 import email.iterators
@@ -32,6 +35,10 @@ from Mailman import Utils
 from Mailman import NNTP
 from Mailman.Queue.Runner import Runner
 from Mailman.Logging.Syslog import syslog
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
 
 
 # Matches our Mailman crafted Message-IDs.  See Utils.unique_message_id()
@@ -52,7 +59,8 @@ mcre = re.compile(r"""
 class NewsRunner(Runner):
     QDIR = mm_cfg.NEWSQUEUE_DIR
 
-    def _dispose(self, mlist, msg, msgdata):
+    def _dispose(self, mlist: MailList, msg: Message,
+                 msgdata: dict[str, Any]) -> bool:
         # Make sure we have the most up-to-date state
         mlist.Load()
         if not msgdata.get('prepped'):
@@ -89,7 +97,8 @@ class NewsRunner(Runner):
 
 
 
-def prepare_message(mlist, msg, msgdata):
+def prepare_message(mlist: MailList, msg: Message,
+                    msgdata: dict[str, Any]) -> None:
     # If the newsgroup is moderated, we need to add this header for the Usenet
     # software to accept the posting, and not forward it on to the n.g.'s
     # moderation address.  The posting would not have gotten here if it hadn't

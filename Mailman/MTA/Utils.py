@@ -16,6 +16,8 @@
 
 """Utilities for list creation/deletion hooks."""
 
+from __future__ import annotations
+
 import os
 import re
 import pwd
@@ -24,7 +26,7 @@ from Mailman import mm_cfg
 
 
 
-def getusername():
+def getusername() -> str:
     username = os.environ.get('USER') or os.environ.get('LOGNAME')
     if not username:
         import pwd
@@ -35,7 +37,7 @@ def getusername():
 
 
 
-def _makealiases_mailprog(listname):
+def _makealiases_mailprog(listname: str) -> list[tuple[str, str]]:
     wrapper = os.path.join(mm_cfg.WRAPPER_DIR, 'mailman')
     # Most of the list alias extensions are quite regular.  I.e. if the
     # message is delivered to listname-foobar, it will be filtered to a
@@ -61,7 +63,7 @@ def _makealiases_mailprog(listname):
 
 
 
-def _makealiases_maildir(listname):
+def _makealiases_maildir(listname: str) -> list[tuple[str, str]]:
     maildir = mm_cfg.MAILDIR_DIR
     if not maildir.endswith('/'):
         maildir += '/'

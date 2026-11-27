@@ -16,7 +16,10 @@
 
 """Archive queue runner."""
 
+from __future__ import annotations
+
 import time
+from typing import TYPE_CHECKING, Any
 from email.utils import parsedate_tz, mktime_tz, formatdate
 
 from Mailman import i18n
@@ -24,12 +27,17 @@ from Mailman import mm_cfg
 from Mailman import LockFile
 from Mailman.Queue.Runner import Runner
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 
 
 class ArchRunner(Runner):
     QDIR = mm_cfg.ARCHQUEUE_DIR
 
-    def _dispose(self, mlist, msg, msgdata):
+    def _dispose(self, mlist: MailList, msg: Message,
+                 msgdata: dict[str, Any]) -> int | None:
         # Support clobber_date, i.e. setting the date in the archive to the
         # received date, not the (potentially bogus) Date: header of the
         # original message.
@@ -78,3 +86,4 @@ class ArchRunner(Runner):
             mlist.Save()
         finally:
             mlist.Unlock()
+        return None

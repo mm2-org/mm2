@@ -23,6 +23,10 @@ their MTA. :(
 
 """
 
+from __future__ import annotations
+
+import email.message
+from typing import cast
 import re
 from io import StringIO
 from Mailman.Utils import getaddresses, lower_ascii
@@ -33,7 +37,7 @@ acre = re.compile(r'\s+(?P<addr>\S+)\s+')
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | None:
     if msg.is_multipart():
         return None
     try:
@@ -53,7 +57,7 @@ def process(msg):
     # Okay, we've established that the bounce came from the mailer-daemon at
     # yale.edu.  Let's look for a name, and then guess the relevant domains.
     names = {}
-    body = StringIO(msg.get_payload())
+    body = StringIO(cast(str, msg.get_payload()))
     state = 0
     # simple state machine
     #     0 == init

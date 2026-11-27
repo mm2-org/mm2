@@ -16,6 +16,10 @@
 
 """Microsoft's `SMTPSVC' nears I kin tell."""
 
+from __future__ import annotations
+
+import email.message
+from typing import cast
 import re
 from io import StringIO
 
@@ -23,12 +27,12 @@ scre = re.compile(r'transcript of session follows', re.IGNORECASE)
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | None:
     if msg.get_content_type() != 'multipart/mixed':
         return None
     # Find the first subpart, which has no MIME type
     try:
-        subpart = msg.get_payload(0)
+        subpart = cast(email.message.Message, msg.get_payload(0))
     except IndexError:
         # The message *looked* like a multipart but wasn't
         return None
@@ -36,7 +40,7 @@ def process(msg):
     if isinstance(data, list):
         # The message is a multi-multipart, so not a matching bounce
         return None
-    body = StringIO(data)
+    body = StringIO(cast(str, data))
     state = 0
     addrs = []
     while 1:

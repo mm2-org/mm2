@@ -34,15 +34,21 @@
 # 2), and rfc822 style plain text.  You can write your own if you have other
 # needs.
 
+from __future__ import annotations
+
 import os
 import time
 import errno
+from typing import TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman import Storage
 from Mailman import Utils
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import sha_new
+
+if TYPE_CHECKING:
+    from Mailman.Message import Message
 
 # 20 bytes of all bits set, maximum sha.digest() value
 shamax = 0xffffffffffffffffffffffffffffffffffffffff
@@ -62,7 +68,8 @@ MAX_BAK_COUNT = 3
 
 
 class Switchboard:
-    def __init__(self, whichq, slice=None, numslices=1, recover=False):
+    def __init__(self, whichq: str, slice: int | None = None,
+                 numslices: int = 1, recover: bool = False) -> None:
         self.__whichq = whichq
         # Create the directory if it doesn't yet exist.
         # FIXME
@@ -75,19 +82,21 @@ class Switchboard:
         finally:
             os.umask(omask)
         # Fast track for no slices
-        self.__lower = None
-        self.__upper = None
+        self.__lower: int | None = None
+        self.__upper: int | None = None
         # BAW: test performance and end-cases of this algorithm
         if numslices != 1:
+            assert slice is not None
             self.__lower = ((shamax+1) * slice) // numslices
             self.__upper = (((shamax+1) * (slice+1)) // numslices) - 1
         if recover:
             self.recover_backup_files()
 
-    def whichq(self):
+    def whichq(self) -> str:
         return self.__whichq
 
-    def enqueue(self, _msg, _metadata={}, **_kws):
+    def enqueue(self, _msg: bytes | str | Message,
+                _metadata: dict[str, Any] = {}, **_kws: Any) -> str:
         data = _metadata.copy()
         data.update(_kws)
         if isinstance(_msg, str):
@@ -100,7 +109,8 @@ class Switchboard:
         return self._enqueue(Storage.dumps(_msg), isinstance(_msg, bytes),
                              data)
 
-    def enqueue_stored(self, path, _metadata={}, **_kws):
+    def enqueue_stored(self, path: str, _metadata: dict[str, Any] = {},
+                       **_kws: Any) -> str:
         """Enqueue the stored message (the first pickle) of the entry in
         path as is, with new metadata.  Return the name of the new entry.
         """
@@ -116,7 +126,8 @@ class Switchboard:
         data.update(_kws)
         return self._enqueue(msgsave, isinstance(stored, bytes), data)
 
-    def _enqueue(self, msgsave, parsemsg, data):
+    def _enqueue(self, msgsave: bytes, parsemsg: bool,
+                 data: dict[str, Any]) -> str:
         # Calculate the SHA hexdigest of the message to get a unique base
         # filename.  We're also going to use the digest as a hash into the set
         # of parallel qrunner processes.
@@ -162,7 +173,7 @@ class Switchboard:
         os.rename(tmpfile, filename)
         return filebase
 
-    def dequeue(self, filebase):
+    def dequeue(self, filebase: str) -> tuple[Message, dict[str, Any]]:
         # Calculate the filename from the given filebase.
         filename = os.path.join(self.__whichq, filebase + '.pck')
         backfile = os.path.join(self.__whichq, filebase + '.bak')
@@ -180,7 +191,7 @@ class Switchboard:
             fp.close()
         return msg, data
 
-    def finish(self, filebase, preserve=False):
+    def finish(self, filebase: str, preserve: bool = False) -> None:
         bakfile = os.path.join(self.__whichq, filebase + '.bak')
         try:
             if preserve:
@@ -202,8 +213,8 @@ class Switchboard:
             syslog('error', 'Failed to unlink/preserve backup file: %s\n%s',
                    bakfile, e)
 
-    def files(self, extension='.pck'):
-        times = {}
+    def files(self, extension: str = '.pck') -> list[str]:
+        times: dict[float, str] = {}
         lower = self.__lower
         upper = self.__upper
         for f in os.listdir(self.__whichq):
@@ -216,7 +227,8 @@ class Switchboard:
             # Throw out any files which don't match our bitrange.  BAW: test
             # performance and end-cases of this algorithm.  MAS: both
             # comparisons need to be <= to get complete range.
-            if lower is None or (lower <= int(digest, 16) <= upper):
+            if lower is None or (upper is not None and
+                                 lower <= int(digest, 16) <= upper):
                 key = float(when)
                 while key in times:
                     key += DELTA
@@ -225,7 +237,7 @@ class Switchboard:
         keys = sorted(times.keys())
         return [times[k] for k in keys]
 
-    def recover_backup_files(self):
+    def recover_backup_files(self) -> None:
         # Move all .bak files in our slice to .pck.  It's impossible for both
         # to exist at the same time, so the move is enough to ensure that our
         # normal dequeuing process will handle them.  We keep count in

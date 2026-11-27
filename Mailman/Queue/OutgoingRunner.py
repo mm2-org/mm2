@@ -17,6 +17,8 @@
 
 """Outgoing queue runner."""
 
+from __future__ import annotations
+
 import os
 import sys
 import copy
@@ -25,6 +27,7 @@ import ssl
 import errno
 import socket
 import smtplib
+from typing import TYPE_CHECKING, Any
 
 import email
 
@@ -36,6 +39,9 @@ from Mailman.Queue.Runner import Runner
 from Mailman.Queue.Switchboard import Switchboard
 from Mailman.Queue.BounceRunner import BounceMixin
 from Mailman.Logging.Syslog import syslog
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
 
 # This controls how often _doperiodic() will try to deal with deferred
 # permanent failures.  It is a count of calls to _doperiodic()
@@ -49,7 +55,7 @@ _SOCKET_ERRNOS = (errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTDOWN,
 
 
 
-def _is_socket_error(e):
+def _is_socket_error(e: OSError) -> bool:
     if isinstance(e, (smtplib.SMTPException, BrokenPipeError)):
         return False
     if isinstance(e, (ConnectionError, TimeoutError, socket.herror,
@@ -62,7 +68,7 @@ def _is_socket_error(e):
 class OutgoingRunner(Runner, BounceMixin):
     QDIR = mm_cfg.OUTQUEUE_DIR
 
-    def __init__(self, slice=None, numslices=1):
+    def __init__(self, slice: int | None = None, numslices: int = 1) -> None:
         Runner.__init__(self, slice, numslices)
         BounceMixin.__init__(self)
         # We look this function up only at startup time
@@ -75,7 +81,8 @@ class OutgoingRunner(Runner, BounceMixin):
         self.__logged = False
         self.__retryq = Switchboard(mm_cfg.RETRYQUEUE_DIR)
 
-    def _dispose(self, mlist, msg, msgdata):
+    def _dispose(self, mlist: MailList, msg: Message.Message,
+                 msgdata: dict[str, Any]) -> bool:
         # See if we should retry delivery of this message again.
         deliver_after = msgdata.get('deliver_after', 0)
         if time.time() < deliver_after:
@@ -87,7 +94,8 @@ class OutgoingRunner(Runner, BounceMixin):
             self._func(mlist, msg, msgdata)
             # Failsafe -- a child may have leaked through.
             if pid != os.getpid():
-                syslog('error', 'child process leaked thru: %s', modname)
+                syslog('error', 'child process leaked thru: %s',
+                       modname)  # type: ignore[name-defined]
                 os._exit(1)
             self.__logged = False
         except OSError as e:
@@ -96,7 +104,7 @@ class OutgoingRunner(Runner, BounceMixin):
             # There was a problem connecting to the SMTP server.  Log this
             # once, but crank up our sleep time so we don't fill the error
             # log.
-            port = mm_cfg.SMTPPORT
+            port: int | str = mm_cfg.SMTPPORT
             if port == 0:
                 port = 'smtp'
             # Log this just once.
@@ -152,6 +160,6 @@ class OutgoingRunner(Runner, BounceMixin):
 
     _doperiodic = BounceMixin._doperiodic
 
-    def _cleanup(self):
+    def _cleanup(self) -> None:
         BounceMixin._cleanup(self)
         Runner._cleanup(self)

@@ -16,6 +16,9 @@
 
 """LLNL's custom Sendmail bounce message."""
 
+from __future__ import annotations
+
+import email.message
 import re
 import email
 import email.iterators
@@ -24,7 +27,7 @@ acre = re.compile(r',\s*(?P<addr>\S+@[^,]+),', re.IGNORECASE)
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str]:
     for line in email.iterators.body_line_iterator(msg):
         mo = acre.search(line)
         if mo:

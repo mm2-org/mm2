@@ -28,6 +28,9 @@ Escape character is '^]'.
 
 """
 
+from __future__ import annotations
+
+import email.message
 import re
 import email
 import email.iterators
@@ -47,10 +50,10 @@ acre = re.compile(r'''
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | None:
     mailer = msg.get('x-mailer', '')
     if not mailer.startswith('<SMTP32 v'):
-        return
+        return None
     addrs = {}
     for line in email.iterators.body_line_iterator(msg):
         if ecre.search(line):

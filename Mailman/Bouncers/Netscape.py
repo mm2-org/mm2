@@ -25,6 +25,10 @@ decipher the format here too.
 
 """
 
+from __future__ import annotations
+
+import email.message
+from typing import cast
 import re
 from io import StringIO
 
@@ -38,17 +42,18 @@ acre = re.compile(
 
 
 
-def flatten(msg, leaves):
+def flatten(msg: email.message.Message,
+            leaves: list[email.message.Message]) -> None:
     # give us all the leaf (non-multipart) subparts
     if msg.is_multipart():
-        for part in msg.get_payload():
+        for part in cast('list[email.message.Message]', msg.get_payload()):
             flatten(part, leaves)
     else:
         leaves.append(msg)
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | None:
     # Sigh.  Some show NMS 3.6's show
     #     multipart/report; report-type=delivery-status
     # and some show
@@ -58,7 +63,7 @@ def process(msg):
     # We're looking for a text/plain subpart occuring before a
     # message/delivery-status subpart.
     plainmsg = None
-    leaves = []
+    leaves: list[email.message.Message] = []
     flatten(msg, leaves)
     for i, subpart in zip(range(len(leaves)-1), leaves):
         if subpart.get_content_type() == 'text/plain':
@@ -67,7 +72,7 @@ def process(msg):
     if not plainmsg:
         return None
     # Total guesswork, based on captured examples...
-    body = StringIO(plainmsg.get_payload())
+    body = StringIO(cast(str, plainmsg.get_payload()))
     addrs = []
     while 1:
         line = body.readline()

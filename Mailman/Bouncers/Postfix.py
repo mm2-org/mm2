@@ -24,15 +24,20 @@ It also matches something claiming to be `The BNS Postfix program', and
 `SMTP_Gateway'.  Everybody's gotta be different, huh?
 """
 
+from __future__ import annotations
+
+import email.message
+from typing import cast
 import re
 from io import StringIO
 
 
 
-def flatten(msg, leaves):
+def flatten(msg: email.message.Message,
+            leaves: list[email.message.Message]) -> None:
     # give us all the leaf (non-multipart) subparts
     if msg.is_multipart():
-        for part in msg.get_payload():
+        for part in cast('list[email.message.Message]', msg.get_payload()):
             flatten(part, leaves)
     else:
         leaves.append(msg)
@@ -45,9 +50,9 @@ pcre = re.compile(r'[ \t]*the\s*(bns)?\s*(postfix|keftamail|smtp_gateway)',
 rcre = re.compile(r'failure reason:$', re.IGNORECASE)
 acre = re.compile(r'<(?P<addr>[^>]*)>:')
 
-def findaddr(msg):
+def findaddr(msg: email.message.Message) -> list[str]:
     addrs = []
-    body = StringIO(msg.get_payload())
+    body = StringIO(cast(str, msg.get_payload()))
     # simple state machine
     #     0 == nothing found
     #     1 == salutation found
@@ -70,12 +75,12 @@ def findaddr(msg):
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | None:
     if msg.get_content_type() not in ('multipart/mixed', 'multipart/report'):
         return None
     # We're looking for the plain/text subpart with a Content-Description: of
     # `notification'.
-    leaves = []
+    leaves: list[email.message.Message] = []
     flatten(msg, leaves)
     for subpart in leaves:
         if subpart.get_content_type() == 'text/plain' and \

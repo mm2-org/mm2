@@ -17,7 +17,10 @@
 """sina.com bounces"""
 
 from __future__ import print_function
+from __future__ import annotations
 
+import email.message
+from typing import cast
 import re
 from email import iterators
 
@@ -25,7 +28,7 @@ acre = re.compile(r'<(?P<addr>[^>]*)>')
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str]:
     if msg.get('from', '').lower() != 'mailer-daemon@sina.com':
         print('out 1')
         return []
@@ -35,7 +38,7 @@ def process(msg):
     # The interesting bits are in the first text/plain multipart
     part = None
     try:
-        part = msg.get_payload(0)
+        part = cast(email.message.Message, msg.get_payload(0))
     except IndexError:
         pass
     if not part:

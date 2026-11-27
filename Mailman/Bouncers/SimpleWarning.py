@@ -17,9 +17,12 @@
 
 """Recognizes simple heuristically delimited warnings."""
 
+from __future__ import annotations
+
+import email.message
 import email
 
-from Mailman.Bouncers.BouncerAPI import Stop, body_lines
+from Mailman.Bouncers.BouncerAPI import Stop, _Stop, body_lines
 from Mailman.Bouncers.SimpleMatch import _c
 
 
@@ -67,7 +70,7 @@ patterns = [
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | _Stop:
     # We used to just import process from SimpleMatch, but with the change in
     # SimpleMatch to return only vaild addresses, that doesn't work any more.
     # So, we copy most of the process from SimpleMatch here.

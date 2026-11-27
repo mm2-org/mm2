@@ -94,9 +94,12 @@
 # which all bounces pointing back to the -bounces address.
 
 
+from __future__ import annotations
+
 import sys
 import os
 from io import StringIO
+from typing import TYPE_CHECKING, Any
 
 from Mailman import mm_cfg
 from Mailman import Errors
@@ -104,12 +107,17 @@ from Mailman import LockFile
 from Mailman.Queue.Runner import Runner
 from Mailman.Logging.Syslog import syslog
 
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 
 
 class IncomingRunner(Runner):
     QDIR = mm_cfg.INQUEUE_DIR
 
-    def _dispose(self, mlist, msg, msgdata):
+    def _dispose(self, mlist: MailList, msg: Message,
+                 msgdata: dict[str, Any]) -> int:
         # Try to get the list lock.
         try:
             mlist.Lock(timeout=mm_cfg.LIST_LOCK_TIMEOUT)
@@ -136,14 +144,16 @@ class IncomingRunner(Runner):
             mlist.Unlock()
 
     # Overridable
-    def _get_pipeline(self, mlist, msg, msgdata):
+    def _get_pipeline(self, mlist: MailList, msg: Message,
+                      msgdata: dict[str, Any]) -> list[str]:
         # We must return a copy of the list, otherwise, the first message that
         # flows through the pipeline will empty it out!
         return msgdata.get('pipeline',
                            getattr(mlist, 'pipeline',
                                    mm_cfg.GLOBAL_PIPELINE))[:]
 
-    def _dopipeline(self, mlist, msg, msgdata, pipeline):
+    def _dopipeline(self, mlist: MailList, msg: Message,
+                    msgdata: dict[str, Any], pipeline: list[str]) -> int:
         while pipeline:
             handler = pipeline.pop(0)
             modname = 'Mailman.Handlers.' + handler

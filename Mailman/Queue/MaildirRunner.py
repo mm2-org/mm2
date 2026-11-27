@@ -49,9 +49,12 @@ mechanism.
 
 # NOTE: Maildir delivery is experimental in Mailman 2.1.
 
+from __future__ import annotations
+
 import os
 import re
 import errno
+from typing import Any
 
 from Mailman.Utils import parseaddr
 
@@ -92,14 +95,14 @@ class MaildirRunner(Runner):
     # files this runner reads are just single message files as dropped into
     # the directory by the MTA.  This runner will read the file, and enqueue
     # it in the expected qfiles directory for normal processing.
-    def __init__(self, slice=None, numslices=1):
+    def __init__(self, slice: int | None = None, numslices: int = 1) -> None:
         # Don't call the base class constructor, but build enough of the
         # underlying attributes to use the base class's implementation.
         self._stop = 0
         self._dir = os.path.join(mm_cfg.MAILDIR_DIR, 'new')
         self._cur = os.path.join(mm_cfg.MAILDIR_DIR, 'cur')
 
-    def _oneloop(self):
+    def _oneloop(self) -> int | None:  # type: ignore[override]
         # Refresh this each time through the list.  BAW: could be too
         # expensive.
         listnames = Utils.list_names()
@@ -154,7 +157,7 @@ class MaildirRunner(Runner):
                     os.rename(dstname, xdstname)
                     continue
                 # BAW: blech, hardcoded
-                msgdata = {'listname': listname}
+                msgdata: dict[str, Any] = {'listname': listname}
                 # -admin is deprecated
                 if subq in ('bounces', 'admin'):
                     queue = get_switchboard(mm_cfg.BOUNCEQUEUE_DIR)
@@ -189,6 +192,7 @@ class MaildirRunner(Runner):
             except Exception as e:
                 os.rename(dstname, xdstname)
                 syslog('error', str(e))
+        return None
 
-    def _cleanup(self):
+    def _cleanup(self) -> None:
         pass

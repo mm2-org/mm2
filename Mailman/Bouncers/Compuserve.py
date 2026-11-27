@@ -16,6 +16,9 @@
 
 """Compuserve has its own weird format for bounces."""
 
+from __future__ import annotations
+
+import email.message
 import re
 import email
 import email.iterators
@@ -25,7 +28,7 @@ acre = re.compile(r'Invalid receiver address: (?P<addr>.*)')
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str]:
     # simple state machine
     #    0 = nothing seen yet
     #    1 = intro line seen

@@ -17,23 +17,27 @@
 
 """Recognizes a class of messages from AOL that report only Screen Name."""
 
+from __future__ import annotations
+
+import email.message
+from typing import cast
 import re
 from Mailman.Utils import parseaddr, lower_ascii
 
 scre = re.compile('mail to the following recipients could not be delivered')
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str] | None:
     if msg.get_content_type() != 'text/plain':
-        return
+        return None
     if not lower_ascii(parseaddr(msg.get('from', ''))[1]).endswith(
             '@aol.com'):
-        return
+        return None
     addrs = []
     found = False
     # The lines of the decoded payload, bytes that are not ASCII kept as
     # surrogate escapes
-    for line in msg.get_payload(decode=True).splitlines():
-        line = line.decode('ascii', 'surrogateescape')
+    for bline in cast(bytes, msg.get_payload(decode=True)).splitlines():
+        line = bline.decode('ascii', 'surrogateescape')
         if scre.search(line):
             found = True
             continue

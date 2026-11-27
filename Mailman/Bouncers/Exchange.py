@@ -16,6 +16,9 @@
 
 """Recognizes (some) Microsoft Exchange formats."""
 
+from __future__ import annotations
+
+import email.message
 import re
 import email.iterators
 
@@ -26,7 +29,7 @@ a2cre = re.compile('(?P<addr>[^ ]+) on ')
 
 
 
-def process(msg):
+def process(msg: email.message.Message) -> list[str]:
     addrs = {}
     it = email.iterators.body_line_iterator(msg)
     # Find the start line
