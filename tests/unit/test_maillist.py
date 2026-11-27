@@ -1060,6 +1060,46 @@ class DelivererTest(MailListTestCase):
                          'No reason given')
 
 
+# -- Bouncer -----------------------------------------------------------------
+
+
+
+class BouncerTest(MailListTestCase):
+    def test_bounce_message_with_raw_bytes_in_the_notice(self):
+        # A notice taken from the configuration holds the bytes Python 2
+        # stored, as surrogate escapes: they go out as they were.  What the
+        # charset cannot hold becomes '?'.
+        orig = self.message('From: a@example.com\nSubject: orig\n\nBody\n')
+        e = self.Errors.RejectMessage('Gr\udcfc\udcdfe \u20ac')
+        self.mlist.BounceMessage(orig, {}, e)
+        (msg, data), = self.queued()
+        self.assertEqual(data['recips'], ['a@example.com'])
+        text, attached = msg.get_payload()
+        self.assertEqual(text.get_content_charset(), 'us-ascii')
+        self.assertEqual(text.get_payload(decode=True), b'Gr\xfc\xdfe ?\n\n')
+        self.assertEqual(attached.get_payload(0)['subject'], 'orig')
+
+    def test_owner_notice_for_a_sweep_without_message(self):
+        # cron/disabled passes a translated text instead of the bouncing
+        # message: Python 2 attached the catalog's bytes, as us-ascii.
+        from Mailman import i18n
+        from Mailman.Bouncer import _BounceInfo
+        self.addCleanup(i18n.set_translation, i18n.get_translation())
+        i18n.set_language('de')
+        self.mlist.addNewMember('a@example.com', password='pw')
+        info = _BounceInfo('a@example.com', 1.0, (2026, 1, 1), 3)
+        self.mlist.disableBouncingMember('a@example.com', info,
+                                         u'[Gr\xfc\xdfe]')
+        owner = self.mlist.GetOwnerEmail()
+        notices = [m for m, d in self.queued() if d['recips'] == [owner]]
+        self.assertEqual(len(notices), 1)
+        text, attached = notices[0].get_payload()
+        self.assertEqual(attached.get_content_type(), 'text/plain')
+        self.assertEqual(attached.get_content_charset(), 'us-ascii')
+        self.assertEqual(attached.get_payload(decode=True),
+                         b'[Gr\xfc\xdfe]')
+
+
 # -- ListAdmin ---------------------------------------------------------------
 
 
