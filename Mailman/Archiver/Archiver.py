@@ -103,19 +103,22 @@ class Archiver:
             indexfile = os.path.join(self.archive_dir(), 'index.html')
             fp = None
             try:
-                fp = open(indexfile)
+                fp = open(indexfile, 'rb')
             except IOError as e:
                 if e.errno != errno.ENOENT: raise
                 omask = os.umask(0o02)
                 try:
-                    fp = open(indexfile, 'w')
+                    fp = open(indexfile, 'wb')
                 finally:
                     os.umask(omask)
-                fp.write(Utils.maketext(
+                # In the charset of the list's language, as maketext()
+                # chose the template by it.
+                fp.write(Utils.encode_text(Utils.maketext(
                     'emptyarchive.html',
                     {'listname': self.real_name,
                      'listinfo': self.GetScriptURL('listinfo', absolute=1),
-                     }, mlist=self))
+                     }, mlist=self),
+                    Utils.GetCharSet(self.preferred_language), html=True))
             if fp:
                 fp.close()
         finally:
@@ -148,7 +151,7 @@ class Archiver:
         """Open (creating, if necessary) the named archive file."""
         omask = os.umask(0o02)
         try:
-            return Mailbox.Mailbox(open(afn, 'a+'))
+            return Mailbox.Mailbox(open(afn, 'a+b'))
         finally:
             os.umask(omask)
 
@@ -173,7 +176,8 @@ class Archiver:
                       })
         cmd = ar % d
         extarch = os.popen(cmd, 'w')
-        extarch.write(txt)
+        # txt is the message's bytes; nothing goes through the text layer.
+        extarch.buffer.write(txt)
         status = extarch.close()
         if status:
             syslog('error', 'external archiver non-zero exit status: %d\n',
@@ -195,7 +199,9 @@ class Archiver:
             if mm_cfg.ARCHIVE_TO_MBOX == 1:
                 # Archive to mbox only.
                 return
-        txt = str(msg)
+        # The bytes of str(msg) of Python 2: with the envelope header and
+        # From_ lines mangled, raw 8-bit bytes as they came.
+        txt = bytes(msg)
         # should we use the internal or external archiver?
         private_p = self.archive_private
         if mm_cfg.PUBLIC_EXTERNAL_ARCHIVER and not private_p:

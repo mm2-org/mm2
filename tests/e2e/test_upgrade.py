@@ -757,10 +757,8 @@ class QueueUpdateTests(object):
         self.assertEqual(len(self.queue_all('shunt')),
                          self.snapshot_queued())
 
-    @unittest.expectedFailure
     def test_queued_message_is_delivered(self):
         # See KNOWN-BUGS, "bin/update breaks queued plain text messages".
-        self.allow_errors = True
         self.check_shunt = False
         self.upgrade()
         msgs = self.sent()
