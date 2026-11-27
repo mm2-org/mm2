@@ -19,7 +19,6 @@
 
 import re
 import socket
-import nntplib
 from io import BytesIO
 
 import email
@@ -30,6 +29,7 @@ COMMASPACE = ', '
 
 from Mailman import mm_cfg
 from Mailman import Utils
+from Mailman import NNTP
 from Mailman.Queue.Runner import Runner
 from Mailman.Logging.Syslog import syslog
 
@@ -59,17 +59,17 @@ class NewsRunner(Runner):
             prepare_message(mlist, msg, msgdata)
         try:
             # Flatten the message object, sticking it in a BytesIO object
-            fp = BytesIO(msg.as_string())
+            fp = BytesIO(msg.as_bytes(mangle_from_=True))
             conn = None
             try:
                 try:
                     nntp_host, nntp_port = Utils.nntpsplit(mlist.nntp_host)
-                    conn = nntplib.NNTP(nntp_host, nntp_port,
-                                        readermode=True,
-                                        user=mm_cfg.NNTP_USERNAME,
-                                        password=mm_cfg.NNTP_PASSWORD)
+                    conn = NNTP.NNTP(nntp_host, nntp_port,
+                                     readermode=True,
+                                     user=mm_cfg.NNTP_USERNAME,
+                                     password=mm_cfg.NNTP_PASSWORD)
                     conn.post(fp)
-                except nntplib.error_temp as e:
+                except NNTP.error_temp as e:
                     syslog('error',
                            '(NNTPDirect) NNTP error for list "%s": %s',
                            mlist.internal_name(), e)
