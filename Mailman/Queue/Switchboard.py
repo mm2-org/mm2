@@ -36,14 +36,11 @@
 
 import os
 import time
-import email
 import errno
-import pickle
-import marshal
 
 from Mailman import mm_cfg
+from Mailman import Storage
 from Mailman import Utils
-from Mailman import Message
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import sha_new
 
@@ -99,13 +96,16 @@ class Switchboard:
         listname = data.get('listname', '--nolist--')
         # Get some data for the input to the sha hash
         now = time.time()
-        if SAVE_MSGS_AS_PICKLES and not data.get('_plaintext'):
-            protocol = 1
-            msgsave = pickle.dumps(_msg, protocol)
-        else:
-            protocol = 0
-            msgsave = pickle.dumps(str(_msg), protocol)
-        hashfood = msgsave + listname + repr(now)
+        if isinstance(_msg, str):
+            # Text as the mail scripts read it: the bytes that were not
+            # UTF-8 are surrogate escapes.
+            _msg = _msg.encode('utf-8', 'surrogateescape')
+        elif not isinstance(_msg, bytes) and (
+                data.get('_plaintext') or not SAVE_MSGS_AS_PICKLES):
+            _msg = _msg.as_stored_bytes()
+        msgsave = Storage.dumps(_msg)
+        hashfood = (msgsave + listname.encode('ascii', 'surrogateescape') +
+                    repr(now).encode('ascii'))
         # Encode the current time into the file name for FIFO sorting in
         # files().  The file name consists of two parts separated by a `+':
         # the received time for this message (i.e. when it first showed up on
@@ -123,14 +123,17 @@ class Switchboard:
                 del data[k]
         # We have to tell the dequeue() method whether to parse the message
         # object or not.
-        data['_parsemsg'] = (protocol == 0)
+        data['_parsemsg'] = isinstance(_msg, bytes)
+        # Pickled before the file is made: a value that cannot be stored
+        # raises here.
+        datasave = Storage.dumps(data)
         # Write to the pickle file the message object and metadata.
         omask = os.umask(0o07)                     # -rw-rw----
         try:
-            fp = open(tmpfile, 'w')
+            fp = open(tmpfile, 'wb')
             try:
                 fp.write(msgsave)
-                pickle.dump(data, fp, protocol)
+                fp.write(datasave)
                 fp.flush()
                 os.fsync(fp.fileno())
             finally:
@@ -145,18 +148,17 @@ class Switchboard:
         filename = os.path.join(self.__whichq, filebase + '.pck')
         backfile = os.path.join(self.__whichq, filebase + '.bak')
         # Read the message object and metadata.
-        fp = open(filename)
+        fp = open(filename, 'rb')
         # Move the file to the backup file name for processing.  If this
         # process crashes uncleanly the .bak file will be used to re-instate
-        # the .pck file in order to try again.
+        # the .pck file in order to try again.  An entry that cannot be
+        # read raises Storage.CorruptDataError and stays as the .bak file,
+        # which the runner preserves.
         os.rename(filename, backfile)
         try:
-            msg = pickle.load(fp)
-            data = pickle.load(fp)
+            msg, data = Storage.load_queue_entry(fp)
         finally:
             fp.close()
-        if data.get('_parsemsg'):
-            msg = email.message_from_string(msg, Message.Message)
         return msg, data
 
     def finish(self, filebase, preserve=False):
@@ -217,9 +219,14 @@ class Switchboard:
             fp = open(src, 'rb+')
             try:
                 try:
-                    msg = pickle.load(fp)
+                    # The message stays as it was written, also that of
+                    # an entry of Python 2.
+                    Storage.load_pickle(fp)
                     data_pos = fp.tell()
-                    data = pickle.load(fp)
+                    data = Storage.queue_metadata_from_raw(
+                        Storage.load_pickle(fp))
+                    data['_bak_count'] = data.setdefault('_bak_count', 0) + 1
+                    datasave = Storage.dumps(data)
                 except Exception as s:
                     # If unpickling throws any exception, just log and
                     # preserve this entry
@@ -227,13 +234,8 @@ class Switchboard:
                            + 'preserving file: %s', s, filebase)
                     self.finish(filebase, preserve=True)
                 else:
-                    data['_bak_count'] = data.setdefault('_bak_count', 0) + 1
                     fp.seek(data_pos)
-                    if data.get('_parsemsg'):
-                        protocol = 0
-                    else:
-                        protocol = 1
-                    pickle.dump(data, fp, protocol)
+                    fp.write(datasave)
                     fp.truncate()
                     fp.flush()
                     os.fsync(fp.fileno())

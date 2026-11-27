@@ -5,13 +5,14 @@ runners read, recover, requeue and give up on entries.
 The mail flow tests (e2e/test_delivery_failures.py, test_bounces.py) cover
 the normal paths through qrunner; these tests reach the error paths that
 need a corrupt file, a failing shunt or a patched setting.  The queue
-format is pinned where a port could change it without noticing: entries
-are pickles, the message object with protocol 1 (or its text with protocol
-0) followed by the metadata dictionary."""
+format is pinned where a change could go unnoticed: entries are two
+pickles at protocol 4, the message object (or its text, as bytes) followed
+by the metadata dictionary; entries written by Python 2 are read too."""
 from __future__ import print_function
 
 import email
 import errno
+import hashlib
 import io
 import os
 import pickle
@@ -116,17 +117,17 @@ class SwitchboardFormatTest(QueueTestCase):
         self.assertEqual(self.entries(self.qdir), [fb + '.pck'])
         self.assertEqual(os.stat(path).st_mode & 0o777, 0o660)
         stored, data, raw, pos = self.read_entry(path)
-        # The message object itself, pickled with protocol 1 (binary, but
-        # without the protocol 2 header), and the metadata the same way.
+        # The message object itself, pickled with protocol 4, and the
+        # metadata the same way.
         self.assertTrue(isinstance(stored, self.Message.Message))
-        self.assertNotEqual(raw[:1], b'\x80')
-        self.assertEqual(raw[pos:pos + 1], b'}')
+        self.assertEqual(raw[:2], b'\x80\x04')
+        self.assertEqual(raw[pos:pos + 2], b'\x80\x04')
         self.assertEqual(stored['message-id'], '<q1@example.com>')
         # Keys starting with "_" are dropped, the schema version is added
         # and _parsemsg says whether the message is text.
         self.assertEqual(data, {'listname': 'u', 'tolist': 1,
                                 'received_time': 1234567890.5,
-                                'version': 3, '_parsemsg': False})
+                                'version': 4, '_parsemsg': False})
         self.assertEqual([type(k) for k in data], [str] * len(data))
 
     def test_received_time_defaults_to_now(self):
@@ -139,15 +140,16 @@ class SwitchboardFormatTest(QueueTestCase):
         msg, data = sw.dequeue(fb)
         self.assertEqual(data['received_time'], when)
 
-    def test_plaintext_entry_is_text_pickled_with_protocol_0(self):
+    def test_plaintext_entry_is_the_text_as_bytes(self):
         sw = self.Switchboard.Switchboard(self.qdir)
         fb = sw.enqueue(TEXT, listname='u', _plaintext=1)
         stored, data, raw, pos = self.read_entry(
             os.path.join(self.qdir, fb + '.pck'))
-        self.assertEqual(stored, TEXT)
-        self.assertTrue(raw.startswith(b"S'From: a@example.com\\n"), raw[:30])
-        self.assertEqual(raw[pos:pos + 3], b'(dp')
-        self.assertTrue(data['_parsemsg'])
+        self.assertEqual(stored, TEXT.encode())
+        self.assertEqual(raw[:2], b'\x80\x04')
+        self.assertEqual(raw[pos:pos + 2], b'\x80\x04')
+        self.assertIs(data['_parsemsg'], True)
+        self.assertEqual(data['version'], 4)
         self.assertNotIn('_plaintext', data)
         # dequeue() parses the text into a Mailman message.
         msg, data = sw.dequeue(fb)
@@ -161,7 +163,9 @@ class SwitchboardFormatTest(QueueTestCase):
         fb = sw.enqueue(msg, listname='u', _plaintext=1)
         stored, data, raw, pos = self.read_entry(
             os.path.join(self.qdir, fb + '.pck'))
-        self.assertEqual(stored, str(msg))
+        # The text as it is parsed back into the same message: without
+        # an envelope header that the message does not have.
+        self.assertEqual(stored, TEXT.encode())
         self.assertTrue(data['_parsemsg'])
 
     def test_dequeue_keeps_a_backup_until_finish(self):
@@ -302,8 +306,7 @@ class SwitchboardRecoverTest(QueueTestCase):
                 os.path.join(self.qdir, fb + '.pck'))
             self.assertEqual(data['_bak_count'], count)
             self.assertEqual(msg['subject'], 'Hello')
-            # The metadata is written back with the message's protocol.
-            self.assertEqual(raw[pos:pos + 1], b'}')
+            self.assertEqual(raw[pos:pos + 2], b'\x80\x04')
         # dequeue() hands the count to the runner.
         msg, data = sw.dequeue(fb)
         self.assertEqual(data['_bak_count'], 2)
@@ -315,15 +318,14 @@ class SwitchboardRecoverTest(QueueTestCase):
         msg, data, raw, pos = self.read_entry(os.path.join(bad, fb + '.psv'))
         self.assertEqual(data['_bak_count'], 3)
 
-    def test_plaintext_backup_keeps_protocol_0(self):
+    def test_plaintext_backup_stays_text(self):
         sw = self.Switchboard.Switchboard(self.qdir)
         fb = sw.enqueue(TEXT, listname='u', _plaintext=1)
         self.crash(sw, fb)
         self.Switchboard.Switchboard(self.qdir, recover=True)
         msg, data, raw, pos = self.read_entry(
             os.path.join(self.qdir, fb + '.pck'))
-        self.assertEqual(msg, TEXT)
-        self.assertEqual(raw[pos:pos + 3], b'(dp')
+        self.assertEqual(msg, TEXT.encode())
         self.assertEqual(data['_bak_count'], 1)
         self.assertTrue(data['_parsemsg'])
 
@@ -341,15 +343,17 @@ class SwitchboardRecoverTest(QueueTestCase):
         self.assertIn(u'preserving file: ' + fb, log)
 
     def test_backup_without_metadata_is_preserved(self):
+        from Mailman import Storage
         os.mkdir(self.qdir)
         fb = '1000.0+' + '2' * 40
         with open(os.path.join(self.qdir, fb + '.bak'), 'wb') as fp:
-            fp.write(pickle.dumps(self.message(), 1))
+            fp.write(Storage.dumps(self.message()))
         self.Switchboard.Switchboard(self.qdir, recover=True)
         self.assertEqual(self.entries(self.mm_cfg.BADQUEUE_DIR),
                          [fb + '.psv'])
-        self.assertIn(u'Unpickling .bak exception: \npreserving file: ' + fb,
-                      self.log('error'))
+        log = self.log('error')
+        self.assertIn(u'Unpickling .bak exception: ', log)
+        self.assertIn(u'\npreserving file: ' + fb, log)
 
     def test_only_the_own_slice_is_recovered(self):
         os.mkdir(self.qdir)
@@ -365,6 +369,253 @@ class SwitchboardRecoverTest(QueueTestCase):
         self.assertEqual(
             sorted(self.entries(self.qdir, '.bak')),
             sorted(fb + '.bak' for fb in fbs if fb not in low))
+
+
+# -- Stored data -------------------------------------------------------------
+
+# A message with an envelope header, a From_ line in the body and raw
+# 8-bit bytes in a header and the body.
+TEXT8 = (b'From probe@example.org  Wed Nov 25 12:00:00 2026\n'
+         b'From: a@example.com\nTo: u@localhost.localdomain\n'
+         b'Subject: Gr\xfc\xdfe\nMessage-ID: <q8@example.com>\n\n'
+         b'From the body\n8-bit \xe9\n')
+
+
+
+class SwitchboardStoredDataTest(QueueTestCase):
+    """Entries come back as they were queued, and entries written by
+    Python 2 in either form read as the message and metadata 2.1.39
+    finds in them."""
+
+    def setUp(self):
+        QueueTestCase.setUp(self)
+        from Mailman import Storage
+        self.Storage = Storage
+
+    def message8(self):
+        return self.Message.message_from_bytes(TEXT8)
+
+    def raw_entry(self, path):
+        """(raw message, raw metadata, bytes, offset of the metadata)."""
+        Storage = self.Storage
+        with open(path, 'rb') as fp:
+            raw = fp.read()
+        fp = io.BytesIO(raw)
+        msg = Storage.load_pickle(fp)
+        pos = fp.tell()
+        data = Storage.load_pickle(fp)
+        self.assertEqual(fp.tell(), len(raw))
+        return msg, data, raw, pos
+
+    def test_file_name(self):
+        # <received time>+<sha1 of the message pickle, the list name and
+        # the time>.
+        now = 1764072000.125
+        self.patch(time, 'time', lambda: now)
+        sw = self.Switchboard.Switchboard(self.qdir)
+        fb = sw.enqueue(self.message8(), listname='u')
+        msg, data, raw, pos = self.raw_entry(
+            os.path.join(self.qdir, fb + '.pck'))
+        self.assertEqual(fb, '1764072000.125+' + hashlib.sha1(
+            raw[:pos] + b'u' + b'1764072000.125').hexdigest())
+        fb = sw.enqueue(self.message8(), received_time=17.5)
+        msg, data, raw, pos = self.raw_entry(
+            os.path.join(self.qdir, fb + '.pck'))
+        self.assertEqual(fb, '17.5+' + hashlib.sha1(
+            raw[:pos] + b'--nolist--' + b'1764072000.125').hexdigest())
+
+    def test_enqueue_then_dequeue_gives_the_same(self):
+        from email.header import Header
+        subject = Header('[u] Gr\xfc\xdfe', 'iso-8859-1',
+                         header_name='Subject')
+        sw = self.Switchboard.Switchboard(self.qdir)
+        metadata = {
+            'listname': 'u', 'tolist': 1, 'approved': True,
+            'isdigest': False, 'received_time': 1234567890.5,
+            'deliver_until': 1234567999.25, 'last_recip_count': 2,
+            'recips': ['a@example.com', 'b\udce9@example.com'],
+            'undelivered': [['a@example.com'], ['b@example.com']],
+            'pipeline': ['CookHeaders', 'ToOutgoing'],
+            'add-dup-header': {'a@example.com': True},
+            'rejection_notice': 'Gr\udcfc\udcdfe', 'realname': 'Grüße',
+            'whichq': self.qdir,
+            'origsubj': subject, 'stripped_subject': Header('Hi'),
+            'add_header': {'From': Header('Ann', 'utf-8'),
+                           'Cc': 'c@example.com'},
+        }
+        notice = self.Message.UserNotification(
+            ['a@example.com'], 'u-bounces@example.com', 'Gr\xfc\xdfe',
+            'Text \xfc\n', 'de')
+        for msg, plaintext in ((self.message8(), 0), (self.message8(), 1),
+                               (self.message(), 0), (notice, 0),
+                               (TEXT, 1), (TEXT8, 1),
+                               (TEXT8.decode('ascii', 'surrogateescape'), 1)):
+            with self.subTest(msg=msg, plaintext=plaintext):
+                fb = sw.enqueue(msg, metadata, _plaintext=plaintext)
+                got, data = sw.dequeue(fb)
+                sw.finish(fb)
+                if isinstance(msg, bytes):
+                    want = msg
+                elif isinstance(msg, str):
+                    want = msg.encode('ascii', 'surrogateescape')
+                else:
+                    want = msg.as_stored_bytes()
+                    self.assertIs(type(got), type(msg))
+                self.assertTrue(isinstance(got, self.Message.Message))
+                self.assertEqual(got.as_stored_bytes(), want)
+                self.assertEqual(data, dict(
+                    metadata, version=4, _parsemsg=bool(
+                        plaintext or isinstance(msg, (str, bytes)))))
+                # Header values come back as Header objects.
+                self.assertIs(type(data['origsubj']), Header)
+                self.assertEqual(data['origsubj'].encode(),
+                                 '=?iso-8859-1?q?=5Bu=5D_Gr=FC=DFe?=')
+                self.assertIs(data['approved'], True)
+                self.assertIs(data['tolist'], 1)
+        self.assertEqual(notice.recips, ['a@example.com'])
+
+    def install(self, label, data, ext='.pck'):
+        if not os.path.isdir(self.qdir):
+            os.mkdir(self.qdir)
+        fb = os.path.basename(label)[:-4]
+        with open(os.path.join(self.qdir, fb + ext), 'wb') as fp:
+            fp.write(data)
+        return fb
+
+    def test_entries_of_the_fixtures(self):
+        from unit import test_storage
+        entries = 0
+        for label, data in test_storage.queue_fixtures():
+            if label not in test_storage.QUEUE_METADATA or \
+                    label.endswith('.db'):
+                continue
+            with self.subTest(label):
+                fb = self.install(label, data)
+                sw = self.Switchboard.Switchboard(self.qdir)
+                msg, metadata = sw.dequeue(fb)
+                self.assertEqual(
+                    msg.as_stored_bytes(),
+                    test_storage.queue_message_reference(label))
+                self.assertEqual(metadata, test_storage.QUEUE_METADATA[label])
+                for k, v in metadata.items():
+                    self.assertIs(type(v),
+                                  type(test_storage.QUEUE_METADATA[label][k]))
+                sw.finish(fb)
+                entries += 1
+        self.assertEqual(entries, 15)
+
+    def py2_entry(self):
+        with open(os.path.join(env.SRC, 'tests', 'fixtures', 'py2',
+                               'qfile.pck'), 'rb') as fp:
+            return fp.read()
+
+    def py2_text(self):
+        with open(os.path.join(env.SRC, 'tests', 'fixtures', 'py2',
+                               'qfile.eml'), 'rb') as fp:
+            return fp.read()
+
+    def test_python2_entry_is_unshunted_with_the_same_bytes(self):
+        # What bin/unshunt does with an entry Python 2 left in the shunt
+        # queue: the entry made of it holds the same message, now in
+        # the format of this version.
+        shunt = self.Switchboard.Switchboard(self.qdir)
+        inq = self.Switchboard.Switchboard(self.qdir + '-in')
+        fb = self.install('1764072000.5+' + '6' * 40 + '.pck',
+                          self.py2_entry())
+        msg, data = shunt.dequeue(fb)
+        self.assertEqual(msg.as_stored_bytes(), self.py2_text())
+        self.assertEqual(data['version'], 3)
+        self.assertIs(data['_parsemsg'], False)
+        new = inq.enqueue(msg, data)
+        shunt.finish(fb)
+        stored, meta, raw, pos = self.raw_entry(
+            os.path.join(self.qdir + '-in', new + '.pck'))
+        self.assertEqual(raw[:2], b'\x80\x04')
+        self.assertEqual(meta['version'], 4)
+        self.assertEqual(new.split('+')[0], '1764072000.5')
+        msg, data = inq.dequeue(new)
+        self.assertEqual(msg.as_stored_bytes(), self.py2_text())
+        self.assertEqual(data, {
+            'listname': 'test', 'tolist': 1, 'version': 4,
+            'received_time': 1764072000.5, '_parsemsg': False,
+            'rejection_notice': 'Gr\udcfc\udcdfe', 'realname': 'Grüße'})
+
+    def test_unreadable_entries_are_kept(self):
+        # dequeue() raises for an entry it cannot read, leaving it as
+        # .bak, which the runner moves to the bad queue.
+        from unit import test_storage
+        for label, data in (
+                # Up to 2.1.4 the .pck file held the message only.
+                ('2.1.3/qfiles/shunt/1795539663.024691+'
+                 'da74b9981e929eacc9fac1bc084a1adc71ea04e3.pck', None),
+                ('1000.0+' + '4' * 40 + '.pck', b"S'truncated\\n"),
+                ('1001.0+' + '5' * 40 + '.pck', b'(lp0\n.' * 2)):
+            with self.subTest(label):
+                if data is None:
+                    data = test_storage.queue_fixture(label)
+                fb = self.install(label, data)
+                sw = self.Switchboard.Switchboard(self.qdir)
+                self.assertRaises(self.Storage.CorruptDataError,
+                                  sw.dequeue, fb)
+                self.assertEqual(self.entries(self.qdir), [fb + '.bak'])
+                with open(os.path.join(self.qdir, fb + '.bak'), 'rb') as fp:
+                    self.assertEqual(fp.read(), data)
+                sw.finish(fb, preserve=True)
+
+    def test_values_that_cannot_be_stored(self):
+        import email.policy
+        sw = self.Switchboard.Switchboard(self.qdir)
+        self.assertRaises(TypeError, sw.enqueue, self.message(),
+                          listname='u', odd=object())
+        self.assertRaises(TypeError, sw.enqueue, email.message_from_string(
+            TEXT, policy=email.policy.default), listname='u')
+        # Nothing is written.
+        self.assertEqual(self.entries(self.qdir), [])
+
+    def test_message_text_keeps_its_bytes(self):
+        # A message given as text, decoded from UTF-8 with surrogate
+        # escapes as the mail scripts decode their input, is stored as
+        # those bytes.
+        raw = (b'From: a@example.com\nSubject: caf\xc3\xa9 \xff\n\n'
+               b'Gr\xc3\xbc\xc3\x9fe \xe5\xb1\xb1\n')
+        sw = self.Switchboard.Switchboard(self.qdir)
+        fb = sw.enqueue(raw.decode('utf-8', 'surrogateescape'),
+                        listname='u', _plaintext=1)
+        msg, data, stored, pos = self.raw_entry(
+            os.path.join(self.qdir, fb + '.pck'))
+        self.assertEqual(msg, raw)
+        msg, data = sw.dequeue(fb)
+        sw.finish(fb)
+        self.assertEqual(msg.as_stored_bytes(), raw)
+
+    def test_python2_entry_is_recovered_with_its_message(self):
+        # The message stays as Python 2 wrote it; only the metadata is
+        # written again, with the count.
+        data = self.py2_entry()
+        fb = self.install('1764072000.5+' + '6' * 40 + '.pck', data, '.bak')
+        self.Switchboard.Switchboard(self.qdir, recover=True)
+        msg, meta, raw, pos = self.raw_entry(
+            os.path.join(self.qdir, fb + '.pck'))
+        self.assertEqual(raw[:pos], data[:pos])
+        self.assertEqual(raw[pos:pos + 2], b'\x80\x04')
+        self.assertEqual(meta['_bak_count'], 1)
+        self.assertEqual(meta['version'], 3)
+        msg, metadata = self.Switchboard.Switchboard(self.qdir).dequeue(fb)
+        self.assertEqual(msg.as_stored_bytes(), self.py2_text())
+        self.assertEqual(metadata['_bak_count'], 1)
+        self.assertEqual(metadata['rejection_notice'], 'Gr\udcfc\udcdfe')
+
+    def test_unreadable_metadata_of_a_backup_is_preserved(self):
+        for n, meta in enumerate((b'(lp0\n.', b"(dp0\nS'_bak_count'\n"
+                                  b"p1\nS'x'\np2\ns.")):
+            with self.subTest(meta=meta):
+                fb = '100%d.0+%s' % (n, str(n) * 40)
+                self.install(fb + '.bak', self.Storage.dumps(
+                    self.message()) + meta, '.bak')
+                self.Switchboard.Switchboard(self.qdir, recover=True)
+                self.assertIn(fb + '.psv',
+                              self.entries(self.mm_cfg.BADQUEUE_DIR))
+                self.assertIn(u'preserving file: ' + fb, self.log('error'))
 
 
 # -- Runner -------------------------------------------------------------------
@@ -466,11 +717,13 @@ class RunnerTest(RunnerTestCase):
                       log)
 
     def write_truncated(self):
+        # The message without the metadata.
+        from Mailman import Storage
         if not os.path.isdir(self.qdir):
             os.mkdir(self.qdir)
         fb = '1000.0+' + '3' * 40
         with open(os.path.join(self.qdir, fb + '.pck'), 'wb') as fp:
-            fp.write(pickle.dumps(self.message(), 1))
+            fp.write(Storage.dumps(self.message()))
         return fb
 
     def test_truncated_entry_is_preserved(self):
@@ -483,8 +736,8 @@ class RunnerTest(RunnerTestCase):
         self.assertEqual(self.entries(self.mm_cfg.BADQUEUE_DIR),
                          [fb + '.psv'])
         log = self.log('error')
-        self.assertIn(u'Uncaught runner exception: \n', log)
-        self.assertIn(u'EOFError', log)
+        self.assertIn(u'Uncaught runner exception: ', log)
+        self.assertIn(u'CorruptDataError', log)
         self.assertIn(u'Skipping and preserving unparseable message: ' + fb,
                       log)
         self.assertNotIn(good, log)
@@ -779,7 +1032,7 @@ class BounceEventsTest(QueueTestCase):
         today = time.localtime()[:3]
         records = []
         with open(self.events, 'rb') as fp:
-            self.assertNotEqual(fp.read(1), b'\x80')
+            self.assertEqual(fp.read(2), b'\x80\x04')
             fp.seek(0)
             while True:
                 try:
@@ -822,19 +1075,21 @@ class BounceEventsTest(QueueTestCase):
         self.assertEqual(self.r._nextaction, 0)
 
     def write_events(self, *records):
+        from Mailman import Storage
         with open(self.events, 'wb') as fp:
             for rec in records:
                 if isinstance(rec, bytes):
                     fp.write(rec)
                 else:
-                    pickle.dump(rec, fp, 1)
+                    Storage.dump(rec, fp)
         self.r._bounce_events_fp = open(self.events, 'a+b')
         self.r._bouncecnt = len(records)
 
     def test_unreadable_event_after_a_good_one(self):
-        # See KNOWN-BUGS: "A corrupt bounce event repeats the previous one
-        # or stops the runner".  An event that raises ValueError is logged,
-        # and the previous event is registered again in its place.
+        # See KNOWN-BUGS: "A corrupt bounce event loses the events after
+        # it".  The event that cannot be read is logged and ends the
+        # reading: the event before it is registered, the one after it
+        # is lost with the file.
         today = time.localtime()[:3]
         msg = self.message()
         self.write_events(('u', A, today, msg), b"S'broken\n",
@@ -847,27 +1102,50 @@ class BounceEventsTest(QueueTestCase):
             return orig(mlist, addr, msg, *args, **kws)
         self.patch(self.MailList.MailList, 'registerBounce', register)
         self.r._register_bounces()
-        self.assertIn(u'Error reading bounce events: insecure string pickle',
+        self.assertIn(u'Error reading bounce events: cannot read the pickle',
                       self.log('bounce'))
-        self.assertEqual(sorted(calls), [('u', A), ('u', A), ('v', C)])
+        self.assertEqual(calls, [('u', A)])
         self.assertEqual(self.info('u', A), (1.0, today))
-        self.assertEqual(self.info('v', C), (1.0, today))
+        self.assertEqual(self.info('v', C), None)
+        self.assertFalse(os.path.exists(self.events))
+
+    def test_events_of_python2_are_registered(self):
+        # A runner of Python 2 left its events behind; they are read
+        # together with those appended since.
+        self.list_with('test', A)
+        shutil.copy(os.path.join(env.SRC, 'tests', 'fixtures', 'py2',
+                                 'bounce-events.pck'), self.events)
+        self.r._queue_bounces('u', [B], self.message())
+        seen = []
+        orig = self.MailList.MailList.registerBounce
+
+        def register(mlist, addr, msg, *args, **kws):
+            seen.append((mlist.internal_name(), addr, msg['message-id'],
+                         kws['day']))
+            return orig(mlist, addr, msg, *args, **kws)
+        self.patch(self.MailList.MailList, 'registerBounce', register)
+        self.r._register_bounces()
+        self.assertEqual(sorted(seen), [
+            ('test', A, '<py2-qfile@example.com>', (2026, 11, 25)),
+            ('u', B, '<q1@example.com>', time.localtime()[:3])])
+        self.assertEqual(self.info('test', A), (1.0, (2026, 11, 25)))
         self.assertFalse(os.path.exists(self.events))
 
     def test_unreadable_first_event_stops_the_registration(self):
-        # See KNOWN-BUGS: the first event cannot be read, and there is no
-        # previous event to repeat.
+        # See KNOWN-BUGS: the first event cannot be read, so none is
+        # registered, and the file is removed.
         today = time.localtime()[:3]
         self.write_events(b"S'broken\n", ('u', A, today, self.message()))
-        self.assertRaises(UnboundLocalError, self.r._register_bounces)
+        self.r._register_bounces()
+        self.assertIn(u'Error reading bounce events: ', self.log('bounce'))
         self.assertEqual(self.info('u', A), None)
-        self.assertTrue(os.path.exists(self.events))
-        self.r._bounce_events_fp.close()
+        self.assertFalse(os.path.exists(self.events))
+        self.assertEqual(self.r._bouncecnt, 0)
 
     @unittest.expectedFailure
     def test_unreadable_event_is_skipped(self):
-        # See KNOWN-BUGS: "A corrupt bounce event repeats the previous one
-        # or stops the runner".
+        # See KNOWN-BUGS: "A corrupt bounce event loses the events after
+        # it".
         today = time.localtime()[:3]
         self.write_events(b"S'broken\n", ('u', A, today, self.message()))
         try:

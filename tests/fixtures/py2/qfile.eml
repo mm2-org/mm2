@@ -1,0 +1,11 @@
+From a@example.com  Wed Nov 25 12:00:00 2026
+From: a@example.com
+To: test@localhost.localdomain
+Subject: Grüße aus der Warteschlange
+Message-ID: <py2-qfile@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
+
+From the queue of Python 2.
+8-bit: יט

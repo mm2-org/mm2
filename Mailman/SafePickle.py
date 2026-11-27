@@ -50,6 +50,7 @@ raise TypeError for a value of a type the readers refuse.
 """
 
 import codecs
+import email.errors
 import inspect
 import io
 import pickle
@@ -102,8 +103,20 @@ def _email_classes():
                    'MultipartInvariantViolationDefect'):
         names.append(('email.Errors', defect))
         names.append(('email.errors', defect))
-    return names
+    return names + sorted(_DEFECT_CLASSES)
 
+
+# The defects Python 3's parser notes in a message.  They are
+# exceptions, which pickle writes as the class called with its
+# arguments.
+_DEFECT_CLASSES = frozenset(
+    ('email.errors', n) for n, c in vars(email.errors).items()
+    if isinstance(c, type) and issubclass(c, email.errors.MessageDefect))
+
+# The policies of the messages that are read: Mailman's own and that of
+# the email package's parser.
+_POLICY_CLASSES = frozenset([('Mailman.Message', 'MailmanPolicy'),
+                             ('email._policybase', 'Compat32')])
 
 # The (module, name) of every class whose instances may be read: in
 # Python 2 all classic classes without __getinitargs__, pickled as the
@@ -120,7 +133,7 @@ WHITELIST = frozenset([
     ('Mailman.Message', 'OwnerNotification'),
     # archive databases
     ('Mailman.Archiver.HyperArch', 'Article'),
-] + _email_classes())
+] + _email_classes()) | _POLICY_CLASSES
 
 
 
@@ -191,10 +204,11 @@ class _Global(type):
     # find_class's stand-in for a whitelisted class.  INST, OBJ and
     # REDUCE call it; NEWOBJ, which Python 3 writes from protocol 2 on,
     # wants a type and calls its __new__.  Either way an Instance comes
-    # out, and no class of Mailman's data takes arguments.
+    # out, and no class of Mailman's data takes arguments but the
+    # defects of a message, which are dropped with them.
 
     def __call__(cls, *args):
-        if args:
+        if args and (cls._module, cls._name) not in _DEFECT_CLASSES:
             raise pickle.UnpicklingError(
                 '%s.%s called with arguments' % (cls._module, cls._name))
         return Instance(cls._module, cls._name, {})

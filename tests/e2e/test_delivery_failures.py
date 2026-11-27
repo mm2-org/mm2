@@ -25,6 +25,7 @@ import ast
 import io
 import os
 import re
+import shutil
 import socket
 import time
 
@@ -349,6 +350,31 @@ class ShuntTest(DeliveryBase):
         msgs = self.delivered()
         self.assertEqual([[A, B]], self.envelopes())
         self.assert_delivered_golden('delivery_unshunted', msgs[0])
+
+    def test_unshunt_of_an_entry_of_python2(self):
+        # An entry that Mailman 2.1 left in the shunt queue under Python
+        # 2 (tests/fixtures/py2/qfile.pck: the message object and the
+        # metadata, pickled by cPickle) is delivered after the upgrade.
+        # Decorate encodes the ISO-8859-1 body it adds the footer to as
+        # quoted-printable, as it did in 2.1.39.
+        self.allow_shunt = self.allow_errors = False
+        name = '1764072000.5+%s.pck' % ('6' * 40)
+        if not os.path.isdir(self.qpath('shunt', '')):
+            os.makedirs(self.qpath('shunt', ''))
+        shutil.copy(os.path.join(env.SRC, 'tests', 'fixtures', 'py2',
+                                 'qfile.pck'), self.qpath('shunt', name))
+        res = self.run_bin('unshunt')
+        self.assert_ok(res)
+        self.assertEqual('', res.out + res.err)
+        self.assert_queues_empty('shunt')
+        self.assertEqual(1, len(self.queue('in')))
+        self.drain()
+        self.assertEqual([[A, B]], self.envelopes())
+        data = self.delivered()[0].data
+        self.assertIn(b'Message-ID: <py2-qfile@example.com>', data)
+        self.assertIn(b'Gr\xfc\xdfe aus der Warteschlange', data)
+        self.assertIn(b'the queue of Python 2.', data)
+        self.assertIn(b'8-bit: =E9=E8', data)
 
     def test_unshunt_from_another_directory(self):
         self.shunt_message()

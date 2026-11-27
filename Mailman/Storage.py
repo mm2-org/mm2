@@ -17,11 +17,12 @@
 
 """Read and write Mailman's data files.
 
-Mailman works with native values: every string is a str.  load_config()
-and load_pending() read a file through the raw readers and convert it:
-bytes are decoded by the rule of their place, str is left alone, so
-converting what was already converted changes nothing and one path
-reads the files of Python 2 and those written by dump().
+Mailman works with native values: every string is a str.  load_config(),
+load_pending(), load_queue_entry() and load_bounce_events() read a file
+through the raw readers and convert it: bytes are decoded by the rule of
+their place, str is left alone, so converting what was already converted
+changes nothing and one path reads the files of Python 2 and those
+written by dump().
 
 The raw readers, dump() and dumps() are those of Mailman.SafePickle;
 message_from_raw() is that of Mailman.StoredMessage.
@@ -36,14 +37,17 @@ from Mailman.SafePickle import (
     MAX_DEPTH, MAX_INT_BITS, PROTOCOL, WHITELIST, CorruptDataError, Instance,
     _short, dump, dumps, load_marshal, load_pickle, load_pickles,
     loads_marshal, loads_pickle)
-from Mailman.StoredMessage import _is_message, message_from_raw
+from Mailman.StoredMessage import (
+    _HEADER_CLASSES, _Py2Header, _is_message, _py3_header, _text,
+    message_from_raw)
 
 __all__ = [
     'CorruptDataError', 'Instance', 'MAX_DEPTH', 'MAX_INT_BITS',
     'CONFIG_SCHEMA', 'PROTOCOL', 'WHITELIST', 'config_charset', 'dump',
-    'dumps', 'load_config', 'load_marshal', 'load_pending',
-    'load_pending_subscriptions', 'load_pickle', 'load_pickles',
-    'loads_marshal', 'loads_pickle', 'message_from_raw',
+    'dumps', 'load_bounce_events', 'load_config', 'load_marshal',
+    'load_pending', 'load_pending_subscriptions', 'load_pickle',
+    'load_pickles', 'load_queue_entry', 'loads_marshal', 'loads_pickle',
+    'message_from_raw', 'queue_metadata_from_raw',
 ]
 
 
@@ -491,3 +495,99 @@ def load_pending_subscriptions(fp):
     decoder = _Decoder('ascii', ())
     decoder.where = 'pending_subscriptions.db'
     return decoder.items(raw, _ASCII, _ASCII, 1)
+
+
+# =====================================================================
+# Queue files: queue entries and bounce events
+#
+# A queue entry holds two pickles: the message, as its text or as the
+# message object, then a dict of metadata.  The metadata of Python 2
+# hold byte strings, and no list is at hand whose charset could say
+# what they mean: they are ASCII, other bytes becoming surrogate
+# escapes.
+#
+# Bounce events are a stream of pickled (listname, address, (year,
+# month, day), message) tuples.
+
+
+
+class _QueueDecoder(_Decoder):
+    # CookHeaders puts Header objects into the metadata (origsubj,
+    # stripped_subject, add_header).  One pickled by Python 3 is
+    # rebuilt; one pickled by Python 2 becomes the text str() gave of
+    # it there, which the readers of those keys take as well and which
+    # Python 3's Header would fold otherwise.
+
+    def decode(self, raw, ascii, depth=0):
+        if type(raw) is not Instance or (
+                (raw.module, raw.name) not in _HEADER_CLASSES):
+            return super().decode(raw, ascii, depth)
+        key = (id(raw), ascii)
+        if key not in self.memo:
+            if type(raw.state) is dict and '_headerlen' in raw.state:
+                value = _py3_header(raw)
+            else:
+                value = _Py2Header.from_state(raw).encode().decode(
+                    'ascii', 'surrogateescape')
+            self.memo[key] = value, False
+        return self.memo[key][0]
+
+
+
+def queue_metadata_from_raw(raw):
+    """Return the metadata dict of a queue entry for its raw form (the
+    second pickle of the entry, or a pre-2.1.5 .db file) as native
+    values: byte strings as ASCII text with surrogate escapes, str as it
+    is.  Raises CorruptDataError.
+    """
+    if type(raw) is not dict:
+        raise CorruptDataError('queue metadata %s is not a dict'
+                               % _short(raw))
+    decoder = _QueueDecoder('ascii', ())
+    decoder.where = 'queue metadata'
+    return decoder.items(raw, _ASCII, _ASCII, 1)
+
+
+
+def load_queue_entry(fp):
+    """Read a queue entry from the binary file fp: return (msg, data),
+    a Mailman.Message.Message and the metadata as native values.
+
+    Entries written by Python 2 are read as well as those written with
+    dump().  fp is left after the second pickle.  Raises
+    CorruptDataError, also for an entry without metadata (pre-2.1.5 .pck
+    files).
+    """
+    rawmsg = load_pickle(fp)
+    data = queue_metadata_from_raw(load_pickle(fp))
+    if type(rawmsg) is str:
+        # Python 3's pickle of str(msg), as mailman2-python3 queues
+        # text: the bytes that were not UTF-8 are surrogate escapes.
+        try:
+            rawmsg = rawmsg.encode('utf-8', 'surrogateescape')
+        except UnicodeEncodeError as e:
+            raise CorruptDataError('message text: %s' % e) from e
+    return message_from_raw(rawmsg), data
+
+
+
+def load_bounce_events(fp):
+    """Read the rest of the binary file fp now and return an iterator
+    over the bounce events in it, each (listname, address, (year, month,
+    day), msg), written by Python 2 or with dump().
+
+    The iterator raises CorruptDataError at an event that cannot be
+    read; the events after it cannot be found.
+    """
+    return map(_bounce_event, load_pickles(fp))
+
+
+
+def _bounce_event(raw):
+    if type(raw) is not tuple or len(raw) != 4:
+        raise CorruptDataError('bounce event %s' % _short(raw))
+    listname, addr, day, msg = raw
+    if (type(day) is not tuple or len(day) != 3
+            or [type(x) for x in day] != [int] * 3):
+        raise CorruptDataError('bounce event day %s' % _short(day))
+    return _text(listname), _text(addr), day, message_from_raw(msg)

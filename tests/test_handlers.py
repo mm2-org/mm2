@@ -136,7 +136,7 @@ From: aperson@dom.ain
         # Check the .db file
         eq(qdata.get('listname'), '_xtest')
         eq(qdata.get('recips'), ['aperson@dom.ain'])
-        eq(qdata.get('version'), 3)
+        eq(qdata.get('version'), 4)
         # Check the .pck
         eq(str(str(qmsg['subject'])), '_xtest post acknowledgement')
         eq(qmsg['to'], 'aperson@dom.ain')
@@ -176,7 +176,7 @@ Subject: Wish you were here
         # Check the .db file
         eq(qdata.get('listname'), '_xtest')
         eq(qdata.get('recips'), ['aperson@dom.ain'])
-        eq(qdata.get('version'), 3)
+        eq(qdata.get('version'), 4)
         # Check the .pck
         eq(str(qmsg['subject']), '_xtest post acknowledgement')
         eq(qmsg['to'], 'aperson@dom.ain')
@@ -1973,7 +1973,7 @@ It rocks!
         msg2, data = self._sb.dequeue(files[0])
         eq(len(data), 3)
         eq(data['_parsemsg'], False)
-        eq(data['version'], 3)
+        eq(data['version'], 4)
         # Clock skew makes this unreliable
         #self.assertTrue(data['received_time'] <= time.time())
         eq(msg.as_string(unixfrom=0), msg2.as_string(unixfrom=0))
@@ -2089,7 +2089,7 @@ It rocks!
         self.assertTrue(len(data) >= 6 and len(data) <= 7)
         eq(data['foo'], 1)
         eq(data['bar'], 2)
-        eq(data['version'], 3)
+        eq(data['version'], 4)
         eq(data['listname'], '_xtest')
         eq(data['_parsemsg'], False)
         # Can't test verp. presence/value depend on mm_cfg.py
@@ -2140,7 +2140,7 @@ Mailman rocks!
         eq(len(files), 1)
         msg2, data = self._sb.dequeue(files[0])
         eq(msg.as_string(unixfrom=0), msg2.as_string(unixfrom=0))
-        eq(data['version'], 3)
+        eq(data['version'], 4)
         eq(data['listname'], '_xtest')
         # Clock skew makes this unreliable
         #self.assertTrue(data['received_time'] <= time.time())
