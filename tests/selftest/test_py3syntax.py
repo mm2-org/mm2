@@ -77,8 +77,14 @@ class Py3SyntaxTest(unittest.TestCase):
         self.assertIn('Mailman/gone.py', py3syntax.check(
             self.root, ['Mailman/a.py', 'Mailman/gone.py'])[0])
 
-    def test_syntax_warning_is_not_a_failure(self):
-        write(self.root, 'Mailman/w.py', u"x = '\\d'\n")
+    def test_invalid_escape_sequence_is_reported(self):
+        write(self.root, 'Mailman/w.py', u"x = '\\s'\n")
+        self.assertIn('invalid escape sequence',
+                      py3syntax.unparsed(self.root)['Mailman/w.py'])
+
+    def test_valid_escapes_are_not_reported(self):
+        write(self.root, 'Mailman/w.py',
+              u"x = r'\\s' + '\\\\s' + '\\n' + b'\\xA0'\n")
         self.assertNotIn('Mailman/w.py', py3syntax.unparsed(self.root))
 
     def test_update_keeps_comment_above_listed_entry(self):
