@@ -94,6 +94,33 @@ class Py3SyntaxTest(unittest.TestCase):
             py3syntax.render_list(new, {'Mailman/a.py': 'x'}),
             py3syntax.HEADER + '# kept\n# for a reason\nMailman/a.py\n')
 
+    def reported(self, text):
+        write(self.root, 'Mailman/n.py', text)
+        return py3syntax.unparsed(self.root).get('Mailman/n.py')
+
+    def test_python2_except_with_tuple_target_is_reported(self):
+        self.assertIsNotNone(self.reported(
+            u"try:\n    pass\nexcept IOError, (code, msg):\n"
+            u"    pass\n"))
+
+    def test_except_with_tuple_of_classes_is_not_reported(self):
+        self.assertIsNone(self.reported(
+            u"try:\n    pass\nexcept (A, B):\n    pass\n"))
+
+    def test_print_chevron_statements_are_reported(self):
+        for text in (u"print >>fp, 'x'\n", u"print >>fp, 'x', 'y'\n",
+                     u"print >>fp\n"):
+            self.assertEqual(self.reported(text),
+                             'line 1: print statement', text)
+
+    def test_bare_print_statement_is_reported(self):
+        self.assertEqual(self.reported(u"x = 1\nprint\n"),
+                         'line 2: print statement')
+
+    def test_print_calls_and_names_are_not_reported(self):
+        self.assertIsNone(self.reported(u"print('x', file=fp)\n"))
+        self.assertIsNone(self.reported(u"x = print\n"))
+
     def test_update_creates_a_missing_list_file(self):
         os.makedirs(os.path.join(self.root, 'tests', 'tools'))
         shutil.copy(os.path.join(TOOLS, 'py3syntax.py'),

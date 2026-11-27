@@ -204,6 +204,17 @@ misc and contrib, and the other files there that start with a Python
 shebang or a "-*- python -*-" line.  The .in templates are compiled as
 they are, with their @VAR@ left in place.
 
+A source counts as not parsing when compile() of the Python that runs the
+check rejects it, or when ast.parse(feature_version=(3, 10)) does.  3.10
+is the oldest Python 3 supported, and a newer Python accepts things it
+rejects (3.14 takes "except A, B:" without parentheses, so a leftover
+Python 2 "except X, e:" would pass).  feature_version only approximates
+the older grammar, so this is a stand-in until a real 3.10 interpreter
+runs the check.  A Python 2 print statement that happens to parse on
+Python 3 ("print >>fp, x", a bare "print") is reported too, with the
+message "print statement".  Neither the compile nor the print test can
+see a difference in behaviour at run time.
+
 tests/PY3-UNPARSED lists the sources that do not parse yet, one path per
 line.  The list may only shrink: the suite fails for a source that does
 not parse and is not listed, and for a listed source that parses or no
@@ -215,8 +226,10 @@ and check that lines were only removed:
 
 A source that stays listed is a deliberate exception, and
 the "#" lines directly above its entry give the reason; --update keeps
-them.  Today that is scripts/driver, whose print statements cannot be
-written as print() calls with the same output on Python 2.
+them.  Today there are two: scripts/driver, whose print statements
+cannot be written as print() calls with the same output on Python 2, and
+bin/config_list, which keeps its print statements because execfile()
+passes the caller's __future__ flags on to the file given with -i.
 
 The tool also takes --list-sources (print the sources, one per line) and
 --verbose (print every source that does not parse, with its error).
