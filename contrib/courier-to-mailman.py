@@ -1,4 +1,6 @@
 #! /usr/bin/python
+#
+# Copyright (C) 2026 The mm2 developers.
 
 # Configuration variables - Change these for your site if necessary.
 #

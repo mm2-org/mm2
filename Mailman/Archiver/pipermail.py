@@ -1,4 +1,6 @@
 #! /usr/bin/env python
+#
+# Copyright (C) 2026 The mm2 developers.
 
 from __future__ import nested_scopes
 from __future__ import print_function

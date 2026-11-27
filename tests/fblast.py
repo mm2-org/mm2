@@ -1,4 +1,6 @@
 #! /usr/bin/env python
+#
+# Copyright (C) 2026 The mm2 developers.
 """Throw email at Mailman as fast as you can.
 
 This is not a unit test, it's a functional test, so you can't run it within

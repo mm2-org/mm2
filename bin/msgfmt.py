@@ -1,6 +1,8 @@
 #! /usr/bin/env python
 # -*- coding: iso-8859-1 -*-
 # Written by Martin v. Löwis <loewis@informatik.hu-berlin.de>
+#
+# Copyright (C) 2026 The mm2 developers.
 
 """Generate binary message catalog from textual translation description.
 

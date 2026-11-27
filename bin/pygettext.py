@@ -3,6 +3,8 @@
 #
 # Minimally patched to make it even more xgettext compatible 
 # by Peter Funk <pf@artcom-gmbh.de>
+#
+# Copyright (C) 2026 The mm2 developers.
 
 """pygettext -- Python equivalent of xgettext(1)
 
