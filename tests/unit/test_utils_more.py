@@ -101,6 +101,34 @@ class SmallHelpersTest(UtilsCase):
 
 
 
+class QuoteTest(UtilsCase):
+    # The values of Python 2's urllib.quote and quote_plus for the same
+    # bytes: `~' is quoted as %7E.
+    TEXT = u'a~b c/d+e@f\xe9'
+
+    def test_quote(self):
+        quote = self.Utils.quote
+        self.assertEqual(quote(self.TEXT), 'a%7Eb%20c/d%2Be%40f%C3%A9')
+        self.assertEqual(quote(self.TEXT, safe=''),
+                         'a%7Eb%20c%2Fd%2Be%40f%C3%A9')
+        self.assertEqual(quote(self.TEXT, encoding='iso-8859-1'),
+                         'a%7Eb%20c/d%2Be%40f%E9')
+
+    def test_quote_plus(self):
+        quote_plus = self.Utils.quote_plus
+        self.assertEqual(quote_plus(self.TEXT), 'a%7Eb+c%2Fd%2Be%40f%C3%A9')
+        self.assertEqual(quote_plus(self.TEXT, encoding='iso-8859-1'),
+                         'a%7Eb+c%2Fd%2Be%40f%E9')
+
+    def test_urlencode_with_quote_plus(self):
+        from urllib.parse import urlencode
+        self.assertEqual(
+            urlencode([('response', 'x~y z'), ('remoteip', '1.2.3.4')],
+                      quote_via=self.Utils.quote_plus),
+            'response=x%7Ey+z&remoteip=1.2.3.4')
+
+
+
 class RequestTest(UtilsCase):
     def test_request_uri_from_request_uri(self):
         self.setenv('REQUEST_URI', '/mailman/admin/test/<x>')

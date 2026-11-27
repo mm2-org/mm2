@@ -28,7 +28,7 @@ import email
 import email.errors
 import email.iterators
 import time
-from urllib import quote_plus, unquote_plus
+from urllib.parse import parse_qs, unquote_plus
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -201,13 +201,13 @@ def main():
     if envar:
         # POST methods, even if their actions have a query string, don't get
         # put into FieldStorage's keys :-(
-        qs = cgi.parse_qs(envar).get('sender')
+        qs = parse_qs(envar, errors='surrogateescape').get('sender')
         if qs and type(qs) == list:
             sender = qs[0]
-        qs = cgi.parse_qs(envar).get('msgid')
+        qs = parse_qs(envar, errors='surrogateescape').get('msgid')
         if qs and type(qs) == list:
             msgid = qs[0]
-        qs = cgi.parse_qs(envar).get('details')
+        qs = parse_qs(envar, errors='surrogateescape').get('details')
         if qs and type(qs) == list:
             details = qs[0]
 
@@ -502,7 +502,7 @@ def show_helds_overview(mlist, form, ssort=SSENDER):
     skeys = sorted(byskey.keys())
     for skey in skeys:
         sender = skey[1]
-        qsender = quote_plus(sender)
+        qsender = Utils.quote_plus(sender, errors='surrogateescape')
         esender = Utils.websafe(sender)
         senderurl = admindburl + '?sender=' + qsender
         # The encompassing sender table
@@ -812,7 +812,7 @@ def process_form(mlist, doc, cgidata):
             if k.startswith(prefix):
                 action = k[:len(prefix)-1]
                 qsender = k[len(prefix):]
-                sender = unquote_plus(qsender)
+                sender = unquote_plus(qsender, errors='surrogateescape')
                 value = cgidata.getfirst(k)
                 senderactions.setdefault(sender, {})[action] = value
                 for id in cgidata.getlist(qsender):

@@ -34,8 +34,9 @@ import time
 import errno
 import base64
 import random
-import urllib2
-import urlparse
+import urllib.error
+import urllib.parse
+import urllib.request
 import htmlentitydefs
 import email.header
 import email.iterators
@@ -309,6 +310,24 @@ def GetRequestMethod():
 
 
 
+# urllib.parse.quote() leaves `~' alone, where Python 2 quoted it as %7E;
+# keep the URLs, field names and cookie keys browsers may still send back.
+def quote(s, safe='/', encoding=None, errors=None):
+    """urllib.parse.quote(), with `~' as %7E.
+
+    Text that may hold surrogate escapes needs errors='surrogateescape'.
+    """
+    return urllib.parse.quote(s, safe, encoding, errors).replace('~', '%7E')
+
+
+
+def quote_plus(s, safe='', encoding=None, errors=None):
+    """urllib.parse.quote_plus(), with `~' as %7E."""
+    return urllib.parse.quote_plus(s, safe, encoding, errors).replace(
+        '~', '%7E')
+
+
+
 def ScriptURL(target, web_page_url=None, absolute=False):
     """target - scriptname only, nothing extra
     web_page_url - the list's configvar of the same name
@@ -322,7 +341,7 @@ def ScriptURL(target, web_page_url=None, absolute=False):
     if fullpath is None:
         fullpath = os.environ.get('SCRIPT_NAME', '') + \
                    os.environ.get('PATH_INFO', '')
-    baseurl = urlparse.urlparse(web_page_url)[2]
+    baseurl = urllib.parse.urlparse(web_page_url)[2]
     if not absolute and fullpath.startswith(baseurl):
         # Use relative addressing
         fullpath = fullpath[len(baseurl):]
@@ -787,7 +806,7 @@ def get_domain():
         # See the note in Defaults.py concerning DEFAULT_URL
         # vs. DEFAULT_URL_HOST.
         hostname = ((mm_cfg.DEFAULT_URL
-                     and urlparse.urlparse(mm_cfg.DEFAULT_URL)[1])
+                     and urllib.parse.urlparse(mm_cfg.DEFAULT_URL)[1])
                      or mm_cfg.DEFAULT_URL_HOST)
         return hostname.lower()
 
@@ -1220,8 +1239,8 @@ def get_suffixes(url):
     if not url:
         return
     try:
-        d = urllib2.urlopen(url)
-    except urllib2.URLError as e:
+        d = urllib.request.urlopen(url)
+    except urllib.error.URLError as e:
         syslog('error',
                'Unable to retrieve data from %s: %s',
                url, e)

@@ -24,7 +24,7 @@ import sys
 import os
 import cgi
 import signal
-import urllib
+import urllib.parse
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -198,7 +198,8 @@ def main():
     # Avoid cross-site scripting attacks
     if set(params) - set(safe_params):
         csrf_checked = csrf_check(mlist, cgidata.getfirst('csrf_token'),
-                                  Utils.UnobscureEmail(urllib.unquote(user)))
+                                  Utils.UnobscureEmail(urllib.parse.unquote(
+                                      user, errors='surrogateescape')))
     else:
         csrf_checked = True
     # if password is present, void cookie to force password authentication.
@@ -345,13 +346,19 @@ def main():
     elif os.environ.get('QUERY_STRING'):
         # POST methods, even if their actions have a query string, don't get
         # put into FieldStorage's keys :-(
-        qs = cgi.parse_qs(os.environ['QUERY_STRING']).get('VARHELP')
+        qs = urllib.parse.parse_qs(
+            os.environ['QUERY_STRING'],
+            encoding=Utils.GetCharSet(mlist.preferred_language),
+            errors='surrogateescape').get('VARHELP')
         if qs and type(qs) == list:
             varhelp = qs[0]
     if varhelp:
         # Sanitize the topic name.
         while '%' in varhelp:
-            varhelp = urllib.unquote_plus(varhelp)
+            varhelp = urllib.parse.unquote_plus(
+                varhelp,
+                encoding=Utils.GetCharSet(mlist.preferred_language),
+                errors='surrogateescape')
         varhelp = re.sub('<.*', '', varhelp)
         topic_details(mlist, doc, user, cpuser, userlang, varhelp)
         return
@@ -698,7 +705,11 @@ address.  Upon confirmation, any other mailing list containing the address
                 # Assume it was a bare string, so listify it
                 topicnames = [topicnames]
             # unquote the topic names
-            topicnames = [urllib.unquote_plus(n) for n in topicnames]
+            charset = Utils.GetCharSet(mlist.preferred_language)
+            topicnames = [urllib.parse.unquote_plus(
+                              n, encoding=charset,
+                              errors='surrogateescape')
+                          for n in topicnames]
 
         # The standard sigterm handler (see above)
         def sigterm_handler(signum, frame, mlist=mlist):
@@ -923,7 +934,9 @@ def options_page(mlist, doc, user, cpuser, userlang, message=''):
         for name, pattern, description, emptyflag in mlist.topics:
             if emptyflag:
                 continue
-            quotedname = urllib.quote_plus(name)
+            quotedname = Utils.quote_plus(
+                name, encoding=Utils.GetCharSet(mlist.preferred_language),
+                errors='surrogateescape')
             details = Link(mlist.GetScriptURL('options') +
                            '/%s/?VARHELP=%s' % (user, quotedname),
                            ' (Details)')
@@ -1134,7 +1147,10 @@ def topic_details(mlist, doc, user, cpuser, userlang, varhelp):
     name = None
     topicname = _('<missing>')
     if len(reflist) == 1:
-        topicname = urllib.unquote_plus(reflist[0])
+        topicname = urllib.parse.unquote_plus(
+            reflist[0],
+            encoding=Utils.GetCharSet(mlist.preferred_language),
+            errors='surrogateescape')
         for name, pattern, description, emptyflag in mlist.topics:
             if name == topicname:
                 break
