@@ -95,6 +95,7 @@ from Mailman import Errors
 from Mailman import Message
 from Mailman import MailList
 from Mailman import MemberAdaptor
+from Mailman import Storage
 from Mailman.UserDesc import UserDesc
 
 _ = i18n._
@@ -115,14 +116,18 @@ def usage(status, msg=''):
 
 
 def readfile(filename):
+    # The lines are kept as the bytes read, those outside ASCII as
+    # surrogate escapes: an address is bytes, and what else a line holds
+    # is text in the charset of the list, which is not open yet.
     if filename == '-':
-        fp = sys.stdin
+        fp = sys.stdin.buffer
         closep = 0
     else:
-        fp = open(filename)
+        fp = open(filename, 'rb')
         closep = 1
     # strip all the lines of whitespace and discard blank lines
-    lines = list(filter(None, [line.strip() for line in fp.readlines()]))
+    lines = list(filter(None, [line.strip().decode('ascii', 'surrogateescape')
+                               for line in fp.readlines()]))
     if closep:
         fp.close()
     return lines
@@ -130,27 +135,44 @@ def readfile(filename):
 
 
 def readmsgfile(filename):
-    lines = open(filename).read()
-    return lines
+    with open(filename, 'rb') as fp:
+        return fp.read().decode('ascii', 'surrogateescape')
 
 
 
 class Tee:
-    def __init__(self, outfp):
+    def __init__(self, outfp, charset):
         self.__outfp = outfp
+        self.__charset = charset
 
     def write(self, msg):
-        sys.stdout.write(i18n.tolocale(msg))
+        # The terminal gets what 2.1.39 wrote to it: the bytes of the
+        # text in the charset of the list, converted for the locale by
+        # tolocale() (which leaves those of an English list as they are,
+        # so that a name shows as it was read from the file).
+        sys.stdout.flush()
+        sys.stdout.buffer.write(
+            i18n.tolocale(Utils.encode_text(msg, self.__charset)))
+        sys.stdout.buffer.flush()
         self.__outfp.write(msg)
 
 
 
+def list_text(mlist, s):
+    # The text that the bytes read are in the charset of the list.
+    return s.encode('ascii', 'surrogateescape').decode(
+        Storage.config_charset(mlist.preferred_language), 'surrogateescape')
+
+
 def addall(mlist, members, digest, ack, outfp, nomail, invite, invite_msg):
-    tee = Tee(outfp)
+    tee = Tee(outfp, Storage.config_charset(mlist.preferred_language))
     for member in members:
         userdesc = UserDesc()
         userdesc.fullname, userdesc.address = parseaddr(member)
+        userdesc.fullname = list_text(mlist, userdesc.fullname)
         userdesc.digest = digest
+        # For the report.
+        member = list_text(mlist, member)
 
         try:
             if invite:
@@ -284,7 +306,7 @@ def main():
 
         invite_msg = ''
         if invite_msg_file:
-            invite_msg = readmsgfile(invite_msg_file)
+            invite_msg = list_text(mlist, readmsgfile(invite_msg_file))
 
         if not dmembers and not nmembers:
             usage(0, C_('Nothing to do.'))

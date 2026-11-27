@@ -88,7 +88,7 @@ def usage(code, msg=''):
 def scanlists(options):
     cres = []
     for r in options.regexps:
-        cres.append(re.compile(r, re.IGNORECASE))
+        cres.append(re.compile(r, re.IGNORECASE | re.ASCII))
     #
     # dictionary of {address, (listname, ownerp)}
     matches = {}

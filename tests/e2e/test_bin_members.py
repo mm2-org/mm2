@@ -376,15 +376,16 @@ class AddMembersTest(MembersBase):
         res = self.run_bin('add_members', '-r', '/nonexistent/file', 'test')
         self.assertEqual(res.rc, 1)
         self.assertEqual(res.out, u'')
-        self.assertIn(u"IOError: [Errno 2] No such file or directory: "
-                      u"'/nonexistent/file'", res.err)
+        # Python 3 names the subclass of IOError (OSError) in the traceback.
+        self.assertIn(u"FileNotFoundError: [Errno 2] No such file or "
+                      u"directory: '/nonexistent/file'", res.err)
         self.assertEqual(self.members('test'), [])
         # The invite message file likewise.
         res = self.run_bin('add_members', '-i', '-m', '/nonexistent/msg',
                            '-r', self.write('a.txt', u'a@example.com\n'),
                            'test')
         self.assertEqual(res.rc, 1)
-        self.assertIn(u'IOError', res.err)
+        self.assertIn(u'FileNotFoundError', res.err)
         self.assertEqual(self.sent(), [])
 
     @unittest.expectedFailure
@@ -397,9 +398,9 @@ class AddMembersTest(MembersBase):
         self.assertNotIn(u'Traceback', res.err)
 
     def test_add_members_non_ascii(self):
-        # Names are stored as the bytes read, so a file must be in the
-        # list's charset; the notice and the messages are in the language
-        # of the list.
+        # Names are read as text in the list's charset, so a file must be
+        # in it; the notice and the messages are in the language of the
+        # list.
         self.create_list('de', owner=OWNER, language='de')
         self.create_list('test', owner=OWNER)
         latin1 = self.write('latin1.txt', u'Z\xf6e <zoe+tag@Example.COM>\n'
@@ -414,7 +415,8 @@ class AddMembersTest(MembersBase):
         self.assertEqual(self.member_lines('de', '-p'),
                          ['zoe+tag@example.com'])
         info = self.member_info('de', 'zoe+tag@example.com')
-        self.assertEqual(info['name_hex'], u'5af665')   # Z, o-umlaut, e
+        # Z, o-umlaut, e
+        self.assertEqual(info['name_hex'], u'5ac3b665')
         self.assertEqual(info['language'], 'de')
         msgs = self.sent()
         welcome = self.sent_to(msgs, 'zoe+tag@example.com')
@@ -430,7 +432,9 @@ class AddMembersTest(MembersBase):
         # The raw bytes: the notice is encoded in the list's charset.
         self.assertIn(b'Abonniert: Z=F6e <zoe+tag@Example.COM>',
                       notice[0].data)
-        # UTF-8 list: the name is stored as UTF-8 bytes.
+        # An English list reads ISO-8859-1: the name in UTF-8 is stored as
+        # the two characters that each of its non-ASCII ones makes there,
+        # and is printed as the bytes read.
         utf8 = self.write('utf8.txt', u'J\xfcrgen <j@example.com>\n')
         res = self.run_ok('add_members', '-r', utf8, '-w', 'n', '-a', 'n',
                           'test')
@@ -438,7 +442,7 @@ class AddMembersTest(MembersBase):
                          u'Subscribed: J\xfcrgen <j@example.com>\n'
                          .encode('utf-8'))
         self.assertEqual(self.member_info('test', 'j@example.com')['name_hex'],
-                         u'4ac3bc7267656e')
+                         u'4ac383c2bc7267656e')
 
     def test_non_ascii_output_in_the_c_locale(self):
         # The same notice with LC_ALL=C: characters outside ASCII become
@@ -783,15 +787,16 @@ You must fix the preceding invalid addresses first.
                           u'Zo\xeb <zoe@example.com>\n')
         res = self.run_ok('sync_members', '-w=no', '-g=no', '-f', path,
                           'test')
-        # Names are printed in the default encoding, ASCII: bytes that are
-        # not are shown as question marks (two for a UTF-8 character).
+        # Names are printed in ASCII: characters that are not are shown as
+        # question marks (two for a UTF-8 character, which an English
+        # list reads as ISO-8859-1).
         self.assertEqual(sorted(res.out_bytes.splitlines()), [
             b'Added  : Zo?? <zoe@example.com>',
             b'Removed: Bob B <b@example.com>',
             b'Removed: J??rgen <u@example.com>'])
         self.assertEqual(
             self.member_info('test', 'zoe@example.com')['name_hex'],
-            u'5a6fc3ab')   # Z o, e-diaeresis in UTF-8
+            u'5a6fc383c2ab')   # Z o, the two bytes of e-diaeresis
         self.assertEqual(self.members('test'), [A, 'zoe@example.com'])
 
     def test_sync_members_errors(self):
@@ -944,7 +949,8 @@ class FindMemberTest(MembersBase):
         res = self.run_bin('find_member', '[')
         self.assertEqual(res.rc, 1)
         self.assertEqual(res.out, u'')
-        self.assertIn(u'sre_constants.error', res.err)
+        # Python 3 names the exception re.error (re.PatternError from 3.13).
+        self.assertRegex(res.err, u'\nre\\.(error|PatternError): ')
 
     @unittest.expectedFailure
     def test_find_member_bad_regex_is_reported(self):
@@ -1091,10 +1097,9 @@ class ListMembersTest(MembersBase):
                          ['not an address', 'x@exa_mple.com'])
         self.assertEqual(self.member_lines('test', '--invalid', '-f'),
                          ['not an address', 'x@exa_mple.com'])
-        self.assertEqual(self.member_lines('test', '-u'),
-                         ['uni@example.com'])
-        self.assertEqual(self.member_lines('test', '--unicode'),
-                         ['uni@example.com'])
+        # (-u finds only what is not ASCII, see the next test)
+        self.assertEqual(self.member_lines('test', '-u'), [])
+        self.assertEqual(self.member_lines('test', '--unicode'), [])
         # They are listed as the others are, regular before digest.
         self.assertEqual(self.member_lines('test'), [
             'a@example.com', 'not an address', 'uni@example.com',
@@ -1130,11 +1135,42 @@ class ListMembersTest(MembersBase):
         res = self.run_bin('list_members', 'test')
         self.assertEqual(res.rc, 0)
 
+    def test_names_are_printed_in_ascii(self):
+        # One question mark per character outside ASCII, whatever the
+        # charset of the list, and one per byte that is no text in it.
+        # UTF-8
+        self.create_list('ru', owner=OWNER, language='ru')
+        # EUC-JP
+        self.create_list('ja', owner=OWNER, language='ja')
+        self.subscribe('ru', A, B, realnames={
+            A: u'\u0418\u0432\u0430\u043d', B: u'\u041e\u043b\u044f'})
+        self.subscribe('ja', A, realnames={A: u'\u65e5\u672c\u8a9e'},
+                       charset='euc-jp')
+        self.assert_ok(self.run_bin(
+            'add_members', '-r', '-', '-w', 'n', '-a', 'n', 'ja',
+            stdin=b'Caf\xe9 \xff <c@example.com>\n'))
+        self.assertEqual(self.run_ok('list_members', '-f', 'ru').out_bytes,
+                         b'???? <a@example.com>\n'
+                         b'??? <b@example.com>\n')
+        self.assertEqual(self.run_ok('list_members', '-f', 'ja').out_bytes,
+                         b'??? <a@example.com>\n'
+                         b'Caf? ? <c@example.com>\n')
+        # sync_members prints the names of the members it removes alike
+        # (after a label in the list's language).
+        path = self.write('empty.txt', u'c@example.com\n')
+        res = self.run_ok('sync_members', '-w=no', '-g=no', '-a=no',
+                          '-f', path, 'ru')
+        lines = res.out_bytes.splitlines()
+        self.assertEqual(len(lines), 3, lines)
+        for shown in (b' ???? <a@example.com>', b' ??? <b@example.com>'):
+            self.assertEqual(len([l for l in lines if l.endswith(shown)]), 1,
+                             lines)
+
     def test_list_members_non_ascii_names(self):
-        # --fullnames prints names in the default encoding (ASCII) with
-        # 'replace': the bytes stored in the list are shown as one question
-        # mark each, whatever the list's language and charset.
-        self.create_list('test', owner=OWNER)                  # UTF-8
+        # --fullnames prints names in ASCII: a character outside it is
+        # shown as a question mark, whatever the list's language and
+        # charset.  (An English list reads the UTF-8 name as ISO-8859-1.)
+        self.create_list('test', owner=OWNER)
         self.create_list('de', owner=OWNER, language='de')     # ISO-8859-1
         self.create_list('ja', owner=OWNER, language='ja')     # EUC-JP
         jm = u'J\xfcrgen M\xfcller'
@@ -1143,15 +1179,15 @@ class ListMembersTest(MembersBase):
         self.subscribe('ja', A, realnames={A: u'日本語'},
                        charset='euc-jp')
         self.assertEqual(self.member_info('test', A)['name_hex'],
-                         u'4ac3bc7267656e204dc3bc6c6c6572')
+                         u'4ac383c2bc7267656e204dc383c2bc6c6c6572')
         self.assertEqual(self.member_info('de', A)['name_hex'],
-                         u'4afc7267656e204dfc6c6c6572')
+                         u'4ac3bc7267656e204dc3bc6c6c6572')
         self.assertEqual(self.member_info('ja', A)['name_hex'],
-                         u'c6fccbdcb8ec')
+                         u'e697a5e69cace8aa9e')
         for listname, expected in (
                 ('test', b'J??rgen M??ller <a@example.com>\n'),
                 ('de', b'J?rgen M?ller <a@example.com>\n'),
-                ('ja', b'?????? <a@example.com>\n')):
+                ('ja', b'??? <a@example.com>\n')):
             res = self.run_ok('list_members', '-f', listname)
             self.assertEqual(res.out_bytes, expected, listname)
             out = os.path.join(self.tmpdir, listname + '.txt')
@@ -1353,6 +1389,16 @@ processing mailing list: other
 
 
 class PasswordToolsTest(MembersBase):
+    def test_change_pw_non_ascii_password(self):
+        # The password is the bytes typed (UTF-8 here), printed back as
+        # they are; the list's password is the digest of those bytes.
+        self.create_list('test', owner=OWNER)
+        res = self.run_ok('change_pw', '-q', '-l', 'test', '-p',
+                          u'geh\xebim')
+        self.assertEqual(res.out_bytes,
+                         b'New test password: geh\xc3\xabim\n')
+        self.assertTrue(self.list_password_ok('test', u'geh\xebim'))
+
     def make_lists(self):
         self.create_list('test', owner=OWNER)
         self.create_list('de', owner=OWNER, language='de')
@@ -1674,62 +1720,45 @@ class OwnersAdminsListsTest(MembersBase):
         self.create_list('de', owner=OWNER, language='de')
         self.create_list('longname', owner=OWNER)
         self.configure('test', description='x' * 100)
-        # Descriptions are bytes in the charset of the list, as the web
-        # interface stores them.
-        self.configure('de', description=b'Liste f\xfcr \xc4nderungen')
+        self.configure('de', description=u'Liste f\xfcr \xc4nderungen')
         self.configure('longname', real_name='Longname',
                        description='description of the list')
-        res = self.run_ok('list_lists')
-        lines = res.out_bytes.split(b'\n')
-        self.assertEqual(lines[0], b'4 matching mailing lists found:')
+        # The descriptions are written in the charset of the locale:
+        # under C.UTF-8 as under en_US.UTF-8, whose output Python
+        # encodes strictly.
+        expected = [
+            b'4 matching mailing lists found:',
+            b'          De - Liste f\xc3\xbcr \xc3\x84nderungen',
+            b'    Longname - description of the list',
+            b'     Mailman - [no description available]',
+            b'        Test - ' + b'x' * 69,
+            b'']
         # The real names take the width of the longest (8): the description
         # is cut to 77 - 8 characters, the one of a list without one is
         # '[no description available]'.
-        self.assertEqual(lines[1:5], [
-            b'          De - Liste f\xfcr \xc4nderungen',
-            b'    Longname - description of the list',
-            b'     Mailman - [no description available]',
-            b'        Test - ' + b'x' * 69])
-        self.assertEqual(lines[5:], [b''])
-        # The bytes are those of the list's charset, ISO-8859-1: nothing
-        # converts them for the terminal.
-        self.assertEqual(self.list_config('de')['description'],
-                         b'Liste f\xfcr \xc4nderungen')
-
-    def test_list_lists_unicode_description_is_listed(self):
-        self.create_list('de', owner=OWNER, language='de')
-        self.configure('de', description=u'Liste f\xfcr \xc4nderungen')
-        self.allow_errors = True
-        res = self.run_bin('list_lists')
-        self.assertEqual(res.rc, 0)
+        self.assertEqual(self.run_ok('list_lists').out_bytes.split(b'\n'),
+                         expected)
+        self.env['PYTHONIOENCODING'] = 'utf-8:strict'
+        self.assertEqual(self.run_ok('list_lists').out_bytes.split(b'\n'),
+                         expected)
+        # In an ISO-8859-1 locale (de_DE) they are its bytes.
+        self.env['PYTHONIOENCODING'] = 'iso-8859-1:strict'
+        self.assertEqual(
+            self.run_ok('list_lists').out_bytes.split(b'\n')[1],
+            b'          De - Liste f\xfcr \xc4nderungen')
 
     RU_WORD = u'\u0420\u0443\u0441\u0441\u043a\u0438\u0439'
 
-    def list_lists_in_latin1(self):
+    def test_list_lists_description_outside_the_locale(self):
         # A Russian description on an output whose charset (ISO-8859-1,
-        # as under a locale such as de_DE) cannot hold it.
+        # as under a locale such as de_DE) cannot hold it: one '?' for
+        # each character.  2.1.39 printed the stored bytes.
         self.create_list('ru', owner=OWNER, language='ru')
         self.configure('ru', description=self.RU_WORD)
-        self.env['PYTHONIOENCODING'] = 'iso-8859-1'
-        self.allow_errors = True
-        return self.run_bin('list_lists')
-
-    def test_list_lists_description_outside_the_locale_crashes(self):
-        # KNOWN-BUGS, 'list_lists crashes on a description that the
-        # locale cannot hold'.
-        res = self.list_lists_in_latin1()
-        self.assertEqual(res.rc, 1)
-        # The listing starts and ends where the Russian list should be.
-        self.assertIn(u'Mailman - ', res.out)
-        self.assertTrue(res.out.endswith(u'\n    '), res.out)
-        self.assertIn(u"UnicodeEncodeError: 'latin-1' codec", res.err)
-
-    @unittest.expectedFailure
-    def test_list_lists_description_outside_the_locale_is_listed(self):
-        # See KNOWN-BUGS, 'list_lists crashes on a description that the
-        # locale cannot hold'.
-        res = self.list_lists_in_latin1()
-        self.assertEqual(res.rc, 0)
+        self.env['PYTHONIOENCODING'] = 'iso-8859-1:strict'
+        res = self.run_ok('list_lists')
+        self.assertEqual(res.out_bytes.split(b'\n')[2],
+                         b'         Ru - ???????')
 
 
 
@@ -1854,12 +1883,13 @@ class CLocaleTest(MembersBase):
         self.assertEqual(res.out_bytes, b'J??rgen <a@example.com>\n')
 
     def test_list_lists_latin1_description_in_the_c_locale(self):
+        # Python writes UTF-8 in the C locale.
         self.create_list('de', owner=OWNER, language='de')
         self.configure('de', description=b'Liste f\xfcr \xc4nderungen')
         res = self.run_ok('list_lists')
         self.assertEqual(res.out_bytes, (
             b'2 matching mailing lists found:\n'
-            b'         De - Liste f\xfcr \xc4nderungen\n'
+            b'         De - Liste f\xc3\xbcr \xc3\x84nderungen\n'
             b'    Mailman - [no description available]\n'))
 
 
