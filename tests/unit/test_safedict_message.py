@@ -991,8 +991,8 @@ class OwnerNotificationTest(SendTest):
 
     def test_the_list_language_decides_the_charset(self):
         self.mlist.preferred_language = 'de'
-        msg = self.Message.OwnerNotification(self.mlist, JOERG_LATIN1,
-                                             JOERG_LATIN1)
+        msg = self.Message.OwnerNotification(self.mlist, JOERG_TEXT,
+                                             JOERG_TEXT)
         self.assertEqual(msg.get_content_charset(), 'iso-8859-1')
         self.assertEqual(self.subject(msg), '=?iso-8859-1?q?J=F6rg?=')
         self.assertEqual(msg.get_payload(), 'J=F6rg')
