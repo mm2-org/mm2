@@ -21,7 +21,6 @@ from __future__ import print_function
 
 import sys
 import os
-import cgi
 import time
 import signal
 import urllib.error
@@ -37,6 +36,7 @@ from Mailman import i18n
 from Mailman import Message
 from Mailman.UserDesc import UserDesc
 from Mailman.htmlformat import *
+from Mailman.Cgi.Form import FieldStorage
 from Mailman.Logging.Syslog import syslog
 
 SLASH = '/'
@@ -60,7 +60,7 @@ def main():
         print(doc.Format())
         return
 
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     try:
         mlist = MailList.MailList(listname, lock=0)
     except Errors.MMListError as e:
@@ -76,7 +76,7 @@ def main():
 
     # See if the form data has a preferred language set, in which case, use it
     # for the results.  If not, use the list's preferred language.
-    cgidata = cgi.FieldStorage()
+    cgidata = FieldStorage()
     try:
         language = cgidata.getfirst('language', '')
     except TypeError:
@@ -91,6 +91,7 @@ def main():
         language = mlist.preferred_language
     i18n.set_language(language)
     doc.set_language(language)
+    cgidata.set_charset(Utils.GetCharSet(language))
 
     # We need a signal handler to catch the SIGTERM that can come from Apache
     # when the user hits the browser's STOP button.  See the comment in
@@ -132,7 +133,7 @@ def process_form(mlist, doc, cgidata, lang):
 
     fullname = cgidata.getfirst('fullname', '')
     # Canonicalize the full name
-    fullname = Utils.canonstr(fullname, lang)
+    fullname = cgidata.canonstr(fullname, lang)
     # Who was doing the subscribing?
     remote = os.environ.get('HTTP_FORWARDED_FOR',
              os.environ.get('HTTP_X_FORWARDED_FOR',
@@ -257,6 +258,8 @@ moderator.  If confirmation is required, you will soon get a confirmation
 email which contains further instructions.""")
 
     try:
+        # The password is stored as the bytes the browser sent.
+        password = cgidata.stored(password)
         userdesc = UserDesc(email, fullname, password, digest, lang)
         mlist.AddMember(userdesc, remote)
         results = ''

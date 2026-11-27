@@ -305,7 +305,7 @@ class HTMLFormatter:
                 self.RestrictedListMessage(_('The subscribers list'),
                                            self.private_roster)
                               + _(" <p>Enter your ")
-                              + whom[:-1].lower()
+                              + Utils.lower_ascii(whom[:-1])
                               + _(" and password to visit"
                               "  the subscribers list: <p><center> ")
                               + whom
@@ -367,11 +367,14 @@ class HTMLFormatter:
         parts = re.split('(</?[Mm][Mm]-[^>]*>)', text)
         i = 1
         while i < len(parts):
-            tag = parts[i].lower()
+            tag = Utils.lower_ascii(parts[i])
             if tag in replacements:
                 repl = replacements[tag]
-                if isinstance(repl, type(u'')):
-                    repl = repl.encode(charset, 'replace')
+                # Characters the charset cannot hold become '?', as
+                # 2.1.39 showed them; surrogate escapes stay the bytes
+                # they stand for.
+                repl = Utils.encode_text(repl, charset).decode(
+                    charset, 'surrogateescape')
                 parts[i] = repl
             else:
                 parts[i] = ''
@@ -400,7 +403,9 @@ class HTMLFormatter:
             '<mm-list-description>' :
                 Utils.websafe(self.GetDescription(cset)),
             '<mm-list-info>' : 
-                '<!---->' + BR.join(self.info.split(NL)) + '<!---->',
+                '<!---->' + BR.join(Utils.page_text(
+                    self.info, self.preferred_language).split(NL))
+                + '<!---->',
             '<mm-form-end>'  : self.FormatFormEnd(),
             '<mm-archive>'   : self.FormatArchiveAnchor(),
             '</mm-archive>'  : '</a>',

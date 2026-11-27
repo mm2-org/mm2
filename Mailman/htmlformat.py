@@ -456,7 +456,8 @@ class InputObj:
         self.kws = kws
 
     def Format(self, indent=0):
-        charset = get_translation().charset() or 'us-ascii'
+        # Characters the charset of the page cannot hold become character
+        # references when the page is written out.
         output = ['<INPUT name="%s" type="%s" value="%s"' %
                   (self.name, self.type, self.value)]
         for item in self.kws.items():
@@ -464,10 +465,7 @@ class InputObj:
         if self.checked:
             output.append('CHECKED')
         output.append('>')
-        ret = SPACE.join(output)
-        if self.type == 'TEXT' and isinstance(ret, unicode):
-            ret = ret.encode(charset, 'xmlcharrefreplace')
-        return ret
+        return SPACE.join(output)
 
 
 class SubmitButton(InputObj):
@@ -507,7 +505,8 @@ class TextArea:
         self.readonly = readonly
 
     def Format(self, indent=0):
-        charset = get_translation().charset() or 'us-ascii'
+        # Characters the charset of the page cannot hold become character
+        # references when the page is written out.
         output = '<TEXTAREA NAME=%s' % self.name
         if self.rows:
             output += ' ROWS=%s' % self.rows
@@ -518,8 +517,6 @@ class TextArea:
         if self.readonly:
             output += ' READONLY'
         output += '>%s</TEXTAREA>' % self.text
-        if isinstance(output, unicode):
-            output = output.encode(charset, 'xmlcharrefreplace')
         return output
 
 class FileUpload(InputObj):

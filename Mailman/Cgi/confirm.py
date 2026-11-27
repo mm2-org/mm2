@@ -20,7 +20,6 @@
 from __future__ import print_function
 
 import signal
-import cgi
 import time
 
 from Mailman import mm_cfg
@@ -30,6 +29,7 @@ from Mailman import MailList
 from Mailman import Pending
 from Mailman.UserDesc import UserDesc
 from Mailman.htmlformat import *
+from Mailman.Cgi.Form import FieldStorage
 from Mailman.Logging.Syslog import syslog
 
 # Set up i18n
@@ -49,7 +49,7 @@ def main():
         print(doc.Format())
         return
 
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     try:
         mlist = MailList.MailList(listname, lock=0)
     except Errors.MMListError as e:
@@ -68,7 +68,7 @@ def main():
     doc.set_language(mlist.preferred_language)
 
     # Get the form data to see if this is a second-step confirmation
-    cgidata = cgi.FieldStorage(keep_blank_values=1)
+    cgidata = FieldStorage(keep_blank_values=1)
     try:
         cookie = cgidata.getfirst('cookie')
     except TypeError:
@@ -368,9 +368,13 @@ def subscription_confirm(mlist, doc, cookie, cgidata):
             # to confirm the same token simultaneously.  If they both succeed in
             # retrieving the data above, when the second gets here, the cookie
             # is gone and TypeError is thrown.  Catch it below.
+            # The name was typed on the prompt page, which is in the
+            # language of the request.
+            if Utils.IsLanguage(userdesc.language):
+                cgidata.set_charset(Utils.GetCharSet(userdesc.language))
             fullname = cgidata.getfirst('realname', None)
             if fullname is not None:
-                fullname = Utils.canonstr(fullname, lang)
+                fullname = cgidata.canonstr(fullname, lang)
             overrides = UserDesc(fullname=fullname, digest=digest, lang=lang)
             userdesc += overrides
             op, addr, pw, digest, lang = mlist.ProcessConfirmation(

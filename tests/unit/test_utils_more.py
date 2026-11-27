@@ -466,6 +466,30 @@ class WebsafeEscapingTest(UtilsCase):
 
 
 
+class PageTextTest(UtilsCase):
+    """page_text(): the text of a list as its pages carry it."""
+
+    def test_us_ascii_language_carries_8bit_bytes(self):
+        text = self.Utils.page_text
+        # An English page is us-ascii; the 8-bit text of the list goes
+        # out as its ISO-8859-1 bytes, not as references.
+        self.assertEqual(text('Caf\xe9 \x97 \u20ac \udcff', 'en'),
+                         'Caf\udce9 \udc97 \u20ac \udcff')
+        self.assertEqual(
+            self.Utils.encode_text(text('Caf\xe9 \u20ac', 'en'), 'us-ascii',
+                                   html=True), b'Caf\xe9 &#8364;')
+        self.assertEqual(text(['\xe9', ('\xe9', 1, None)], 'en'),
+                         ['\udce9', ('\udce9', 1, None)])
+        self.assertIsNone(text(None, 'en'))
+
+    def test_other_languages_are_unchanged(self):
+        for lang in ('de', 'ja', 'ru', 'xx'):
+            value = ['Caf\xe9 \x97', ('\xe9',)]
+            self.assertEqual(self.Utils.page_text(value, lang),
+                             ['Caf\xe9 \x97', ('\xe9',)])
+
+
+
 class CanonStrMoreTest(UtilsCase):
     def test_named_latin1_entity(self):
         self.assertEqual(self.Utils.canonstr('&eacute;t&eacute;'),

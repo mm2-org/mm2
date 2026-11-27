@@ -90,6 +90,24 @@ class ListinfoTest(CGIBase):
         ja = self.request('listinfo', 'ja').text
         self.assertIn(u'\u65e5\u672c\u8a9e\u306e\u30ea\u30b9\u30c8', ja)
 
+    def test_english_list_shows_8bit_text_as_stored(self):
+        # An English list stores the 8-bit text a browser posts from its
+        # us-ascii pages as bytes, and 2.1.39 wrote them back into the
+        # pages as they were, not as references.
+        raw = b'Caf\xe9 \x97'
+        self.create_list('test', description=u'Caf\xe9 \x97 d',
+                         info=u'Caf\xe9 \x97 <b>i</b>')
+        self.assertIn(b'<td>' + raw + b' d</td>',
+                      self.request('listinfo').body)
+        res = self.request('listinfo', 'test')
+        self.assertIn(b'\t' + raw + b' d</FONT>', res.body)
+        self.assertIn(b'<!---->' + raw + b' <b>i</b><!---->', res.body)
+        # In another language's page the description is text of the
+        # list's charset, us-ascii, in which the bytes are not valid.
+        res = self.request('listinfo', 'test', params=[('language', 'de')])
+        self.assertIn(b'\tCaf&#65533; &#65533; d</FONT>', res.body)
+        self.assertIn(b'<!---->' + raw + b' <b>i</b><!---->', res.body)
+
     def test_listinfo_language_parameter(self):
         self.create_list('test')
         res = self.request('listinfo', 'test', params=[('language', 'de')])
@@ -873,7 +891,7 @@ class DriverTest(CGIBase):
     def break_mm_cfg(self):
         self.patch(os.path.join(env.PREFIX, 'Mailman', 'mm_cfg.py'),
                    b'from Defaults import *\n',
-                   b'from Defaults import *\nprint "unported"\nif:\n')
+                   b'from Defaults import *\nunported = 1\nif:\n')
 
     def raw_request(self, script='listinfo'):
         """Run the driver as request() does; returns the Result (its
@@ -932,8 +950,8 @@ class DriverTest(CGIBase):
         # The traceback is escaped (double quotes, not single ones).
         self.assertIn(u'  File &quot;%s&quot;, line ' % env.script_path(
             'driver'), page)
-        self.assertIn(u"AttributeError: 'module' object has no attribute "
-                      u"'nonexistent_module'\n", page)
+        self.assertIn(u"AttributeError: module 'Mailman.Cgi' has no "
+                      u"attribute 'nonexistent_module'\n", page)
         self.assertIn(u'<tr><td><tt>sys.executable</tt></td><td>', page)
         # The environment, escaped.
         self.assertIn(u'<tr><td><tt> HTTP_X_PROBE </tt></td><td> '
