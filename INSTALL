@@ -16,6 +16,9 @@ In short:
       codecs; no separate packages, no Python development package and no
       distutils are needed.
 
+    - In a git checkout, run "autoreconf -fi" first: it generates
+      configure and install-sh, which are not kept in the repository.
+
     - configure looks for python3, then python, on your PATH; give
       --with-python=/path/to/python3 to choose another interpreter.
 

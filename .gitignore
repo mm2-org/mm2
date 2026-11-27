@@ -21,3 +21,5 @@ src/subscribe
 Makefile
 *.mo
 autom4te.cache
+/configure
+/install-sh
