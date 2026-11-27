@@ -623,8 +623,8 @@ class PersonalizedDeliveryTest(TransformBase):
         msgs = self.flow('test', self.raw(u'Body\n'))
         # one transaction for both members, no per-member values
         self.assertEqual([sorted(m.rcpttos) for m in msgs], [[A, B]])
-        # no per-member values: the template keys are left visibly missing
-        self.assertIn(u"Sent to <Missing key: u'user_address'> ",
+        # no per-member values: the template keys are left as they are
+        self.assertIn(u'Sent to %(user_address)s (%(user_name)s)\n',
                       self.raw_str(msgs[0]))
         self.assertEqual(self.header(msgs[0], 'To'), u'test@' + HOST)
 
@@ -1245,8 +1245,8 @@ class HeaderFilterTest(TransformBase):
         msgs = self.flow('test', self.raw(u'Body\n'))
         self.assertEqual(msgs, [])
         self.assertEqual(len(self.queue_all('shunt')), 1)
-        self.assertIn(u"local variable 'mo' referenced before assignment",
-                      self.log('error'))
+        # (The wording after "UnboundLocalError: " changed in 3.11.)
+        self.assertRegex(self.log('error'), r"UnboundLocalError: .*'mo'")
 
     # Bug: tests/KNOWN-BUGS,
     # "SpamDetect crashes on an invalid first header_filter_rules pattern".

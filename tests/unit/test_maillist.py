@@ -651,7 +651,8 @@ class AddMemberTest(MailListTestCase):
         self.assertFalse(self.mlist.HasAutoApprovedSender('x@example.com'))
         log = self.log('error')
         self.assertIn(u'subscribe_auto_approval in u has bad regexp '
-                      u'"^(unclosed": unbalanced parenthesis', log)
+                      u'"^(unclosed": missing ), unterminated subpattern',
+                      log)
         self.assertIn(u'subscribe_auto_approval in u references own list',
                       log)
         self.assertIn(u'subscribe_auto_approval in u references non-existent '
@@ -663,7 +664,8 @@ class AddMemberTest(MailListTestCase):
         self.mlist.ban_list = ['^(unclosed', 'banned@example.com']
         self.assertEqual(self.mlist.GetBannedPattern('x@example.com'), None)
         self.assertIn(u'ban_list in u has bad regexp "^(unclosed": '
-                      u'unbalanced parenthesis', self.log('error'))
+                      u'missing ), unterminated subpattern',
+                      self.log('error'))
         # A plain address matches in any case; the address given is
         # returned, not the entry.
         self.assertEqual(self.mlist.GetBannedPattern('Banned@Example.com'),
