@@ -353,6 +353,39 @@ class MsgfmtTest(MsgfmtBase):
         # the string, which GNU's syntax does not allow.
         self.assertEqual(read_po(po.replace(b' # comment', b'')), cat)
 
+    def test_latin1_catalog_read_back_by_gettext(self):
+        # The charset of the .po file is not interpreted: keys and
+        # values go to the .mo file as the bytes they are, and the
+        # gettext module reads them back in the charset of the header.
+        po = (b'msgid ""\n'
+              b'msgstr ""\n'
+              b'"Content-Type: text/plain; charset=iso-8859-1\\n"\n'
+              b'\n'
+              b'msgid "cafe"\n'
+              b'msgstr "caf\xe9"\n'
+              b'\n'
+              b'msgid ""\n'
+              b'"first\\n"\n'
+              b'"second"\n'
+              b'msgstr ""\n'
+              b'"erste\\n"\n'
+              b'"zweite \xfc"\n'
+              b'\n'
+              b'#, fuzzy\n'
+              b'msgid "doubtful"\n'
+              b'msgstr "zweifelhaft"\n')
+        out = os.path.join(self.tmp, 'latin1.mo')
+        self.assert_ok(self.msgfmt('-o', out, self.write('latin1.po', po)))
+        self.assertEqual(read_mo(read(out)).get(b'cafe'), b'caf\xe9')
+        with open(out, 'rb') as f:
+            t = gettext.GNUTranslations(f)
+        # ugettext on Python 2, gettext on Python 3: both give text.
+        text = getattr(t, 'ugettext', t.gettext)
+        self.assertEqual(t.charset(), 'iso-8859-1')
+        self.assertEqual(text('cafe'), u'caf\xe9')
+        self.assertEqual(text('first\nsecond'), u'erste\nzweite \xfc')
+        self.assertEqual(text('doubtful'), u'doubtful')
+
     def test_fuzzy_entry_left_out(self):
         po = (b'#: a\n#, fuzzy\nmsgid "a"\nmsgstr "A"\n\n'
               b'#: b\nmsgid "b"\nmsgstr "B"\n')

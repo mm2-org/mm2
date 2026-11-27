@@ -27,6 +27,8 @@ Options:
 
 from __future__ import print_function
 
+import ast
+import re
 import sys
 import os
 import getopt
@@ -36,6 +38,11 @@ import array
 __version__ = "1.1"
 
 MESSAGES = {}
+
+# A backslash with the character it escapes, or a byte outside ASCII.
+_TOKEN = re.compile(br'\\.|[\x80-\xff]')
+# A string literal, or a comment, which may hold a quote.
+_LITERAL = re.compile(br'''("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|#.*''')
 
 
 
@@ -62,14 +69,13 @@ def generate():
     # the keys are sorted in the .mo file
     keys.sort()
     offsets = []
-    ids = strs = ''
+    ids = strs = b''
     for id in keys:
         # For each string, we need size and file offset.  Each string is NUL
         # terminated; the NUL does not count into the size.
         offsets.append((len(ids), len(id), len(strs), len(MESSAGES[id])))
-        ids += id + '\0'
-        strs += MESSAGES[id] + '\0'
-    output = ''
+        ids += id + b'\0'
+        strs += MESSAGES[id] + b'\0'
     # The header is 7 32-bit unsigned integers.  We don't use hash tables, so
     # the keys start right after the index tables.
     # translated string.
@@ -91,13 +97,39 @@ def generate():
                          7*4,               # start of key index
                          7*4+len(keys)*8,   # start of value index
                          0, 0)              # size and offset of hash table
-    output += array.array("i", offsets).tostring()
+    table = array.array("i", offsets)
+    # Python 2.7 has no tobytes().
+    output += (table.tobytes() if hasattr(table, 'tobytes')
+               else table.tostring())
     output += ids
     output += strs
     return output
 
 
 
+def unquote(l):
+    """Return the bytes of the quoted line l, read as a bytes literal, so
+    that the charset of the file does not matter.
+    """
+    # Bytes outside ASCII are spelled as \xNN escapes.
+    def spell(mo):
+        tok = mo.group(0)
+        if len(tok) == 2 and tok[1:] >= b'\x80':
+            # a backslash before a byte outside ASCII: both stay
+            return b'\\\\' + spell_byte(tok[1:])
+        if len(tok) == 1:
+            return spell_byte(tok)
+        return tok
+    def spell_byte(b):
+        return ('\\x%02x' % bytearray(b)[0]).encode('ascii')
+    l = _TOKEN.sub(spell, l)
+    # Every one of the adjacent literals is a bytes literal.
+    l = _LITERAL.sub(lambda mo: mo.group(0) if mo.group(1) is None
+                     else b'b' + mo.group(1), l)
+    return ast.literal_eval(l.decode('ascii'))
+
+
+
 def make(filename, outfile):
     ID = 1
     STR = 2
@@ -111,7 +143,8 @@ def make(filename, outfile):
         outfile = os.path.splitext(infile)[0] + '.mo'
 
     try:
-        lines = open(infile).readlines()
+        with open(infile, 'rb') as f:
+            lines = f.readlines()
     except IOError as msg:
         print(msg, file=sys.stderr)
         sys.exit(1)
@@ -124,25 +157,25 @@ def make(filename, outfile):
     for l in lines:
         lno += 1
         # If we get a comment line after a msgstr, this is a new entry
-        if l[0] == '#' and section == STR:
+        if l[:1] == b'#' and section == STR:
             add(msgid, msgstr, fuzzy)
             section = None
             fuzzy = 0
         # Record a fuzzy mark
-        if l[:2] == '#,' and l.find('fuzzy'):
+        if l[:2] == b'#,' and l.find(b'fuzzy'):
             fuzzy = 1
         # Skip comments
-        if l[0] == '#':
+        if l[:1] == b'#':
             continue
         # Now we are in a msgid section, output previous section
-        if l.startswith('msgid'):
+        if l.startswith(b'msgid'):
             if section == STR:
                 add(msgid, msgstr, fuzzy)
             section = ID
             l = l[5:]
-            msgid = msgstr = ''
+            msgid = msgstr = b''
         # Now we are in a msgstr section
-        elif l.startswith('msgstr'):
+        elif l.startswith(b'msgstr'):
             section = STR
             l = l[6:]
         # Skip empty lines
@@ -150,7 +183,7 @@ def make(filename, outfile):
         if not l:
             continue
         # XXX: Does this always follow Python escape semantics?
-        l = eval(l)
+        l = unquote(l)
         if section == ID:
             msgid += l
         elif section == STR:
@@ -158,6 +191,8 @@ def make(filename, outfile):
         else:
             print('Syntax error on %s:%d' % (infile, lno),
                   'before:', file=sys.stderr)
+            if not isinstance(l, str):
+                l = l.decode('latin-1')
             print(l, file=sys.stderr)
             sys.exit(1)
     # Add last entry
