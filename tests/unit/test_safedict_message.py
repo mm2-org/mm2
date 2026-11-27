@@ -26,7 +26,7 @@ class MessageTestCase(UnitTestCase):
     def setUp(self):
         UnitTestCase.setUp(self)
         import email
-        import email.Header
+        import email.header
         from Mailman import Message, SafeDict, mm_cfg
         self.email = email
         self.Message = Message
@@ -41,7 +41,7 @@ class MessageTestCase(UnitTestCase):
 
         UserNotification keeps the subject as a Header object.
         """
-        self.assertIsInstance(msg['subject'], self.email.Header.Header)
+        self.assertIsInstance(msg['subject'], self.email.header.Header)
         return msg['subject'].encode()
 
 

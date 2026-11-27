@@ -341,7 +341,7 @@ class PipermailTest(ArchiveTestCase):
     def test_start_and_end_select_messages(self):
         # bin/arch --start=1 --end=2: message numbers count from 0, the
         # skipped ones are not scrubbed, and --end is inclusive.
-        from cStringIO import StringIO
+        from io import BytesIO as StringIO
         msgs = [post(b'a@example.com', b'Msg %d' % i,
                      msgid=b'<m%d@x>' % i, date=day(10 + i))
                 for i in range(5)]
@@ -373,7 +373,7 @@ class PipermailTest(ArchiveTestCase):
         self.assertEqual(self.subjects(), ['Plain', 'After'])
 
     def test_error_in_the_mbox_is_logged_with_the_position(self):
-        from cStringIO import StringIO
+        from io import BytesIO as StringIO
         from Mailman import Mailbox
         msgs = [post(b'a@example.com', b'Msg %d' % i, msgid=b'<e%d@x>' % i,
                      date=day(10 + i)) for i in range(2)]
@@ -652,7 +652,7 @@ class HyperArchTest(ArchiveTestCase):
         art.filename = '000003.html'
         art.decoded['author'] = u'J\xf6rg@example.com'
         self.patch(self.HyperArch, '_', lambda s: ' \xe4t ')
-        from cStringIO import StringIO
+        from io import StringIO
         out = StringIO()
         self.patch(sys, 'stdout', out)
         archive.write_index_entry(art)

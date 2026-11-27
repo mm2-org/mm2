@@ -65,7 +65,7 @@ class MessageTestCase(UnitTestCase):
         time.tzset()
         self.addCleanup(time.tzset)
         import email
-        import email.Header
+        import email.header
         from Mailman import Message, mm_cfg
         from Mailman.Logging.Syslog import syslog
         # Log files are opened lazily and kept; start from the clean var/.
@@ -102,5 +102,5 @@ class MessageTestCase(UnitTestCase):
 
     def decoded_headers(self, value):
         """The decoded (bytes, charset) pairs of an RFC 2047 header."""
-        import email.Header
-        return email.Header.decode_header(value)
+        import email.header
+        return email.header.decode_header(value)

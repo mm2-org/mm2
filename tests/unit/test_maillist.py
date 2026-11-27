@@ -218,12 +218,12 @@ class LoadTest(MailListTestCase):
 
 class SaveTest(MailListTestCase):
     def test_failed_write_keeps_the_old_state(self):
-        import cPickle
+        import pickle
 
         class FailingPickle(object):
-            PicklingError = cPickle.PicklingError
-            UnpicklingError = cPickle.UnpicklingError
-            load = staticmethod(cPickle.load)
+            PicklingError = pickle.PicklingError
+            UnpicklingError = pickle.UnpicklingError
+            load = staticmethod(pickle.load)
 
             @staticmethod
             def dump(*args):

@@ -877,8 +877,8 @@ class BinUpdateTest(CGIBase):
         self.write(stray, u'not a queue\n')
         pck = self.var('qfiles', 'in', '1000000000.0+' + 'a' * 40 + '.pck')
         self.write(pck, u'')
-        res = self.run_cmd(['-c', 'import cPickle; f = open(%r, "wb"); '
-                            'cPickle.dump("From: x@example.com\\n\\nhi\\n", '
+        res = self.run_cmd(['-c', 'import pickle; f = open(%r, "wb"); '
+                            'pickle.dump("From: x@example.com\\n\\nhi\\n", '
                             'f, 1)' % pck])
         self.assert_ok(res)
         res, text = self.update('-f')
