@@ -22,6 +22,14 @@ has already received a copy, we either drop the message, add a duplicate
 warning header, or pass it through, depending on the user's preferences.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 from Mailman.Utils import getaddresses, lower_ascii, formataddr
 from Mailman import mm_cfg
 from Mailman.Handlers.CookHeaders import change_header
@@ -30,7 +38,8 @@ COMMASPACE = ', '
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     recips = msgdata['recips']
     # Short circuit
     if not recips:

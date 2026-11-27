@@ -20,6 +20,14 @@ No notices are sent to either the sender or the list owner for emergency
 holds.  I think they'd be too obnoxious.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 from Mailman import Errors
 from Mailman.i18n import _
 
@@ -31,7 +39,8 @@ class EmergencyHold(Errors.HoldMessage):
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     if mlist.emergency and not msgdata.get('adminapproved'):
         mlist.HoldMessage(msg, _(EmergencyHold.reason), msgdata)
         raise EmergencyHold

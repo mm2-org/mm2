@@ -21,12 +21,21 @@ posted to the list membership.  Anything else that needs to go out to some
 recipient should just be placed in the out queue directly.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 from Mailman import mm_cfg
 from Mailman.Queue.sbcache import get_switchboard
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     interval = mm_cfg.VERP_DELIVERY_INTERVAL
     # Should we VERP this message?  If personalization is enabled for this
     # list and VERP_PERSONALIZED_DELIVERIES is true, then yes we VERP it.

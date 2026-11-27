@@ -18,6 +18,12 @@
 """Add the message to the list's current digest and possibly send it."""
 
 from __future__ import print_function
+from __future__ import annotations
+
+from typing import IO, TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
 
 # Messages are accumulated to a Unix mailbox compatible file containing all
 # the messages destined for the digest.  This file must be parsable by the
@@ -68,19 +74,19 @@ EMPTYSTRING = ''
 
 
 
-def _bytes_text(text, lcset):
+def _bytes_text(text: str, lcset: str) -> str:
     # Mailman's text as such bytes: in lcset, raw bytes as they were.
     return Utils.encode_text(text, lcset).decode('latin-1')
 
 
 
-def _raw_header(text, lcset):
+def _raw_header(text: str, lcset: str) -> str:
     # A header value of a part, written as Python 2 wrote a byte string in
     # lcset: as its bytes, kept as surrogate escapes.
     return Utils.encode_text(text, lcset).decode('ascii', 'surrogateescape')
 
 
-def to_cset_out(text, lcset):
+def to_cset_out(text: str, lcset: str) -> bytes:
     # Convert text, bytes in lcset as built above, to output cset.
     ocset = Charset(lcset).get_output_charset() or lcset
     return text.encode('latin-1').decode(lcset, 'replace').encode(ocset,
@@ -88,7 +94,8 @@ def to_cset_out(text, lcset):
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message.Message,
+            msgdata: dict[str, Any]) -> None:
     # Short circuit non-digestable lists.
     if not mlist.digestable or msgdata.get('isdigest'):
         return
@@ -129,7 +136,7 @@ def process(mlist, msg, msgdata):
 
 
 
-def send_digests(mlist, mboxfp):
+def send_digests(mlist: MailList, mboxfp: IO[bytes]) -> None:
     # Set the digest volume and time
     if mlist.digest_last_sent_at:
         bump = False
@@ -170,7 +177,7 @@ def send_digests(mlist, mboxfp):
 
 
 
-def send_i18n_digests(mlist, mboxfp):
+def send_i18n_digests(mlist: MailList, mboxfp: IO[bytes]) -> None:
     mbox = Mailbox(mboxfp)
     # Prepare common information (first lang/charset)
     lang = mlist.preferred_language
@@ -193,7 +200,7 @@ def send_i18n_digests(mlist, mboxfp):
     mimemsg['Subject'] = digestsubj
     mimemsg['To'] = mlist.GetListEmail()
     mimemsg['Reply-To'] = mlist.GetListEmail()
-    mimemsg['Date'] = formatdate(localtime=1)
+    mimemsg['Date'] = formatdate(localtime=1)  # type: ignore[arg-type]
     mimemsg['Message-ID'] = Utils.unique_message_id(mlist)
     # Set things up for the rfc1153 digest
     plainmsg = StringIO()
@@ -202,7 +209,7 @@ def send_i18n_digests(mlist, mboxfp):
     rfc1153msg['Subject'] = digestsubj
     rfc1153msg['To'] = mlist.GetListEmail()
     rfc1153msg['Reply-To'] = mlist.GetListEmail()
-    rfc1153msg['Date'] = formatdate(localtime=1)
+    rfc1153msg['Date'] = formatdate(localtime=1)  # type: ignore[arg-type]
     rfc1153msg['Message-ID'] = Utils.unique_message_id(mlist)
     separator70 = '-' * 70
     separator30 = '-' * 30
@@ -302,10 +309,10 @@ def send_i18n_digests(mlist, mboxfp):
         # for the specific MIME or plain digests.
         keeper = {}
         all_keepers = {}
-        for header in (mm_cfg.MIME_DIGEST_KEEP_HEADERS +
+        for header in (mm_cfg.MIME_DIGEST_KEEP_HEADERS +  # type: ignore[assignment]
                        mm_cfg.PLAIN_DIGEST_KEEP_HEADERS):
             all_keepers[header] = True
-        all_keepers = list(all_keepers.keys())
+        all_keepers = list(all_keepers.keys())  # type: ignore[assignment]
         for keep in all_keepers:
             keeper[keep] = msg.get_all(keep, [])
         # Now remove all unkempt headers :)
@@ -361,6 +368,7 @@ def send_i18n_digests(mlist, mboxfp):
             print(_bytes_text(_('[Message discarded by content filter]'),
                               lcset), file=plainmsg)
             continue
+        assert msg is not None
         # Honor the default setting
         for h in mm_cfg.PLAIN_DIGEST_KEEP_HEADERS:
             if msg[h]:
@@ -417,7 +425,7 @@ def send_i18n_digests(mlist, mboxfp):
     # won't see it in an MUA that can't display the raw message.  We've never
     # got complaints before, but if we do, just wax this.  It's primarily
     # included for (marginally useful) backwards compatibility.
-    mimemsg.postamble = signoff
+    mimemsg.postamble = signoff  # type: ignore[attr-defined]
     # rfc1153
     print(signoff, file=plainmsg)
     print('*' * len(signoff), file=plainmsg)

@@ -17,6 +17,13 @@
 
 """Decorate a message by sticking the header and footer around it."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 import re
 
 from email.charset import Charset
@@ -36,11 +43,11 @@ _escapes = re.compile('[\udc80-\udcff]')
 
 
 
-def _holds(text, charset):
+def _holds(text: str, charset: str) -> bool:
     # Both codecs: Python 2 checked only the input one, so euc-jp text that
     # iso-2022-jp cannot hold (JIS X 0212) went out broken.
-    charset = Charset(charset)
-    for codec in (charset.input_codec, charset.output_codec):
+    charset = Charset(charset)  # type: ignore[assignment]
+    for codec in (charset.input_codec, charset.output_codec):  # type: ignore[attr-defined]
         try:
             text.encode(codec or 'us-ascii')
         except UnicodeError:
@@ -49,7 +56,8 @@ def _holds(text, charset):
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # Digests and Mailman-craft messages should not get additional headers
     if msgdata.get('isdigest') or msgdata.get('nodecorate'):
         return
@@ -71,7 +79,7 @@ def process(mlist, msg, msgdata):
             # bytes in the charset of the member's language, which the list
             # takes to be in its own charset.
             try:
-                username = username.encode(
+                username = username.encode(  # type: ignore[union-attr]
                     Utils.GetCharSet(d['user_language'])).decode(
                     Utils.GetCharSet(mlist.preferred_language),
                     'surrogateescape')
@@ -142,9 +150,9 @@ def process(mlist, msg, msgdata):
             del msg['content-type']
             Utils.set_text_payload(msg, payload, newcset)
             if format:
-                msg.set_param('Format', format)
+                msg.set_param('Format', format)  # type: ignore[arg-type]
             if delsp:
-                msg.set_param('DelSp', delsp)
+                msg.set_param('DelSp', delsp)  # type: ignore[arg-type]
             wrap = False
         except (LookupError, UnicodeError):
             pass
@@ -184,7 +192,7 @@ def process(mlist, msg, msgdata):
             copied = True
     inner.set_payload(msg.get_payload())
     # For completeness
-    inner.set_unixfrom(msg.get_unixfrom())
+    inner.set_unixfrom(msg.get_unixfrom())  # type: ignore[arg-type]
     inner.preamble = msg.preamble
     inner.epilogue = msg.epilogue
     # Don't copy get_charset, as this might be None, even if
@@ -197,7 +205,7 @@ def process(mlist, msg, msgdata):
         msg['MIME-Version'] = '1.0'
     # BAW: HACK ALERT.
     if hasattr(msg, '__version__'):
-        inner.__version__ = msg.__version__
+        inner.__version__ = msg.__version__  # type: ignore[attr-defined]
     # Now, play games with the outer message to make it contain three
     # subparts: the header (if any), the wrapped message, and the footer (if
     # any).
@@ -218,7 +226,8 @@ def process(mlist, msg, msgdata):
 
 
 
-def decorate(mlist, template, what, extradict=None):
+def decorate(mlist: MailList, template: str, what: str,
+             extradict: dict[str, str] | None = None) -> str:
     # `what' is just a descriptive phrase used in the log message
     
     # If template is only whitespace, ignore it.

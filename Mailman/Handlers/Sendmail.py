@@ -39,6 +39,14 @@ the sendmail MTA, and if a message contains a single dot on a line by itself,
 your list members will receive many duplicates.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import subprocess
 
 from Mailman import mm_cfg
@@ -49,7 +57,8 @@ MAX_CMDLINE = 3000
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     """Process the message object for the given list.
 
     The message object is an instance of Mailman.Message and must be fully

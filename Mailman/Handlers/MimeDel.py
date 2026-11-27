@@ -24,6 +24,14 @@ wrapping only single sections after other processing are replaced by their
 contents.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, NoReturn
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import os
 import errno
 import tempfile
@@ -42,7 +50,8 @@ from Mailman.Utils import oneline
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # Short-circuits
     if not mlist.filter_content:
         return
@@ -120,7 +129,7 @@ def process(mlist, msg, msgdata):
 
 
 
-def reset_payload(msg, subpart):
+def reset_payload(msg: Message, subpart: Message) -> None:
     # Reset payload of msg to contents of subpart, and fix up content headers
     payload = subpart.get_payload()
     msg.set_payload(payload)
@@ -141,7 +150,9 @@ def reset_payload(msg, subpart):
 
 
 
-def filter_parts(msg, filtertypes, passtypes, filterexts, passexts):
+def filter_parts(msg: Message, filtertypes: list[str],
+                 passtypes: list[str], filterexts: list[str],
+                 passexts: list[str]) -> int:
     # Look at all the message's subparts, and recursively filter
     if not msg.is_multipart():
         return 1
@@ -179,7 +190,7 @@ def filter_parts(msg, filtertypes, passtypes, filterexts, passexts):
 
 
 
-def collapse_multipart_alternatives(msg):
+def collapse_multipart_alternatives(msg: Message) -> None:
     if not msg.is_multipart():
         return
     newpayload = []
@@ -206,7 +217,7 @@ def collapse_multipart_alternatives(msg):
 
 
 
-def recast_multipart(msg):
+def recast_multipart(msg: Message) -> None:
     # If we're left with a multipart message with only one sub-part, recast
     # the message to just the sub-part, but not if the part is message/rfc822
     # because we don't want to lose the headers.
@@ -228,18 +239,18 @@ def recast_multipart(msg):
 
 
 
-def to_plaintext(msg):
+def to_plaintext(msg: Message) -> int:
     changedp = 0
     for subpart in typed_subpart_iterator(msg, 'text', 'html'):
         filename = tempfile.mktemp('.html')
         fp = open(filename, 'wb')
         try:
-            fp.write(subpart.get_payload(decode=1))
+            fp.write(subpart.get_payload(decode=1))  # type: ignore[arg-type]
             fp.close()
             cmd = os.popen(mm_cfg.HTML_TO_PLAIN_TEXT_COMMAND %
                            {'filename': filename})
             # The output is bytes, whatever its charset.
-            plaintext = cmd.buffer.read()
+            plaintext = cmd.buffer.read()  # type: ignore[attr-defined]
             rtn = cmd.close()
             if rtn:
                 syslog('error', 'HTML->text/plain error: %s', rtn)
@@ -257,7 +268,8 @@ def to_plaintext(msg):
 
 
 
-def dispose(mlist, msg, msgdata, why):
+def dispose(mlist: MailList, msg: Message, msgdata: dict[str, Any],
+            why: str) -> NoReturn:
     # filter_action == 0 just discards, see below
     if mlist.filter_action == 1:
         # Bounce the message to the original author
@@ -281,7 +293,7 @@ are receiving the only remaining copy of the discarded message.
     # Most cases also discard the message
     raise Errors.DiscardMessage
 
-def get_file_ext(m):
+def get_file_ext(m: Message) -> str:
     """
     Get filename extension. Caution: some virus don't put filename
     in 'Content-Disposition' header.
@@ -289,7 +301,7 @@ def get_file_ext(m):
     fext = ''
     filename = m.get_filename('') or m.get_param('name', '')
     if filename:
-        fext = splitext(oneline(filename,'utf-8'))[1]
+        fext = splitext(oneline(filename,'utf-8'))[1]  # type: ignore[arg-type]
         if len(fext) > 1:
             fext = fext[1:]
         else:

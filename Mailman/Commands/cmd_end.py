@@ -20,14 +20,23 @@
         adds a signature file.
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Queue.CommandRunner import Results
+
 from Mailman.i18n import _, docstring
 
 
 
-def gethelp(mlist):
+def gethelp(mlist: MailList) -> str:
     return _(docstring(__name__))
 
 
 
-def process(res, args):
+def process(res: Results, args: Sequence[str]) -> int:
     return 1 # STOP

@@ -23,6 +23,16 @@ denied.  Situations that could hold a message for approval or confirmation are
 not tested by this module.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import email.message
+
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import re
 
 from email.iterators import typed_subpart_iterator
@@ -33,7 +43,7 @@ from Mailman import Utils
 
 NL = b'\n'
 
-def _(s):
+def _(s: str) -> str:
     # message is translated when used.
     return s
 REJECT = _("""Message rejected.
@@ -45,7 +55,8 @@ del _
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # Short circuits
     # Do not short circuit. The problem is SpamDetect comes before Approve.
     # Suppose a message with an Approved: header is held by SpamDetect (or
@@ -64,7 +75,7 @@ def process(mlist, msg, msgdata):
     # specifically /not/ allowing the site admins password to work here
     # because we want to discourage the practice of sending the site admin
     # password through email in the clear.
-    missing = []
+    missing: Any = []
     for hdr in ('approved', 'approve', 'x-approved', 'x-approve'):
         passwd = msg.get(hdr, missing)
         if passwd is not missing:
@@ -145,7 +156,7 @@ def process(mlist, msg, msgdata):
     if mlist.GetListEmail().lower() in beentheres:
         raise Errors.LoopError
 
-def reset_payload(part, payload):
+def reset_payload(part: email.message.Message, payload: bytes) -> None:
     # Set decoded payload maintaining content-type, format and delsp.
     # TK: Message with 'charset=' cause trouble. So, instead of
     #     part.get_content_charset('us-ascii') ...
@@ -159,6 +170,6 @@ def reset_payload(part, payload):
     Utils.set_bytes_payload(part, payload, cset)
     part.set_type(ctype)
     if format:
-        part.set_param('Format', format)
+        part.set_param('Format', format)  # type: ignore[arg-type]
     if delsp:
-        part.set_param('DelSp', delsp)
+        part.set_param('DelSp', delsp)  # type: ignore[arg-type]

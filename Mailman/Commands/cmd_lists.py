@@ -19,6 +19,14 @@
         See a list of the public mailing lists on this GNU Mailman server.
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.Queue.CommandRunner import Results
+
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman.MailList import MailList
@@ -29,12 +37,12 @@ STOP = 1
 
 
 
-def gethelp(mlist):
+def gethelp(mlist: MailList) -> str:
     return _(docstring(__name__))
 
 
 
-def process(res, args):
+def process(res: Results, args: Sequence[str]) -> int | None:
     mlist = res.mlist
     if args:
         res.results.append(_('Usage:'))
@@ -67,3 +75,4 @@ def process(res, args):
         res.results.append(_('     Description: %(description)s'))
         res.results.append(_('     Requests to: %(requestaddr)s'))
         i += 1
+    return None

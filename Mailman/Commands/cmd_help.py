@@ -19,6 +19,15 @@
         Print this help message.
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Queue.CommandRunner import Results
+
 import sys
 import os
 
@@ -30,12 +39,12 @@ EMPTYSTRING = ''
 
 
 
-def gethelp(mlist):
+def gethelp(mlist: MailList) -> str:
     return _(docstring(__name__))
 
 
 
-def process(res, args):
+def process(res: Results, args: Sequence[str]) -> None:
     # Get the help text introduction
     mlist = res.mlist
     # Since this message is personalized, add some useful information if the
@@ -71,7 +80,7 @@ def process(res, args):
         if help:
             modhelps[cmdname] = help
     # Now sort the command helps
-    helptext = []
+    helptext: Any = []
     keys = sorted(modhelps.keys())
     for cmd in keys:
         helptext.append(modhelps[cmd])

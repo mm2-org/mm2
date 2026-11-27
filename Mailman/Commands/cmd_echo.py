@@ -19,8 +19,16 @@
         Simply echo an acknowledgement.  Args are echoed back unchanged.
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.Queue.CommandRunner import Results
+
 SPACE = ' '
 
-def process(res, args):
+def process(res: Results, args: Sequence[str]) -> int:
     res.results.append('echo %s' % SPACE.join(args))
     return 1

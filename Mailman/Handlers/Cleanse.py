@@ -17,6 +17,14 @@
 
 """Cleanse certain headers from all messages."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import re
 
 from Mailman.Utils import formataddr, getaddresses, parseaddr
@@ -37,7 +45,7 @@ for regexp in mm_cfg.ANONYMOUS_LIST_KEEP_HEADERS:
                'ANONYMOUS_LIST_KEEP_HEADERS: ignored bad regexp %s: %s',
                regexp, e)
 
-def remove_nonkeepers(msg):
+def remove_nonkeepers(msg: Message) -> None:
     for hdr in msg.keys():
         keep = False
         for cre in cres:
@@ -48,7 +56,8 @@ def remove_nonkeepers(msg):
             del msg[hdr]
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # Always remove this header from any outgoing messages.  Be sure to do
     # this after the information on the header is actually used, but before a
     # permanent record of the header is saved.

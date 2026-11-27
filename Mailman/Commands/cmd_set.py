@@ -14,6 +14,14 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Queue.CommandRunner import Results
+
 from email.utils import formatdate
 from Mailman.Utils import parseaddr
 
@@ -22,7 +30,7 @@ from Mailman import Errors
 from Mailman import MemberAdaptor
 from Mailman import i18n
 
-def _(s): return s
+def _(s: str) -> str: return s
 
 OVERVIEW = _("""
     set ...
@@ -102,17 +110,17 @@ STOP = 1
 
 
 
-def gethelp(mlist):
+def gethelp(mlist: MailList) -> str:
     return _(OVERVIEW)
 
 
 
 class SetCommands:
-    def __init__(self):
-        self.__address = None
+    def __init__(self) -> None:
+        self.__address: str | None = None
         self.__authok = 0
 
-    def process(self, res, args):
+    def process(self, res: Results, args: list[str]) -> int | None:
         if not args:
             res.results.append(_(DETAILS))
             return STOP
@@ -125,16 +133,17 @@ class SetCommands:
             return STOP
         return method(res, args)
 
-    def set_help(self, res, args=1):
+    def set_help(self, res: Results, args: int | list[str] = 1) -> int | None:
         res.results.append(_(DETAILS))
         if args:
             return STOP
+        return None
 
-    def _usage(self, res):
+    def _usage(self, res: Results) -> int | None:
         res.results.append(_('Usage:'))
         return self.set_help(res)
 
-    def set_show(self, res, args):
+    def set_show(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if not args:
             realname, address = parseaddr(res.msg['from'])
@@ -164,7 +173,7 @@ class SetCommands:
         else:
             res.results.append(_('    digest off'))
         # If their membership is disabled, let them know why
-        status = mlist.getDeliveryStatus(address)
+        status: Any = mlist.getDeliveryStatus(address)
         how = None
         if status == MemberAdaptor.ENABLED:
             status = _('delivery on')
@@ -202,8 +211,9 @@ class SetCommands:
         # sense is reversed
         onoff = (not opt) and _('on') or _('off')
         res.results.append(_('    reminders %(onoff)s'))
+        return None
 
-    def set_authenticate(self, res, args):
+    def set_authenticate(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if len(args) == 1:
             realname, address = parseaddr(res.msg['from'])
@@ -226,8 +236,9 @@ class SetCommands:
             return STOP
         self.__authok = 1
         self.__address = address
+        return None
 
-    def _status(self, res, arg):
+    def _status(self, res: Results, arg: str) -> int:
         status = arg.lower()
         if status == 'on':
             flag = 1
@@ -244,17 +255,19 @@ class SetCommands:
             return -1
         return flag
 
-    def set_ack(self, res, args):
+    def set_ack(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if len(args) != 1:
             return self._usage(res)
         status = self._status(res, args[0])
         if status < 0:
             return STOP
+        assert self.__address is not None
         mlist.setMemberOption(self.__address, mm_cfg.AcknowledgePosts, status)
         res.results.append(_('ack option set'))
+        return None
 
-    def set_digest(self, res, args):
+    def set_digest(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if len(args) != 1:
             return self._usage(res)
@@ -262,6 +275,7 @@ class SetCommands:
             res.results.append(_('Not authenticated'))
             self._usage(res)
             return STOP
+        assert self.__address is not None
         arg = args[0].lower()
         if arg == 'off':
             try:
@@ -285,14 +299,16 @@ class SetCommands:
             self._usage(res)
             return STOP
         res.results.append(_('digest option set'))
+        return None
 
-    def set_delivery(self, res, args):
+    def set_delivery(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if len(args) != 1:
             return self._usage(res)
         status = self._status(res, args[0])
         if status < 0:
             return STOP
+        assert self.__address is not None
         # Delivery status is handled differently than other options.  If
         # status is true (set delivery on), then we enable delivery.
         # Otherwise, we have to use the setDeliveryStatus() interface to
@@ -303,58 +319,67 @@ class SetCommands:
         else:
             mlist.setDeliveryStatus(self.__address, MemberAdaptor.BYUSER)
             res.results.append(_('delivery disabled by user'))
+        return None
 
-    def set_myposts(self, res, args):
+    def set_myposts(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if len(args) != 1:
             return self._usage(res)
         status = self._status(res, args[0])
         if status < 0:
             return STOP
+        assert self.__address is not None
         # sense is reversed
         mlist.setMemberOption(self.__address, mm_cfg.DontReceiveOwnPosts,
                               not status)
         res.results.append(_('myposts option set'))
+        return None
 
-    def set_hide(self, res, args):
+    def set_hide(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if len(args) != 1:
             return self._usage(res)
         status = self._status(res, args[0])
         if status < 0:
             return STOP
+        assert self.__address is not None
         mlist.setMemberOption(self.__address, mm_cfg.ConcealSubscription,
                               status)
         res.results.append(_('hide option set'))
+        return None
 
-    def set_duplicates(self, res, args):
+    def set_duplicates(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if len(args) != 1:
             return self._usage(res)
         status = self._status(res, args[0])
         if status < 0:
             return STOP
+        assert self.__address is not None
         # sense is reversed
         mlist.setMemberOption(self.__address, mm_cfg.DontReceiveDuplicates,
                               not status)
         res.results.append(_('duplicates option set'))
+        return None
 
-    def set_reminders(self, res, args):
+    def set_reminders(self, res: Results, args: list[str]) -> int | None:
         mlist = res.mlist
         if len(args) != 1:
             return self._usage(res)
         status = self._status(res, args[0])
         if status < 0:
             return STOP
+        assert self.__address is not None
         # sense is reversed
         mlist.setMemberOption(self.__address, mm_cfg.SuppressPasswordReminder,
                               not status)
         res.results.append(_('reminder option set'))
+        return None
 
 
 
-def process(res, args):
+def process(res: Results, args: list[str]) -> None:
     # We need to keep some state between set commands
     if not getattr(res, 'setstate', None):
-        res.setstate = SetCommands()
-    res.setstate.process(res, args)
+        res.setstate = SetCommands()  # type: ignore[attr-defined]
+    res.setstate.process(res, args)  # type: ignore[attr-defined]

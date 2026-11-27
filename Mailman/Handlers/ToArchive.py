@@ -17,6 +17,14 @@
 
 """Add the message to the archives."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import time
 from io import StringIO
 
@@ -25,7 +33,8 @@ from Mailman.Queue.sbcache import get_switchboard
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # short circuits
     if msgdata.get('isdigest') or not mlist.archive:
         return

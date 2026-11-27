@@ -17,6 +17,14 @@
 """Get the normal delivery recipients from a Sendmail style :include: file.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import os
 import errno
 
@@ -24,7 +32,8 @@ from Mailman import Errors
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     if 'recips' in msgdata:
         return
     filename = os.path.join(mlist.fullpath(), 'members.txt')

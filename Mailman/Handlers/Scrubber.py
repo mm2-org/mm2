@@ -17,6 +17,15 @@
 
 """Cleanse a message for archiving."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import email.message
+
+    from Mailman.MailList import MailList
+
 import os
 import re
 import time
@@ -55,10 +64,11 @@ try:
     from mimetypes import guess_all_extensions
 except ImportError:
     import mimetypes
-    def guess_all_extensions(ctype, strict=True):
+    def guess_all_extensions(ctype: str,  # type: ignore[misc]
+                             strict: bool = True) -> list[str]:
         # BAW: sigh, guess_all_extensions() is new in Python 2.3
         all = []
-        def check(map):
+        def check(map: dict[str, str]) -> None:
             for e, t in map.items():
                 if t == ctype:
                     all.append(e)
@@ -101,7 +111,7 @@ _PY2_FIRST_EXTENSION = {
     }
 
 
-def guess_extension(ctype, ext):
+def guess_extension(ctype: str, ext: str) -> str:
     # mimetypes maps multiple extensions to the same type, e.g. .doc, .dot,
     # and .wiz are all mapped to application/msword.  This sucks for finding
     # the best reverse mapping.  If the extension is one of the giving
@@ -118,10 +128,10 @@ def guess_extension(ctype, ext):
     if ctype.lower == 'text/plain':
         # For this type, all[0] is '.ksh'. '.txt' is better.
         return '.txt'
-    return all and all[0]
+    return all and all[0]  # type: ignore[return-value]
 
 
-def safe_strftime(fmt, t):
+def safe_strftime(fmt: str, t: Any) -> str | None:
     try:
         # Python 2's strftime() refused years before 1900.
         if t[0] < 1900:
@@ -131,7 +141,8 @@ def safe_strftime(fmt, t):
         return None
 
 
-def calculate_attachments_dir(mlist, msg, msgdata):
+def calculate_attachments_dir(mlist: MailList, msg: Message.Message,
+                              msgdata: dict[str, Any]) -> str:
     # Calculate the directory that attachments for this message will go
     # under.  To avoid inode limitations, the scheme will be:
     # archives/private/<listname>/attachments/YYYYMMDD/<msgid-hash>/<files>
@@ -149,7 +160,7 @@ def calculate_attachments_dir(mlist, msg, msgdata):
             datedir = safe_strftime(fmt, datestr)
     if not datedir:
         # What next?  Unixfrom, I guess.
-        parts = msg.get_unixfrom().split()
+        parts = msg.get_unixfrom().split()  # type: ignore[union-attr]
         try:
             month = {'Jan':1, 'Feb':2, 'Mar':3, 'Apr':4, 'May':5, 'Jun':6,
                      'Jul':7, 'Aug':8, 'Sep':9, 'Oct':10, 'Nov':11, 'Dec':12,
@@ -175,7 +186,8 @@ def calculate_attachments_dir(mlist, msg, msgdata):
     return os.path.join('attachments', datedir, digest[:4] + digest[-4:])
 
 
-def replace_payload_by_text(msg, text, charset):
+def replace_payload_by_text(msg: email.message.Message, text: str | bytes,
+                            charset: str) -> None:
     # TK: This is a common function in replacing the attachment and the main
     # message by a text (scrubbing).  text is Mailman's own text, or bytes
     # already in charset.
@@ -188,7 +200,8 @@ def replace_payload_by_text(msg, text, charset):
 
 
 
-def process(mlist, msg, msgdata=None):
+def process(mlist: MailList, msg: Message.Message,
+            msgdata: dict[str, Any] | None = None) -> Message.Message | None:
     sanitize = mm_cfg.ARCHIVE_HTML_SANITIZER
     outer = True
     if msgdata is None:
@@ -198,7 +211,7 @@ def process(mlist, msg, msgdata=None):
         # ie. not in digest or archiver
         # check if the list owner want to scrub regular delivery
         if not mlist.scrub_nondigest:
-            return
+            return None
     dir = calculate_attachments_dir(mlist, msg, msgdata)
     charset = None
     lcset = Utils.GetCharSet(mlist.preferred_language)
@@ -280,7 +293,7 @@ URL: %(url)s
                 # non-breaking spaces, and tabs into 8 of those.  Then use a
                 # mono-space font.  Still looks hideous to me, but then I'd
                 # just as soon discard them.
-                def doreplace(s):
+                def doreplace(s: str) -> str:
                     return s.expandtabs(8).replace(' ', '&nbsp;')
                 lines = [doreplace(s) for s in payload.split('\n')]
                 payload = '<tt>\n' + BR.join(lines) + '\n</tt>\n'
@@ -419,7 +432,7 @@ URL: %(url)s
                 except (UnicodeError, LookupError, ValueError,
                         AssertionError):
                     # if the message charset is bogus, use the list's.
-                    t = t.encode(lcset, 'replace')
+                    t = t.encode(lcset, 'replace')  # type: ignore[union-attr]
             # Separation is useful
             if isinstance(t, bytes):
                 if not t.endswith(b'\n'):
@@ -436,14 +449,14 @@ URL: %(url)s
             sep = Utils.encode_text(s, lcset)
         replace_payload_by_text(msg, sep.join(text), charset)
         if format:
-            msg.set_param('Format', format)
+            msg.set_param('Format', format)  # type: ignore[arg-type]
         if delsp:
-            msg.set_param('DelSp', delsp)
+            msg.set_param('DelSp', delsp)  # type: ignore[arg-type]
     return msg
 
 
 
-def makedirs(dir):
+def makedirs(dir: str) -> None:
     # Create all the directories to store this attachment in
     try:
         os.makedirs(dir, 0o2775)
@@ -456,7 +469,8 @@ def makedirs(dir):
 
 
 
-def save_attachment(mlist, msg, dir, filter_html=True):
+def save_attachment(mlist: MailList, msg: Message.Message, dir: str,
+                    filter_html: bool = True) -> str:
     fsdir = os.path.join(mlist.archive_dir(), dir)
     makedirs(fsdir)
     # Figure out the attachment type and get the decoded data
@@ -543,10 +557,10 @@ def save_attachment(mlist, msg, dir, filter_html=True):
         try:
             fp.write(decodedpayload)
             fp.close()
-            cmd = mm_cfg.ARCHIVE_HTML_SANITIZER % {'filename' : tmppath}
-            progfp = os.popen(cmd, 'r')
+            cmd = mm_cfg.ARCHIVE_HTML_SANITIZER % {'filename' : tmppath}  # type: ignore[operator]
+            progfp = os.popen(cmd, 'r')  # type: ignore[arg-type]
             # The output is bytes, whatever its charset.
-            decodedpayload = progfp.buffer.read()
+            decodedpayload = progfp.buffer.read()  # type: ignore[attr-defined]
             status = progfp.close()
             if status:
                 syslog('error',

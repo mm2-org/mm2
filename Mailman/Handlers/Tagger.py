@@ -17,6 +17,14 @@
 """Extract topics from the original mail message.
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import IO, TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 import io
 import re
 import email
@@ -35,12 +43,13 @@ NLTAB = '\n\t'
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     if not mlist.topics_enabled:
         return
     # Helper function.  Return RFC 2047 decoded header as a string in the
     # charset of the list's preferred language.
-    def _decode(h):
+    def _decode(h: str | None) -> str | None:
         if not h:
             return h
         return Utils.oneline(h, Utils.GetCharSet(mlist.preferred_language))
@@ -68,7 +77,7 @@ def process(mlist, msg, msgdata):
         pattern = OR.join(pattern.splitlines())
         cre = re.compile(pattern, re.IGNORECASE | re.ASCII)
         for line in matchlines:
-            if cre.search(line):
+            if cre.search(line):  # type: ignore[arg-type]
                 hits[name] = 1
                 break
     if hits:
@@ -81,11 +90,12 @@ def process(mlist, msg, msgdata):
 
 
 
-def scanbody(msg, numlines=None, charset='us-ascii'):
+def scanbody(msg: email.message.Message, numlines: int | None = None,
+             charset: str = 'us-ascii') -> list[str]:
     # We only scan the body of the message if it is of MIME type text/plain,
     # or if the outer type is multipart/alternative and there is a text/plain
     # part.  Anything else, and the body is ignored for header-scan purposes.
-    found = None
+    found: Any = None
     if msg.get_content_type() == 'text/plain':
         found = msg
     elif (msg.is_multipart() and
@@ -120,7 +130,7 @@ def scanbody(msg, numlines=None, charset='us-ascii'):
 
 
 
-def _body_lines(msg, charset):
+def _body_lines(msg: email.message.Message, charset: str) -> Iterator[str]:
     # Python 2's body_line_iterator(msg, decode=True) (Python 3's skips
     # bytes payloads), decoded in the list's charset as its topic patterns.
     for subpart in msg.walk():
@@ -137,7 +147,8 @@ class _ForgivingParser(email.parser.HeaderParser):
     #
     # BAW: WIBNI we didn't have to cut-n-paste this whole thing just to
     # specialize the way it returns?
-    def _parseheaders(self, container, fp):
+    def _parseheaders(self, container: email.message.Message,
+                      fp: IO[str]) -> None:
         # Parse the headers, returning a list of header/value pairs.  None as
         # the header means the Unix-From header.
         lastheader = ''

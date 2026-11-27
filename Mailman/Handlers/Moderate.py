@@ -18,6 +18,10 @@
 """Posting moderation filter.
 """
 
+from __future__ import annotations
+
+from typing import Any, NoReturn
+
 import re
 from email.mime.message import MIMEMessage
 from Mailman.Utils import parseaddr
@@ -46,7 +50,8 @@ class ModeratedMemberPost(Hold.ModeratedPost):
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message.Message,
+            msgdata: dict[str, Any]) -> None:
     if msgdata.get('approved'):
         return
     # Is the poster a member or not?
@@ -75,7 +80,7 @@ def process(mlist, msg, msgdata):
                                        ModeratedMemberPost)
             elif mlist.member_moderation_action == 1:
                 # Reject
-                text = mlist.member_moderation_notice
+                text: str | None = mlist.member_moderation_notice
                 if text:
                     text = Utils.wrap(text)
                 else:
@@ -135,7 +140,7 @@ def process(mlist, msg, msgdata):
 
 
 
-def do_reject(mlist):
+def do_reject(mlist: MailList) -> NoReturn:
     listowner = mlist.GetOwnerEmail()
     if mlist.nonmember_rejection_notice:
         raise Errors.RejectMessage(
@@ -149,7 +154,7 @@ mailing list owner at %(listowner)s.""")))
 
 
 
-def do_discard(mlist, msg):
+def do_discard(mlist: MailList, msg: Message.Message) -> NoReturn:
     sender = msg.get_sender()
     # Do we forward auto-discards to the list owners?
     if mlist.forward_auto_discards:

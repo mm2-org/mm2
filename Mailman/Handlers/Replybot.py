@@ -17,6 +17,13 @@
 """Handler for auto-responses.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 import time
 
 from Mailman import Utils
@@ -28,7 +35,8 @@ from Mailman.Logging.Syslog import syslog
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message.Message,
+            msgdata: dict[str, Any]) -> None:
     # Normally, the replybot should get a shot at this message, but there are
     # some important short-circuits, mostly to suppress 'bot storms, at least
     # for well behaved email bots (there are other governors for misbehaving

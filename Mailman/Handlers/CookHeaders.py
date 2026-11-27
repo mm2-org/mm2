@@ -20,6 +20,14 @@ Also do other manipulations of From:, Reply-To: and Cc: depending on
 list configuration.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import re
 import binascii
 
@@ -48,7 +56,7 @@ _linebreaks = re.compile(r'\r\n?|\n')
 
 
 
-def _replace_escapes(s):
+def _replace_escapes(s: str) -> str:
     # What Python 2's 'replace' decoding gave for each byte that did not
     # decode: U+FFFD.
     return _escapes.sub('\ufffd', s)
@@ -57,7 +65,7 @@ nonascii = re.compile(r'[^\s!-~]', re.ASCII)
 
 
 
-def _header_charset(s, charset):
+def _header_charset(s: str, charset: Charset | str) -> Charset:
     # The charset a Header of Python 2 put text s in when it was appended
     # with charset: the first of us-ascii, charset and utf-8 whose output
     # codec can encode it.
@@ -74,7 +82,8 @@ def _header_charset(s, charset):
 
 
 
-def _header_append(h, s, charset, lcset):
+def _header_append(h: Header, s: str, charset: Charset | str,
+                   lcset: str) -> None:
     # As Python 2's h.append(s, charset): text that was a byte string there
     # (raw bytes in lcset, or ASCII such as raw ISO-2022-JP) is decoded
     # with charset's input codec and must fit its output codec, else
@@ -91,7 +100,7 @@ def _header_append(h, s, charset, lcset):
 
 
 
-def _uheader_charset(mlist, s):
+def _uheader_charset(mlist: MailList, s: str) -> str:
     # Get the charset to encode the string in. Then search if there is any
     # non-ascii character is in the string. If there is and the charset is
     # us-ascii then we use iso-8859-1 instead. If the string is ascii only
@@ -107,7 +116,9 @@ def _uheader_charset(mlist, s):
     return charset
 
 
-def uheader(mlist, s, header_name=None, continuation_ws=' ', maxlinelen=None):
+def uheader(mlist: MailList, s: str, header_name: str | None = None,
+            continuation_ws: str = ' ',
+            maxlinelen: int | None = None) -> Header:
     lcset = Utils.GetCharSet(mlist.preferred_language)
     charset = _uheader_charset(mlist, s)
     h = Header(charset=charset, maxlinelen=maxlinelen,
@@ -120,7 +131,9 @@ def uheader(mlist, s, header_name=None, continuation_ws=' ', maxlinelen=None):
                mlist.internal_name(), s, charset)
         return Header('', charset, maxlinelen, header_name, continuation_ws)
 
-def change_header(name, value, mlist, msg, msgdata, delete=True, repl=True):
+def change_header(name: str, value: str | Header, mlist: MailList,
+                  msg: Message, msgdata: dict[str, Any], delete: bool = True,
+                  repl: bool = True) -> None:
     if ((msgdata.get('from_is_list') == 2 or
         (msgdata.get('from_is_list') == 0 and mlist.from_is_list == 2)) and 
         not msgdata.get('_fasttrack')
@@ -138,7 +151,8 @@ def change_header(name, value, mlist, msg, msgdata, delete=True, repl=True):
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # Set the "X-Ack: no" header if noack flag is set.
     if msgdata.get('noack'):
         change_header('X-Ack', 'no', mlist, msg, msgdata)
@@ -187,6 +201,7 @@ def process(mlist, msg, msgdata):
         faddrs = getaddresses(msg.get_all('from', []))
         # Strip the nulls and bad emails.
         faddrs = [x for x in faddrs if x[1].find('@') > 0]
+        realname: str | None
         if len(faddrs) == 1:
             realname, email = o_from = faddrs[0]
         else:
@@ -273,7 +288,7 @@ def process(mlist, msg, msgdata):
         # A convenience function, requires nested scopes.  pair is (name, addr)
         new = []
         d = {}
-        def add(pair):
+        def add(pair: tuple[str, str]) -> None:
             lcaddr = Utils.lower_ascii(pair[1])
             if lcaddr in d:
                 return
@@ -428,7 +443,8 @@ def process(mlist, msg, msgdata):
 
 
 
-def prefix_subject(mlist, msg, msgdata):
+def prefix_subject(mlist: MailList, msg: Message,
+                   msgdata: dict[str, Any]) -> None:
     # Add the subject prefix unless the message is a digest or is being fast
     # tracked (e.g. internally crafted, delivered to a single user such as the
     # list admin).
@@ -503,6 +519,8 @@ def prefix_subject(mlist, msg, msgdata):
         pass
     # If charset is 'us-ascii', try to concatnate as string because there
     # is some weirdness in Header module (TK)
+    h: str | Header
+    ss: str | Header
     if cset == 'us-ascii':
         try:
             if old_style:
@@ -561,10 +579,10 @@ _ecre = re.compile(rb'''
 
 
 
-def _decode_header(header):
+def _decode_header(header: bytes) -> list[tuple[bytes, str | None]]:
     if not _ecre.search(header):
         return [(header, None)]
-    decoded = []
+    decoded: list[tuple[bytes, str | None]] = []
     for line in header.splitlines():
         # This line might not have an encoding in it
         if not _ecre.search(line):
@@ -605,12 +623,12 @@ def _decode_header(header):
 
 
 
-def _decoded_text(decoded):
+def _decoded_text(decoded: list[tuple[bytes, str | None]]) -> str:
     # The text Python 2's make_header(decoded).__unicode__() gave: each
     # part decoded with the input codec of its charset (UnicodeError or
     # LookupError when it does not decode, or does not fit the output
     # codec), and a space between parts in us-ascii and other charsets.
-    uchunks = []
+    uchunks: list[str] = []
     lastcs = None
     for s, charset in decoded:
         if charset is None or charset == 'us-ascii':
@@ -632,7 +650,7 @@ def _decoded_text(decoded):
     return ''.join(uchunks)
 
 
-def ch_oneline(headerstr):
+def ch_oneline(headerstr: str | Header) -> tuple[str, str]:
     # Decode header string in one line and convert into single charset
     # copied and modified from ToDigest.py and Utils.py
     # return (string, cset) tuple as check for failure.  The string is text

@@ -25,10 +25,19 @@ and it will also give the MTA the opportunity to regenerate valid keys
 originating at the Mailman server for the outgoing message.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 from Mailman import mm_cfg
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     if not (mm_cfg.REMOVE_DKIM_HEADERS or mlist.anonymous_list):
         # We want to remove these headers from posts to anonymous lists.
         # There can be interaction with the next test, but anonymous_list

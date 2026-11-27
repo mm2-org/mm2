@@ -25,6 +25,14 @@ immediately.
 TBD: This needs to be made more configurable and robust.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import re
 import binascii
 
@@ -41,7 +49,7 @@ from Mailman.Logging.Syslog import syslog
 
 # First, play footsie with _ so that the following are marked as translated,
 # but aren't actually translated until we need the text later on.
-def _(s):
+def _(s: str) -> str:
     return s
 
 
@@ -50,10 +58,10 @@ class SpamDetected(Errors.DiscardMessage):
     """The message contains known spam"""
 
 class HeaderMatchHold(Errors.HoldMessage):
-    def __init__(self, pattern):
+    def __init__(self, pattern: str) -> None:
         self.__pattern = pattern
 
-    def reason_notice(self):
+    def reason_notice(self) -> str:
         pattern = self.__pattern
         return _('Header matched regexp: %(pattern)s')
 
@@ -86,10 +94,10 @@ _linebreak = re.compile('\r\n|\r|\n')
 
 
 
-def _decode_header(header):
+def _decode_header(header: str) -> list[tuple[str, str | None]]:
     if not _ecre.search(header):
         return [(header, None)]
-    decoded = []
+    decoded: list[tuple[str, str | None]] = []
     lines = _linebreak.split(header)
     if lines[-1] == '':
         del lines[-1]
@@ -136,12 +144,14 @@ def _decode_header(header):
 
 
 
-def getDecodedHeaders(msg, cset='utf-8'):
+def getDecodedHeaders(msg: Message, cset: str = 'utf-8') -> str:
     """Returns a unicode containing all the headers of msg, unfolded and
     RFC 2047 decoded, normalized and separated by new lines.
     """
 
     headers = u''
+    v: Any
+    frag: Any
     for h, v in msg.items():
         uvalue = u''
         # Raw 8-bit bytes in the value are surrogate escapes; as Latin-1
@@ -172,12 +182,13 @@ def getDecodedHeaders(msg, cset='utf-8'):
                 # unicode it as iso-8859-1 which may result in a garbled
                 # mess, but we have to do something.
                 uvalue += str(frag, 'iso-8859-1', 'replace')
-        headers += u'%s: %s\n' % (h, normalize(mm_cfg.NORMALIZE_FORM, uvalue))
+        headers += u'%s: %s\n' % (h, normalize(mm_cfg.NORMALIZE_FORM, uvalue))  # type: ignore[arg-type]
     return headers
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # Before anything else, check DMARC if necessary.  We do this as early
     # as possible so reject/discard actions trump other holds/approvals and
     # wrap/munge actions get flagged even for approved messages.
@@ -185,7 +196,7 @@ def process(mlist, msg, msgdata):
     # discard actions.
     if not msgdata.get('toowner'):
         msgdata['from_is_list'] = 0
-        dn, addr = parseaddr(msg.get('from'))
+        dn, addr = parseaddr(msg.get('from'))  # type: ignore[arg-type]
         if addr and mlist.dmarc_moderation_action > 0:
             if (mlist.GetPattern(addr, mlist.dmarc_moderation_addresses) or
                 Utils.IsDMARCProhibited(mlist, addr)):
@@ -253,7 +264,7 @@ error, contact the mailing list owner at %(listowner)s."""))
             if not pattern.strip():
                 continue
             pattern = Utils.xml_to_unicode(pattern, lcset)
-            pattern = normalize(mm_cfg.NORMALIZE_FORM, pattern)
+            pattern = normalize(mm_cfg.NORMALIZE_FORM, pattern)  # type: ignore[arg-type]
             try:
                 mo = re.search(pattern,
                                headers,

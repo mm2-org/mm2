@@ -22,6 +22,13 @@ to send acks only after successful delivery.
 
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import Message
@@ -30,7 +37,8 @@ from Mailman.i18n import _
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message.Message,
+            msgdata: dict[str, Any]) -> None:
     # Extract the sender's address and find them in the user database
     sender = msgdata.get('original_sender', msg.get_sender())
     try:

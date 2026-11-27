@@ -27,6 +27,15 @@
         around the email address, and no quotes!)
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Queue.CommandRunner import Results
+
 from Mailman.Utils import parseaddr
 from email.header import decode_header, make_header
 
@@ -39,12 +48,12 @@ STOP = 1
 
 
 
-def gethelp(mlist):
+def gethelp(mlist: MailList) -> str:
     return _(docstring(__name__))
 
 
 
-def process(res, args):
+def process(res: Results, args: Sequence[str]) -> int | None:
     mlist = res.mlist
     digest = None
     password = None
@@ -147,3 +156,4 @@ at %(listowner)s for review."""))
     else:
         # Everything is a-ok
         res.results.append(_('Subscription request succeeded.'))
+    return None

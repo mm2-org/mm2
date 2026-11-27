@@ -17,9 +17,18 @@
 """Calculate the list owner recipients (includes moderators).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # The recipients are the owner and the moderator
     msgdata['recips'] = mlist.owner + mlist.moderator
     # Don't decorate these messages with the header/footers

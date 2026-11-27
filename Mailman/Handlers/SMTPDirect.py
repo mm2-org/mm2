@@ -26,6 +26,14 @@ Note: This file only handles single threaded delivery.  See SMTPThreaded.py
 for a threaded implementation.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import re
 import copy
 import time
@@ -55,7 +63,7 @@ _rawbyte_re = re.compile('[\udc80-\udcff]')
 
 
 
-def _text(response):
+def _text(response: bytes | str) -> str:
     # smtplib gives the server's responses as bytes.
     if isinstance(response, bytes):
         return response.decode('ascii', 'surrogateescape')
@@ -63,7 +71,7 @@ def _text(response):
 
 
 
-def _error_text(e):
+def _error_text(e: Exception) -> str | Exception:
     # An smtplib error as Python 2 printed it: the reply of the server in
     # it is text there.
     if isinstance(e, smtplib.SMTPResponseException):
@@ -72,7 +80,8 @@ def _error_text(e):
 
 
 
-def _refused_text(refused):
+def _refused_text(refused: dict[str, tuple[int, bytes]]
+                  ) -> dict[str, tuple[int, str]]:
     # The recipients refused by smtplib, with the responses as text.
     return {recip: (code, _text(resp))
             for recip, (code, resp) in refused.items()}
@@ -81,16 +90,16 @@ def _refused_text(refused):
 
 # Manage a connection to the SMTP server
 class Connection:
-    def __init__(self):
-        self.__conn = None
+    def __init__(self) -> None:
+        self.__conn: smtplib.SMTP | None = None
 
-    def __connect(self):
+    def __connect(self) -> None:
         self.__conn = smtplib.SMTP()
         self.__conn.set_debuglevel(mm_cfg.SMTPLIB_DEBUG_LEVEL)
         # starttls() gives the host that SMTP() was created with to the TLS
         # handshake, which refuses an empty one; connect() records it too
         # only from Python 3.13 on.
-        self.__conn._host = mm_cfg.SMTPHOST
+        self.__conn._host = mm_cfg.SMTPHOST  # type: ignore[attr-defined]
         self.__conn.connect(mm_cfg.SMTPHOST, mm_cfg.SMTPPORT)
         if mm_cfg.SMTP_AUTH:
             if mm_cfg.SMTP_USE_TLS:
@@ -127,9 +136,11 @@ class Connection:
 
         self.__numsessions = mm_cfg.SMTP_MAX_SESSIONS_PER_CONNECTION
 
-    def sendmail(self, envsender, recips, msgtext):
+    def sendmail(self, envsender: str, recips: list[str],
+                 msgtext: bytes) -> dict[str, tuple[int, bytes]]:
         if self.__conn is None:
             self.__connect()
+        assert self.__conn is not None
         try:
             results = self.__conn.sendmail(envsender, recips, msgtext)
         except smtplib.SMTPException:
@@ -146,7 +157,7 @@ class Connection:
             self.quit()
         return results
 
-    def quit(self):
+    def quit(self) -> None:
         if self.__conn is None:
             return
         try:
@@ -157,7 +168,8 @@ class Connection:
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     recips = msgdata.get('recips')
     if not recips:
         # Nobody to deliver to!
@@ -195,7 +207,7 @@ def process(mlist, msg, msgdata):
             Decorate.process(mlist, msg, msgdata)
             msgdata['decorated'] = True
         deliveryfunc = bulkdeliver
-    refused = {}
+    refused: dict[str, tuple[int, str]] = {}
     t0 = time.time()
     # Open the initial connection
     origrecips = msgdata['recips']
@@ -296,7 +308,7 @@ def process(mlist, msg, msgdata):
 
 
 
-def chunkify(recips, chunksize):
+def chunkify(recips: list[str], chunksize: int) -> list[list[str]]:
     # First do a simple sort on top level domain.  It probably doesn't buy us
     # much to try to sort on MX record -- that's the MTA's job.  We're just
     # trying to avoid getting a max recips error.  Split the chunks along
@@ -309,13 +321,14 @@ def chunkify(recips, chunksize):
                 'us' : 3,
                 'ca' : 3,
                 }
-    buckets = {}
+    buckets: dict[int, list[str]] = {}
+    bin: int | list[str]
     for r in recips:
         tld = None
         i = r.rfind('.')
         if i >= 0:
             tld = r[i+1:]
-        bin = chunkmap.get(tld, 0)
+        bin = chunkmap.get(tld, 0)  # type: ignore[arg-type]
         bucket = buckets.get(bin, [])
         bucket.append(r)
         buckets[bin] = bucket
@@ -342,7 +355,9 @@ def chunkify(recips, chunksize):
 
 
 
-def verpdeliver(mlist, msg, msgdata, envsender, failures, conn):
+def verpdeliver(mlist: MailList, msg: Message, msgdata: dict[str, Any],
+                envsender: str, failures: dict[str, tuple[int, str]],
+                conn: Connection) -> None:
     for recip in msgdata['recips']:
         # We now need to stitch together the message with its header and
         # footer.  If we're VERPIng, we have to calculate the envelope sender
@@ -372,7 +387,7 @@ def verpdeliver(mlist, msg, msgdata, envsender, failures, conn):
                  'mailbox': rmailbox,
                  'host'   : DOT.join(rdomain),
                  }
-            envsender = '%s@%s' % ((mm_cfg.VERP_FORMAT % d), DOT.join(bdomain))
+            envsender = '%s@%s' % ((mm_cfg.VERP_FORMAT % d), DOT.join(bdomain))  # type: ignore[arg-type]
         if mlist.personalize == 2:
             # When fully personalizing, we want the To address to point to the
             # recipient, not to the mailing list
@@ -387,6 +402,7 @@ def verpdeliver(mlist, msg, msgdata, envsender, failures, conn):
                 # characters for which we can do nothing about.  Once we have
                 # the name as Unicode, we can create a Header instance for it
                 # so that it's properly encoded for email transport.
+                charset: str | Charset
                 charset = Utils.GetCharSet(mlist.getMemberLanguage(recip))
                 if charset == 'us-ascii':
                     # Since Header already tries both us-ascii and utf-8,
@@ -423,7 +439,9 @@ def verpdeliver(mlist, msg, msgdata, envsender, failures, conn):
 
 
 
-def bulkdeliver(mlist, msg, msgdata, envsender, failures, conn):
+def bulkdeliver(mlist: MailList, msg: Message, msgdata: dict[str, Any],
+                envsender: str, failures: dict[str, tuple[int, str]],
+                conn: Connection) -> None:
     # Do some final cleanup of the message header.  Start by blowing away
     # any the Sender: and Errors-To: headers so remote MTAs won't be
     # tempted to delivery bounces there instead of our envelope sender

@@ -23,6 +23,10 @@ on the `recips' attribute of the message.  This attribute is used by the
 SendmailDeliver and BulkDeliver modules.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import Message
@@ -35,7 +39,8 @@ from Mailman.Errors import MMUnknownListError
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message.Message,
+            msgdata: dict[str, Any]) -> None:
     # Short circuit if we've already calculated the recipients list,
     # regardless of whether the list is empty or not.
     if 'recips' in msgdata:
@@ -53,15 +58,15 @@ def process(mlist, msg, msgdata):
     # are specifically /not/ allowing the site admins password to work here
     # because we want to discourage the practice of sending the site admin
     # password through email in the clear. (see also Approve.py)
-    missing = []
+    missing: Any = []
     password = msg.get('urgent', missing)
     if password is not missing:
         if mlist.Authenticate((mm_cfg.AuthListPoster,
                                mm_cfg.AuthListModerator,
                                mm_cfg.AuthListAdmin),
                               password):
-            recips = mlist.getMemberCPAddresses(mlist.getRegularMemberKeys() +
-                                                mlist.getDigestMemberKeys())
+            recips: list[str] = mlist.getMemberCPAddresses(  # type: ignore[assignment]
+                mlist.getRegularMemberKeys() + mlist.getDigestMemberKeys())
             msgdata['recips'] = recips
             return
         else:
@@ -97,7 +102,9 @@ delivery.  The original message as received by Mailman is attached.
 
 
 
-def do_topic_filters(mlist, msg, msgdata, recips):
+def do_topic_filters(mlist: MailList, msg: Message.Message,
+                     msgdata: dict[str, Any],
+                     recips: list[str]) -> None:
     if not mlist.topics_enabled:
         # MAS: if topics are currently disabled for the list, send to all
         # regardless of ReceiveNonmatchingTopics
@@ -143,17 +150,18 @@ def do_topic_filters(mlist, msg, msgdata, recips):
         recips.remove(user)
 
 
-def do_exclude(mlist, msg, msgdata, recips):
+def do_exclude(mlist: MailList, msg: Message.Message, msgdata: dict[str, Any],
+               recips: list[str]) -> list[str]:
     # regular_exclude_lists are the other mailing lists on this mailman
     # installation whose members are excluded from the regular (non-digest)
     # delivery of this list if those list addresses appear in To: or Cc:
     # headers.
     if not mlist.regular_exclude_lists:
         return recips
-    recips = set(recips)
+    recips = set(recips)  # type: ignore[assignment]
     destinations = Utils.getaddresses(msg.get_all('to', []) +
                                             msg.get_all('cc', []))
-    destinations = [Utils.lower_ascii(y) for x,y in destinations]
+    destinations = [Utils.lower_ascii(y) for x,y in destinations]  # type: ignore[misc]
     for listname in mlist.regular_exclude_lists:
         listname = Utils.lower_ascii(listname)
         if listname not in destinations:
@@ -188,20 +196,21 @@ def do_exclude(mlist, msg, msgdata, recips):
         srecips = set([slist.getMemberCPAddress(m)
                    for m in slist.getRegularMemberKeys()
                    if slist.getDeliveryStatus(m) == ENABLED])
-        recips -= srecips
+        recips -= srecips  # type: ignore[operator]
     return list(recips)
 
 
-def do_include(mlist, msg, msgdata, recips):
+def do_include(mlist: MailList, msg: Message.Message, msgdata: dict[str, Any],
+               recips: list[str]) -> list[str]:
     # regular_include_lists are the other mailing lists on this mailman
     # installation whose members are included in the regular (non-digest)
     # delivery if those list addresses don't appear in To: or Cc: headers.
     if not mlist.regular_include_lists:
         return recips
-    recips = set(recips)
+    recips = set(recips)  # type: ignore[assignment]
     destinations = Utils.getaddresses(msg.get_all('to', []) +
                                             msg.get_all('cc', []))
-    destinations = [Utils.lower_ascii(y) for x,y in destinations]
+    destinations = [Utils.lower_ascii(y) for x,y in destinations]  # type: ignore[misc]
     for listname in mlist.regular_include_lists:
         listname = Utils.lower_ascii(listname)
         if listname in destinations:
@@ -224,5 +233,5 @@ def do_include(mlist, msg, msgdata, recips):
         srecips = set([slist.getMemberCPAddress(m)
                    for m in slist.getRegularMemberKeys()
                    if slist.getDeliveryStatus(m) == ENABLED])
-        recips |= srecips
+        recips |= srecips  # type: ignore[operator]
     return list(recips)

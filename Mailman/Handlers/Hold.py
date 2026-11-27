@@ -28,6 +28,13 @@ Finally an exception is raised to let the pipeline machinery know that further
 message handling should stop.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, NoReturn
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+
 import email
 import email.iterators
 from email.mime.message import MIMEMessage
@@ -43,7 +50,7 @@ from Mailman.Logging.Syslog import syslog
 
 # First, play footsie with _ so that the following are marked as translated,
 # but aren't actually translated until we need the text later on.
-def _(s):
+def _(s: str) -> str:
     return s
 
 
@@ -77,7 +84,7 @@ address in the To: or Cc: fields.''')
 class Administrivia(Errors.HoldMessage):
     reason = _('Message may contain administrivia')
 
-    def rejection_notice(self, mlist):
+    def rejection_notice(self, mlist: MailList) -> str:
         listurl = mlist.GetScriptURL('listinfo', absolute=1)
         request = mlist.GetRequestEmail()
         return _("""Please do *not* post administrative requests to the mailing
@@ -90,17 +97,17 @@ class SuspiciousHeaders(Errors.HoldMessage):
    rejection = _('Your message had a suspicious header.')
 
 class MessageTooBig(Errors.HoldMessage):
-    def __init__(self, msgsize, limit):
+    def __init__(self, msgsize: int, limit: int) -> None:
         self.__msgsize = msgsize
         self.__limit = limit
 
-    def reason_notice(self):
+    def reason_notice(self) -> str:
         size = self.__msgsize
         limit = self.__limit
         return _('''Message body is too big: %(size)d bytes with a limit of
 %(limit)d KB''')
 
-    def rejection_notice(self, mlist):
+    def rejection_notice(self, mlist: MailList) -> str:
         kb = self.__limit
         return _('''Your message was too big; please trim it to less than
 %(kb)d KB in size.''')
@@ -115,7 +122,7 @@ _ = i18n._
 
 
 
-def ackp(msg):
+def ackp(msg: Message.Message) -> int:
     ack = msg.get('x-ack', '').lower()
     precedence = msg.get('precedence', '').lower()
     if ack != 'yes' and precedence in ('bulk', 'junk', 'list'):
@@ -124,7 +131,8 @@ def ackp(msg):
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message.Message,
+            msgdata: dict[str, Any]) -> None:
     if msgdata.get('approved'):
         return
     # Get the sender of the message
@@ -192,7 +200,10 @@ def process(mlist, msg, msgdata):
 
 
 
-def hold_for_approval(mlist, msg, msgdata, exc):
+def hold_for_approval(mlist: MailList, msg: Message.Message,
+                      msgdata: dict[str, Any],
+                      exc: Errors.HoldMessage | type[Errors.HoldMessage]
+                      ) -> NoReturn:
     # BAW: This should really be tied into the email confirmation system so
     # that the message can be approved or denied via email as well as the
     # web.
@@ -268,7 +279,7 @@ def hold_for_approval(mlist, msg, msgdata, exc):
             nmsg = Message.UserNotification(owneraddr, owneraddr, subject,
                                             lang=lang)
             nmsg.set_type('multipart/mixed')
-            text = Message.text_part(
+            text = Message.text_part(  # type: ignore[assignment]
                 Utils.maketext('postauth.txt', d, raw=1, mlist=mlist),
                 charset)
             dmsg = Message.text_part(Utils.wrap(_("""\

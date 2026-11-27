@@ -15,6 +15,15 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301,
 # USA.
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Queue.CommandRunner import Results
+
 from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
@@ -22,7 +31,7 @@ from Mailman import i18n
 
 STOP = 1
 
-def _(s): return s
+def _(s: str) -> str: return s
 
 PUBLICHELP = _("""
     who
@@ -54,22 +63,23 @@ _ = i18n._
 
 
 
-def gethelp(mlist):
+def gethelp(mlist: MailList) -> str | None:
     if mlist.private_roster == 0:
         return _(PUBLICHELP)
     elif mlist.private_roster == 1:
         return _(MEMBERSONLYHELP)
     elif mlist.private_roster == 2:
         return _(ADMINONLYHELP)
+    return None
 
 
-def usage(res):
+def usage(res: Results) -> None:
     res.results.append(_('Usage:'))
-    res.results.append(gethelp(res.mlist))
+    res.results.append(gethelp(res.mlist))  # type: ignore[arg-type]
 
 
 
-def process(res, args):
+def process(res: Results, args: Sequence[str]) -> int | None:
     mlist = res.mlist
     address = None
     password = None
@@ -132,9 +142,9 @@ def process(res, args):
     rmembers = mlist.getRegularMemberKeys()
     if not dmembers and not rmembers:
         res.results.append(_('This list has no members.'))
-        return
+        return None
     # Convenience function
-    def addmembers(members):
+    def addmembers(members: list[str]) -> None:
         for member in members:
             if not full and mlist.getMemberOption(member,
                                            mm_cfg.ConcealSubscription):
@@ -150,3 +160,4 @@ def process(res, args):
     if dmembers:
         res.results.append(_('Digest members:'))
         addmembers(dmembers)
+    return None

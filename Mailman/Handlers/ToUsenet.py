@@ -16,6 +16,14 @@
 
 """Move the message to the mail->news queue."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 from Mailman import mm_cfg
 from Mailman.Queue.sbcache import get_switchboard
 from Mailman.Logging.Syslog import syslog
@@ -23,7 +31,8 @@ from Mailman.Logging.Syslog import syslog
 COMMASPACE = ', '
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # short circuits
     if not mlist.gateway_to_news or \
            msgdata.get('isdigest') or \

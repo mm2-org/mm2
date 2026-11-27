@@ -22,6 +22,14 @@ Also, in the case of Munge From, replace the From:, Reply-To: and Cc: in the
 original message.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Message import Message
+
 import copy
 
 from email.mime.message import MIMEMessage
@@ -39,7 +47,8 @@ KEEPERS = ('to',
 
 
 
-def process(mlist, msg, msgdata):
+def process(mlist: MailList, msg: Message,
+            msgdata: dict[str, Any]) -> None:
     # This is the negation of we're wrapping because dmarc_moderation_action
     # is wrap this message or from_is_list applies and is wrap.
     if not (msgdata.get('from_is_list') == 2 or

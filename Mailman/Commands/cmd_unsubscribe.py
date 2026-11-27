@@ -24,6 +24,15 @@
         quotes!)
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Queue.CommandRunner import Results
+
 from Mailman.Utils import parseaddr
 
 from Mailman import Errors
@@ -34,12 +43,12 @@ STOP = 1
 
 
 
-def gethelp(mlist):
+def gethelp(mlist: MailList) -> str:
     return _(docstring(__name__))
 
 
 
-def process(res, args):
+def process(res: Results, args: Sequence[str]) -> int | None:
     mlist = res.mlist
     password = None
     address = None
@@ -91,3 +100,4 @@ approval."""))
             return STOP
         mlist.ApprovedDeleteMember(address, 'mailcmd')
         res.results.append(_('Unsubscription request succeeded.'))
+    return None

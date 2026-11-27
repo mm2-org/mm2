@@ -19,18 +19,27 @@
         Get information about this mailing list.
 """
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from Mailman.MailList import MailList
+    from Mailman.Queue.CommandRunner import Results
+
 from Mailman.i18n import _, docstring
 
 STOP = 1
 
 
 
-def gethelp(mlist):
+def gethelp(mlist: MailList) -> str:
     return _(docstring(__name__))
 
 
 
-def process(res, args):
+def process(res: Results, args: Sequence[str]) -> int | None:
     mlist = res.mlist
     if args:
         res.results.append(gethelp(mlist))
@@ -47,3 +56,4 @@ def process(res, args):
     res.results.append(_('List Helpbot: %(requestaddr)s'))
     res.results.append(_('List Owners:  %(owneraddr)s'))
     res.results.append(_('More information: %(listurl)s'))
+    return None
