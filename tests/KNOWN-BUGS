@@ -1082,25 +1082,6 @@ connection, not of the message; every recipient is retried as for the
 other connection errors.  Asserted by the `expectedFailure` test
 `SMTPAuthTest.test_wrong_password_is_retried`.
 
-## SMTPDirect shunts the post when STARTTLS fails
-
-Found by: `tests/e2e/test_smtp_delivery.py`
-`SMTPAuthTest.test_starttls_not_offered`,
-`test_connection_dropped_after_starttls`.
-
-With `SMTP_AUTH` and `SMTP_USE_TLS`, `Connection.__connect()`
-(`Handlers/SMTPDirect.py`) catches the errors of `starttls()` and of the
-EHLO after it with `except SMTPException`, but the module imports only
-`smtplib`: the name is not defined.  When the server does not offer
-STARTTLS, or the connection drops after the TLS handshake, the handler
-raises `NameError` instead of logging "SMTP TLS error" or "SMTP EHLO
-error"; the outgoing runner logs the traceback and shunts the post.
-(`bin/unshunt` delivers it once the settings are fixed.)  Expected:
-`smtplib.SMTPException`, so that the error is logged in smtp-failure and
-the recipients are retried as for the other connection errors.
-Asserted by the `expectedFailure` test
-`SMTPAuthTest.test_starttls_not_offered_is_retried`.
-
 ## Sendmail.py cannot report a failed delivery
 
 Found by: `tests/e2e/test_sendmail.py`

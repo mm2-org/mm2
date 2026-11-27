@@ -432,3 +432,77 @@ class TaggerBodyTest(MessageTestCase):
             [], b'Keywords: ' + encoded + b'\n')))
         self.assertEqual(['joerg'], self.hits(mime_raw(
             [], b'Keywords: ' + JOERG_UTF8 + b'\n')))
+
+
+
+class FakeConnection:
+    """Stands in for SMTPDirect.Connection: records what is sent and
+    gives back the refused recipients it was told to."""
+
+    def __init__(self, refused=None):
+        self.sent = []
+        self.refused = refused or {}
+
+    def sendmail(self, envsender, recips, msgtext):
+        self.sent.append((envsender, recips, msgtext))
+        return self.refused
+
+
+
+class SMTPDirectBulkTest(MessageTestCase):
+    """What SMTPDirect.bulkdeliver() hands to smtplib, and what it makes
+    of the responses."""
+
+    def setUp(self):
+        MessageTestCase.setUp(self)
+        from Mailman.Handlers import SMTPDirect
+        self.SMTPDirect = SMTPDirect
+
+        class FakeList:
+            include_sender_header = 1
+            real_name = 'Test'
+        self.mlist = FakeList()
+
+    def deliver(self, raw, refused=None):
+        msg = self.Message.message_from_bytes(raw)
+        conn = FakeConnection(refused)
+        failures = {}
+        self.SMTPDirect.bulkdeliver(
+            self.mlist, msg, {'recips': ['a@example.com']},
+            'test-bounces@example.com', failures, conn)
+        self.assertEqual(1, len(conn.sent))
+        return conn.sent[0][2], failures
+
+    def test_message_is_sent_as_bytes_with_crlf_line_ends(self):
+        # Python 2's smtplib turned every line end of the text into CRLF;
+        # Python 3's sends bytes as they are, so SMTPDirect does it.
+        text, failures = self.deliver(
+            b'From: a@example.com\nSubject: x\r\n\nline 1\nline 2\r'
+            b'line 3\r\nJ\xf6rg\n')
+        self.assertIsInstance(text, bytes)
+        self.assertTrue(text.endswith(
+            b'\r\n\r\nline 1\r\nline 2\r\nline 3\r\nJ\xf6rg\r\n'), text)
+        self.assertNotIn(b'\n', text.replace(b'\r\n', b''))
+        self.assertNotIn(b'\r', text.replace(b'\r\n', b''))
+        self.assertIn(b'\r\nSender: "Test" <test-bounces@example.com>\r\n',
+                      text)
+        self.assertEqual({}, failures)
+
+    def test_chunks_in_the_order_of_python_2(self):
+        # The recipients are put in buckets by top-level domain, and the
+        # buckets were taken in the order of their numbers.  (The result
+        # was compared with 2.1.39 on Python 2.7.)
+        self.assertEqual(
+            [['c@x.de'], ['b@x.com'], ['a@x.org', 'e@x.net'], ['d@x.edu',
+             'f@x.ca']],
+            self.SMTPDirect.chunkify(['a@x.org', 'b@x.com', 'c@x.de',
+                                      'd@x.edu', 'e@x.net', 'f@x.ca'], 2))
+
+    def test_refused_responses_are_text(self):
+        # smtplib gives the server's response as bytes; the failures (and
+        # the logs made of them) have it as text, as on Python 2.
+        text, failures = self.deliver(
+            b'From: a@example.com\n\nbody\n',
+            {'a@example.com': (550, b'5.1.1 No such user')})
+        self.assertEqual({'a@example.com': (550, '5.1.1 No such user')},
+                         failures)

@@ -154,8 +154,9 @@ class SendmailTest(SendmailBase):
                       (A, len(data)), post)
         self.assertEqual(1, len(self.queue('shunt')))
         self.assertEqual([], self.queue_all('retry'))
-        self.assertIn('TypeError: __init__() takes exactly 3 arguments '
-                      '(1 given)', self.log('error'))
+        self.assertIn("TypeError: SomeRecipientsFailed.__init__() missing 2 "
+                      "required positional arguments: 'tempfailures' and "
+                      "'permfailures'", self.log('error'))
 
     @unittest.expectedFailure
     def test_failure_is_retried(self):
@@ -180,6 +181,21 @@ class SendmailTest(SendmailBase):
         self.allow_shunt = True
         self.configure('test', generic_nonmember_action=0)
         self.post_from('x@example.org')
+        self.drain()
+        self.assertEqual([], self.calls())
+        self.assertIn(', failure=2', self.log('post'))
+        self.assertEqual(1, len(self.queue('shunt')))
+
+    def test_command_that_ends_before_reading_the_message(self):
+        # The same with a message larger than a pipe holds: the shell has
+        # ended before the message is written, the write fails, and the
+        # exit status still decides.
+        self.add_raw_member('test', "o'brien@example.com")
+        self.allow_errors = True
+        self.allow_shunt = True
+        self.configure('test', generic_nonmember_action=0,
+                       max_message_size=0)
+        self.post_from('x@example.org', body=(u'x' * 75 + u'\n') * 20000)
         self.drain()
         self.assertEqual([], self.calls())
         self.assertIn(', failure=2', self.log('post'))

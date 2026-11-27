@@ -170,52 +170,37 @@ class SMTPAuthTest(SettingsMixin, DeliveryBase):
         self.assertEqual([[A]], self.envelopes())
         self.assertEqual([('PLAIN', 'mm', 'secret')], self.smtp.auths)
 
-    def assert_shunted_by_name_error(self):
-        # See KNOWN-BUGS: "SMTPDirect shunts the post when STARTTLS
-        # fails".
-        self.allow_errors = True
-        self.allow_shunt = True
-        self.assertEqual([], self.delivered())
-        self.assertEqual(1, len(self.queue('shunt')))
-        self.assertEqual(self.queue_all('retry'), [])
-        self.assertIn("NameError: global name 'SMTPException' is not "
-                      "defined", self.log('error'))
-        # The chunk that failed is kept for bin/unshunt.
-        self.assertEqual("[['%s']]" % A,
-                         self.metadata('shunt', 'undelivered'))
-
     def test_starttls_not_offered(self):
         self.settings(SMTP_AUTH=1, SMTP_USE_TLS=1, SMTP_USER='mm',
                       SMTP_PASSWD='secret')
         self.smtp.require_auth('mm', 'secret')
         self.deliver()
-        self.assert_shunted_by_name_error()
+        self.assert_retried('SMTP TLS error: STARTTLS extension not '
+                            'supported by server.')
         self.assertEqual([], self.smtp.auths)
 
     def test_unshunt_delivers_the_undelivered_chunks(self):
+        # An error that is not an SMTP or socket error shunts the post, and
+        # SMTPDirect keeps the chunk that failed in 'undelivered': here
+        # smtplib cannot encode the unset (None) user name for AUTH LOGIN.
         # Once the site fixes its settings, bin/unshunt puts the post back
         # and SMTPDirect delivers the chunks kept in 'undelivered'.
-        self.settings(SMTP_AUTH=1, SMTP_USE_TLS=1, SMTP_USER='mm',
-                      SMTP_PASSWD='secret')
-        self.smtp.require_auth('mm', 'secret')
+        self.settings(SMTP_AUTH=1, SMTP_USER=None, SMTP_PASSWD='secret')
+        self.smtp.require_auth('mm', 'secret', mechanisms=('LOGIN',))
+        self.allow_errors = True
+        self.allow_shunt = True
         self.deliver()
-        self.assert_shunted_by_name_error()
+        self.assertEqual([], self.delivered())
+        self.assertEqual(1, len(self.queue('shunt')))
+        self.assertEqual(self.queue_all('retry'), [])
+        self.assertIn('Uncaught runner exception', self.log('error'))
+        self.assertEqual("[['%s']]" % A,
+                         self.metadata('shunt', 'undelivered'))
         self.settings(SMTP_AUTH=1, SMTP_USER='mm', SMTP_PASSWD='secret')
         self.assert_ok(self.run_bin('unshunt'))
         self.drain()
         self.assertEqual([[A]], self.envelopes())
         self.assertEqual([], self.queue_all('shunt'))
-
-    @unittest.expectedFailure
-    def test_starttls_not_offered_is_retried(self):
-        self.settings(SMTP_AUTH=1, SMTP_USE_TLS=1, SMTP_USER='mm',
-                      SMTP_PASSWD='secret')
-        self.smtp.require_auth('mm', 'secret')
-        self.allow_errors = self.allow_shunt = True
-        self.deliver()
-        self.assertEqual([A], self.recips('retry'))
-        self.assertIn('SMTP TLS error: STARTTLS extension not supported '
-                      'by server.', self.log('smtp-failure'))
 
     def test_ehlo_refused_after_starttls(self):
         # smtplib's ehlo() does not raise on a refusal; login() then finds
@@ -235,7 +220,8 @@ class SMTPAuthTest(SettingsMixin, DeliveryBase):
         self.smtp.require_auth('mm', 'secret')
         self.smtp.offer_starttls(*self.tls_cert(), ehlo_code='drop')
         self.deliver()
-        self.assert_shunted_by_name_error()
+        self.assert_retried('SMTP EHLO error: Connection unexpectedly '
+                            'closed')
 
 
 
