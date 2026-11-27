@@ -108,7 +108,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         filename = os.path.join(self.fullpath(), 'extend.py')
         dict = {}
         try:
-            execfile(filename, dict)
+            with open(filename, 'rb') as fp:
+                code = compile(fp.read(), filename, 'exec')
+            exec(code, dict)
         except IOError as e:
             # Ignore missing files, but log other errors
             if e.errno == errno.ENOENT:
