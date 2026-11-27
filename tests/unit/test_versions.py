@@ -12,7 +12,9 @@ them: Mailman 1.0 (mailman-1.0.tar.gz from ftp.gnu.org, the oldest
 release there; its versions.py already converted the 1.0b5 and older
 attributes tested here), 2.0.13 and the 2.1 releases in this
 repository's history.  Nothing is unpickled, so the stored values are
-built here (as native strings, or bytes in an old charset).
+built here (as native strings); the tests of the recoding of old
+charsets make them as Load() does, from byte strings that they pickle
+in the old charset.
 
 Some 1.x conversions run in an order that loses data or fails; those
 are in tests/KNOWN-BUGS ("versions.py ...") with an expectedFailure test
@@ -22,10 +24,10 @@ from __future__ import print_function
 
 import io
 import os
+import pickle
 import unittest
 
 from mmtest import env
-from mmtest.compat import to_bytes
 from unit.base import UnitTestCase
 
 # Text in the charsets Russian and Romanian had before 2.1.19.
@@ -378,63 +380,62 @@ class UpdateOldVarsTest(VersionsTestCase):
 
     def test_ru_recode_below_108(self):
         # Russian was KOI8-R until 2.1.18; data from before 2.1.19
-        # (data_version below 108) is recoded into today's charset: every
-        # byte string that is valid KOI8-R and not valid in the new
-        # charset, also inside lists, tuples and dict values.
+        # (data_version below 108) is read as today's charset where it
+        # is valid in it and else as KOI8-R, also inside lists, tuples
+        # and dict values.
         from Mailman import Utils
-        charset = Utils.GetCharSet('ru')
-        self.assertNotEqual(charset, 'koi8-r')
+        self.assertEqual(Utils.GetCharSet('ru'), 'utf-8')
         mlist = self.update(self.old_state('ru', 107, 'koi8-r', RU_TEXTS))
-        self.check_texts(mlist, charset, RU_TEXTS)
-        # From data_version 108 on the strings are left as they are.
+        self.check_texts(mlist, RU_TEXTS)
+        # From data_version 108 on the strings are UTF-8, so these do
+        # not decode.
         mlist = self.update(self.old_state('ru', 108, 'koi8-r', RU_TEXTS),
                             name='v108')
-        self.check_texts(mlist, 'koi8-r', RU_TEXTS)
+        self.check_texts(mlist, self.misread(RU_TEXTS, 'koi8-r', 'utf-8'))
         # Only Russian and Romanian lists are recoded.
         mlist = self.update(self.old_state('en', 107, 'koi8-r', RU_TEXTS),
                             name='en')
-        self.check_texts(mlist, 'koi8-r', RU_TEXTS)
+        self.check_texts(mlist,
+                         self.misread(RU_TEXTS, 'koi8-r', 'iso-8859-1'))
 
     def test_ro_recode_below_108(self):
         # Romanian was ISO-8859-2 until 2.1.18.
         from Mailman import Utils
-        charset = Utils.GetCharSet('ro')
-        self.assertNotEqual(charset, 'iso-8859-2')
+        self.assertEqual(Utils.GetCharSet('ro'), 'utf-8')
         mlist = self.update(self.old_state('ro', 107, 'iso-8859-2',
                                            RO_TEXTS))
-        self.check_texts(mlist, charset, RO_TEXTS)
+        self.check_texts(mlist, RO_TEXTS)
         mlist = self.update(self.old_state('ro', 108, 'iso-8859-2',
                                            RO_TEXTS), name='v108')
-        self.check_texts(mlist, 'iso-8859-2', RO_TEXTS)
+        self.check_texts(mlist, self.misread(RO_TEXTS, 'iso-8859-2', 'utf-8'))
+
+    def misread(self, texts, stored, read):
+        return [t.encode(stored).decode(read, 'surrogateescape')
+                for t in texts]
 
     def old_state(self, lang, version, charset, texts):
-        info, desc, name, topic = [to_bytes(t, charset) for t in texts]
-        return {
-            'data_version': version, 'preferred_language': lang,
-            'info': info, 'description': desc,
-            'members': {'member@example.org': 0},
-            'usernames': {'member@example.org': name},
-            'topics': [('bikes', 'bike', topic, 0)],
-            'subject_prefix': '[test] ',
+        """The state that MailList.Load() reads from a config.pck in which
+        Python 2 stored ``texts`` as byte strings in ``charset`` (pickle
+        protocol 3 writes bytes as the reader gives a Python 2 str)."""
+        from Mailman import Storage
+        info, desc, name, topic = [t.encode(charset) for t in texts]
+        stored = {
+            b'data_version': version, b'preferred_language': lang.encode(),
+            b'info': info, b'description': desc,
+            b'members': {b'member@example.org': 0},
+            b'usernames': {b'member@example.org': name},
+            b'topics': [(b'bikes', b'bike', topic, 0)],
+            b'subject_prefix': b'[test] ',
         }
+        return Storage.load_config(io.BytesIO(pickle.dumps(stored, 3)))
 
-    def check_texts(self, mlist, charset, texts):
-        """The texts of old_state() read as ``texts`` in ``charset``.  They
-        are compared as bytes in ``charset``, so that they pass whether
-        they are stored as bytes in that charset (Python 2) or as text."""
-        def b(value):
-            return to_bytes(value, charset)
-        info, desc, name, topic = [b(t) for t in texts]
-        self.assertEqual(b(mlist.info), info)
-        self.assertEqual(b(mlist.description), desc)
-        self.assertEqual(
-            [(b(k), b(v)) for k, v in mlist.usernames.items()],
-            [(b'member@example.org', name)])
-        self.assertEqual([(b(n), b(p), b(d), e)
-                          for n, p, d, e in mlist.topics],
-                         [(b'bikes', b'bike', topic, 0)])
-        # ASCII is valid in both and stays.
-        self.assertEqual(b(mlist.subject_prefix), b'[test] ')
+    def check_texts(self, mlist, texts):
+        info, desc, name, topic = texts
+        self.assertEqual(mlist.info, info)
+        self.assertEqual(mlist.description, desc)
+        self.assertEqual(mlist.usernames, {'member@example.org': name})
+        self.assertEqual(mlist.topics, [('bikes', 'bike', topic, 0)])
+        self.assertEqual(mlist.subject_prefix, '[test] ')
 
 
 

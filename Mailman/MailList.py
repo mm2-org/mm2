@@ -24,12 +24,10 @@ Mixes in many task-specific classes.
 import sys
 import os
 import time
-import marshal
 import errno
 import re
 import shutil
 import socket
-import pickle
 
 from io import BytesIO
 from collections import UserDict
@@ -44,6 +42,7 @@ from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import Errors
 from Mailman import LockFile
+from Mailman import Storage
 from Mailman.UserDesc import UserDesc
 
 # base classes
@@ -563,17 +562,24 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         fname_last = fname + '.last'
         fp = None
         try:
-            fp = open(fname_tmp, 'w')
+            fp = open(fname_tmp, 'wb')
             # Use a binary format... it's more efficient.
-            pickle.dump(dict, fp, 1)
+            Storage.dump(dict, fp)
             fp.flush()
             if mm_cfg.SYNC_AFTER_WRITE:
                 os.fsync(fp.fileno())
             fp.close()
-        except IOError as e:
-            syslog('error',
-                   'Failed config.pck write, retaining old state.\n%s', e)
+        except Exception as e:
+            if isinstance(e, IOError):
+                syslog('error',
+                       'Failed config.pck write, retaining old state.\n%s', e)
+            # Also when a value cannot be pickled: no temporary file stays.
             if fp is not None:
+                try:
+                    fp.close()
+                except IOError:
+                    # A full disk fails again when the buffer is flushed.
+                    pass
                 os.unlink(fname_tmp)
             raise
         # Now do config.pck.tmp.xxx -> config.pck -> config.pck.last rotation
@@ -626,9 +632,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # On success return a 2-tuple of (dictionary, None).  On error, return
         # a 2-tuple of the form (None, errorobj).
         if dbfile.endswith('.db') or dbfile.endswith('.db.last'):
-            loadfunc = marshal.load
+            marshalled = True
         elif dbfile.endswith('.pck') or dbfile.endswith('.pck.last'):
-            loadfunc = pickle.load
+            marshalled = False
         else:
             assert 0, 'Bad database file name'
         try:
@@ -650,7 +656,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             if mtime < self.__timestamp:
                 # File is not newer
                 return None, None
-            fp = open(dbfile)
+            fp = open(dbfile, 'rb')
         except EnvironmentError as e:
             if e.errno != errno.ENOENT: raise
             # The file doesn't exist yet
@@ -658,11 +664,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         now = int(time.time())
         try:
             try:
-                d = loadfunc(fp)
-                if type(d) != dict:
-                    return None, 'Load() expected to return a dictionary'
-            except (EOFError, ValueError, TypeError, MemoryError,
-                    pickle.PicklingError, pickle.UnpicklingError) as e:
+                d = Storage.load_config(fp, marshalled)
+            except (Storage.CorruptDataError, MemoryError) as e:
                 return None, e
         finally:
             fp.close()

@@ -1696,28 +1696,39 @@ class OwnersAdminsListsTest(MembersBase):
         self.assertEqual(self.list_config('de')['description'],
                          b'Liste f\xfcr \xc4nderungen')
 
-    def test_list_lists_unicode_description_crashes(self):
-        # A description stored as text (config_list -i with a unicode
-        # literal does that) with a character outside ASCII ends the
-        # listing in a UnicodeEncodeError, after the count (KNOWN-BUGS,
-        # 'list_lists crashes on a description stored as text').
-        self.create_list('de', owner=OWNER, language='de')
-        self.configure('de', description=u'Liste f\xfcr \xc4nderungen')
-        self.allow_errors = True
-        res = self.run_bin('list_lists')
-        self.assertEqual(res.rc, 1)
-        self.assertEqual(res.out, u'2 matching mailing lists found:\n    ')
-        self.assertIn(u'UnicodeEncodeError', res.err)
-        # -b needs no description.
-        self.assertEqual(self.run_ok('list_lists', '-b').out,
-                         u'de\nmailman\n')
-
-    @unittest.expectedFailure
     def test_list_lists_unicode_description_is_listed(self):
         self.create_list('de', owner=OWNER, language='de')
         self.configure('de', description=u'Liste f\xfcr \xc4nderungen')
         self.allow_errors = True
         res = self.run_bin('list_lists')
+        self.assertEqual(res.rc, 0)
+
+    RU_WORD = u'\u0420\u0443\u0441\u0441\u043a\u0438\u0439'
+
+    def list_lists_in_latin1(self):
+        # A Russian description on an output whose charset (ISO-8859-1,
+        # as under a locale such as de_DE) cannot hold it.
+        self.create_list('ru', owner=OWNER, language='ru')
+        self.configure('ru', description=self.RU_WORD)
+        self.env['PYTHONIOENCODING'] = 'iso-8859-1'
+        self.allow_errors = True
+        return self.run_bin('list_lists')
+
+    def test_list_lists_description_outside_the_locale_crashes(self):
+        # KNOWN-BUGS, 'list_lists crashes on a description that the
+        # locale cannot hold'.
+        res = self.list_lists_in_latin1()
+        self.assertEqual(res.rc, 1)
+        # The listing starts and ends where the Russian list should be.
+        self.assertIn(u'Mailman - ', res.out)
+        self.assertTrue(res.out.endswith(u'\n    '), res.out)
+        self.assertIn(u"UnicodeEncodeError: 'latin-1' codec", res.err)
+
+    @unittest.expectedFailure
+    def test_list_lists_description_outside_the_locale_is_listed(self):
+        # See KNOWN-BUGS, 'list_lists crashes on a description that the
+        # locale cannot hold'.
+        res = self.list_lists_in_latin1()
         self.assertEqual(res.rc, 0)
 
 
