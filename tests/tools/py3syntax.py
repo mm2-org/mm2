@@ -15,9 +15,11 @@ shrink: a source that does not parse and is not listed, and a listed
 source that parses or is gone, are both failures.  "Does not parse" means
 that compile() of the running Python or the grammar of Python 3.10 (the
 oldest supported one, through ast.parse(feature_version=...)) rejects it,
-or that it has a Python 2 print statement that happens to parse (print
->>fp, x; a bare print).  --update rewrites the list from the tree,
-keeping the "#" lines directly above an entry that is still listed.
+or that it raises a SyntaxWarning (an invalid escape sequence such as
+'\\s' in a string literal), or that it has a Python 2 print statement
+that happens to parse (print >>fp, x; a bare print).  --update rewrites
+the list from the tree, keeping the "#" lines directly above an entry
+that is still listed.
 
 tests/tools/py2astdiff.py implements the same sources() rule for Python
 2.7, which cannot import this module; test_py3syntax.py checks that the
@@ -104,14 +106,19 @@ def unparsed(root):
     """Map each source that Python 3 rejects, or that still has a Python 2
     print statement, to "line N: message".  Rejected means rejected by
     compile() of the running Python or by the grammar of FEATURE_VERSION
-    (the oldest supported Python: the running one may be more lenient)."""
+    (the oldest supported Python: the running one may be more lenient).
+    A SyntaxWarning, such as an invalid escape sequence in a string
+    literal, counts as a rejection: a later Python makes it an error."""
     bad = {}
     for rel in sources(root):
         with open(os.path.join(root, rel), 'rb') as fp:
             data = fp.read()
         try:
             with warnings.catch_warnings():
-                warnings.simplefilter('ignore')
+                warnings.simplefilter('error', SyntaxWarning)
+                # What 3.12 warns about with SyntaxWarning, 3.10 and 3.11
+                # warn about with DeprecationWarning.
+                warnings.simplefilter('error', DeprecationWarning)
                 compile(data, rel, 'exec', dont_inherit=True)
                 tree = ast.parse(data, rel,
                                  feature_version=FEATURE_VERSION)
