@@ -30,8 +30,9 @@ f 0664 public_html/archives/stale/index.html
 d 2770 var/archives/private/oldlist/database
 d 2775 var/archives/private/oldlist
 d 2775 var/archives/private/oldlist/2002-January
+f 0660 var/archives/private/oldlist/pipermail.pck
 f 0664 var/archives/private/oldlist/2002-January/000001.html
-f 0664 var/archives/private/oldlist/database/2002-January-date
+f 0664 var/archives/private/oldlist/database/old
 f 0664 var/archives/private/oldlist/index.html
 d 2775 var/archives/private/oldlist.mbox
 f 0600 var/archives/private/oldlist.mbox/oldlist

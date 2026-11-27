@@ -402,6 +402,18 @@ script.
                 else:
                     print(C_("""\
 - %(o_tmpl)s doesn't exist, leaving untouched"""))
+    # Convert the archive of an earlier release now, not at the list's
+    # next post: opening it does that.  ArchiveMail() opens it under the
+    # list lock, which is held here.  No page is written.
+    arcdir = mlist.archive_dir()
+    if (os.path.exists(os.path.join(arcdir, 'pipermail.pck'))
+            or os.path.isdir(os.path.join(arcdir, 'database'))):
+        from Mailman.Archiver.HyperArch import HyperArchive
+        try:
+            HyperArchive(mlist).save_state()
+        except Exception as e:
+            print(C_('Warning!  The archive of list %(listname)s was not '
+                     'converted: %(e)s'))
     #
     # Move all the templates to the en language subdirectory as required for
     # Mailman 2.1

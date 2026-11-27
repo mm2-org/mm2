@@ -3,14 +3,14 @@
 from __future__ import nested_scopes
 from __future__ import print_function
 
+import io
 import mailbox
 import os
 import re
 import sys
 import time
-from email.utils import parsedate_tz, mktime_tz, formatdate
-import pickle
-from io import BytesIO
+from email._parseaddr import _parsedate_tz
+from email.utils import mktime_tz, formatdate
 from string import ascii_lowercase as lowercase
 
 __version__ = '0.09 (Mailman edition)'
@@ -20,6 +20,8 @@ CACHESIZE = 100    # Number of slots in the cache
 from Mailman import mm_cfg
 from Mailman.Utils import parseaddr
 from Mailman import Errors
+from Mailman import Storage
+from Mailman import Version
 from Mailman.Mailbox import ArchiverMailbox
 from Mailman.Logging.Syslog import syslog
 from Mailman.i18n import _, C_
@@ -38,6 +40,73 @@ def strip_separators(s):
     return s
 
 smallNameParts = ['van', 'von', 'der', 'de']
+
+
+
+def bad_name(path):
+    """Return <path>.bad.<time>, with .<n> added if that exists."""
+    base = new = '%s.bad.%d' % (path, int(time.time()))
+    count = 0
+    while os.path.exists(new):
+        count += 1
+        new = '%s.%d' % (base, count)
+    return new
+
+
+
+def set_aside(path, error):
+    """Rename the unreadable archive file path to bad_name(path), so that
+    it is started over without losing it; returns the new name."""
+    new = bad_name(path)
+    os.rename(path, new)
+    syslog('error', 'archive file %s cannot be read (%s); moved to %s, '
+           'starting it over', path,
+           str(error) or type(error).__name__, new)
+    return new
+
+
+
+def has_database(basedir):
+    """Whether the archive in basedir has index files in its database."""
+    try:
+        names = os.listdir(os.path.join(basedir, 'database'))
+    except OSError:
+        return False
+    return any(name.rpartition('-')[2] in Storage.ARCHIVE_INDEXES
+               for name in names)
+
+
+
+def save(path, data):
+    """Write the dict data as the archive database file path: with its
+    version, see Mailman.Storage, and in one step, so that a crash
+    leaves the old file or the new one."""
+    omask = os.umask(0o07)
+    try:
+        fp = open(path + '.tmp', 'wb')
+    finally:
+        os.umask(omask)
+    with fp:
+        Storage.dump({'version': Version.ARCHIVE_DB_SCHEMA_VERSION,
+                      'data': data}, fp)
+        fp.flush()
+        os.fsync(fp.fileno())
+    os.rename(path + '.tmp', path)
+
+# A zone of -0000 (Python 3's parser takes it for an unknown zone).
+_minus_zero = re.compile(r'(?:^|\s)-00:?00(?![0-9])', re.ASCII)
+
+
+
+def parsedate_tz(data):
+    """parsedate_tz() as Python 2 had it: no (or an unknown) zone is None,
+    i.e. local time, not UTC as Python 3 has it; -0000 is UTC."""
+    date = _parsedate_tz(data)
+    if date is None:
+        return None
+    if date[9] is None and _minus_zero.search(data):
+        date[9] = 0
+    return tuple(date)
 
 def fixAuthor(author):
     "Canonicalize a name into Last, First format"
@@ -78,6 +147,7 @@ class DatabaseInterface:
     def newArchive(self, archive): pass
     def setThreadKey(self, archive, key, msgid): pass
     def getOldestArticle(self, subject): pass
+    def convert(self): pass
 
 class Database(DatabaseInterface):
     """Define the basic sorting logic for a database
@@ -86,8 +156,8 @@ class Database(DatabaseInterface):
     etc.
     """
 
-    # TBD Factor out more of the logic shared between BSDDBDatabase
-    # and HyperDatabase and place it in this class.
+    # TBD Factor out more of the logic of HyperDatabase and place it in
+    # this class.
 
     def __init__(self):
         # This method need not be called by subclasses that do their
@@ -116,8 +186,14 @@ class Database(DatabaseInterface):
         self.changed[archive, article.msgid] = None
 
         parentID = article.parentID
+        parent = None
         if parentID is not None and self.articleIndex.has_key(parentID):
-            parent = self.getArticle(archive, parentID)
+            try:
+                parent = self.getArticle(archive, parentID)
+            except KeyError:
+                # An article that cannot be read
+                pass
+        if parent is not None:
             myThreadKey = (parent.threadKey + article.date + '.'
                            + str(article.sequence) + '-')
         else:
@@ -133,7 +209,7 @@ class Database(DatabaseInterface):
         temp2 = article.html_body
         article.body = []
         del article.html_body
-        self.articleIndex[article.msgid] = pickle.dumps(article)
+        self.articleIndex[article.msgid] = Storage.dumps(article)
         article.body = temp
         article.html_body = temp2
 
@@ -220,10 +296,13 @@ class Article:
             if i in message:
                 self.headers[i] = message[i]
 
-        # Read the message body
-        s = BytesIO(message.get_payload(decode=True)\
-                     or message.as_string().split('\n\n',1)[1])
-        self.body = s.readlines()
+        # Read the message body: its lines as text, the bytes that are not
+        # ASCII as surrogate escapes.
+        s = io.BytesIO(message.get_payload(decode=True)
+                       or message.as_bytes(mangle_from_=True).split(
+                           b'\n\n', 1)[1])
+        self.body = [line.decode('ascii', 'surrogateescape')
+                     for line in s.readlines()]
 
     def _set_date(self, message):
         def floatdate(datestr):
@@ -244,11 +323,12 @@ class Article:
         if date is None:
             date = floatdate(message.get('x-list-received-date'))
         if date is None:
-            rec_re = re.compile(r'^.*;\s*', re.DOTALL)
+            rec_re = re.compile(r'^.*;\s*', re.DOTALL | re.ASCII)
             date = floatdate(rec_re.sub('', message.get('received', '')))
         if date is None:
             date = floatdate(re.sub(r'From \s*\S+\s+', '',
-                                    message.get_unixfrom() or '' ))
+                                    message.get_unixfrom() or '',
+                                    flags=re.ASCII))
         if date is None:
             date = self._last_article_time + 1
         self._last_article_time = date
@@ -269,6 +349,7 @@ class T:
     DIRMODE = 0o755      # Mode to give to created directories
     FILEMODE = 0o644     # Mode to give to created files
     INDEX_EXT = ".html" # Extension for indexes
+    charset = 'us-ascii' # Charset of the pages written
 
     def __init__(self, basedir = None, reload = 1, database = None):
         # If basedir isn't provided, assume the current directory
@@ -286,9 +367,8 @@ class T:
         try:
             os.stat(self.basedir)
         except os.error as errdata:
-            errno, errmsg = errdata
-            if errno != 2:
-                raise errdata
+            if errdata.errno != 2:
+                raise
             else:
                 self.message(C_('Creating archive directory ') + self.basedir)
                 omask = os.umask(0)
@@ -298,13 +378,33 @@ class T:
                     os.umask(omask)
 
         # Try to load previously pickled state
+        path = os.path.join(self.basedir, 'pipermail.pck')
+        version = 0
         try:
             if not reload:
                 raise IOError
-            f = open(os.path.join(self.basedir, 'pipermail.pck'), 'r')
+            f = open(path, 'rb')
             self.message(C_('Reloading pickled archive state'))
-            d = pickle.load(f)
-            f.close()
+            try:
+                d = Storage.load_pipermail_state(f)
+                f.seek(0)
+                version = Storage.archive_version(f)
+            except (Storage.CorruptDataError, MemoryError) as e:
+                # Starting over would number the articles from 0 again
+                # and write over the pages of those the archive has.
+                if has_database(self.basedir):
+                    raise Storage.CorruptDataError(
+                        'archive state %s cannot be read (%s) and the '
+                        'archive has articles: restore the file, or '
+                        'rebuild the archive with bin/arch --wipe'
+                        % (path, str(e) or type(e).__name__)) from e
+                set_aside(path, e)
+                raise EOFError
+            finally:
+                f.close()
+            # An empty file is no state, as pickle's EOFError made it.
+            if not d:
+                raise EOFError
             for key, value in d.items():
                 setattr(self, key, value)
         except (IOError, EOFError):
@@ -322,25 +422,28 @@ class T:
         #
         if basedir != self.basedir:
             self.basedir = basedir
+        # A database older than the state that close() writes is
+        # converted as a whole.  pipermail.pck gets its version last, so
+        # an interrupted conversion is taken up again here.
+        if version < Version.ARCHIVE_DB_SCHEMA_VERSION:
+            self.database.convert()
 
     def close(self):
         "Close an archive, save its state, and update any changed archives."
         self.update_dirty_archives()
         self.update_TOC = 0
         self.write_TOC()
+        self.save_state()
+
+    def save_state(self):
+        "Close the database and save the archive's state; writes no page."
         # Save the collective state
         self.message(C_('Pickling archive state into ')
                      + os.path.join(self.basedir, 'pipermail.pck'))
         self.database.close()
         del self.database
 
-        omask = os.umask(0o07)
-        try:
-            f = open(os.path.join(self.basedir, 'pipermail.pck'), 'w')
-        finally:
-            os.umask(omask)
-        pickle.dump(self.getstate(), f)
-        f.close()
+        save(os.path.join(self.basedir, 'pipermail.pck'), self.getstate())
 
     def getstate(self):
         # can override this in subclass
@@ -417,14 +520,16 @@ class T:
             except KeyError:
                 pass
             else:
-                if article.parentID is None or \
-                   not self.database.hasArticle(self.archive,
-                                                article.parentID):
-                    # then
-                    pass
-                else:
-                    parent = self.database.getArticle(self.archive,
-                                                    article.parentID)
+                parent = None
+                if article.parentID is not None and \
+                   self.database.hasArticle(self.archive, article.parentID):
+                    try:
+                        parent = self.database.getArticle(self.archive,
+                                                          article.parentID)
+                    except KeyError:
+                        # An article that cannot be read
+                        pass
+                if parent is not None:
                     article.threadKey = (parent.threadKey + article.date + '.'
                                          + str(article.sequence) + '-')
                 self.database.setThreadKey(self.archive,
@@ -488,9 +593,14 @@ class T:
         i = 2
         msgid = self.database.first(self.archive, 'thread')
 
+        # (skipping the articles that cannot be read)
         while msgid is not None and i < 5:
-            L[i] = self.database.getArticle(self.archive, msgid)
-            i = i + 1
+            try:
+                L[i] = self.database.getArticle(self.archive, msgid)
+            except KeyError:
+                pass
+            else:
+                i = i + 1
             msgid = self.database.next(self.archive, 'thread')
 
         while L[2] is not None:
@@ -515,11 +625,14 @@ class T:
             if L[0]:
                 L[0].finished_update_article()
             L = L[1:]                   # Rotate the list
-            if msgid is None:
-                L.append(msgid)
-            else:
-                L.append(self.database.getArticle(self.archive, msgid))
-            msgid = self.database.next(self.archive, 'thread')
+            article = None
+            while msgid is not None and article is None:
+                try:
+                    article = self.database.getArticle(self.archive, msgid)
+                except KeyError:
+                    pass
+                msgid = self.database.next(self.archive, 'thread')
+            L.append(article)
 
         self.write_index_footer()
         self._restore_stdout()
@@ -528,7 +641,8 @@ class T:
         path = os.path.join(arcdir, index_name + self.INDEX_EXT)
         omask = os.umask(0o02)
         try:
-            self.__f = open(path, 'w')
+            self.__f = open(path, 'w', encoding=self.charset or 'us-ascii',
+                            errors='mailman-html')
         finally:
             os.umask(omask)
         self.__stdout = sys.stdout
@@ -602,15 +716,14 @@ class T:
         try:
             os.stat(archivedir)
         except os.error as errdata:
-            errno, errmsg = errdata
-            if errno == 2:
+            if errdata.errno == 2:
                 omask = os.umask(0)
                 try:
                     os.mkdir(archivedir, self.DIRMODE)
                 finally:
                     os.umask(omask)
             else:
-                raise errdata
+                raise
         self.open_new_archive(archive, archivedir)
 
     def add_article(self, article):
@@ -642,8 +755,14 @@ class T:
                 subject = article.subject.lower()
 
             article.parentID = parentID = self.get_parent_info(arch, article)
+            parent = None
             if parentID:
-                parent = self.database.getArticle(arch, parentID)
+                try:
+                    parent = self.database.getArticle(arch, parentID)
+                except KeyError:
+                    # An article that cannot be read
+                    pass
+            if parent is not None:
                 article.threadKey = (parent.threadKey + article.date + '.'
                                      + str(article.sequence) + '-')
             else:
@@ -666,12 +785,16 @@ class T:
                 parentID = article.in_reply_to
         if not parentID and article.references:
             refs = self._remove_external_references(article.references)
-            if refs:
-                maxdate = self.database.getArticle(archive, refs[0])
-                for ref in refs[1:]:
+            maxdate = None
+            for ref in refs:
+                try:
                     a = self.database.getArticle(archive, ref)
-                    if a.date > maxdate.date:
-                        maxdate = a
+                except KeyError:
+                    # An article that cannot be read
+                    continue
+                if maxdate is None or a.date > maxdate.date:
+                    maxdate = a
+            if maxdate is not None:
                 parentID = maxdate.msgid
         if not parentID:
             # Get the oldest article with a matching subject, and
@@ -741,160 +864,3 @@ class T:
         pass
     def message(self, msg):
         pass
-
-
-class BSDDBdatabase(Database):
-    __super_addArticle = Database.addArticle
-
-    def __init__(self, basedir):
-        self.__cachekeys = []
-        self.__cachedict = {}
-        self.__currentOpenArchive = None # The currently open indices
-        self.basedir = os.path.expanduser(basedir)
-        self.changed = {} # Recently added articles, indexed only by
-                          # message ID
-
-    def firstdate(self, archive):
-        self.__openIndices(archive)
-        date = 'None'
-        try:
-            date, msgid = self.dateIndex.first()
-            date = time.asctime(time.localtime(float(date)))
-        except KeyError:
-            pass
-        return date
-
-    def lastdate(self, archive):
-        self.__openIndices(archive)
-        date = 'None'
-        try:
-            date, msgid = self.dateIndex.last()
-            date = time.asctime(time.localtime(float(date)))
-        except KeyError:
-            pass
-        return date
-
-    def numArticles(self, archive):
-        self.__openIndices(archive)
-        return len(self.dateIndex)
-
-    def addArticle(self, archive, article, subject=None, author=None,
-                   date=None):
-        self.__openIndices(archive)
-        self.__super_addArticle(archive, article, subject, author, date)
-
-    # Open the BSDDB files that are being used as indices
-    # (dateIndex, authorIndex, subjectIndex, articleIndex)
-    def __openIndices(self, archive):
-        if self.__currentOpenArchive == archive:
-            return
-
-        import bsddb
-        self.__closeIndices()
-        arcdir = os.path.join(self.basedir, 'database')
-        omask = os.umask(0)
-        try:
-            try:
-                os.mkdir(arcdir, 0o2775)
-            except OSError:
-                # BAW: Hmm...
-                pass
-        finally:
-            os.umask(omask)
-        for hdr in ('date', 'author', 'subject', 'article', 'thread'):
-            path = os.path.join(arcdir, archive + '-' + hdr)
-            t = bsddb.btopen(path, 'c')
-            setattr(self, hdr + 'Index', t)
-        self.__currentOpenArchive = archive
-
-    # Close the BSDDB files that are being used as indices (if they're
-    # open--this is safe to call if they're already closed)
-    def __closeIndices(self):
-        if self.__currentOpenArchive is not None:
-            pass
-        for hdr in ('date', 'author', 'subject', 'thread', 'article'):
-            attr = hdr + 'Index'
-            if hasattr(self, attr):
-                index = getattr(self, attr)
-                if hdr == 'article':
-                    if not hasattr(self, 'archive_length'):
-                        self.archive_length = {}
-                    self.archive_length[self.__currentOpenArchive] = len(index)
-                index.close()
-                delattr(self,attr)
-        self.__currentOpenArchive = None
-
-    def close(self):
-        self.__closeIndices()
-    def hasArticle(self, archive, msgid):
-        self.__openIndices(archive)
-        return self.articleIndex.has_key(msgid)
-    def setThreadKey(self, archive, key, msgid):
-        self.__openIndices(archive)
-        self.threadIndex[key] = msgid
-    def getArticle(self, archive, msgid):
-        self.__openIndices(archive)
-        if msgid in self.__cachedict:
-            self.__cachekeys.remove(msgid)
-            self.__cachekeys.append(msgid)
-            return self.__cachedict[msgid]
-        if len(self.__cachekeys) == CACHESIZE:
-            delkey, self.__cachekeys = (self.__cachekeys[0],
-                                        self.__cachekeys[1:])
-            del self.__cachedict[delkey]
-        s = self.articleIndex[msgid]
-        article = pickle.loads(s)
-        self.__cachekeys.append(msgid)
-        self.__cachedict[msgid] = article
-        return article
-
-    def first(self, archive, index):
-        self.__openIndices(archive)
-        index = getattr(self, index+'Index')
-        try:
-            key, msgid = index.first()
-            return msgid
-        except KeyError:
-            return None
-    def next(self, archive, index):
-        self.__openIndices(archive)
-        index = getattr(self, index+'Index')
-        try:
-            key, msgid = index.next()
-        except KeyError:
-            return None
-        else:
-            return msgid
-
-    def getOldestArticle(self, archive, subject):
-        self.__openIndices(archive)
-        subject = subject.lower()
-        try:
-            key, tempid = self.subjectIndex.set_location(subject)
-            self.subjectIndex.next()
-            [subject2, date] = key.split('\0')
-            if subject != subject2:
-                return None
-            return tempid
-        except KeyError: # XXX what line raises the KeyError?
-            return None
-
-    def newArchive(self, archive):
-        pass
-
-    def clearIndex(self, archive, index):
-        self.__openIndices(archive)
-        index = getattr(self, index+'Index')
-        finished = 0
-        try:
-            key, msgid = self.threadIndex.first()
-        except KeyError:
-            finished = 1
-        while not finished:
-            del self.threadIndex[key]
-            try:
-                key, msgid = self.threadIndex.next()
-            except KeyError:
-                finished = 1
-
-

@@ -19,7 +19,6 @@
 # site modules
 #
 import os
-import marshal
 import time
 import errno
 
@@ -28,10 +27,12 @@ import errno
 #
 from Mailman.Archiver import pipermail
 from Mailman import LockFile
+from Mailman import Storage
+from Mailman import Utils
+from Mailman import Version
+from Mailman.Logging.Syslog import syslog
 
 CACHESIZE = pipermail.CACHESIZE
-
-import pickle
 
 #
 # we're using a python dict in place of
@@ -43,22 +44,31 @@ class DumbBTree:
     """Stores pickles of Article objects
 
     This dictionary-like object stores pickles of all the Article
-    objects.  The object itself is stored using marshal.  It would be
+    objects.  The object itself is stored as a pickle.  It would be
     much simpler, and probably faster, to store the actual objects in
     the DumbBTree and pickle it.
+
+    The file is read by Mailman.Storage: charset is the charset of the
+    list's language, in which the byte strings of a file that Python 2
+    wrote are text, and index the name of the index (see
+    Storage.load_archive_index()).
 
     TBD: Also needs a more sensible name, like IteratableDictionary or
     SortedDictionary.
     """
 
-    def __init__(self, path):
+    def __init__(self, path, charset='us-ascii', index=None):
         self.current_index = 0
         self.path = path
+        self.charset = charset
+        self.index = index
         self.lockfile = LockFile.LockFile(self.path + ".lock")
         self.lock()
         self.__dirty = 0
         self.dict = {}
         self.sorted = []
+        # The version of the file read; a new one is current.
+        self.version = Version.ARCHIVE_DB_SCHEMA_VERSION
         self.load()
 
     def __repr__(self):
@@ -66,7 +76,7 @@ class DumbBTree:
 
     def __sort(self, dirty=None):
         if self.__dirty == 1 or dirty:
-            self.sorted = sorted(self.dict.keys())
+            self.sorted = sorted(self.dict)
             self.__dirty = 0
 
     def lock(self):
@@ -165,28 +175,27 @@ class DumbBTree:
         return len(self.sorted)
 
     def load(self):
+        # A file that cannot be read is set aside and started over.
         try:
-            fp = open(self.path)
-            try:
-                self.dict = marshal.load(fp)
-            finally:
-                fp.close()
+            fp = open(self.path, 'rb')
         except IOError as e:
             if e.errno != errno.ENOENT: raise
-            pass
-        except EOFError:
-            pass
-        else:
-            self.__sort(dirty=1)
+            return
+        try:
+            self.dict = Storage.load_archive_index(fp, self.charset,
+                                                   self.index)
+            # shortcut: the file is unpickled twice; have Storage return
+            # the version with the dict if opening a volume gets slow.
+            fp.seek(0)
+            self.version = Storage.archive_version(fp)
+        except (Storage.CorruptDataError, MemoryError) as e:
+            pipermail.set_aside(self.path, e)
+        finally:
+            fp.close()
+        self.__sort(dirty=1)
 
     def close(self):
-        omask = os.umask(0o07)
-        try:
-            fp = open(self.path, 'w')
-        finally:
-            os.umask(omask)
-        fp.write(marshal.dumps(self.dict))
-        fp.close()
+        pipermail.save(self.path, self.dict)
         self.unlock()
 
 
@@ -202,6 +211,10 @@ class HyperDatabase(pipermail.Database):
         self.__cache = {}
         self.__currentOpenArchive = None   # The currently open indices
         self._mlist = mlist
+        if mlist is None:
+            self.charset = 'us-ascii'
+        else:
+            self.charset = Utils.GetCharSet(mlist.preferred_language)
         self.basedir = os.path.expanduser(basedir)
         # Recently added articles, indexed only by message ID
         self.changed={}
@@ -248,10 +261,24 @@ class HyperDatabase(pipermail.Database):
                 if e.errno != errno.EEXIST: raise
         finally:
             os.umask(omask)
+        legacy = False
         for i in ('date', 'author', 'subject', 'article', 'thread'):
-            t = DumbBTree(os.path.join(arcdir, archive + '-' + i))
+            t = DumbBTree(os.path.join(arcdir, archive + '-' + i),
+                          self.charset, i)
             setattr(self, i + 'Index', t)
+            legacy = legacy or t.version < Version.ARCHIVE_DB_SCHEMA_VERSION
         self.__currentOpenArchive = archive
+        # A volume of Python 2 (the whole database before convert(), or
+        # files restored into a converted one) is converted as a whole:
+        # closing the indexes writes them, with the articles pickled
+        # again.
+        if legacy:
+            for msgid in list(self.articleIndex.dict):
+                try:
+                    article = self.__load(archive, msgid)
+                except KeyError:
+                    continue
+                self.articleIndex[msgid] = Storage.dumps(article)
 
     def __closeIndices(self):
         for i in ('date', 'author', 'subject', 'thread', 'article'):
@@ -278,17 +305,66 @@ class HyperDatabase(pipermail.Database):
         self.__openIndices(archive)
         self.threadIndex[key]=msgid
 
+    def convert(self):
+        """Write every index and article of the database in the current
+        format: those of an archive that Python 2 wrote, or of one
+        whose conversion was interrupted, with files of both kinds."""
+        try:
+            names = os.listdir(os.path.join(self.basedir, 'database'))
+        except OSError as e:
+            if e.errno != errno.ENOENT: raise
+            return
+        archives = set()
+        for name in names:
+            archive, sep, index = name.rpartition('-')
+            if sep and index in Storage.ARCHIVE_INDEXES:
+                archives.add(archive)
+        for archive in sorted(archives):
+            # Opening a volume converts it; closing it writes it.
+            self.__openIndices(archive)
+        self.__closeIndices()
+
+    def __load(self, archive, msgid):
+        from Mailman.Archiver.HyperArch import Article
+        buf = self.articleIndex[msgid]
+        try:
+            state = Storage.loads_article(buf, self.charset)
+        except (Storage.CorruptDataError, MemoryError) as e:
+            self.__set_aside(archive, msgid, buf, e)
+            raise KeyError(msgid) from None
+        article = Article.__new__(Article)
+        article.__setstate__(state)
+        return article
+
     def getArticle(self, archive, msgid):
+        # Raises KeyError for an article the archive does not have, and for
+        # one whose pickle cannot be read, which is set aside.
         self.__openIndices(archive)
         if msgid not in self.__cache:
             # get the pickled object out of the DumbBTree
-            buf = self.articleIndex[msgid]
-            article = self.__cache[msgid] = pickle.loads(buf)
+            article = self.__cache[msgid] = self.__load(archive, msgid)
             # For upgrading older archives
             article.setListIfUnset(self._mlist)
         else:
             article = self.__cache[msgid]
         return article
+
+    def __set_aside(self, archive, msgid, buf, error):
+        # Keep the pickle in database/<archive>-article.bad.<time> and drop
+        # the article from the article index; readers of the other indexes
+        # skip it.  (Python 2 failed on every message instead.)
+        path = pipermail.bad_name(os.path.join(self.basedir, 'database',
+                                               archive + '-article'))
+        omask = os.umask(0o07)
+        try:
+            with open(path, 'wb') as fp:
+                fp.write(buf)
+        finally:
+            os.umask(omask)
+        del self.articleIndex[msgid]
+        syslog('error', 'archive article %s of %s cannot be read (%s); '
+               'moved to %s', msgid, archive,
+               str(error) or type(error).__name__, path)
 
     def first(self, archive, index):
         self.__openIndices(archive)
