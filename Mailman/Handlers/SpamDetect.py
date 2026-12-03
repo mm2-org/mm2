@@ -274,6 +274,7 @@ error, contact the mailing list owner at %(listowner)s."""))
                 syslog('error',
                        'ignoring header_filter_rules invalid pattern: %s',
                        pattern)
+                continue
             if mo:
                 if action == mm_cfg.DISCARD:
                     raise Errors.DiscardMessage

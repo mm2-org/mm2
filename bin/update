@@ -42,6 +42,7 @@ import os
 import sys
 import time
 import errno
+import re
 import getopt
 import io
 import shutil
@@ -248,14 +249,8 @@ def dolist(listname: str) -> int:
     except Errors.MMCorruptListDatabaseError:
         return unread_list(listname, 'config.pck')
     # Loading the list has converted what an earlier release stored.
-    # Stored bytes that are not text in the list's charset are kept, as
-    # surrogate escapes, but somebody has to look at them.
-    charset = Storage.config_charset(mlist.preferred_language)
-    for name in mlist._escaped:
-        print(C_('Warning!  List %(listname)s: %(name)s holds bytes that '
-                 'are not %(charset)s text; they are kept as they are'))
-    for path, oldcharset in mlist._recoded_templates:
-        print(C_('Recoded %(path)s from %(oldcharset)s to utf-8'))
+    for warning in mlist.UpgradeWarnings():
+        print(warning)
     try:
         mlist.Lock(0.5)
     except TimeOutError:
@@ -975,6 +970,84 @@ NOTE NOTE NOTE NOTE NOTE
 
 
 
+def site_patterns() -> list[tuple[str, str, int]]:
+    """Return (setting, pattern, flags) for each regular expression of
+    mm_cfg, with the flags Mailman compiles it with."""
+    found: list[tuple[str, str, int]] = [
+        (name, getattr(mm_cfg, name), 0)
+        for name in ('VERP_REGEXP', 'VERP_PROBE_REGEXP', 'VERP_CONFIRM_REGEXP',
+                     'ACCEPTABLE_LISTNAME_CHARACTERS')]
+    found += [('KNOWN_SPAMMERS', regex, re.I)
+              for header, regex in mm_cfg.KNOWN_SPAMMERS]
+    for regexp in mm_cfg.ANONYMOUS_LIST_KEEP_HEADERS:
+        if regexp.endswith(':'):
+            regexp = regexp[:-1] + '$'
+        found.append(('ANONYMOUS_LIST_KEEP_HEADERS', regexp, re.I))
+    return found
+
+
+def list_patterns(listname: str) -> list[tuple[str, str, int]]:
+    """Return (setting, pattern, flags) for each regular expression of a
+    list, as Mailman compiles it.  The config is only read; one that
+    cannot be read is left to dolist()."""
+    for name, marshalled in (('config.pck', False), ('config.db', True)):
+        try:
+            with open(os.path.join(mm_cfg.LIST_DATA_DIR, listname, name),
+                      'rb') as fp:
+                d = Storage.load_config(fp, marshalled)
+            break
+        except FileNotFoundError:
+            continue
+        except (Storage.CorruptDataError, MemoryError):
+            return []
+    else:
+        return []
+    return MailList.list_patterns(d)
+
+
+def check_patterns(listnames: list[str]) -> bool:
+    """Tell whether Python 3 compiles every regular expression of the
+    site and its lists, as Python 2 did; name each one it cannot.
+
+    Nothing is changed: correcting them is the admin's job.
+    """
+    site = MailList.uncompilable(
+        ('mm_cfg.py, ' + setting, pattern, flags)
+        for setting, pattern, flags in site_patterns())
+    lists = MailList.uncompilable(
+        ('list %s, %s' % (listname, setting), pattern, flags)
+        for listname in listnames
+        for setting, pattern, flags in list_patterns(listname))
+    if not site and not lists:
+        return True
+    print('ERROR: Python 3 cannot compile these regular expressions, which '
+          'Python 2 accepted:', file=sys.stderr)
+    print('\n'.join(site + lists), file=sys.stderr)
+    # The admin is told only about the kind that was found.
+    advice = 'Nothing has been upgraded.'
+    if site:
+        advice += '  Correct the patterns of mm_cfg.py in that\nfile.'
+    if not lists:
+        print(advice + '  Then run bin/update again.', file=sys.stderr)
+        return False
+    print(advice + """  Correct the patterns of a list with this
+version's bin/config_list, keeping Mailman stopped:
+
+    bin/config_list -o FILE LISTNAME
+    (edit FILE: correct the patterns)
+    bin/config_list -i FILE LISTNAME
+
+Then run bin/update again; it checks all the patterns again before it
+upgrades anything else.
+
+bin/config_list -o upgrades the list as it reads it: from then on the
+old Mailman can read the list only from your backup.  It prints the
+warnings bin/update would have printed for the list, and bin/update
+will not repeat them.  See UPGRADING.""", file=sys.stderr)
+    return False
+
+
+
 def usage(code: int, msg: str | getopt.GetoptError = '') -> NoReturn:
     if code:
         fd = sys.stderr
@@ -1028,6 +1101,8 @@ Exiting."""))
     if not all([check_site_file(os.path.join(mm_cfg.LIST_DATA_DIR, name,
                                              'extend.py'))
                 for name in sorted(Utils.list_names())]):
+        sys.exit(1)
+    if not check_patterns(sorted(Utils.list_names())):
         sys.exit(1)
     print(C_('Upgrading from version %(hexlversion)s to %(hextversion)s'))
     errors = main() or 0

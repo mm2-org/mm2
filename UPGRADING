@@ -98,6 +98,35 @@ UPGRADING FROM 2.1.x ON PYTHON 2 TO 2.3.0mm2 ON PYTHON 3
       the bytes that are no text at all in it.  The templates of a
       language that you added yourself must be UTF-8 too: recode them.
 
+    - Python 3 rejects some regular expressions that Python 2 accepted: a
+      flag that is not at the start ("spam(?i)" must become "(?i)spam")
+      and the escape of a letter that has no meaning ("\y" must become
+      "y").  bin/update compiles those of mm_cfg.py (KNOWN_SPAMMERS,
+      ANONYMOUS_LIST_KEEP_HEADERS, the VERP_*_REGEXP and
+      ACCEPTABLE_LISTNAME_CHARACTERS) and of every list
+      (header_filter_rules, topics, ban_list, the *_these_nonmembers
+      settings, subscribe_auto_approval, acceptable_aliases and
+      bounce_matching_headers) before it upgrades anything.  It names
+      each one it cannot compile and stops, changing nothing.  Correct
+      those of mm_cfg.py in the file.  Those of the lists are best
+      corrected on the web pages of the old Mailman before you upgrade.
+      When bin/update finds one, this version is installed already;
+      leave Mailman stopped and correct the list with its
+      bin/config_list:
+
+          bin/config_list -o FILE LISTNAME
+          (edit FILE: correct the patterns)
+          bin/config_list -i FILE LISTNAME
+
+      then run bin/update again, which checks all the patterns again
+      before it upgrades anything else.  bin/config_list -i names the
+      patterns of FILE that still do not compile, and stores them all
+      the same.  bin/config_list -o upgrades the list as it reads it,
+      as bin/update would have: from then on the old Mailman can read
+      that list only from your backup.  It prints, on stderr, what
+      bin/update would have printed for the list (see below); read it
+      there, bin/update will not repeat it.
+
     - Run configure with the options you used before, adding
       --with-python=/path/to/python3 if python3 is not the first Python on
       your PATH (configure now looks for python3 before python), then

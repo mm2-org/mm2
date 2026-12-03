@@ -135,6 +135,13 @@ def do_output(listname: str, outfile: str) -> None:
             mlist = MailList.MailList(listname, lock=0)
         except Errors.MMListError:
             usage(1, C_('No such list: %(listname)s'))
+        # Loading a list of an earlier release upgrades it, so bin/update
+        # will have nothing to say about it: say it here.
+        for warning in mlist.UpgradeWarnings():
+            print(warning, file=sys.stderr)
+        # Loading drops the topics whose pattern does not compile; they
+        # are written out, since this is where they get corrected.
+        mlist.topics = mlist._stored_topics
         # Preamble for the config info. PEP263 charset and capture time.
         language = mlist.preferred_language
         charset = 'utf-8'
@@ -367,6 +374,21 @@ Python 3 only needs that line added.  The list was not changed.'''),
                                     if validval & bitval]
                     gui._setValue(mlist, k, validval, fakedoc)
             # BAW: when to do gui._postValidate()???
+        # As bin/update does, but the file is not refused: the patterns
+        # may be on their way to being corrected.
+        changed = {k: getattr(mlist, k) for k in globals
+                   if k != 'mlist' and hasattr(mlist, k)}
+        changed.update(preferred_language=mlist.preferred_language,
+                       data_version=mlist.data_version)
+        try:
+            bad = MailList.uncompilable(MailList.list_patterns(changed))
+        except (TypeError, ValueError, AttributeError):
+            # The file may set any value; only patterns are judged here.
+            bad = []
+        if bad:
+            print(C_('Warning: Python 3 cannot compile these regular '
+                     'expressions:'), file=sys.stderr)
+            print(NL.join(bad), file=sys.stderr)
     finally:
         try:
             if savelist and not checkonly:

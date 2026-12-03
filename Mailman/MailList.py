@@ -36,6 +36,7 @@ from io import BytesIO
 from collections import UserDict
 from urllib.parse import urlparse
 from types import *
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any
 
 import email.iterators
@@ -89,6 +90,61 @@ OR = '|'
 
 
 
+def list_patterns(d: Mapping[str, Any]) -> list[tuple[str, str, int]]:
+    """Return (setting, pattern, flags) for each regular expression among
+    the settings ``d`` of a list, as Mailman compiles it."""
+    lang = d.get('preferred_language')
+    if lang not in mm_cfg.LC_DESCRIPTIONS:
+        lang = mm_cfg.DEFAULT_SERVER_LANGUAGE
+    found: list[tuple[str, str, int]] = []
+    # As in Handlers/SpamDetect.py.
+    charset = Utils.GetCharSet(lang)
+    for patterns, action, empty in d.get('header_filter_rules', []):
+        for line in patterns.splitlines():
+            if line.strip() and not line.startswith('#'):
+                found.append(('header_filter_rules',
+                              Utils.xml_to_unicode(line, charset),
+                              re.I | re.M))
+    # As in Handlers/Tagger.py, after versions.py.
+    for name, pattern, desc, emptyflag in d.get('topics', []):
+        if d.get('data_version', 0) < 106:
+            pattern = Utils.strip_verbose_pattern(pattern)
+        found.append(('topics', '|'.join(pattern.splitlines()),
+                      re.I | re.A))
+    # As in MailList.GetPattern().
+    for setting in ('ban_list', 'accept_these_nonmembers',
+                    'hold_these_nonmembers', 'reject_these_nonmembers',
+                    'discard_these_nonmembers', 'subscribe_auto_approval'):
+        found += [(setting, entry, re.I) for entry in d.get(setting, [])
+                  if entry.startswith('^')]
+    # As in MailList.HasExplicitDest().
+    found += [('acceptable_aliases', alias.strip(), re.I)
+              for alias in d.get('acceptable_aliases', '').splitlines()
+              if alias.strip()]
+    # As in MailList.parse_matching_header_opt().
+    for line in d.get('bounce_matching_headers', '').split('\n'):
+        line = line.strip()
+        if line and line[0] != '#' and ':' in line:
+            value = line.split(':', 1)[1].lstrip()
+            found.append(('bounce_matching_headers', Utils.stored_password(
+                value, Storage.config_charset(lang)), re.I))
+    return found
+
+
+
+def uncompilable(patterns: Iterable[tuple[str, str, int]]) -> list[str]:
+    """Return the lines that name each of the (label, pattern, flags)
+    that Python 3 cannot compile, with the reason."""
+    bad = []
+    for label, pattern, flags in patterns:
+        try:
+            re.compile(pattern, flags)
+        except (re.error, ValueError, OverflowError) as e:
+            bad.append('    %s: %r\n        %s' % (label, pattern, e))
+    return bad
+
+
+
 # Use mixins here just to avoid having any one chunk be too large.
 class MailList(HTMLFormatter, Deliverer, ListAdmin,
                Archiver, Digester, SecurityManager, Bouncer, GatewayManager,
@@ -320,6 +376,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         self._py2: list[Any] = []
         # (path, old charset) of the templates versions.Update() recoded.
         self._recoded_templates: list[tuple[str, str]] = []
+        # The topics as stored, before CheckValues() drops those whose
+        # pattern does not compile: bin/config_list -o writes them.
+        self._stored_topics: list[Any] = []
         self.__lock = LockFile.LockFile(
             os.path.join(mm_cfg.LOCK_DIR, name or '<site>') + '.lock',
             # TBD: is this a good choice of lifetime?
@@ -778,6 +837,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # Copy the loaded dictionary into the attributes of the current
         # mailing list object, then run sanity check on the data.
         self.__dict__.update(dict)
+        self._stored_topics = dict.get('topics', [])
         if check_version:
             self.CheckVersion(dict)
             self.CheckValues()
@@ -838,6 +898,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             from Mailman.versions import Update
             self._py2 = self.__py2
             Update(self, stored_state)
+            self._stored_topics = self.topics
             self.data_version = mm_cfg.DATA_FILE_VERSION
             self.Save()
             # Nothing is lost, but the text is not what was meant, and
@@ -851,6 +912,24 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         finally:
             if not waslocked:
                 self.Unlock()
+
+    def UpgradeWarnings(self) -> list[str]:
+        """What the load that upgraded the list found, for the admin:
+        the tool that loaded it prints these.  Empty on any later load.
+        """
+        listname = self.internal_name()
+        charset = Storage.config_charset(self.preferred_language)
+        warnings = []
+        # Stored bytes that are not text in the list's charset are kept,
+        # as surrogate escapes, but somebody has to look at them.
+        for name in self._escaped:
+            warnings.append(i18n.C_(
+                'Warning!  List %(listname)s: %(name)s holds bytes that '
+                'are not %(charset)s text; they are kept as they are'))
+        for path, oldcharset in self._recoded_templates:
+            warnings.append(i18n.C_(
+                'Recoded %(path)s from %(oldcharset)s to utf-8'))
+        return warnings
 
     def CheckValues(self) -> None:
         """Normalize selected values to known formats."""

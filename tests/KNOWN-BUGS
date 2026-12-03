@@ -18,21 +18,6 @@ A real MTA would reject that recipient.  Expected: no notice to the
 sender when there is no sender address.  The correct behaviour is asserted by the
 `expectedFailure` test `MalformedTest.test_no_from_no_notice_to_empty_recipient`.
 
-## SpamDetect crashes on an invalid first header_filter_rules pattern
-
-Found by: `tests/e2e/test_post_transform.py`
-`HeaderFilterTest.test_invalid_first_pattern_shunts_message`.
-
-In `Handlers/SpamDetect.py` a pattern that fails to compile is logged
-("ignoring header_filter_rules invalid pattern") and then the code goes on
-to `if mo:`.  When that is the first pattern ever tried in this run, `mo` is
-unbound and the handler dies with `UnboundLocalError`; the runner logs an
-"Uncaught runner exception" and shunts the message, which is never
-delivered.  (After a pattern that did compile, `mo` is stale and the broken
-pattern is skipped, as intended.)  Expected: the broken pattern is skipped
-and the message is delivered.  Asserted by the `expectedFailure` test
-`HeaderFilterTest.test_invalid_first_pattern_is_ignored`.
-
 ## Pending accepts an expired cookie
 
 Found by: `tests/e2e/test_commands.py`

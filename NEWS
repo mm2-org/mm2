@@ -35,6 +35,14 @@ Here is a history of user visible changes to Mailman.
       be converted: bin/update names the files that Python 3 cannot
       compile and upgrades nothing until they are.  See UPGRADING.
 
+    - bin/update checks the regular expressions of mm_cfg.py and of every
+      list before it upgrades anything, and stops, naming those that
+      Python 3 cannot compile ("spam(?i)", "\y").  It does not change
+      them: those of a list are corrected with bin/config_list -o and -i
+      (see UPGRADING), which prints the warnings of the upgrade of the
+      list it opens.  A header_filter_rules pattern that is not valid no
+      longer makes SpamDetect fail when it is the first one.
+
     - The data files have a new format and the upgrade is one way.  Mailman
       2.1.39 and older cannot read what this version writes, and nothing
       converts the files back: back up lists/, data/, archives/ and

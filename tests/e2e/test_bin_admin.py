@@ -373,6 +373,37 @@ class ConfigListTest(AdminBase):
     def convert(self, *args):
         return self.run_bin('convert_py2_config_template', *args)
 
+    def test_config_list_input_names_patterns_that_do_not_compile(self):
+        # -i names the regular expressions of the file that Python 3
+        # cannot compile, as bin/update does, and goes on: the admin may
+        # be half way through correcting them.
+        self.create_list('ru', owner=OWNER, language='ru')
+        # Loading the list afterwards logs the topic it drops.
+        self.allow_errors = True
+        res = self.run_bin('config_list', '-i', self.write(
+            'pats.cfg', self.FORMAT +
+            u"topics = [('T', '\\\\yes', '', False),"
+            u" ('U', 'fine', '', False)]\n"
+            u"description = 'no pattern: \\\\y'\n"
+            u"header_filter_rules = [('^ok: x\\n^a: \\\\y', 3, False)]\n"
+            u"acceptable_aliases = 'alias\\\\y'\n"), 'ru')
+        self.assert_ok(res)
+        self.assertEqual(res.err, (
+            u'Warning: Python 3 cannot compile these regular expressions:\n'
+            u"    header_filter_rules: '^a: \\\\y'\n"
+            u'        bad escape \\y at position 4\n'
+            u"    topics: '\\\\yes'\n"
+            u'        bad escape \\y at position 0\n'
+            u"    acceptable_aliases: 'alias\\\\y'\n"
+            u'        bad escape \\y at position 5\n'))
+        self.assertEqual(self.values('ru', 'acceptable_aliases'),
+                         {'acceptable_aliases': u'alias\\y'})
+        # Nothing to say about a file without them.
+        res = self.run_bin('config_list', '-i', self.write(
+            'good.cfg', self.FORMAT + u"acceptable_aliases = 'alias'\n"),
+            'ru')
+        self.assertEqual((res.rc, res.err), (0, u''))
+
     def test_config_list_input_is_python_3(self):
         # -i runs a file that has the format line among the comments at
         # its top as Python 3 code: a plain literal is text.

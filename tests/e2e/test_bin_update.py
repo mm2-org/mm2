@@ -1426,14 +1426,16 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             self.stored('russian', 'pending.pck')['c1'][1].fullname, name)
 
     def test_killed_and_run_again(self):
-        # bin/update is killed while it waits for the configuration of
-        # the last list (a FIFO nobody writes to).  The first list is
-        # converted by then; the next run converts the other and leaves
-        # the first as it is.
+        # bin/update is killed while it waits for the held requests of
+        # the last list (a FIFO nobody writes to; the configurations are
+        # all read before, for their regular expressions).  The first
+        # list is converted by then; the next run converts the other and
+        # leaves the first as it is.
         self.make_python2_list('first', description=b'caf\xe9')
-        last = self.make_python2_list('last', description=b'caf\xe9')
-        path = self.var('lists', 'last', 'config.pck')
-        os.remove(path)
+        self.make_python2_list('last', description=b'caf\xe9')
+        path = self.var('lists', 'last', 'request.pck')
+        if os.path.exists(path):
+            os.remove(path)
         os.mkfifo(path)
         e = dict(self.env, PYTHONUNBUFFERED='1')
         p = subprocess.Popen([env.PYTHON, env.bin_path('update'), '-f'],
@@ -1454,7 +1456,6 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertEqual(self.stored('first', 'config.pck')['description'],
                          u'caf\xe9')
         os.remove(path)
-        self.write(path, last)
         before = self.list_files('first')
         res, text = self.update('-f')
         self.assertEqual((res.rc, res.err), (0, u''), text)
@@ -1520,6 +1521,156 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                           res.err)
         self.assertNotIn(u'Updating mailing list', res.out)
         self.assertFalse(os.path.exists(lmv))
+
+    # -- regular expressions that Python 3 cannot compile -------------------
+
+    def test_patterns_python3_cannot_compile(self):
+        # Each is named, and nothing is upgraded or changed: correcting
+        # them is the admin's job.
+        self.make_python2_list(
+            'pats',
+            header_filter_rules=[(b'^subject: ok\n# x(?i)\n^x-spam: y(?i)',
+                                  3, False)],
+            topics=[(b'T', b'\\yes', b'', False)],
+            ban_list=[b'^b(?i)@', b'plain(?i)@example.com'],
+            acceptable_aliases=b'(?i)fine\nalias(?i)\n',
+            bounce_matching_headers=b'From: (?i)ok\nTo: t(?i)\n')
+        self.make_python2_list('good', header_filter_rules=[
+            (b'(?i)^subject: ok', 3, False)])
+        cfg = self.prefix('Mailman', 'mm_cfg.py')
+        self.site_file(cfg, self.read(cfg)
+                       + b"KNOWN_SPAMMERS = [('from', 'k(?i)')]\n")
+        lmv = self.var('data', 'last_mailman_version')
+        os.remove(lmv)
+        before = self.list_files('pats', 'good')
+        self.allow_errors = True
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 1, text)
+        self.assertNotIn(u'Traceback', res.err)
+        self.assertEqual(res.out, u'')
+        self.assertIn(u'ERROR: Python 3 cannot compile these regular '
+                      u'expressions, which Python 2 accepted:\n', res.err)
+        bad = [line.strip() for line in
+               res.err.split(u'Nothing has been upgraded.')[0].splitlines()
+               if line.startswith(u'    ') and not line.startswith(u'     ')]
+        self.assertEqual(bad, [
+            u"mm_cfg.py, KNOWN_SPAMMERS: 'k(?i)'",
+            u"list pats, header_filter_rules: '^x-spam: y(?i)'",
+            u"list pats, topics: '\\\\yes'",
+            u"list pats, ban_list: '^b(?i)@'",
+            u"list pats, acceptable_aliases: 'alias(?i)'",
+            u"list pats, bounce_matching_headers: 't(?i)'"])
+        # What to do about both kinds.
+        advice = self.advice(res.err)
+        self.assertIn(u'Nothing has been upgraded. Correct the patterns of '
+                      u'mm_cfg.py in that file. Correct the patterns of a '
+                      u"list with this version's bin/config_list, keeping "
+                      u'Mailman stopped: bin/config_list -o FILE LISTNAME ',
+                      advice)
+        self.assertEqual(self.list_files('pats', 'good'), before)
+        self.assertFalse(os.path.exists(lmv))
+
+    def advice(self, err):
+        """What bin/update says to do, on one line."""
+        return u' '.join(err[err.index(u'Nothing has been upgraded.'):]
+                         .split())
+
+    def test_patterns_of_mm_cfg_only(self):
+        # Nothing is said about the lists when theirs are fine.
+        self.make_python2_list('good', header_filter_rules=[
+            (b'(?i)^subject: ok', 3, False)])
+        cfg = self.prefix('Mailman', 'mm_cfg.py')
+        self.site_file(cfg, self.read(cfg)
+                       + b"KNOWN_SPAMMERS = [('from', 'k\\y')]\n")
+        self.allow_errors = True
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 1, text)
+        self.assertIn(u"    mm_cfg.py, KNOWN_SPAMMERS: 'k\\\\y'\n", res.err)
+        self.assertEqual(self.advice(res.err), (
+            u'Nothing has been upgraded. Correct the patterns of mm_cfg.py '
+            u'in that file. Then run bin/update again.'))
+
+    def test_patterns_corrected_with_config_list(self):
+        # What bin/update tells the admin to do: write the list out with
+        # bin/config_list -o, correct the file, read it with -i and run
+        # bin/update again.  Topics of before data_version 106 are
+        # stored stripped by then, and are checked as they are.
+        self.make_python2_list(
+            'pats', data_version=105,
+            header_filter_rules=[(b'^x-spam: y(?i)', 3, False)],
+            topics=[(b'T', b'\\yes  # verbose\n | a\\ b', b'', False)],
+            ban_list=[b'^b(?i)@'])
+        lmv = self.var('data', 'last_mailman_version')
+        os.remove(lmv)
+        self.allow_errors = True
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 1, text)
+        # Nothing is said about mm_cfg.py: its patterns are fine.
+        self.assertEqual(self.advice(res.err), (
+            u'Nothing has been upgraded. Correct the patterns of a list '
+            u"with this version's bin/config_list, keeping Mailman stopped: "
+            u'bin/config_list -o FILE LISTNAME '
+            u'(edit FILE: correct the patterns) '
+            u'bin/config_list -i FILE LISTNAME '
+            u'Then run bin/update again; it checks all the patterns again '
+            u'before it upgrades anything else. '
+            u'bin/config_list -o upgrades the list as it reads it: from '
+            u'then on the old Mailman can read the list only from your '
+            u'backup. It prints the warnings bin/update would have printed '
+            u'for the list, and bin/update will not repeat them. See '
+            u'UPGRADING.'))
+        self.assertIn(u'\n\n    bin/config_list -o FILE LISTNAME\n',
+                      res.err)
+        res = self.run_bin('config_list', '-o', '-', 'pats')
+        self.assert_ok(res)
+        self.assertEqual(res.err, u'')
+        source = res.out
+        for old, new in ((u"'^x-spam: y(?i)'", u"'^x-spam: y'"),
+                         (u"'\\\\yes|a\\\\ b'", u"'yes|a\\\\ b'"),
+                         (u"'^b(?i)@'", u"'^b@'")):
+            self.assertIn(old, source)
+            source = source.replace(old, new)
+        cfg = self.var('data', 'pats.cfg')
+        self.remove_later(cfg)
+        self.write(cfg, source)
+        res = self.run_bin('config_list', '-i', cfg, 'pats')
+        self.assert_ok(res)
+        self.assertEqual(res.err, u'')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertIn(u'Updating mailing list: pats\n', res.out)
+        config = self.stored('pats', 'config.pck')
+        self.assertEqual(config['topics'], [('T', 'yes|a\\ b', '', False)])
+        self.assertEqual(config['ban_list'], ['^b@'])
+        self.assertTrue(os.path.exists(lmv))
+
+    def test_config_list_tells_what_the_upgrade_found(self):
+        # bin/config_list upgrades the list it opens, so bin/update has
+        # nothing to say about it afterwards: config_list prints the
+        # warnings, on stderr.
+        self.allow_errors = True
+        self.make_python2_list('undecoded', 'ja', description=b'caf\xe9')
+        template = self.var('lists', 'undecoded', 'ja', 'listinfo.html')
+        ja = u'<p>ようこそ</p>\n'
+        self.write(template, ja.encode('euc-jp'))
+        res = self.run_bin('config_list', '-o', '-', 'undecoded')
+        self.assert_ok(res)
+        self.assertEqual(res.err, (
+            u'Warning!  List undecoded: description holds bytes that are '
+            u'not euc-jp text; they are kept as they are\n'
+            u'Recoded %s from euc-jp to utf-8\n') % template)
+        self.assertIn(u"description = 'caf\\udce9'\n", res.out)
+        self.assertEqual(self.read(template), ja.encode('utf-8'))
+        self.assertIn(u'undecoded: description holds bytes that are not '
+                      u'euc-jp text', self.log('error'))
+        # Once.
+        res = self.run_bin('config_list', '-o', '-', 'undecoded')
+        self.assert_ok(res)
+        self.assertEqual(res.err, u'')
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertNotIn(u'Warning!', res.out)
+        self.assertNotIn(u'Recoded', res.out)
 
     def test_no_lists(self):
         self.assert_ok(self.run_bin('rmlist', '-a', 'mailman'))

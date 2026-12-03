@@ -13,7 +13,6 @@ import os
 import re
 import sys
 import tempfile
-import unittest
 
 from mmtest import env
 from mmtest.compat import to_bytes, to_text
@@ -1162,9 +1161,7 @@ class HeaderFilterTest(TransformBase):
                                    subject=u'=?x-unknown?q?xyz?='))
 
     def test_invalid_pattern_is_ignored(self):
-        # A broken pattern is logged and skipped.  It is not the first
-        # pattern here, so the unbound-variable problem in SpamDetect does
-        # not show.
+        # A broken pattern is logged and skipped.
         self.allow_errors = True
         self.rules((u'^x-spam: no\n(unclosed', DISCARD, False))
         self.copy('test', self.raw(u'Body\n'))
@@ -1211,25 +1208,8 @@ class HeaderFilterTest(TransformBase):
         self.assertIn(u'bad regexp in bounce_matching_header line',
                       self.log('config'))
 
-    def test_invalid_first_pattern_shunts_message(self):
-        # Today a message is shunted when the very first pattern of the
-        # rules does not compile; see KNOWN-BUGS ("SpamDetect crashes
-        # on an invalid first header_filter_rules pattern").
-        self.allow_errors = True
-        self.allow_shunt = True
-        self.rules((u'(unclosed', DISCARD, False))
-        msgs = self.flow('test', self.raw(u'Body\n'))
-        self.assertEqual(msgs, [])
-        self.assertEqual(len(self.queue_all('shunt')), 1)
-        # (The wording after "UnboundLocalError: " changed in 3.11.)
-        self.assertRegex(self.log('error'), r"UnboundLocalError: .*'mo'")
-
-    # Bug: tests/KNOWN-BUGS,
-    # "SpamDetect crashes on an invalid first header_filter_rules pattern".
-    @unittest.expectedFailure
     def test_invalid_first_pattern_is_ignored(self):
         self.allow_errors = True
-        self.allow_shunt = True
         self.rules((u'(unclosed', DISCARD, False))
         self.copy('test', self.raw(u'Body\n'))
 
