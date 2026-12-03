@@ -77,10 +77,13 @@ Here is a history of user visible changes to Mailman.
       distribution are UTF-8, LC_DESCRIPTIONS says so, and stored data
       does not depend on a charset.  The charsets that Mailman 2.1 gave
       the languages are in MAILMAN21_CHARSETS, which only the code that
-      reads the data of Mailman 2.1 uses.  bin/add_members and
-      bin/sync_members read the names in their file as UTF-8, and 8-bit
-      headers that name no charset are archived as UTF-8.  The
-      templates that a
+      reads the data of Mailman 2.1 uses.  add_language() in mm_cfg.py
+      no longer changes the charset of a language: its charset is the
+      one in which the site's lists stored the language under Mailman
+      2.1 (see UPGRADING).
+      bin/add_members and bin/sync_members read the names in their file
+      as UTF-8, and 8-bit headers that name no charset are archived as
+      UTF-8.  The templates that a
       site of Mailman 2.1 edited are recoded to UTF-8 from the charset of
       their language (ISO-8859-2 and KOI8-R for Romanian and Russian
       before 2.1.19): those a list edited, when its configuration, stored

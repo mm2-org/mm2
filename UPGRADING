@@ -79,6 +79,22 @@ UPGRADING FROM 2.1.x ON PYTHON 2 TO 2.3.0mm2 ON PYTHON 3
       instead of 0755, "except X as e" instead of "except X, e", and so on.
       "from Defaults import *" keeps working.
 
+    - If your mm_cfg.py gave a language another charset than Mailman 2.1
+      did (Japanese sites often set 'ja' to utf-8), keep its
+      add_language() line, for example
+
+          add_language('ja', 'Japanese', 'utf-8')
+
+      Every language is UTF-8 now, with its templates and catalogs, and
+      no other charset can be chosen: the line now says in which charset
+      your lists stored the language under Mailman 2.1, and the upgrade
+      reads them in it.  If your mm_cfg.py assigned to LC_DESCRIPTIONS
+      instead, replace that by such a line before you install.
+      bin/update cannot tell the charset from the data: with the wrong
+      one it reads the text of your lists wrongly, and warns only about
+      the bytes that are no text at all in it.  The templates of a
+      language that you added yourself must be UTF-8 too: recode them.
+
     - Run configure with the options you used before, adding
       --with-python=/path/to/python3 if python3 is not the first Python on
       your PATH (configure now looks for python3 before python), then

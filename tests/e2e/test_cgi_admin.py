@@ -27,10 +27,13 @@ CSRF token and the cookie values are masked by the normaliser.
 from __future__ import print_function
 
 import binascii
+import email
+import email.header
 import hashlib
 import io
 import os
 import re
+import shutil
 import time
 import unittest
 
@@ -1834,12 +1837,100 @@ JA_DESCRIPTION = u'日本語のリスト'
 DE_DESCRIPTION = u'Gr\xfc\xdfe aus M\xfcnchen'
 
 
+# A language that the site adds (LanguageTest).
+XX_TEMPLATE = (u'<p>\u041f\u0440\u0438\u0432\u0435\u0442 \u0438\u0437 '
+               u'\u0448\u0430\u0431\u043b\u043e\u043d\u0430</p>')
+XX_CATALOG = {
+    u'Unsubscribe or edit options':
+        u'\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c '
+        u'\u043f\u043e\u0434\u043f\u0438\u0441\u043a\u0443',
+    u'Subscribed: %(member)s':
+        u'\u041f\u043e\u0434\u043f\u0438\u0441\u0430\u043d: %(member)s',
+    u'Welcome to the "%(realname)s" mailing list%(digmode)s':
+        u'\u0414\u043e\u0431\u0440\u043e '
+        u'\u043f\u043e\u0436\u0430\u043b\u043e\u0432\u0430\u0442\u044c '
+        u'\u0432 %(realname)s%(digmode)s',
+}
+
+
 
 class LanguageTest(AdminBase):
     def make_lang_list(self, language):
         description = {'de': DE_DESCRIPTION, 'ja': JA_DESCRIPTION}[language]
         return self.make_list(language, language=language,
                               description=description)
+
+    def add_site_language(self):
+        """Add the language xx, Xish, as a site of Mailman 2.1 did: an
+        add_language() line in mm_cfg.py with the charset it had there
+        (KOI8-R), a catalog in that charset, and templates, which have
+        to be UTF-8 now."""
+        cfg = os.path.join(env.PREFIX, 'Mailman', 'mm_cfg.py')
+        with open(cfg, 'rb') as f:
+            saved = f.read()
+
+        def restore():
+            with open(cfg, 'wb') as f:
+                f.write(saved)
+        self.addCleanup(restore)
+        with open(cfg, 'ab') as f:
+            f.write(b"\nadd_language('xx', 'Xish', 'koi8-r')\n")
+        templates = os.path.join(env.PREFIX, 'templates', 'xx')
+        self.addCleanup(shutil.rmtree, templates, True)
+        shutil.copytree(os.path.join(env.PREFIX, 'templates', 'en'),
+                        templates)
+        with io.open(os.path.join(templates, 'listinfo.html'), 'a',
+                     encoding='utf-8') as f:
+            f.write(XX_TEMPLATE + u'\n')
+        messages = os.path.join(env.PREFIX, 'messages', 'xx')
+        self.addCleanup(shutil.rmtree, messages, True)
+        os.makedirs(os.path.join(messages, 'LC_MESSAGES'))
+        po = os.path.join(messages, 'LC_MESSAGES', 'mailman.po')
+        with io.open(po, 'w', encoding='koi8-r') as f:
+            f.write(u'msgid ""\nmsgstr ""\n'
+                    u'"Content-Type: text/plain; charset=koi8-r\\n"\n')
+            for msgid, msgstr in sorted(XX_CATALOG.items()):
+                f.write(u'\nmsgid "%s"\nmsgstr "%s"\n' % (
+                    msgid.replace(u'"', u'\\"'),
+                    msgstr.replace(u'"', u'\\"')))
+        self.assert_ok(self.run_bin('msgfmt.py', '-o', po[:-2] + 'mo', po))
+
+    def test_language_that_a_site_adds(self):
+        # Its pages and mail are UTF-8 like those of every language; the
+        # texts of its catalog, the templates and a member's name come
+        # out whole, whatever charset the catalog is in.
+        self.add_site_language()
+        cookies = self.make_list('xx', language='xx')
+        page = self.request('listinfo', 'xx')
+        self.assertIn('charset=utf-8', page.header('Content-Type').lower())
+        self.assertIn(XX_TEMPLATE, page.text)
+        self.assertIn(XX_CATALOG[u'Unsubscribe or edit options'], page.text)
+        page = self.get('general', cookies, 'xx')
+        self.assertIn('charset=utf-8', page.header('Content-Type').lower())
+        # A name with a letter that KOI8-R lacks.
+        name = u'J\xfcrgen \u0418\u0432\u0430\u043d'
+        res = self.run_bin('add_members', '-r', '-', '-w', 'y', '-a', 'n',
+                           'xx', stdin=(u'%s <%s>\n' % (name, MEMBER))
+                           .encode('utf-8'))
+        self.assert_ok(res)
+        self.assertEqual(res.err, u'')
+        with self.subTest('what add_members prints'):
+            self.assertEqual(
+                res.out, XX_CATALOG[u'Subscribed: %(member)s'] % {
+                    'member': u'%s <%s>' % (name, MEMBER)} + u'\n')
+        with self.subTest('the welcome message'):
+            welcome = self.only(self.sent(), MEMBER)
+            msg = email.message_from_bytes(welcome.data)
+            self.assertEqual(
+                str(email.header.make_header(email.header.decode_header(
+                    msg['Subject']))),
+                XX_CATALOG[u'Welcome to the "%(realname)s" mailing list'
+                           u'%(digmode)s'] % {'realname': u'Xx',
+                                              'digmode': u''})
+            self.assertEqual(msg.get_content_charset(), 'utf-8')
+        with self.subTest('the members page'):
+            page = self.get('members/list', cookies, 'xx')
+            self.assertIn(name, page.text)
 
     def test_admin_pages_language_de_ja(self):
         names = {'de': u'J\xfcrgen M\xfcller',

@@ -1254,6 +1254,43 @@ class CharsetTest(UtilsTestCase):
         # An unknown language is still an error.
         self.assertRaises(KeyError, self.Utils.GetCharSet, 'xx')
 
+    def test_add_language_of_an_old_mm_cfg_names_the_charset_of_its_lists(self):
+        # add_language() in the mm_cfg.py of a site of Mailman 2.1 gave
+        # a language its charset.  The language is UTF-8 now whatever it
+        # says; what it says is the charset in which the lists of that
+        # site stored the language.
+        from Mailman import Storage, mm_cfg
+        languages = dict(mm_cfg.LC_DESCRIPTIONS)
+        old = dict(mm_cfg.MAILMAN21_CHARSETS)
+
+        def restore():
+            mm_cfg.LC_DESCRIPTIONS.clear()
+            mm_cfg.LC_DESCRIPTIONS.update(languages)
+            mm_cfg.MAILMAN21_CHARSETS.clear()
+            mm_cfg.MAILMAN21_CHARSETS.update(old)
+        self.addCleanup(restore)
+        self.assertEqual(Storage.py2_charset('ja', None), 'euc-jp')
+        # A Japanese site that kept its lists in UTF-8.
+        mm_cfg.add_language('ja', 'Nihongo', 'utf-8')
+        self.assertEqual(Storage.py2_charset('ja', None), 'utf-8')
+        self.assertEqual(Storage.config_charset('ja'), 'utf-8')
+        self.assertEqual(mm_cfg.LC_DESCRIPTIONS['ja'],
+                         ('Nihongo', 'utf-8', 'ltr'))
+        # Another charset than UTF-8.
+        mm_cfg.add_language('de', 'German', 'iso-8859-15')
+        self.assertEqual(Storage.py2_charset('de', None), 'iso-8859-15')
+        self.assertEqual(self.Utils.GetCharSet('de'), 'utf-8')
+        # English stays US-ASCII.
+        mm_cfg.add_language('en', 'English', 'iso-8859-1')
+        self.assertEqual(self.Utils.GetCharSet('en'), 'us-ascii')
+        self.assertEqual(Storage.config_charset('en'), 'iso-8859-1')
+        # A language of the site's own, right to left.
+        mm_cfg.add_language('xx', 'Xish', 'koi8-r', 'rtl')
+        self.assertTrue(self.Utils.IsLanguage('xx'))
+        self.assertEqual(self.Utils.GetCharSet('xx'), 'utf-8')
+        self.assertEqual(self.Utils.GetDirection('xx'), 'rtl')
+        self.assertEqual(Storage.py2_charset('xx', None), 'koi8-r')
+
     def test_form_charset(self):
         # Forms post the text of an English list as ISO-8859-1.
         self.assertEqual(self.Utils.form_charset('en'), 'iso-8859-1')

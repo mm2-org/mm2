@@ -127,7 +127,7 @@ DONATING YOUR TRANSLATION BACK TO MAILMAN
 
     You can email the tarball to me, and if this is the first
     installation of the language, please tell me what the
-    add_language() call in Defaults.py.in should be for your
+    _language() call in Defaults.py.in should be for your
     language.
 
 
@@ -178,7 +178,7 @@ MORE INSTRUCTIONS
     No warning should appear (but maybe some warning is ok, if you really
     know what you're doing).
 
-    Now, try to run your translation (add an "add_language" line to
+    Now, try to run your translation (add a "_language" line to
     Mailman/Defaults.py) and check the many scattered pieces blend
     together well.  Sometimes you'll need some adjustment.
 

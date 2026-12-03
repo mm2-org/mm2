@@ -1798,50 +1798,52 @@ def _(s: str) -> str:
 
 LC_DESCRIPTIONS: dict[str, tuple[str, str, str]] = {}
 
-def add_language(code: str, description: str, charset: str,
-                 direction: str = 'ltr') -> None:
+
+
+def _language(code: str, description: str, charset: str,
+              direction: str = 'ltr') -> None:
     LC_DESCRIPTIONS[code] = (description, charset, direction)
 
-add_language('ar',    _('Arabic'),              'utf-8',       'rtl')
-add_language('ast',   _('Asturian'),            'utf-8',       'ltr')
-add_language('ca',    _('Catalan'),             'utf-8',       'ltr')
-add_language('cs',    _('Czech'),               'utf-8',       'ltr')
-add_language('da',    _('Danish'),              'utf-8',       'ltr')
-add_language('de',    _('German'),              'utf-8',       'ltr')
-add_language('en',    _('English (USA)'),       'us-ascii',    'ltr')
-add_language('eo',    _('Esperanto'),           'utf-8',       'ltr')
-add_language('es',    _('Spanish (Spain)'),     'utf-8',       'ltr')
-add_language('et',    _('Estonian'),            'utf-8',       'ltr')
-add_language('eu',    _('Euskara'),             'utf-8',       'ltr') # Basque
-add_language('fa',    _('Persian'),             'utf-8',       'rtl')
-add_language('fi',    _('Finnish'),             'utf-8',       'ltr')
-add_language('fr',    _('French'),              'utf-8',       'ltr')
-add_language('gl',    _('Galician'),            'utf-8',       'ltr')
-add_language('el',    _('Greek'),               'utf-8',       'ltr')
-add_language('he',    _('Hebrew'),              'utf-8',       'rtl')
-add_language('hr',    _('Croatian'),            'utf-8',       'ltr')
-add_language('hu',    _('Hungarian'),           'utf-8',       'ltr')
-add_language('ia',    _('Interlingua'),         'utf-8',       'ltr')
-add_language('it',    _('Italian'),             'utf-8',       'ltr')
-add_language('ja',    _('Japanese'),            'utf-8',       'ltr')
-add_language('ko',    _('Korean'),              'utf-8',       'ltr')
-add_language('lt',    _('Lithuanian'),          'utf-8',       'ltr')
-add_language('nl',    _('Dutch'),               'utf-8',       'ltr')
-add_language('no',    _('Norwegian'),           'utf-8',       'ltr')
-add_language('pl',    _('Polish'),              'utf-8',       'ltr')
-add_language('pt',    _('Portuguese'),          'utf-8',       'ltr')
-add_language('pt_BR', _('Portuguese (Brazil)'), 'utf-8',       'ltr')
-add_language('ro',    _('Romanian'),            'utf-8',       'ltr')
-add_language('ru',    _('Russian'),             'utf-8',       'ltr')
-add_language('sk',    _('Slovak'),              'utf-8',       'ltr')
-add_language('sl',    _('Slovenian'),           'utf-8',       'ltr')
-add_language('sr',    _('Serbian'),             'utf-8',       'ltr')
-add_language('sv',    _('Swedish'),             'utf-8',       'ltr')
-add_language('tr',    _('Turkish'),             'utf-8',       'ltr')
-add_language('uk',    _('Ukrainian'),           'utf-8',       'ltr')
-add_language('vi',    _('Vietnamese'),          'utf-8',       'ltr')
-add_language('zh_CN', _('Chinese (China)'),     'utf-8',       'ltr')
-add_language('zh_TW', _('Chinese (Taiwan)'),    'utf-8',       'ltr')
+_language('ar',    _('Arabic'),              'utf-8',       'rtl')
+_language('ast',   _('Asturian'),            'utf-8',       'ltr')
+_language('ca',    _('Catalan'),             'utf-8',       'ltr')
+_language('cs',    _('Czech'),               'utf-8',       'ltr')
+_language('da',    _('Danish'),              'utf-8',       'ltr')
+_language('de',    _('German'),              'utf-8',       'ltr')
+_language('en',    _('English (USA)'),       'us-ascii',    'ltr')
+_language('eo',    _('Esperanto'),           'utf-8',       'ltr')
+_language('es',    _('Spanish (Spain)'),     'utf-8',       'ltr')
+_language('et',    _('Estonian'),            'utf-8',       'ltr')
+_language('eu',    _('Euskara'),             'utf-8',       'ltr') # Basque
+_language('fa',    _('Persian'),             'utf-8',       'rtl')
+_language('fi',    _('Finnish'),             'utf-8',       'ltr')
+_language('fr',    _('French'),              'utf-8',       'ltr')
+_language('gl',    _('Galician'),            'utf-8',       'ltr')
+_language('el',    _('Greek'),               'utf-8',       'ltr')
+_language('he',    _('Hebrew'),              'utf-8',       'rtl')
+_language('hr',    _('Croatian'),            'utf-8',       'ltr')
+_language('hu',    _('Hungarian'),           'utf-8',       'ltr')
+_language('ia',    _('Interlingua'),         'utf-8',       'ltr')
+_language('it',    _('Italian'),             'utf-8',       'ltr')
+_language('ja',    _('Japanese'),            'utf-8',       'ltr')
+_language('ko',    _('Korean'),              'utf-8',       'ltr')
+_language('lt',    _('Lithuanian'),          'utf-8',       'ltr')
+_language('nl',    _('Dutch'),               'utf-8',       'ltr')
+_language('no',    _('Norwegian'),           'utf-8',       'ltr')
+_language('pl',    _('Polish'),              'utf-8',       'ltr')
+_language('pt',    _('Portuguese'),          'utf-8',       'ltr')
+_language('pt_BR', _('Portuguese (Brazil)'), 'utf-8',       'ltr')
+_language('ro',    _('Romanian'),            'utf-8',       'ltr')
+_language('ru',    _('Russian'),             'utf-8',       'ltr')
+_language('sk',    _('Slovak'),              'utf-8',       'ltr')
+_language('sl',    _('Slovenian'),           'utf-8',       'ltr')
+_language('sr',    _('Serbian'),             'utf-8',       'ltr')
+_language('sv',    _('Swedish'),             'utf-8',       'ltr')
+_language('tr',    _('Turkish'),             'utf-8',       'ltr')
+_language('uk',    _('Ukrainian'),           'utf-8',       'ltr')
+_language('vi',    _('Vietnamese'),          'utf-8',       'ltr')
+_language('zh_CN', _('Chinese (China)'),     'utf-8',       'ltr')
+_language('zh_TW', _('Chinese (Taiwan)'),    'utf-8',       'ltr')
 
 # The charset in which Mailman 2.1 kept the text of each language that is
 # UTF-8 now: its templates and catalogs, its pages, and the byte strings
@@ -1857,5 +1859,17 @@ MAILMAN21_CHARSETS = {
     'pl': 'iso-8859-2', 'pt': 'iso-8859-1', 'pt_BR': 'iso-8859-1',
     'sl': 'iso-8859-2', 'sv': 'iso-8859-1', 'tr': 'iso-8859-9',
     }
+
+def add_language(code: str, description: str, charset: str,
+                 direction: str = 'ltr') -> None:
+    """For the mm_cfg.py of a site of Mailman 2.1, where this gave a
+    language its charset.  Every language is UTF-8 now (English US-ASCII),
+    whatever charset says: it is the charset in which the lists of this
+    site stored the language under Mailman 2.1, which the upgrade reads
+    them in.  The function also sets the description and direction of the
+    language, and adds it, in UTF-8, if Mailman does not ship it."""
+    MAILMAN21_CHARSETS[code] = charset
+    LC_DESCRIPTIONS[code] = (
+        description, LC_DESCRIPTIONS.get(code, ('', 'utf-8'))[1], direction)
 
 del _
