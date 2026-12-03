@@ -6800,15 +6800,11 @@ msgid ""
 msgstr ""
 
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
+msgid "Delivered by mm2<br>version %(version)s"
 msgstr ""
 
 #: Mailman/htmlformat.py:676
 msgid "Python Powered"
-msgstr ""
-
-#: Mailman/htmlformat.py:677
-msgid "Gnu's Not Unix"
 msgstr ""
 
 #: Mailman/i18n.py:132

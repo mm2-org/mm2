@@ -304,9 +304,8 @@ Content-Type: text/html; charset=utf-8
 <hr><address><a href="../../listinfo/listja">Listja</a> リスト管理人 <a href="mailto:listja-owner@localhost.localdomain">listja-owner at localhost.localdomain</a><br><a href="../../admin/listja">Listja 管理用ページ</a> (パスワードが必要です)<br><a href="../../listinfo">localhost.localdomain の全メーリングリスト一覧</a><p>
 <table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><a href="https://github.com/mm2-org/mm2">mm2 <VERSION> による送信</a></td>
     <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
-    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 </address>

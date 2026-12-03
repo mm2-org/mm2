@@ -10068,8 +10068,8 @@ msgstr "Original Nachricht durch Mailmain Konfiguration unterdrückt\n"
 
 # Mailman/htmlformat.py:611
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "Zugestellt von Mailman<br>version %(version)s"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr "Zugestellt von mm2<br>version %(version)s"
 
 # Mailman/htmlformat.py:612
 #: Mailman/htmlformat.py:676

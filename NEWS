@@ -13,6 +13,10 @@ Here is a history of user visible changes to Mailman.
     - This is mm2, a fork of Mailman 2.1: see README.  The version numbers
       go on from Mailman 2.1 at 2.3.0, followed by "mm2".
 
+    - The footer of the web pages says "Delivered by mm2" and links to
+      mm2's home page, which is also the new default of MAILMAN_URL.  The
+      Mailman and GNU logos are no longer shown; they are still installed.
+
   Python 3
 
     - Mailman now runs on Python 3.10 to 3.15.  Python 2 is no longer

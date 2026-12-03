@@ -33,9 +33,8 @@ dir="ltr">
 <hr>Return to the <a href="../listinfo">general list overview</a><br>Return to the <a href="../admin">administrative list overview</a>
 <table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><a href="https://github.com/mm2-org/mm2">Delivered by mm2<br>version <VERSION></a></td>
     <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
-    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 

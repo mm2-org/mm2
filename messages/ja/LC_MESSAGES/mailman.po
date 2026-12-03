@@ -8807,8 +8807,8 @@ msgid "Original message suppressed by Mailman site configuration\n"
 msgstr "元のメールは Mailman サイトの設定により削除されました\n"
 
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "Mailman %(version)s による送信"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr "mm2 %(version)s による送信"
 
 #: Mailman/htmlformat.py:676
 msgid "Python Powered"

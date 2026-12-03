@@ -8938,8 +8938,8 @@ msgid "Original message suppressed by Mailman site configuration\n"
 msgstr ""
 
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "Mailman listakezelő <br> %(version)s verzió"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr "mm2 listakezelő <br> %(version)s verzió"
 
 #: Mailman/htmlformat.py:676
 msgid "Python Powered"

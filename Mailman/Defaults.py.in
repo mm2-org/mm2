@@ -42,8 +42,8 @@ No = no = Off = off = False
 # General system-wide defaults
 #####
 
-# Should image logos be used?  Set this to 0 to disable image logos from "our
-# sponsors" and just use textual links instead (this will also disable the
+# Should image logos be used?  Set this to 0 to disable the "Python Powered"
+# image logo and just use a textual link instead (this will also disable the
 # shortcut "favicon").  Otherwise, this should contain the URL base path to
 # the logo images (and must contain the trailing slash)..  If you want to
 # disable Mailman's logo footer altogther, hack
@@ -54,10 +54,8 @@ IMAGE_LOGOS = '/icons/'
 # The name of the Mailman favicon
 SHORTCUT_ICON = 'mm-icon.png'
 
-# Don't change MAILMAN_URL, unless you want to point it at one of the mirrors.
-MAILMAN_URL = 'http://www.gnu.org/software/mailman/index.html'
-#MAILMAN_URL = 'http://www.list.org/'
-#MAILMAN_URL = 'http://mailman.sf.net/'
+# The home page of mm2, which the web pages link to.
+MAILMAN_URL = 'https://github.com/mm2-org/mm2'
 
 # Mailman needs to know about (at least) two fully-qualified domain names
 # (fqdn); 1) the hostname used in your urls, and 2) the hostname used in email

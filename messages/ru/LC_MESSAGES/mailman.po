@@ -9259,8 +9259,8 @@ msgid "Original message suppressed by Mailman site configuration\n"
 msgstr "Вложение исходного сообщения отключено настройками сервера\n"
 
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "Mailman версии %(version)s"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr "mm2 версии %(version)s"
 
 #: Mailman/htmlformat.py:676
 msgid "Python Powered"

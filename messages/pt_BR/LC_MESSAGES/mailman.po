@@ -9380,8 +9380,8 @@ msgid "Original message suppressed by Mailman site configuration\n"
 msgstr "Mensagem original suprimida pela configuração do Mailman\n"
 
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "Entregue pelo Mailman<br>versão %(version)s"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr "Entregue pelo mm2<br>versão %(version)s"
 
 #: Mailman/htmlformat.py:676
 msgid "Python Powered"

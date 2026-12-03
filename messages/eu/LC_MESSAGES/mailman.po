@@ -9180,8 +9180,8 @@ msgid "Original message suppressed by Mailman site configuration\n"
 msgstr "Mezuaren gorputza Mailmanen gune konfigurazioak ezabatu du\n"
 
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "Mailmanen<br>%(version)s bertsioak banatuta"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr ""
 
 #: Mailman/htmlformat.py:676
 msgid "Python Powered"

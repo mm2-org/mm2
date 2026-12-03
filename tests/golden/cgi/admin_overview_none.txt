@@ -26,7 +26,7 @@ dir="ltr">
     <td BGCOLOR="#99ccff" COLSPAN="2"><center><h2>localhost.localdomain mailing lists - Admin Links</h2></center></td>
   </tr>
   <tr>
-    <td COLSPAN="2"><font size="+2">Welcome!</font><p>There currently are no publicly-advertised <a href="http://www.gnu.org/software/mailman/index.html">Mailman</a>
+    <td COLSPAN="2"><font size="+2">Welcome!</font><p>There currently are no publicly-advertised <a href="https://github.com/mm2-org/mm2">Mailman</a>
             mailing lists on localhost.localdomain.To visit the administrators configuration page for an
         unadvertised list, open a URL similar to this one, but with a '/' and
         the list name appended.  If you have the proper authority,
@@ -38,9 +38,8 @@ dir="ltr">
 <hr>
 <table BORDER="0" WIDTH="100%">
   <tr>
-    <td><img alt="Delivered by Mailman" border=0 src="/icons/mailman.jpg"><br>version <VERSION></td>
+    <td><a href="https://github.com/mm2-org/mm2">Delivered by mm2<br>version <VERSION></a></td>
     <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
-    <td><img alt="GNU's Not Unix" border=0 src="/icons/gnu-head-tiny.jpg"></td>
   </tr>
 </table>
 

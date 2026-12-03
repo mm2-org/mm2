@@ -674,43 +674,28 @@ class DefinitionList(Container):
 
 # Logo constants
 #
-# These are the URLs which the image logos link to.  The Mailman home page now
-# points at the gnu.org site instead of the www.list.org mirror.
+# These are the URLs which the footer links to.
 #
 from Mailman.mm_cfg import MAILMAN_URL
 PYTHON_URL  = 'http://www.python.org/'
-GNU_URL     = 'http://www.gnu.org/'
 
-# The names of the image logo files.  These are concatentated onto
+# The name of the image logo file.  It is concatentated onto
 # mm_cfg.IMAGE_LOGOS (not urljoined).
-DELIVERED_BY = 'mailman.jpg'
 PYTHON_POWERED = 'PythonPowered.png'
-GNU_HEAD = 'gnu-head-tiny.jpg'
 
 
 def MailmanLogo() -> Table:
     t = Table(border=0, width='100%')
-    mmlink: str | Link
     pylink: str | Link
-    gnulink: str | Link
+    # mm2 has no logo of its own: its name is a textual link.
+    version = mm_cfg.VERSION
+    mmlink = Link(MAILMAN_URL, _('Delivered by mm2<br>version %(version)s'))
     if mm_cfg.IMAGE_LOGOS:
-        def logo(file: str) -> str:
-            return mm_cfg.IMAGE_LOGOS + file
-        mmlink = '<img src="%s" alt="Delivered by Mailman" border=0>' \
-                 '<br>version %s' % (logo(DELIVERED_BY), mm_cfg.VERSION)
-        pylink = '<img src="%s" alt="Python Powered" border=0>' % \
-                 logo(PYTHON_POWERED)
-        gnulink = '<img src="%s" alt="GNU\'s Not Unix" border=0>' % \
-                  logo(GNU_HEAD)
-        t.AddRow([mmlink, pylink, gnulink])
+        pylink = '<img src="%s" alt="Python Powered" border=0>' % (
+            mm_cfg.IMAGE_LOGOS + PYTHON_POWERED)
     else:
-        # use only textual links
-        version = mm_cfg.VERSION
-        mmlink = Link(MAILMAN_URL,
-                      _('Delivered by Mailman<br>version %(version)s'))
         pylink = Link(PYTHON_URL, _('Python Powered'))
-        gnulink = Link(GNU_URL, _("Gnu's Not Unix"))
-        t.AddRow([mmlink, pylink, gnulink])
+    t.AddRow([mmlink, pylink])
     return t
 
 

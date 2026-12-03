@@ -7973,8 +7973,8 @@ msgstr ""
 
 #: Mailman/htmlformat.py:675
 #, fuzzy
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "由 Mailman<br>版本 %s 發送"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr "由 mm2<br>版本 %s 發送"
 
 #: Mailman/htmlformat.py:676
 msgid "Python Powered"

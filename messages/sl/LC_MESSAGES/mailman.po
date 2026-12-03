@@ -9842,8 +9842,8 @@ msgstr ""
 
 # Mailman/htmlformat.py:611
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "Pošilja Mailman<br>različica %(version)s"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr "Pošilja mm2<br>različica %(version)s"
 
 # Mailman/htmlformat.py:612
 #: Mailman/htmlformat.py:676

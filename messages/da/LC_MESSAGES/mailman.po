@@ -9240,8 +9240,8 @@ msgstr ""
 "Den oprindelige meddelelse er undertrykt pga. Mailmans site konfiguration\n"
 
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
-msgstr "Leveret af Mailman<br>version %(version)s"
+msgid "Delivered by mm2<br>version %(version)s"
+msgstr "Leveret af mm2<br>version %(version)s"
 
 #: Mailman/htmlformat.py:676
 msgid "Python Powered"

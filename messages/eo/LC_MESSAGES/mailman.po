@@ -7729,7 +7729,7 @@ msgid "Original message suppressed by Mailman site configuration\n"
 msgstr "La originalan mesaĝon forigis la agordoj de la servilo Mailman\n"
 
 #: Mailman/htmlformat.py:675
-msgid "Delivered by Mailman<br>version %(version)s"
+msgid "Delivered by mm2<br>version %(version)s"
 msgstr ""
 
 #: Mailman/htmlformat.py:676
