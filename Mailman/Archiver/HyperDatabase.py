@@ -327,8 +327,9 @@ class HyperDatabase(pipermail.Database):
 
     def convert(self) -> None:
         """Write every index and article of the database in the current
-        format: those of an archive that Python 2 wrote, or of one
-        whose conversion was interrupted, with files of both kinds."""
+        format: those of an archive that Python 2 or mailman2-python3
+        wrote, or of one whose conversion was interrupted, with files of
+        both kinds."""
         try:
             names = os.listdir(os.path.join(self.basedir, 'database'))
         except OSError as e:

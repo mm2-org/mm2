@@ -29,7 +29,7 @@ import unittest
 from mmtest import env
 from unit.base import UnitTestCase
 from unit.test_pipermail import ArchiveTestCase, JOERG_MUELLER_B64, day, post
-from unit.test_storage import bytes_in
+from unit.test_storage import MM2PY3_SNAPSHOTS, bytes_in, plain_load
 
 
 
@@ -1224,6 +1224,58 @@ class ArchiveDatabaseTest(ArchiveTestCase):
                         state['sequence'])
                     self.assertFalse(os.path.exists(os.path.join(
                         env.VAR, 'logs', 'error')))
+
+    def test_archive_of_mailman2_python3_is_converted_when_opened(self):
+        # tests/fixtures/mailman2-python3: indexes of Python 3's
+        # marshal, articles of Python 3's pickle, every string a str.
+        from Mailman import Storage
+        from Mailman.Archiver import HyperDatabase
+        fixtures = os.path.join(env.SRC, 'tests', 'fixtures',
+                                'mailman2-python3')
+        for port in MM2PY3_SNAPSHOTS:
+            with self.subTest(port=port):
+                self.tearDown()
+                self.setUp()
+                self.mlist = self.reopen_list(self.make_list('deutsch'))
+                self.speak('de')
+                dbdir = os.path.join(self.mlist.archive_dir(), 'database')
+                os.makedirs(dbdir)
+                theirs = {}
+                for index in Storage.ARCHIVE_INDEXES:
+                    name = '2026-November-' + index
+                    shutil.copy(os.path.join(fixtures, port + '-' + name),
+                                os.path.join(dbdir, name))
+                    with open(os.path.join(dbdir, name), 'rb') as fp:
+                        self.assertEqual(fp.read(1), b'\xfb')
+                        fp.seek(0)
+                        theirs[index] = Storage.load_archive_index(
+                            fp, 'utf-8', index)
+                self.open_archive()
+                self.assertCurrent()
+                self.assertEqual(sorted(os.listdir(dbdir)),
+                                 sorted('2026-November-' + index for index
+                                        in Storage.ARCHIVE_INDEXES))
+                db = HyperDatabase.HyperDatabase(self.mlist.archive_dir(),
+                                                 self.mlist)
+                try:
+                    for index in ('date', 'author', 'subject', 'thread'):
+                        self.assertEqual(
+                            self.walk(db, '2026-November', index),
+                            [theirs[index][key]
+                             for key in sorted(theirs[index])])
+                    for msgid, pickled in theirs['article'].items():
+                        art = db.getArticle('2026-November', msgid)
+                        # the str they stored, not decoded once more
+                        stored = plain_load(pickled).__dict__
+                        for name in ('author', 'subject', 'email', 'msgid',
+                                     'decoded', 'threadKey', 'sequence',
+                                     'body', 'headers'):
+                            self.assertEqual(getattr(art, name),
+                                             stored[name], name)
+                finally:
+                    db.close()
+                self.assertFalse(os.path.exists(os.path.join(
+                    env.VAR, 'logs', 'error')))
 
     def test_converted_archive_is_not_converted_again(self):
         self.unpack('2.1.39', 'rich')

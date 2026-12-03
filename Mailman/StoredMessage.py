@@ -420,7 +420,7 @@ def _carried(state: dict[str, Any]) -> dict[str, Any]:
 _PY3_MESSAGE_ATTRIBUTES = ('_headers', '_payload', 'policy')
 _PY3_MESSAGE_OPTIONAL = ('_unixfrom', 'preamble', 'epilogue', 'defects',
                          '_default_type', '_charset', 'postamble',
-                         'recips', '_sender')
+                         '__version__', 'recips', '_sender')
 
 
 

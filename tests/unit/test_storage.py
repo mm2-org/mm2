@@ -91,6 +91,31 @@ def _kind(name):
     return None
 
 
+# The snapshots of mailman2-python3, whose files Mm2Py3Test reads.
+MM2PY3_SNAPSHOTS = ('jaredmauch', 'cpanel')
+
+
+
+class _Plain(object):
+    pass
+
+
+
+class _PlainUnpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        if module.partition('.')[0] in ('Mailman', 'email'):
+            return type(name, (_Plain,), {'__module__': module})
+        return pickle.Unpickler.find_class(self, module, name)
+
+
+
+def plain_load(data):
+    """What Python 3's own pickle gives for data written by
+    mailman2-python3: its values as they are, the instances of Mailman's
+    and email's classes as objects with the same attributes."""
+    return _PlainUnpickler(io.BytesIO(data)).load()
+
+
 _FIXTURES = None
 
 
@@ -708,6 +733,187 @@ class HostilePickleTest(StorageTestCase):
 
 
 
+class Mm2Py3Test(StorageTestCase):
+    """What mailman2-python3 (jaredmauch's and its cPanel fork) writes:
+    Python 3's pickles of the same classes and Python 3's marshal, the
+    shapes one by one, pickled by this Python, and the archive databases
+    of tests/fixtures/mailman2-python3."""
+
+    def test_reconstructor(self):
+        # Protocols 0 and 1: copy_reg._reconstructor and a BUILD.
+        from Mailman.Bouncer import _BounceInfo
+        info = _BounceInfo('a@example.com', 1.0, (2026, 11, 27), 3)
+        for proto in (0, 1):
+            for fix_imports in (True, False):
+                raw = Storage.loads_pickle(pickle.dumps(
+                    {'b': info}, proto, fix_imports=fix_imports))['b']
+                self.assertEqual((raw.module, raw.name),
+                                 ('Mailman.Bouncer', '_BounceInfo'))
+                self.assertEqual(raw.state['member'], 'a@example.com')
+                self.assertEqual(raw.state['score'], 1.0)
+        # only for a whitelisted class, the base object and no state
+        for data in (
+                b'ccopy_reg\n_reconstructor\n(cMailman.UserDesc\nUserDesc\n'
+                b'cMailman.UserDesc\nUserDesc\nNtR.',
+                b'ccopy_reg\n_reconstructor\n(cMailman.UserDesc\nUserDesc\n'
+                b'c__builtin__\nobject\nI1\ntR.',
+                b'ccopy_reg\n_reconstructor\n(c__builtin__\nobject\n'
+                b'c__builtin__\nobject\nNtR.',
+                # object is nothing but the second argument
+                b'c__builtin__\nobject\n.',
+                b'c__builtin__\nobject\n(tR.',
+                b'\x80\x02c__builtin__\nobject\n)\x81.',
+                b'ccopy_reg\n_reconstructor\n.'):
+            with self.assertRaises(Storage.CorruptDataError, msg=data):
+                Storage.loads_pickle(data)
+
+    def test_bytes(self):
+        # Protocols 0 to 2 have no opcode for bytes: _codecs.encode() of
+        # the Latin-1 text, bytes() for the empty one.
+        value = {'k': [b'', b'caf\xc3\xa9 \xff\x00', 'text']}
+        for proto in (0, 1, 2):
+            for fix_imports in (True, False):
+                self.assertEqual(Storage.loads_pickle(pickle.dumps(
+                    value, proto, fix_imports=fix_imports)), value)
+        for data in (
+                # another codec
+                b'c_codecs\nencode\n(Vx\nVutf-8\ntR.',
+                b'c_codecs\nencode\n(V\\u0100\nVlatin1\ntR.',
+                b'c_codecs\nencode\n(I1\nVlatin1\ntR.',
+                b'c_codecs\nencode\n(VX\ntR.',
+                b'c__builtin__\nbytes\n(I1000000000\ntR.',
+                b'\x80\x02c__builtin__\nbytes\nJ\x00\x00\x00\x40\x85\x81.',
+                b'c__builtin__\nbytes\n.',
+                b'c_codecs\nencode\n.',
+                b'c_codecs\ndecode\n(Vx\nVlatin1\ntR.'):
+            with self.assertRaises(Storage.CorruptDataError, msg=data):
+                Storage.loads_pickle(data)
+
+    def test_newobj(self):
+        from Mailman.UserDesc import UserDesc
+        ud = UserDesc('a@example.com', 'Änne', 'pw', 0, 'de')
+        for proto in range(2, pickle.HIGHEST_PROTOCOL + 1):
+            raw = Storage.loads_pickle(pickle.dumps(ud, proto))
+            self.assertEqual((raw.module, raw.name),
+                             ('Mailman.UserDesc', 'UserDesc'))
+            self.assertEqual(raw.state['fullname'], 'Änne')
+
+    def test_message(self):
+        import email
+        from email.header import Header, decode_header, make_header
+        from email.policy import compat32
+        text = (b'From: a@example.com\nSubject: plain\nMIME-Version: 1.0\n'
+                b'Content-Type: text/plain; charset=utf-8\n'
+                b'Content-Transfer-Encoding: 8bit\n\nK\xc3\xa4se \xff\n')
+        msg = email.message_from_bytes(text, policy=compat32)
+        for proto in range(pickle.HIGHEST_PROTOCOL + 1):
+            got = Storage.message_from_raw(
+                Storage.loads_pickle(pickle.dumps(msg, proto)))
+            # the undecodable byte comes back as it was
+            self.assertEqual(got.as_bytes(), text)
+        # Their Mailman.Message.Message notes the version of the email
+        # package in each message; it is no attribute a handler added,
+        # which would be logged as dropped.
+        msg.__version__ = (2, 2, 0)
+        from Mailman import StoredMessage
+        logged = []
+        saved = StoredMessage.syslog
+        StoredMessage.syslog = lambda *args: logged.append(args)
+        try:
+            Storage.message_from_raw(
+                Storage.loads_pickle(pickle.dumps(msg, 1)))
+        finally:
+            StoredMessage.syslog = saved
+        self.assertEqual(logged, [])
+        msg['X-Greeting'] = Header('Grüße', 'utf-8')
+        for proto in (1, pickle.HIGHEST_PROTOCOL):
+            got = Storage.message_from_raw(
+                Storage.loads_pickle(pickle.dumps(msg, proto)))
+            self.assertEqual(got['Subject'], 'plain')
+            self.assertEqual(str(make_header(decode_header(
+                str(got['X-Greeting'])))), 'Grüße')
+            self.assertEqual(got.get_payload(decode=True),
+                             b'K\xc3\xa4se \xff\n')
+        # another policy than compat32 is not theirs
+        msg.policy = email.policy.default
+        with self.assertRaises(Storage.CorruptDataError):
+            Storage.message_from_raw(
+                Storage.loads_pickle(pickle.dumps(msg, 1)))
+
+    def test_queue_entry_text(self):
+        # Their switchboard stores str(msg) when the message cannot be
+        # pickled: text, not ASCII bytes.
+        data = (pickle.dumps('From: a@example.com\nSubject: x\n\nKäse\n', 0)
+                + pickle.dumps({'listname': 'test', '_parsemsg': True}, 0))
+        msg, msgdata = Storage.load_queue_entry(io.BytesIO(data))
+        self.assertEqual(msg.get_payload(decode=True), b'K\xc3\xa4se\n')
+        self.assertEqual(msgdata['listname'], 'test')
+
+    def test_bounce_event(self):
+        # BounceRunner's events: tuples at protocol 1, the message an
+        # object.
+        import email
+        from email.policy import compat32
+        text = b'From: a@example.com\nSubject: bounce\n\nK\xe4se\n'
+        msg = email.message_from_bytes(text, policy=compat32)
+        data = pickle.dumps(('test', 'a@example.com', (2026, 11, 27), msg),
+                            1) * 2
+        events = list(Storage.load_bounce_events(io.BytesIO(data)))
+        self.assertEqual([e[:3] for e in events],
+                         [('test', 'a@example.com', (2026, 11, 27))] * 2)
+        self.assertEqual([e[3].as_bytes() for e in events], [text] * 2)
+
+    def test_archive_databases(self):
+        # Python 3's marshal holding Python 3's pickles of the articles.
+        base = os.path.join(env.SRC, 'tests', 'fixtures', 'mailman2-python3')
+        for port in MM2PY3_SNAPSHOTS:
+            for index in Storage.ARCHIVE_INDEXES:
+                path = os.path.join(base, '%s-2026-November-%s'
+                                    % (port, index))
+                with open(path, 'rb') as fp:
+                    self.assertEqual(Storage.archive_version(fp), 0)
+                    fp.seek(0)
+                    db = Storage.load_archive_index(fp, 'utf-8', index)
+                self.assertEqual(sorted(db.values()) if index != 'article'
+                                 else sorted(db),
+                                 ['a0@example.com', 'a1@example.com'])
+                if index == 'author':
+                    self.assertIn('Öster, Ann', [k[0] for k in db])
+                if index == 'article':
+                    articles = db
+            subjects = []
+            for article in articles.values():
+                state = Storage.loads_article(article, 'utf-8')
+                self.assertEqual(state['author'],
+                                 'Ann =?utf-8?q?=C3=96ster?=')
+                subjects.append(state['subject'])
+                # what a plain load of their pickle gives, nothing
+                # decoded
+                theirs = plain_load(article).__dict__
+                self.assertEqual(state, theirs)
+                self.assertEqual({k: type(v) for k, v in state.items()},
+                                 {k: type(v) for k, v in theirs.items()})
+            self.assertEqual(sorted(subjects),
+                             ['=?utf-8?q?Hall=C3=B6?=', 'plain'])
+
+    def test_marshal(self):
+        value = {('Öster, Ann', '01795773600', 'a0@example.com'):
+                 'a0@example.com',
+                 'k': [b'bytes', 1, 2.5, None, True, ('a', 'a'), 'ü' * 300,
+                       sys.intern('ünterned'), sys.intern('interned'), '',
+                       (), [], {}, 2 ** 70]}
+        for version in range(3, marshal.version + 1):
+            self.assertEqual(
+                Storage.loads_marshal(marshal.dumps(value, version)), value)
+        # a reference to nothing, or to a container not yet complete
+        for data in (b'r\x00\x00\x00\x00', b'\xdb\x01\x00\x00\x00'
+                     b'r\x00\x00\x00\x00', b'\xfbr\x00\x00\x00\x000',
+                     b'\xfar\xff\xff\xff\xff'):
+            with self.assertRaises(Storage.CorruptDataError, msg=data):
+                Storage.loads_marshal(data)
+
+
+
 class HostileMarshalTest(StorageTestCase):
     """The marshal reader is Mailman's own; on bad input it raises
     CorruptDataError and nothing else, and never builds a code object."""
@@ -1081,13 +1287,9 @@ class DumpTest(StorageTestCase):
                 # Up to protocol 2 Python 3 spells bytes as a call of
                 # _codecs.encode or __builtin__.bytes.
                 for value in (b'', b'\xff'):
-                    data = pickle.dumps(value, proto)
-                    if proto < 3:
-                        self.assertRaises(Storage.CorruptDataError,
-                                          Storage.loads_pickle, data)
-                    else:
-                        self.assertTypedEqual(Storage.loads_pickle(data),
-                                              value)
+                    self.assertTypedEqual(
+                        Storage.loads_pickle(pickle.dumps(value, proto)),
+                        value)
 
     def test_reads_sets_of_protocol_4(self):
         value = {'s': {1, 'a', b'b', (2, frozenset([3]))},

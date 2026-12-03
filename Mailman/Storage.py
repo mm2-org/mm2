@@ -897,12 +897,12 @@ _KEY_LENGTHS: dict[str | None, int] = {
 
 def _archive_file(data: bytes) -> tuple[int, Any]:
     # (version, raw value) of an archive database file; version 0 is
-    # what Python 2 wrote.  An empty file is an empty dict, as the
-    # archiver has always taken it.  No pickle starts as a marshalled
-    # dict does.
+    # what Python 2 and mailman2-python3 wrote.  An empty file is an
+    # empty dict, as the archiver has always taken it.  No pickle starts
+    # as a marshalled dict does, with or without Python 3's FLAG_REF.
     if not data:
         return 0, {}
-    if data[:1] == b'{':
+    if data[:1] in (b'{', b'\xfb'):
         return 0, loads_marshal(data)
     raw = loads_pickle(data)
     if (type(raw) is dict and type(raw.get('version')) is int

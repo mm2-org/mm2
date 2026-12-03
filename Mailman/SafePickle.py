@@ -35,15 +35,17 @@ The readers return a "raw" form in which the Python 2 types stay apart:
     instance                Instance(module, name, state)
 
 The pickles of Python 2 are those of protocols 0 to 2.  Pickles of
-Python 3 are read the same way, their str as str and their bytes as
-bytes, with these limits: bytes are read from protocol 3 on, instances
-from protocol 2 on (those made by NEWOBJ), and set and frozenset, which
-stay what they are, from protocol 4 on.  So what dump() writes is read
-back by the same readers.  Only the classes in WHITELIST are accepted
-and none is ever imported, so a pickle cannot run code.  Before
-unpickling, the opcodes are prescanned so that corrupt memo indices or
-frame lengths cannot make Python 3's unpickler allocate huge amounts of
-memory.  Whatever cannot be read raises CorruptDataError.
+Python 3 are read the same way in every protocol, their str as str and
+their bytes as bytes; set and frozenset, which stay what they are, are
+read from protocol 4 on.  So the same readers read what dump() writes
+and what mailman2-python3, the Python 3 port of Mailman 2.1 that came
+before this one, wrote: the files of 2.1 with Python 3's pickle, mostly
+at protocol 1, and with Python 3's marshal, all strings str.  Only the
+classes in WHITELIST are accepted and none is ever imported, so a pickle
+cannot run code.  Before unpickling, the opcodes are prescanned so that
+corrupt memo indices or frame lengths cannot make Python 3's unpickler
+allocate huge amounts of memory.  Whatever cannot be read raises
+CorruptDataError.
 
 dump() and dumps() write with Python 3's pickle, protocol PROTOCOL, and
 raise TypeError for a value of a type the readers refuse.
@@ -208,11 +210,11 @@ class Instance:
 
 
 class _Global(type):
-    # find_class's stand-in for a whitelisted class.  INST, OBJ and
-    # REDUCE call it; NEWOBJ, which Python 3 writes from protocol 2 on,
-    # wants a type and calls its __new__.  Either way an Instance comes
-    # out, and no class of Mailman's data takes arguments but the
-    # defects of a message, which are dropped with them.
+    # find_class's stand-in for a whitelisted class.  INST, OBJ, REDUCE
+    # and _reconstructor() call it; NEWOBJ, which Python 3 writes from
+    # protocol 2 on, wants a type and calls its __new__.  Either way an
+    # Instance comes out, and no class of Mailman's data takes arguments
+    # but the defects of a message, which are dropped with them.
 
     _module: str
     _name: str
@@ -233,6 +235,55 @@ def _global_new(cls: _Global, *args: Any) -> Instance:
     return cls(*args)
 
 
+# Python 3 has no opcodes for an instance or for bytes in protocols 0
+# and 1 (bytes: nor in 2), in which mailman2-python3 writes most of its
+# files.  It writes calls of these functions instead, under their
+# Python 2 names unless fix_imports is off.  Each name gets a stand-in
+# that takes just what the pickler writes: the real bytes and object
+# would be callable with anything.
+
+_OBJECT = object()
+
+
+
+def _reconstructor(cls: Any, base: Any, state: Any) -> Instance:
+    # copyreg._reconstructor(cls, object, None); the attributes follow
+    # in a BUILD.
+    if type(cls) is not _Global or base is not _OBJECT or state is not None:
+        raise pickle.UnpicklingError(
+            'copyreg._reconstructor%s' % _short((cls, base, state)))
+    instance: Instance = cls()
+    return instance
+
+
+
+def _encode(*args: Any) -> bytes:
+    # _codecs.encode(text, 'latin1'): bytes that are not empty.
+    if (len(args) != 2 or type(args[0]) is not str
+            or args[1] not in ('latin1', b'latin1')):
+        raise pickle.UnpicklingError('_codecs.encode%s' % _short(args))
+    text: str = args[0]
+    return text.encode('latin-1')
+
+
+
+def _bytes(*args: Any) -> bytes:
+    if args:
+        raise pickle.UnpicklingError('bytes%s' % _short(args))
+    return b''
+
+
+_FUNCTIONS = {
+    ('copy_reg', '_reconstructor'): _reconstructor,
+    ('copyreg', '_reconstructor'): _reconstructor,
+    ('__builtin__', 'object'): _OBJECT,
+    ('builtins', 'object'): _OBJECT,
+    ('_codecs', 'encode'): _encode,
+    ('__builtin__', 'bytes'): _bytes,
+    ('builtins', 'bytes'): _bytes,
+}
+
+
 
 class _Unpickler(pickle.Unpickler):
     def __init__(self, fp: IO[bytes]) -> None:
@@ -242,6 +293,8 @@ class _Unpickler(pickle.Unpickler):
         if (module, name) in WHITELIST:
             return _Global(name, (), {'__slots__': (), '__new__': _global_new,
                                       '_module': module, '_name': name})
+        if (module, name) in _FUNCTIONS:
+            return _FUNCTIONS[module, name]
         raise pickle.UnpicklingError(
             'global %s.%s is not allowed' % (module, name))
 
@@ -507,12 +560,20 @@ class _MarshalReader:
     """Python 2's marshal format, versions 0 to 2, for the types Mailman
     stores; code objects and the rest are refused.  Nothing is
     allocated from a length before the data for it has been seen.
+
+    Also Python 3's versions 3 to 5, which mailman2-python3 wrote: their
+    str come out as str, their bytes as bytes.  The type code 't' is an
+    interned byte string in Python 2 and an interned str in Python 3; a
+    type code with FLAG_REF, which only Python 3 writes and writes for
+    the dict it is given, tells the two apart.
     """
 
     def __init__(self, data: bytes) -> None:
         self.data = data
         self.pos = 0
         self.interned: list[bytes] = []
+        self.py3 = False
+        self.refs: list[Any] = []
 
     def read(self, n: int) -> bytes:
         if n < 0 or self.pos + n > len(self.data):
@@ -568,16 +629,25 @@ class _MarshalReader:
             return struct.unpack('<d', self.read(8))[0]
         if code == b's':
             return self.read(self.count())
-        if code == b't':
+        if code == b't' and not self.py3:
             value = self.read(self.count())
             self.interned.append(value)
             return value
+        if code in b'zZ':
+            return self.ascii(self.read(1)[0])
+        if code in b'aA':
+            return self.ascii(self.count())
+        if code == b'r':
+            index = self.int32()
+            if not 0 <= index < len(self.refs) or self.refs[index] is _NO_KEY:
+                raise CorruptDataError('bad reference %d' % index)
+            return self.refs[index]
         if code == b'R':
             index = self.int32()
             if not 0 <= index < len(self.interned):
                 raise CorruptDataError('bad string reference %d' % index)
             return self.interned[index]
-        if code == b'u':
+        if code == b'u' or code == b't':
             try:
                 return self.read(self.count()).decode('utf-8',
                                                       'surrogatepass')
@@ -588,34 +658,61 @@ class _MarshalReader:
         raise CorruptDataError('unknown or unsupported marshal type %r at %d'
                                % (code, self.pos - 1))
 
+    def ascii(self, n: int) -> str:
+        try:
+            return self.read(n).decode('ascii')
+        except UnicodeDecodeError as e:
+            raise CorruptDataError('bad ASCII string: %s' % e) from e
+
+    def ref(self, flagged: bool) -> int | None:
+        # Python 3 numbers the objects with FLAG_REF in the order they
+        # begin; a container's own number is filled in when it ends.
+        if not flagged:
+            return None
+        self.refs.append(_NO_KEY)
+        return len(self.refs) - 1
+
+    def done(self, ref: int | None, value: Any) -> Any:
+        if ref is not None:
+            self.refs[ref] = value
+        return value
+
     def load(self) -> Any:
-        # Frames: (kind, items, count) or (dict, dict, [pending key]).
+        # Frames: (kind, items, count, ref) or (dict, dict, [pending key],
+        # ref).
         stack: list[Any] = []
         while True:
             code = self.read(1)
-            if code in b'([{':
+            flagged = code[0] & 0x80 != 0
+            if flagged:
+                self.py3 = True
+                code = bytes([code[0] & 0x7f])
+            if code in b'([{)':
                 if len(stack) >= MAX_DEPTH:
                     raise CorruptDataError('nested deeper than %d levels'
                                            % MAX_DEPTH)
+                ref = self.ref(flagged)
                 if code == b'{':
-                    stack.append((dict, {}, [_NO_KEY]))
+                    stack.append((dict, {}, [_NO_KEY], ref))
                     continue
-                n = self.count()
-                kind = tuple if code == b'(' else list
+                n = self.read(1)[0] if code == b')' else self.count()
+                kind = list if code == b'[' else tuple
                 if n:
-                    stack.append((kind, [], n))
+                    stack.append((kind, [], n, ref))
                     continue
-                value: Any = kind()
+                value: Any = self.done(ref, kind())
             elif code == b'0':
                 if not stack or stack[-1][0] is not dict \
                         or stack[-1][2][0] is not _NO_KEY:
                     raise CorruptDataError('unexpected NULL at %d'
                                            % (self.pos - 1))
-                value = stack.pop()[1]
+                _, value, _, ref = stack.pop()
+                self.done(ref, value)
             else:
-                value = self.scalar(code)
+                ref = self.ref(flagged)
+                value = self.done(ref, self.scalar(code))
             while stack:
-                kind, items, extra = stack[-1]
+                kind, items, extra, ref = stack[-1]
                 if kind is dict:
                     if extra[0] is _NO_KEY:
                         try:
@@ -632,7 +729,7 @@ class _MarshalReader:
                 if len(items) < extra:
                     break
                 stack.pop()
-                value = kind(items)
+                value = self.done(ref, kind(items))
             else:
                 return value
 
@@ -642,8 +739,9 @@ _NO_KEY = object()
 
 
 def loads_marshal(data: Buffer) -> Any:
-    """Return the raw value of the Python 2 marshal blob data (bytes-like,
-    version 0 to 2).  Raises CorruptDataError if it cannot be read.
+    """Return the raw value of the marshal blob data (bytes-like) of
+    Python 2 (version 0 to 2) or Python 3 (version 3 to 5).  Raises
+    CorruptDataError if it cannot be read.
     """
     reader = _MarshalReader(_as_bytes(data))
     value = reader.load()

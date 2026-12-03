@@ -1,0 +1,12 @@
+jaredmauch-2026-November-*, cpanel-2026-November-*: the archive database
+(database/2026-November-{article,author,date,subject,thread}) of a German
+list "deutsch" written by mailman2-python3 under Python 3:
+jaredmauch/mailman2-python3 b72074bb (Python 3.14, articles pickled with
+protocol 5) and cpanel/mailman2-python3 1a9b5931 (Python 3.11, protocol
+4), both marshalled with Python 3's marshal.  MailList.ArchiveMail() was
+called through bin/withlist on two posts, one with the subject
+"=?utf-8?q?Hall=C3=B6?=" from "Ann =?utf-8?q?=C3=96ster?=", one plain.
+The scenario of tests/tools/mkoldinst.py leaves no archive database in
+the snapshots of mailman2-python3 (its archiver builds no volumes
+there), so these are read by tests/unit/test_storage.py (Mm2Py3Test)
+and converted by tests/unit/test_archiver.py (ArchiveDatabaseTest).
