@@ -287,11 +287,16 @@ class HyperArticleTest(ArchiveTestCase):
         self.assertEqual(art.decoded['author'], JOERG_TEXT)
         self.assertEqual(art.decoded['subject'], u'Gr\xfc\xdfe')
 
-    def test_8bit_headers_in_a_japanese_list_are_read_as_eucjp(self):
-        art = self.article(self.raw(KONN_EUCJP + b' <author@example.com>',
-                                    KONN_EUCJP), lang='ja')
+    def test_8bit_headers_in_a_japanese_list_are_read_as_utf8(self):
+        konn = KONN_TEXT.encode('utf-8')
+        art = self.article(self.raw(konn + b' <author@example.com>', konn),
+                           lang='ja')
         self.assertEqual(art.decoded['author'], KONN_TEXT)
         self.assertEqual(art.decoded['subject'], KONN_TEXT)
+        # EUC-JP, the charset of Japanese in Mailman 2.1, must be named.
+        art = self.article(self.raw(KONN_EUCJP + b' <author@example.com>',
+                                    KONN_EUCJP), lang='ja')
+        self.assertNotEqual(art.decoded['subject'], KONN_TEXT)
 
     def test_unknown_charset_in_a_header_word_falls_back(self):
         art = self.article(self.raw(subject=b'=?bogus?q?x?='))

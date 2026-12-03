@@ -305,8 +305,8 @@ class Article(pipermail.Article):
         self.prev: Article | None = None
         self.next: Article | None = None
         # The raw headers and the body as text in the charset of the
-        # list's language, whatever charset the pages are written in.
-        cset = Utils.language_charset(mlist.preferred_language)
+        # list's language.
+        cset = Utils.GetCharSet(mlist.preferred_language)
         for attr in ('subject', 'author', 'email', 'msgid', 'in_reply_to',
                      '_in_reply_to', '_references', '_message_id',
                      'datestr'):
@@ -368,7 +368,7 @@ class Article(pipermail.Article):
                 body = message.get_payload(decode=True)
             except binascii.Error:
                 body = None
-            if body and charset != Utils.language_charset(self._lang):
+            if body and charset != Utils.GetCharSet(self._lang):
                 # decode body
                 try:
                     body = body.decode(charset)
@@ -519,7 +519,7 @@ class Article(pipermail.Article):
     def decode_charset(self, field: str) -> str:
         # TK: This function was rewritten for unifying to Unicode.
         # Convert 'field' into Unicode one line string.
-        cset = Utils.language_charset(self._mlist.preferred_language)
+        cset = Utils.GetCharSet(self._mlist.preferred_language)
         # The bytes that Python 2 had.
         raw = Utils.encode_text(field, cset)
         try:

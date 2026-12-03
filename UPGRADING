@@ -120,7 +120,9 @@ UPGRADING FROM 2.1.x ON PYTHON 2 TO 2.3.0mm2 ON PYTHON 3
       the old pages still match.  bin/add_members and
       bin/sync_members now read the names in their file as UTF-8,
       whatever the language of the list: convert a file that you kept
-      in ISO-8859-1 or EUC-JP (iconv -f euc-jp -t utf-8).
+      in ISO-8859-1 or EUC-JP (iconv -f euc-jp -t utf-8).  A header of
+      8-bit text that names no charset is archived as UTF-8, no longer
+      as text in the old charset of the list's language.
 
       "Recoded <file> from <charset> to utf-8" names a template that a
       site of Mailman 2.1 edited in the charset of its language, which is

@@ -1191,10 +1191,12 @@ class ArchiveDatabaseTest(ArchiveTestCase):
     def test_new_archive(self):
         from Mailman import Storage
         self.archive([
-            post(JOERG_MUELLER_B64 + b' <a@example.com>', b'Gr\xfc\xdfe',
+            post(JOERG_MUELLER_B64 + b' <a@example.com>',
+                 b'Gr\xc3\xbc\xc3\x9fe',
                  body=b'J\xf6rg\n', msgid=b'<1@x>', date=day(15),
                  ctype=b'text/plain; charset=iso-8859-1', cte=b'8bit'),
-            post(b'b@example.com', b'Re: Gr\xfc\xdfe', msgid=b'<2@x>',
+            post(b'b@example.com', b'Re: Gr\xc3\xbc\xc3\x9fe',
+                 msgid=b'<2@x>',
                  date=day(16), extra=[b'In-Reply-To: <1@x>'])], lang='de')
         self.assertCurrent()
         with open(os.path.join(self.mlist.archive_dir(), 'database',

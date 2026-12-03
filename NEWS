@@ -76,7 +76,8 @@ Here is a history of user visible changes to Mailman.
       be encoded otherwise.  The templates and catalogs of the
       distribution are read in the charset of their language, and stored
       data does not depend on a charset.  bin/add_members and
-      bin/sync_members read the names in their file as UTF-8.  The
+      bin/sync_members read the names in their file as UTF-8, and 8-bit
+      headers that name no charset are archived as UTF-8.  The
       templates that a
       site of Mailman 2.1 edited are recoded to UTF-8 from the charset of
       their language (ISO-8859-2 and KOI8-R for Romanian and Russian
