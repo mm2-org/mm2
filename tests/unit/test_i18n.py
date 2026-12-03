@@ -43,15 +43,15 @@ class I18nTestCase(UnitTestCase):
 
 class SetLanguageTest(I18nTestCase):
     def test_charsets_of_the_installed_languages(self):
-        # The catalogs keep the charsets of Mailman 2.1; their texts go
-        # out in UTF-8.
-        for lang, charset in (('de', 'ISO-8859-1'), ('ja', 'EUC-JP')):
+        # The catalogs are UTF-8, as their texts go out.
+        for lang in ('de', 'ja'):
             self.i18n.set_language(lang)
-            self.assertEqual(self.i18n.get_translation().mm_charset, charset)
+            self.assertEqual(self.i18n.get_translation().mm_charset, 'UTF-8')
             self.assertEqual(self.i18n.get_translation().charset(), 'utf-8')
 
-    def test_catalogs_whose_header_is_not_utf_8_load(self):
-        # A translator's name in the catalog's own charset.
+    def test_catalogs_that_were_not_utf_8_read_as_before(self):
+        # The catalogs that Mailman 2.1 had in the charset of their
+        # language (given here) are UTF-8 with the same texts.
         for lang, charset, msgid, raw in (
                 ('es', 'iso-8859-1', 'Action:', b'Acci\xf3n:'),
                 ('fi', 'iso-8859-1', None, None),
@@ -60,7 +60,7 @@ class SetLanguageTest(I18nTestCase):
                 ('sv', 'iso-8859-1', '(help)', b'(hj\xe4lp)')):
             self.i18n.set_language(lang)
             tr = self.i18n.get_translation()
-            self.assertEqual(tr.mm_charset.lower(), charset)
+            self.assertEqual(tr.mm_charset.lower(), 'utf-8')
             if msgid:
                 self.assertEqual(tr.gettext(msgid), raw.decode(charset))
 
