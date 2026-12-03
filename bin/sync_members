@@ -89,7 +89,6 @@ import paths
 from Mailman import MailList
 from Mailman import Errors
 from Mailman import Utils
-from Mailman import Storage
 from Mailman.UserDesc import UserDesc
 from Mailman.i18n import C_
 
@@ -193,8 +192,7 @@ def main() -> None:
 
     # read the list of addresses to sync to from the file
     # The lines are kept as the bytes read, those outside ASCII as
-    # surrogate escapes: an address is bytes, and a name is text in the
-    # charset of the list, which is not open yet.
+    # surrogate escapes: an address is bytes, and a name is UTF-8 text.
     filemembers: list[bytes] | list[str] | list[tuple[str, str]]
     if filename == '-':
         filemembers = sys.stdin.buffer.readlines()
@@ -269,8 +267,7 @@ def main() -> None:
             # than once.  Second and subsequent ones trigger an
             # MMAlreadyAMember error.  Just catch it and go on.
             name = name.encode('ascii', 'surrogateescape').decode(
-                Storage.config_charset(mlist.preferred_language),
-                'surrogateescape')
+                'utf-8', 'surrogateescape')
             userdesc = UserDesc(addr, name, pw, digest)
             try:
                 if not dryrun:

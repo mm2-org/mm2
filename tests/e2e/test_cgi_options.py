@@ -1285,16 +1285,15 @@ class AddressFormTest(OptionsBase):
         # bytes, warned about it in the error log and stored an unchanged
         # name again as text; the port compares text with text, so an
         # unchanged name changes nothing.
-        for lang, charset, name, changed in (
-                ('de', 'iso-8859-1', u'J\xfcrgen M\xfcller',
+        for lang, name, changed in (
+                ('de', u'J\xfcrgen M\xfcller',
                  u'Mitgliedsname erfolgreich ge\xe4ndert.'),
-                ('ja', 'euc-jp', u'\u5c71\u7530 \u592a\u90ce',
+                ('ja', u'\u5c71\u7530 \u592a\u90ce',
                  u'\u4f1a\u54e1\u540d\u3092\u5909\u66f4\u3057\u307e'
                  u'\u3057\u305f\u3002')):
             listname = 'list' + lang
             self.create_list(listname, language=lang, private_roster=0)
-            self.subscribe(listname, MEMBER, realnames={MEMBER: name},
-                           charset=charset)
+            self.subscribe(listname, MEMBER, realnames={MEMBER: name})
             self.set_member_password(listname, MEMBER, MEMBER_PW)
             cookies, page = self.login(listname=listname)
             self.assertIn('utf-8', page.header('Content-Type').lower())
@@ -1329,8 +1328,7 @@ class AddressFormTest(OptionsBase):
     def test_nonascii_realname_unchanged_form_changes_nothing(self):
         name = u'J\xfcrgen M\xfcller'
         self.create_list('listde', language='de', private_roster=0)
-        self.subscribe('listde', MEMBER, realnames={MEMBER: name},
-                       charset='iso-8859-1')
+        self.subscribe('listde', MEMBER, realnames={MEMBER: name})
         self.set_member_password('listde', MEMBER, MEMBER_PW)
         cookies, page = self.login(listname='listde')
         res = self.submit(page, 'change-of-address', cookies=cookies,

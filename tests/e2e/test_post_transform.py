@@ -659,8 +659,7 @@ class PersonalizedDeliveryTest(TransformBase):
         self.setup_list('de', 2, language='de')
         self.configure('de', msg_footer=self.FOOTER)
         self.subscribe('de', 'c@example.com',
-                       realnames={'c@example.com': u'J\xf6rg M\xfcller'},
-                       charset='iso-8859-1')
+                       realnames={'c@example.com': u'J\xf6rg M\xfcller'})
         msgs = self.flow('de', self.raw(u'Body\n', to='de@' + HOST))
         by_rcpt = dict((m.rcpttos[0], m) for m in msgs)
         c = by_rcpt['c@example.com']
@@ -674,8 +673,7 @@ class PersonalizedDeliveryTest(TransformBase):
     def test_user_name_nonascii_in_footer(self):
         self.setup_list('de', 1, language='de')
         self.subscribe('de', 'c@example.com',
-                       realnames={'c@example.com': u'J\xf6rg M\xfcller'},
-                       charset='iso-8859-1')
+                       realnames={'c@example.com': u'J\xf6rg M\xfcller'})
         msgs = self.flow('de', self.raw(u'Body\n', to='de@' + HOST))
         c = [m for m in msgs if m.rcpttos == ['c@example.com']][0]
         self.assertIn(u'Sent to c@example.com (J\xf6rg M\xfcller)',

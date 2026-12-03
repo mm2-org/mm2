@@ -98,7 +98,6 @@ from Mailman import Errors
 from Mailman import Message
 from Mailman import MailList
 from Mailman import MemberAdaptor
-from Mailman import Storage
 from Mailman.UserDesc import UserDesc
 
 _ = i18n._
@@ -121,7 +120,7 @@ def usage(status: int, msg: str | getopt.GetoptError = '') -> NoReturn:
 def readfile(filename: str) -> list[str]:
     # The lines are kept as the bytes read, those outside ASCII as
     # surrogate escapes: an address is bytes, and what else a line holds
-    # is text in the charset of the list, which is not open yet.
+    # is UTF-8 text.
     if filename == '-':
         fp = sys.stdin.buffer
         closep = 0
@@ -152,8 +151,8 @@ class Tee:
         # The terminal gets what 2.1.39 wrote to it: the bytes of the
         # text in the charset of the list's pages, converted for the
         # locale by tolocale() (which leaves those of an English list,
-        # in the charset of the list, as they are, so that a name shows
-        # as it was read from the file).
+        # in UTF-8, as they are, so that a name shows as it was read
+        # from the file).
         charset = i18n.get_translation().charset() or self.__charset
         sys.stdout.flush()
         sys.stdout.buffer.write(
@@ -164,15 +163,15 @@ class Tee:
 
 
 def list_text(mlist: MailList.MailList, s: str) -> str:
-    # The text that the bytes read are in the charset of the list.
+    # The bytes read are UTF-8 text.
     return s.encode('ascii', 'surrogateescape').decode(
-        Storage.config_charset(mlist.preferred_language), 'surrogateescape')
+        'utf-8', 'surrogateescape')
 
 
 def addall(mlist: MailList.MailList, members: list[str], digest: int,
            ack: int, outfp: TextIO, nomail: bool, invite: bool,
            invite_msg: str) -> None:
-    tee = Tee(outfp, Storage.config_charset(mlist.preferred_language))
+    tee = Tee(outfp, 'utf-8')
     for member in members:
         userdesc = UserDesc()
         userdesc.fullname, userdesc.address = parseaddr(member)

@@ -117,9 +117,10 @@ UPGRADING FROM 2.1.x ON PYTHON 2 TO 2.3.0mm2 ON PYTHON 3
       stays US-ASCII.  Text that the old charset of a language
       lacked is no longer lost, and since the wrapping of text counts
       bytes, lines of such text wrap a little earlier.  Passwords set on
-      the old pages still match.  bin/add_members and bin/sync_members
-      read the names in a file in the charset Mailman 2.1 gave the
-      list's language, as before.
+      the old pages still match.  bin/add_members and
+      bin/sync_members now read the names in their file as UTF-8,
+      whatever the language of the list: convert a file that you kept
+      in ISO-8859-1 or EUC-JP (iconv -f euc-jp -t utf-8).
 
       "Recoded <file> from <charset> to utf-8" names a template that a
       site of Mailman 2.1 edited in the charset of its language, which is

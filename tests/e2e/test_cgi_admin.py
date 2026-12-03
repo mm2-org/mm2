@@ -1842,16 +1842,12 @@ class LanguageTest(AdminBase):
                               description=description)
 
     def test_admin_pages_language_de_ja(self):
-        charsets = {'de': 'iso-8859-1', 'ja': 'euc-jp'}
         names = {'de': u'J\xfcrgen M\xfcller',
                  'ja': u'山田太郎'}
         for language in ('de', 'ja'):
             cookies = self.make_lang_list(language)
-            charset = charsets[language]
             self.subscribe(language, MEMBER,
-                           realnames={MEMBER: names[language]},
-                           charset=charset)
-            # (add_members reads the names in the charset of the language.)
+                           realnames={MEMBER: names[language]})
             # The login page, the category pages and the members page are
             # in the language and charset of the list.
             res = self.request('admin', language)

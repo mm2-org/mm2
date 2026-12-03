@@ -101,8 +101,7 @@ class MailmanTestCase(unittest.TestCase):
     def subscribe(self, listname, *addresses, **kw):
         digest = kw.pop('digest', False)
         realnames = kw.pop('realnames', None) or {}
-        # add_members stores the names as the bytes it reads, so they must
-        # be in the list's charset to display properly.
+        # add_members reads the names as UTF-8 text.
         charset = kw.pop('charset', 'utf-8')
         assert not kw, 'unexpected arguments: %r' % (kw,)
         lines = []
