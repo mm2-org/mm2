@@ -26,7 +26,7 @@ from __future__ import annotations
 
 print("""Configuration and build information for Mailman\n""")
 
-print('Mailman version: %s' % '@MM_VERSION@')
+print('Mailman version: %s' % '@PACKAGE_VERSION@')
 print('Build Date:      %s' % '@BUILD_DATE@')
 print('')
 print('prefix:          %s' % '@prefix@')
@@ -38,5 +38,7 @@ print('cgi_group:       %s' % '@CGI_GROUP@')
 print('')
 
 
-print('configure_opts: "%s"' % '@CONFIGURE_OPTS@')
+# shortcut: an option that contains three double quotes breaks this
+# literal; escape the value in configure if that ever matters.
+print('configure_opts:%s' % r"""@CONFIGURE_OPTS@""")
 

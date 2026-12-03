@@ -20,7 +20,6 @@
 
 # Variables set by configure
 
-VERSION=	@VERSION@
 
 VPATH=		@srcdir@
 srcdir= 	@srcdir@
@@ -30,7 +29,6 @@ exec_prefix=	@exec_prefix@
 DESTDIR=
 
 CC=		@CC@
-CHMOD=  	@CHMOD@
 INSTALL=	@INSTALL@
 
 DEFS=   	@DEFS@

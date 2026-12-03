@@ -33,28 +33,6 @@ int running_as_cgi = 0;
 
 
 
-/* Some older systems don't define strerror().  Provide a replacement that is
- * good enough for our purposes.
- */
-#ifndef HAVE_STRERROR
-
-extern char *sys_errlist[];
-extern int sys_nerr;
-
-char* strerror(int errno)
-{
-        if (errno < 0 || errno >= sys_nerr) {
-                return "unknown error";
-        }
-        else {
-                return sys_errlist[errno];
-        }
-}
-
-#endif /* ! HAVE_STRERROR */
-
-
-
 /* Report on errors and exit
  */
 #define BUFSIZE 1024
@@ -62,13 +40,6 @@ char* strerror(int errno)
 void
 fatal(const char* ident, int exitcode, char* format, ...)
 {
-#ifndef HAVE_VSNPRINTF
-        /* A replacement is provided in vsnprintf.c for ancient systems still
-         * lacking one in their C library.
-         */
-        int vsnprintf(char*, size_t, const char*, va_list);
-#endif /* !HAVE_VSNPRINTF */
-
         char log_entry[BUFSIZE];
 
         va_list arg_ptr;
@@ -119,7 +90,7 @@ fatal(const char* ident, int exitcode, char* format, ...)
 void
 check_caller(const char* ident, const char* parentgroup)
 {
-        GID_T mygid = getgid();
+        gid_t mygid = getgid();
         struct group *mygroup = getgrgid(mygid);
         char* option;
         char* server;

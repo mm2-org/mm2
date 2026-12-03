@@ -1601,9 +1601,10 @@ class InfoToolsTest(AdminBase):
         # the build machine)
         masked = re.sub(r'(?m)^(mailman_user|mailman_group|mail_group|'
                         r'cgi_group):( +).*$', r'\1:\2<NAME>', masked)
-        masked = re.sub(r'--with-python=\S+', '--with-python=<PYTHON>', masked)
-        masked = re.sub(r'--with-username=\S+ --with-groupname=\S+',
-                        '--with-username=<NAME> --with-groupname=<NAME>',
+        masked = re.sub(r"--with-python=[^\s']+", '--with-python=<PYTHON>',
+                        masked)
+        masked = re.sub(r"--with-username=[^\s']+' '--with-groupname=[^\s']+",
+                        "--with-username=<NAME>' '--with-groupname=<NAME>",
                         masked)
         masked = re.sub(r'Mailman version: \S+', 'Mailman version: <VER>',
                         masked)

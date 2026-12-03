@@ -31,7 +31,6 @@ var_prefix=	@VAR_PREFIX@
 DESTDIR=
 
 CC=		@CC@
-CHMOD=  	@CHMOD@
 INSTALL=	@INSTALL@
 PYTHON=		@PYTHON@
 

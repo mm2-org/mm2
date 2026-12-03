@@ -28,9 +28,7 @@ exec_prefix=	@exec_prefix@
 DESTDIR=
 
 CC=		@CC@
-CHMOD=  	@CHMOD@
 INSTALL=	@INSTALL@
-TRUE=		@TRUE@
 
 DEFS=   	@DEFS@
 

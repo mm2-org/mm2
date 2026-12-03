@@ -16,7 +16,6 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
 dnl Process this file with autoconf to produce a configure script.
-AC_REVISION($Revision: 8122 $)
 AC_PREREQ([2.69])
 dnl The version is that of Mailman/Version.py, read when configure is made.
 AC_INIT([mm2],
@@ -29,28 +28,18 @@ AC_CONFIG_SRCDIR([src/common.h])
 # /usr/local/mailman is the default installation directory
 AC_PREFIX_DEFAULT(/usr/local/mailman)
 
-CONFIGURE_OPTS=`echo $@`
+CONFIGURE_OPTS=$ac_configure_args
 AC_SUBST(CONFIGURE_OPTS)
 BUILD_DATE=`date`
 AC_SUBST(BUILD_DATE)
 
 # Check for Python!  Better be found on $PATH
-AC_MSG_CHECKING(for --with-python)
-AC_ARG_WITH(python, dnl
-[  --with-python                specify path to Python interpreter])
-case "$with_python" in
-    "") ans="no";;
-    *)  ans="$with_python"
-esac
-AC_MSG_RESULT($ans)
-
-if test -z "$with_python"
-then
-        AC_PATH_PROGS(with_python, python3 python, /usr/local/bin/python)
-fi
-
-AC_MSG_CHECKING(Python interpreter)
-if test ! -x $with_python
+AC_ARG_WITH([python],
+    [AS_HELP_STRING([--with-python], [specify path to Python interpreter])],
+    [PYTHON=$with_python],
+    [AC_PATH_PROGS([PYTHON], [python3 python])])
+AC_MSG_CHECKING([Python interpreter])
+if test ! -x "$PYTHON"
 then
     AC_MSG_ERROR([
 
@@ -58,139 +47,44 @@ then
 ***** Try including the configure option
 ***** --with-python=/path/to/python/interpreter])
 fi
-AC_SUBST(PYTHON)
-PYTHON=$with_python
-AC_MSG_RESULT($PYTHON)
+AC_MSG_RESULT([$PYTHON])
 
 # See if Python is new enough.
-AC_MSG_CHECKING(Python version)
-changequote(,)
-cat > conftest.py <<EOF
-import sys
-if sys.hexversion >= 0x30a0000:
-    s = sys.version.split()[0]
-else:
-    s = ""
-fp = open("conftest.out", "w")
-fp.write("%s\n" % s)
-fp.close()
-EOF
-changequote([, ])
-$PYTHON conftest.py
-version=`cat conftest.out`
-rm -f conftest.out conftest.py
-if test -z "$version"
-then
-    AC_MSG_ERROR([
+AC_MSG_CHECKING([Python version])
+AS_IF([$PYTHON -c 'import sys; sys.exit(sys.hexversion < 0x30a0000)'], [],
+    [AC_MSG_ERROR([
 
 ***** $PYTHON is too old (or broken)
-***** Python 3.10 or newer is required])
-fi
-AC_MSG_RESULT($version)
+***** Python 3.10 or newer is required])])
+version=`$PYTHON -c 'import platform; print(platform.python_version())'`
+AC_MSG_RESULT([$version])
 
 # See if dnspython is installed.
-AC_MSG_CHECKING(dnspython)
-changequote(,)
-cat > conftest.py <<EOF
-try:
-    import dns.resolver
-    import dns.version
-    if dns.version.MAJOR >= 2:
-        res = 'ok'
-    else:
-        res = 'no'
-except ImportError:
-    res = 'no'
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-changequote([, ])
-$PYTHON conftest.py
-havednspython=`cat conftest.out`
-rm -f conftest.out conftest.py
-if test "$havednspython" = "no"
-then
-    AC_MSG_ERROR([
+AC_MSG_CHECKING([dnspython])
+AS_IF([$PYTHON -c 'import sys, dns.resolver, dns.version; sys.exit(dns.version.MAJOR < 2)' 2>/dev/null], [],
+    [AC_MSG_ERROR([
 
-***** dnspython 2.0 or newer not found. It is required for the
-***** dmarc_moderation_action feature. Get it from
-***** <http://www.dnspython.org/> or
-***** <https://pypi.python.org/pypi/dnspython/>])
-fi
-AC_MSG_RESULT($havednspython)
-
-cat > getver.py <<EOF
-from Mailman.Version import VERSION
-fp = open("getver.out", "w")
-fp.write("%s\n" % VERSION)
-fp.close()
-EOF
-$PYTHON getver.py
-MM_VERSION=`cat getver.out`
-rm -f getver.out getver.py
-AC_SUBST(MM_VERSION)
+***** dnspython 2.0 or newer not found.  Mailman requires it.
+***** Get it from <https://www.dnspython.org/> or
+***** <https://pypi.org/project/dnspython/>])])
+AC_MSG_RESULT([ok])
 
 # Checks for programs.
 AC_PROG_INSTALL
 AC_PROG_MAKE_SET
-AC_PATH_PROG(TRUE, true, true, $PATH:/bin:/usr/bin)
-
-# Find compiler, allow alternatives to gcc
-AC_MSG_CHECKING(for --without-gcc)
-AC_ARG_WITH(gcc, [  --without-gcc               never use gcc], [
-        case $withval in
-        no)     CC=cc
-                without_gcc=yes;;
-        yes)    CC=gcc
-                without_gcc=no;;
-        *)      CC=$withval
-                without_gcc=$withval;;
-        esac], without_gcc=no;)
-AC_MSG_RESULT($without_gcc)
-
-# If the user switches compilers, we can't believe the cache
-if test ! -z "$ac_cv_prog_CC" -a ! -z "$CC" -a "$CC" != "$ac_cv_prog_CC"
-then
-  AC_MSG_ERROR([cached CC is different -- throw away $cache_file
-(it is also a good idea to do 'make clean' before compiling)])
-fi
-
 AC_PROG_CC
 
-
-# Optimizer/debugger flags passed between Makefiles
-AC_SUBST(OPT)
-if test -z "$OPT"
-then
-        case $GCC in
-        yes)
-                case $ac_cv_prog_cc_g in
-                yes)    OPT="-g -O2";;
-                *)      OPT="-O2";;
-                esac
-                ;;
-        *)      OPT="-O";;
-        esac
-fi
-
-# We better be able to execute interpreters
-AC_SYS_INTERPRETER
-if test "$ac_cv_sys_interpreter" != "yes"
-then
-    AC_MSG_ERROR([
-
-***** Cannot execute interpreter scripts?
-***** Are you sure you system doesn't support this?])
-fi
+# Extra compiler flags passed between Makefiles
+AC_ARG_VAR([OPT], [extra C compiler flags, added after CFLAGS])
 
 
 # Check for an alternate data directory, separate from installation dir.
 default_var_prefix="/var/mailman"
 AC_SUBST(VAR_PREFIX)
 AC_MSG_CHECKING(for --with-var-prefix)
-AC_ARG_WITH(var-prefix, dnl
-[  --with-var-prefix     directory for mutable data [/var/mailman]])
+AC_ARG_WITH([var-prefix], [AS_HELP_STRING([--with-var-prefix@<:@=DIR@:>@],
+    [directory for mutable data (/var/mailman if DIR is not given;
+     default: the prefix)])])
 case "$with_var_prefix" in
         yes)    VAR_PREFIX="$default_var_prefix"; ans=$VAR_PREFIX;;
         ""|no)  VAR_PREFIX="$prefix"; ans="no";;
@@ -199,8 +93,8 @@ esac
 AC_MSG_RESULT($ans)
 
 AC_MSG_CHECKING(for --with-permcheck)
-AC_ARG_WITH(permcheck, dnl
-[  --without-permcheck  skip the check for target directory permissions])
+AC_ARG_WITH([permcheck],
+    [AS_HELP_STRING([--without-permcheck], [skip the check for target directory permissions])])
 if test -z "$with_permcheck"
 then
         with_permcheck="yes"
@@ -222,31 +116,21 @@ AC_DEFUN([MM_FIND_GROUP_NAME], [
 # $1 == variable name
 # $2 == user id to check for
 AC_SUBST($1)
-changequote(,)
 if test -z "$$1"
 then
-    cat > conftest.py <<EOF
-import grp
-gid = ''
-for group in "$2".split():
+    $1=`$PYTHON -c '
+import grp, sys
+for name in sys.argv@<:@1:@:>@:
     try:
         try:
-            gname = grp.getgrgid(int(group))[0]
-            break
+            print(grp.getgrgid(int(name)).gr_name)
         except ValueError:
-            gname = grp.getgrnam(group)[0]
-            break
+            print(grp.getgrnam(name).gr_name)
+        break
     except KeyError:
-        gname = ''
-fp = open("conftest.out", "w")
-fp.write("%s\n" % gname)
-fp.close()
-EOF
-    $PYTHON conftest.py
-    $1=`cat conftest.out`
-fi
-changequote([, ])
-rm -f conftest.out conftest.py])
+        pass
+' $2`
+fi])
 
 
 # new macro for finding UIDs
@@ -254,36 +138,26 @@ AC_DEFUN([MM_FIND_USER_NAME], [
 # $1 == variable name
 # $2 == user id to check for
 AC_SUBST($1)
-changequote(,)
 if test -z "$$1"
 then
-    cat > conftest.py <<EOF
-import pwd
-uid = ''
-for user in "$2".split():
+    $1=`$PYTHON -c '
+import pwd, sys
+for name in sys.argv@<:@1:@:>@:
     try:
         try:
-            uname = pwd.getpwuid(int(user))[0]
-            break
+            print(pwd.getpwuid(int(name)).pw_name)
         except ValueError:
-            uname = pwd.getpwnam(user)[0]
-            break
+            print(pwd.getpwnam(name).pw_name)
+        break
     except KeyError:
-        uname = ''
-fp = open("conftest.out", "w")
-fp.write("%s\n" % uname)
-fp.close()
-EOF
-    $PYTHON conftest.py
-    $1=`cat conftest.out`
-fi
-changequote([, ])
-rm -f conftest.out conftest.py])
+        pass
+' $2`
+fi])
 
 # Check for some other uid to use than `mailman'
 AC_MSG_CHECKING(for --with-username)
-AC_ARG_WITH(username, dnl
-[  --with-username      specify a user name other than \"mailman\"])
+AC_ARG_WITH([username],
+    [AS_HELP_STRING([--with-username], [specify a user name other than "mailman"])])
 
 if test -z "$with_username"
 then
@@ -312,8 +186,8 @@ AC_MSG_RESULT(okay)
 
 # Check for some other gid to use than `mailman'
 AC_MSG_CHECKING(for --with-groupname)
-AC_ARG_WITH(groupname, dnl
-[  --with-groupname     specify a group name other than \"mailman\"])
+AC_ARG_WITH([groupname],
+    [AS_HELP_STRING([--with-groupname], [specify a group name other than "mailman"])])
 
 if test -z "$with_groupname"
 then
@@ -369,17 +243,14 @@ else:
     if (mode & perms) != perms:
         problems.append("Permissions should be at least 02775: " + prefix)
 if not problems:
-    msg = "okay\n"
+    msg = "okay"
 else:
-    msg = '***** ' + '\n***** '.join(problems) + '\n'
-fp = open("conftest.out", "w")
-fp.write(msg)
-fp.close()
+    msg = '***** ' + '\n***** '.join(problems)
+print(msg)
 EOF
 changequote([, ])
-$PYTHON conftest.py
-status=`cat conftest.out`
-rm -f conftest.out conftest.py
+status=`$PYTHON conftest.py`
+rm -f conftest.py
 if test "$with_permcheck" = "yes"
 then
     if test "$status" != "okay"
@@ -397,8 +268,8 @@ AC_MSG_RESULT($status)
 # Now find the UIDs and GIDs
 # Support --with-mail-gid and --with-cgi-gid
 AC_MSG_CHECKING(for mail wrapper group; i.e. --with-mail-gid)
-AC_ARG_WITH(mail-gid, dnl
-[  --with-mail-gid      group name mail programs run as])
+AC_ARG_WITH([mail-gid],
+    [AS_HELP_STRING([--with-mail-gid], [group name mail programs run as])])
 if test -z "$with_mail_gid"
 then
     with_mail_gid="mailman other mail daemon"
@@ -423,8 +294,8 @@ AC_MSG_RESULT($MAIL_GROUP)
 
 
 AC_MSG_CHECKING(for CGI wrapper group; i.e. --with-cgi-gid)
-AC_ARG_WITH(cgi-gid, dnl
-[  --with-cgi-gid       group name CGI programs run as])
+AC_ARG_WITH([cgi-gid],
+    [AS_HELP_STRING([--with-cgi-gid], [group name CGI programs run as])])
 if test -z "$with_cgi_gid"
 then
     with_cgi_gid="www www-data nobody"
@@ -452,8 +323,8 @@ AC_MSG_RESULT($CGI_GROUP)
 # Check for CGI extensions, required by some Web servers
 AC_SUBST(CGIEXT)
 AC_MSG_CHECKING(for CGI extensions)
-AC_ARG_WITH(cgi-ext, dnl
-[  --with-cgi-ext       specify extension for CGI programs (include dot)])
+AC_ARG_WITH([cgi-ext],
+    [AS_HELP_STRING([--with-cgi-ext], [specify extension for CGI programs (include dot)])])
 if test -z "$with_cgi_ext"
 then
         CGIEXT=''
@@ -467,8 +338,8 @@ AC_MSG_RESULT($with_cgi_ext)
 # figure out the default mail hostname and url host component
 AC_SUBST(MAILHOST)
 AC_MSG_CHECKING(for --with-mailhost)
-AC_ARG_WITH(mailhost, dnl
-[  --with-mailhost      specify the hostname part for outgoing email])
+AC_ARG_WITH([mailhost],
+    [AS_HELP_STRING([--with-mailhost], [specify the hostname part for outgoing email])])
 if test -z "$with_mailhost"
 then
         MAILHOST=''
@@ -480,8 +351,8 @@ AC_MSG_RESULT($with_mailhost)
 
 AC_SUBST(URLHOST)
 AC_MSG_CHECKING(for --with-urlhost)
-AC_ARG_WITH(urlhost, dnl
-[  --with-urlhost       specify the hostname part of urls])
+AC_ARG_WITH([urlhost],
+    [AS_HELP_STRING([--with-urlhost], [specify the hostname part of urls])])
 if test -z "$with_urlhost"
 then
         URLHOST=''
@@ -492,62 +363,23 @@ fi
 AC_MSG_RESULT($with_urlhost)
 
 
-changequote(,)
-cat > conftest.py <<EOF
-# python
-from socket import *
-fqdn = getfqdn()
-fp = open('conftest.out', 'w')
-print(fqdn, file=fp)
-print(fqdn, file=fp)
-fp.close()
-EOF
-$PYTHON conftest.py
-changequote([, ])
+fqdn=`$PYTHON -c 'import socket; print(socket.getfqdn())'`
 AC_MSG_CHECKING(for default mail host name)
 if test -z "$MAILHOST"
 then
-    MAILHOST=`sed q conftest.out`
+    MAILHOST=$fqdn
 fi
 AC_MSG_RESULT($MAILHOST)
 AC_MSG_CHECKING(for default URL host component)
 if test -z "$URLHOST"
 then
-    URLHOST=`sed -n '$p' conftest.out`
+    URLHOST=$fqdn
 fi
 AC_MSG_RESULT($URLHOST)
-rm -f conftest.out conftest.py
 
-# Checks for libraries.
-AC_CHECK_FUNCS(strerror setregid syslog)
-if test $ac_cv_func_syslog = no; then
-  # syslog is not in the default libraries.  See if it's in some other.
-  # Additionally, for at least SCO OpenServer, syslog() is #defined to
-  # one of several _real_ functions in syslog.h, so we need to do the test
-  # with the appropriate include.
-  for lib in bsd socket inet; do
-    AC_MSG_CHECKING(for syslog in -l$lib)
-    Mailman_LIBS_save="$LIBS"; LIBS="$LIBS -l$lib"
-    AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <syslog.h>]],
-                                    [[syslog(LOG_DEBUG, "Just a test...");]])],
-                [AC_MSG_RESULT(yes)
-      AC_DEFINE(HAVE_SYSLOG)
-      break],
-                [AC_MSG_RESULT(no)
-      LIBS="$Mailman_LIBS_save"])
-    unset Mailman_LIBS_save
-  done
-fi
-
-# Checks for header files.
+# Checks for library functions and header files.
+AC_CHECK_FUNCS(setregid syslog)
 AC_CHECK_HEADERS(syslog.h)
-
-# Checks for typedefs, structures, and compiler characteristics.
-AC_TYPE_UID_T
-AC_TYPE_GETGROUPS
-
-# Checks for library functions.
-AC_CHECK_FUNCS(vsnprintf)
 
 dnl Expand PYTHON path in the scripts, output into build/scriptname
 
@@ -641,28 +473,3 @@ AC_OUTPUT
 
 # Make sure all the build scripts are executable.
 chmod -R +x build
-
-# Test for the Chinese codecs.
-dnl AC_MSG_CHECKING(for Python Chinese Unicode codecs)
-dnl cat > conftest.py <<EOF
-dnl try:
-dnl   unicode("abc", "big5-tw")
-dnl   print "found"
-dnl except LookupError:
-dnl   print "not found"
-dnl EOF
-dnl chinese=`$PYTHON conftest.py 2>/dev/null`
-dnl rm -f conftest.py
-dnl AC_MSG_RESULT($chinese)
-dnl if test "x$chinese" != "xfound"
-dnl then
-dnl     AC_MSG_WARN([
-dnl ***** Python Unicode codecs for Chinese not found.
-dnl ***** Chinese emails generated by or manipulated in Mailman will not
-dnl ***** be sent in the correct encoding and may be unreadable.
-dnl ***** Please uncompress and install the Chinese codecs from:
-dnl ***** http://sourceforge.net/projects/python-codecs/
-dnl *****
-dnl ***** Note: Everything else will work just fine.
-dnl ])
-dnl fi

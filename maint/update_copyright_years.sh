@@ -27,7 +27,6 @@ LC_TIME=C; export LC_TIME
 
 # Imported files, translations and test data copied from elsewhere.
 IGNORED_FILES="mkinstalldirs
-src/vsnprintf.c
 messages/.*
 tests/fixtures/.*
 tests/golden/.*

@@ -29,9 +29,6 @@
 #include <grp.h>
 #include <unistd.h>
 
-/* GETGROUPS_T gets set in the makefile by configure */
-#define GID_T GETGROUPS_T
-
 extern void fatal(const char*, int, char*, ...);
 extern void check_caller(const char*, const char*);
 extern int run_script(const char*, int, char**, char**);
