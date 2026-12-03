@@ -131,11 +131,7 @@ class _Translations(gettext.NullTranslations):
         return self.mm_info
 
     def charset(self) -> str | None:
-        # The charset the texts go out in (see Utils.GetCharSet()).
-        from Mailman import Utils
-        if self.mm_charset is None:
-            return None
-        return Utils.output_charset(self.mm_charset)
+        return self.mm_charset and self.mm_charset.lower()
 
 
 def _get_ctype_charset() -> str:

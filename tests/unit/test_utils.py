@@ -280,10 +280,8 @@ class SmallHelpersTest(UtilsTestCase):
 
     def test_language_tables(self):
         u = self.Utils
-        self.assertEqual(u.language_charset('en'), 'us-ascii')
-        self.assertEqual(u.language_charset('de'), 'iso-8859-1')
-        self.assertEqual(u.language_charset('fr'), 'iso-8859-1')
-        self.assertEqual(u.language_charset('ja'), 'euc-jp')
+        self.assertEqual(u.GetCharSet('en'), 'us-ascii')
+        self.assertEqual(u.GetCharSet('fr'), 'utf-8')
         self.assertEqual(u.GetLanguageDescr('ja'), 'Japanese')
         self.assertEqual(u.GetDirection('de'), 'ltr')
         self.assertTrue(u.IsLanguage('ja'))
@@ -1085,19 +1083,19 @@ class TemplateTest(UtilsTestCase):
         self.assertIn(u'F\xfcr:    J\xf6rg', text)
 
     def test_german_template_with_utf8_bytes_argument(self):
-        # The template is ISO-8859-1: bytes in the dictionary are decoded
-        # like it, which gives the text of the bytes Python 2 inserted
-        # unchanged (here mojibake).
+        # The template is UTF-8: bytes in the dictionary are decoded
+        # like it.
         text = self.Utils.maketext(self.NAME, self.args(username=JOERG_UTF8),
                                    lang='de', raw=True)
         self.assertIsInstance(text, text_type)
-        self.assertIn(u'F\xfcr:    J\xc3\xb6rg', text)
+        self.assertIn(u'F\xfcr:    J\xf6rg', text)
 
     def test_german_template_with_latin1_bytes_argument(self):
         text = self.Utils.maketext(
             self.NAME, self.args(username=JOERG_LATIN1), lang='de', raw=True)
         self.assertIsInstance(text, text_type)
-        self.assertIn(u'F\xfcr:    J\xf6rg', text)
+        # Not UTF-8: the byte is kept, as a surrogate escape.
+        self.assertIn(u'F\xfcr:    J\udcf6rg', text)
 
     def test_japanese_template_with_text_argument_is_decoded(self):
         text = self.Utils.maketext(self.NAME, self.args(), lang='ja',
@@ -1247,7 +1245,6 @@ class CharsetTest(UtilsTestCase):
         self.assertEqual(self.Utils.GetCharSet('en'), 'us-ascii')
         # What Mailman 2.1 stored is read in the charsets it gave the
         # languages, which only the upgrade knows.
-        self.assertEqual(self.Utils.language_charset('de'), 'iso-8859-1')
         from Mailman import Storage, mm_cfg
         self.assertEqual(Storage.py2_charset('de', None), 'iso-8859-1')
         self.assertEqual(Storage.py2_charset('ja', None), 'euc-jp')
@@ -1262,6 +1259,29 @@ class CharsetTest(UtilsTestCase):
         self.assertEqual(self.Utils.form_charset('en'), 'iso-8859-1')
         self.assertEqual(self.Utils.form_charset('de'), 'utf-8')
 
+    def test_what_is_installed_for_each_language_is_utf8(self):
+        # LC_DESCRIPTIONS, the templates and the catalogs.
+        from Mailman import i18n, mm_cfg
+        saved = i18n.get_translation()
+        self.addCleanup(i18n.set_translation, saved)
+        for lang, (name, charset, direction) in sorted(
+                mm_cfg.LC_DESCRIPTIONS.items()):
+            with self.subTest(lang=lang):
+                self.assertEqual(charset,
+                                 'us-ascii' if lang == 'en' else 'utf-8')
+                dirname = os.path.join(mm_cfg.TEMPLATE_DIR, lang)
+                self.assertTrue(os.listdir(dirname))
+                for template in os.listdir(dirname):
+                    with open(os.path.join(dirname, template), 'rb') as fp:
+                        fp.read().decode(charset)
+                i18n.set_language(lang)
+                self.assertEqual(i18n.get_translation().charset(),
+                                 None if lang == 'en' else 'utf-8')
+        # The charsets of Mailman 2.1 are kept for its data only.
+        self.assertEqual(len(mm_cfg.MAILMAN21_CHARSETS), 25)
+        self.assertLess(set(mm_cfg.MAILMAN21_CHARSETS),
+                        set(mm_cfg.LC_DESCRIPTIONS))
+
     def test_catalogs(self):
         from Mailman import i18n
         saved = i18n.get_translation()
@@ -1272,7 +1292,7 @@ class CharsetTest(UtilsTestCase):
         self.assertIsNone(i18n.get_translation().charset())
         i18n.set_language('de')
         # Byte values of _() are in the charset of the language.
-        x = b'K\xf6ln'
+        x = b'K\xc3\xb6ln'
         self.assertEqual(i18n._('%(x)s'), u'K\xf6ln')
 
 

@@ -74,8 +74,10 @@ Here is a history of user visible changes to Mailman.
       Japanese mail is no longer ISO-2022-JP, the pages of a German list
       no longer ISO-8859-1.  English stays US-ASCII, as all its mail would
       be encoded otherwise.  The templates and catalogs of the
-      distribution are read in the charset of their language, and stored
-      data does not depend on a charset.  bin/add_members and
+      distribution are UTF-8, LC_DESCRIPTIONS says so, and stored data
+      does not depend on a charset.  The charsets that Mailman 2.1 gave
+      the languages are in MAILMAN21_CHARSETS, which only the code that
+      reads the data of Mailman 2.1 uses.  bin/add_members and
       bin/sync_members read the names in their file as UTF-8, and 8-bit
       headers that name no charset are archived as UTF-8.  The
       templates that a

@@ -189,8 +189,7 @@ class UnderscoreTest(I18nTestCase):
 
     def test_byte_values_are_in_the_charset_of_the_language(self):
         from Mailman.i18n import _
-        # Dutch: UTF-8 catalog, ISO-8859-1 pages and mail.
-        name = b'J\xf6rg'
+        name = b'J\xc3\xb6rg'
         self.i18n.set_language('nl')
         self.assertEqual(self.i18n.get_translation().charset(), 'utf-8')
         res = _('Hello %(name)s')
@@ -225,8 +224,8 @@ class UnderscoreTest(I18nTestCase):
         name = b'J\xc3\xb6rg'
         # Decoded in the charset of the language (us-ascii for English),
         # they encode back to the same bytes.
-        for lang, charset in (('en', 'us-ascii'), ('de', 'iso-8859-1'),
-                              ('ja', 'euc-jp')):
+        for lang, charset in (('en', 'us-ascii'), ('de', 'utf-8'),
+                              ('ja', 'utf-8')):
             self.i18n.set_language(lang)
             res = _('Hello %(name)s')
             self.assertIsInstance(res, text_type)
@@ -235,7 +234,7 @@ class UnderscoreTest(I18nTestCase):
         self.i18n.set_language('en')
         self.assertEqual(_('Hello %(name)s'), u'Hello J\udcc3\udcb6rg')
         self.i18n.set_language('de')
-        self.assertEqual(_('Hello %(name)s'), u'Hello J\xc3\xb6rg')
+        self.assertEqual(_('Hello %(name)s'), u'Hello J\xf6rg')
 
     def test_text_values_are_inserted_as_they_are(self):
         from Mailman.i18n import _

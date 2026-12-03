@@ -278,7 +278,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # If cset is None, it uses charset of context language.  The stored
         # description holds character references for what the charset of
         # the list's language lacks.
-        mcset = Utils.language_charset(self.preferred_language)
+        mcset = Utils.GetCharSet(self.preferred_language)
         if cset is None:
             # translation context may not be initialized
             trns = i18n.get_translation()

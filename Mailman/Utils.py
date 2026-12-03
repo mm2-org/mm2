@@ -821,9 +821,7 @@ def findtext(templatefile: str, dict: Mapping[str, Any] | None = None,
     searchdirs.append(os.path.join(mm_cfg.TEMPLATE_DIR, 'site'))
     searchdirs.append(mm_cfg.TEMPLATE_DIR)
     # Start scanning.  Templates are decoded in the charset of the language
-    # whose directory they came from: the distribution's in the one
-    # LC_DESCRIPTIONS gives it, those that the site, a domain or a list
-    # edited in the one its pages have (see GetCharSet()).
+    # whose directory they came from (see GetCharSet()).
     fp = None
     dir = mm_cfg.TEMPLATE_DIR
     try:
@@ -859,14 +857,12 @@ def findtext(templatefile: str, dict: Mapping[str, Any] | None = None,
     assert lang is not None
     if IsLanguage(lang):
         charset = GetCharSet(lang)
-        file_charset = (language_charset(lang)
-                        if dir == mm_cfg.TEMPLATE_DIR else charset)
     else:
-        charset = file_charset = 'us-ascii'
+        charset = 'us-ascii'
     try:
-        template = template.decode(file_charset, 'surrogateescape')
+        template = template.decode(charset, 'surrogateescape')
     except LookupError:
-        charset = file_charset = 'us-ascii'
+        charset = 'us-ascii'
         template = template.decode(charset, 'surrogateescape')  # type: ignore[union-attr]
     text = template
     if dict is not None:
@@ -875,7 +871,7 @@ def findtext(templatefile: str, dict: Mapping[str, Any] | None = None,
             sdict = SafeDict(dict)
             for k, v in list(sdict.data.items()):
                 if isinstance(v, bytes):
-                    sdict.data[k] = v.decode(file_charset, 'surrogateescape')
+                    sdict.data[k] = v.decode(charset, 'surrogateescape')
             text = sdict.interpolate(template)
         except (TypeError, ValueError) as e:
             # The template is really screwed up
@@ -1011,25 +1007,9 @@ def GetLanguageDescr(lang: str) -> str:
 
 
 def GetCharSet(lang: str) -> str:
-    """Return the charset of the pages and mail in lang, and of the
-    templates that the site, a domain or a list edited in it:
-    output_charset() of language_charset()'s."""
-    return output_charset(mm_cfg.LC_DESCRIPTIONS[lang][1])
-
-
-
-def output_charset(charset: str) -> str:
-    """Return the charset of the pages and mail of a language whose
-    charset (in LC_DESCRIPTIONS) is charset: UTF-8, but US-ASCII for a
-    language in it (English), whose mail would all be encoded otherwise."""
-    return charset if charset.lower() == 'us-ascii' else 'utf-8'
-
-
-
-def language_charset(lang: str) -> str:
-    """Return the charset LC_DESCRIPTIONS gives lang: that of the
-    distribution's templates and catalogs, of the byte strings that
-    Mailman 2.1 stored, and of 8-bit mail that names no charset."""
+    """Return the charset of the pages and mail in lang, and of its
+    templates and catalog.  The charset in which Mailman 2.1 kept the
+    language is Storage.py2_charset()."""
     return mm_cfg.LC_DESCRIPTIONS[lang][1]
 
 def GetDirection(lang: str) -> str:

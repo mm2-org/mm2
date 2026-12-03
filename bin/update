@@ -72,7 +72,7 @@ PROGRAM = sys.argv[0]
 # The first release (2.1.19a0) with Romanian and Russian in UTF-8.
 RECODED_SINCE = 0x20113a0
 # The releases after Mailman 2.1, mailman2-python3's 2.2 and this 2.3,
-# keep the templates of every language in UTF-8.
+# keep every language in UTF-8.
 AFTER_21 = 0x2020000
 
 # The lists that were left with a file that cannot be read, once for
