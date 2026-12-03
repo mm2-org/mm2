@@ -1,14 +1,19 @@
 #! /usr/bin/env python3
 """Generate a snapshot of the data of an older Mailman 2.1 release.
 
-    python3 tests/tools/mkoldinst.py [--python PYTHON] [--work DIR] [--keep]
-        REV NAME
+    python3 tests/tools/mkoldinst.py [--python PYTHON] [--repo DIR]
+        [--work DIR] [--keep] REV NAME
 
-builds the release at git revision REV (from this repository's history)
-for Python 2.7 (--python, default /usr/bin/python2), runs a scenario
-with its own commands and writes tests/fixtures/upgrade/NAME.tar.gz
-(lists/, archives/, data/ and qfiles/ of its var directory) and
-NAME.MANIFEST.txt.
+builds the release at git revision REV (from this repository's history,
+or from the git repository DIR) for Python 2.7 (--python, default
+/usr/bin/python2), runs a scenario with its own commands and writes
+tests/fixtures/upgrade/NAME.tar.gz (lists/, archives/, data/ and qfiles/
+of its var directory) and NAME.MANIFEST.txt.
+
+mailman2-python3, the Python 3 port of 2.1 (jaredmauch's and its cPanel
+fork), is built the same way with a --python of Python 3, which must
+have dnspython and, for the cPanel fork, the cgi module (Python 3.12 at
+most).
 
 Like tests/run.py, this tool needs Python 3.  Old releases need a few
 mechanical patches to build and run under Python 2.7 (string exceptions,
@@ -79,13 +84,33 @@ def _sub_file(path, pattern, repl, flags=re.M):
 
 
 
-def apply_shims(srcdir):
-    """Patch an unpacked old release so that it runs under Python 2.7.
+def apply_shims(srcdir, py3=False):
+    """Patch an unpacked old release so that it runs under Python 2.7,
+    or with py3 mailman2-python3 so that it runs at all.
 
     Only patterns that exist are touched.  Return the names of the shims
     applied."""
     applied = []
     j = lambda *p: os.path.join(srcdir, *p)
+    if py3:
+        # Python 2's implicit relative imports, left in the cPanel fork.
+        done = [_sub_file(j('Mailman', f), r'^from (%s) import' % m,
+                          r'from Mailman.\1 import')
+                for f, m in (('mm_cfg.py.dist.in', 'Defaults'),
+                             ('Defaults.py.in', 'Version'),
+                             ('htmlformat.py', 'mm_cfg'))]
+        if any(done):
+            applied.append('imports')
+        # The cPanel fork archives only messages with an envelope header
+        # (fixed so in jaredmauch's).
+        if _sub_file(j('Mailman', 'Archiver', 'Archiver.py'),
+                     r'^( *)if not txt\.startswith\(unixfrom\):',
+                     r'\1if unixfrom and not txt.startswith(unixfrom):'):
+            applied.append('archive')
+        # Python 3 has no sys.exitfunc: withlist -l left the list locked.
+        if _sub_file(j('bin', 'withlist'), r'^sys\.exitfunc = atexit$',
+                     'import atexit as _atexit\n_atexit.register(atexit)'):
+            applied.append('withlist')
     if _sub_file(j('Mailman', 'Errors.py'),
                  r'^(MM\w+) *= *"\1"', r'class \1(Exception): pass'):
         applied.append('Errors')
@@ -151,12 +176,12 @@ def write_manifest(path, info, files):
 
 
 
-def run(cmd, cwd, log, env=None, check=True):
+def run(cmd, cwd, log, env=None, check=True, stdin=subprocess.DEVNULL):
     """Run cmd, appending its output to the log file object."""
     log.write('$ %s\n' % ' '.join(cmd))
     log.flush()
     rc = subprocess.call(cmd, cwd=cwd, env=env, stdout=log,
-                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+                         stderr=subprocess.STDOUT, stdin=stdin)
     if rc and check:
         raise BuildError(step_failure(cmd, rc, log))
     return rc
@@ -185,12 +210,32 @@ def _stale(srcdir):
             os.path.getmtime(configure) < os.path.getmtime(configure_in))
 
 
+HTML2TEXT = '''# A stand-in for the html2text package (tests/tools/mkoldinst.py).
+from html.parser import HTMLParser
+
+
+def html2text(html):
+    parts = []
+    parser = HTMLParser()
+    parser.handle_data = parts.append
+    parser.feed(html)
+    parser.close()
+    return ''.join(parts)
+'''
+
+
+
+def is_py3(python):
+    return subprocess.check_output(
+        [python, '-c', 'import sys; print(sys.version_info[0])']) != b'2\n'
+
+
 
 def build(srcdir, prefix, log, python=DEFAULT_PYTHON):
     """Build the release unpacked in srcdir into prefix for the Python 2.7
-    interpreter python.  Return the list of shims applied and of
-    tolerated failures."""
-    shims = apply_shims(srcdir)
+    (or, for mailman2-python3, Python 3) interpreter python.  Return the
+    list of shims applied and of tolerated failures."""
+    shims = apply_shims(srcdir, is_py3(python))
     skipped = []
     env = dict(os.environ)
     env['CC'] = CC
@@ -215,6 +260,12 @@ def build(srcdir, prefix, log, python=DEFAULT_PYTHON):
         skipped.append('make install')
     if add_email_shims(os.path.join(prefix, 'pythonlib', 'email')):
         shims.append('email')
+    if is_py3(python) and subprocess.call(
+            [python, '-c', 'import html2text'], stderr=subprocess.DEVNULL):
+        # The MimeDel of mailman2-python3 imports the html2text package.
+        _write(os.path.join(prefix, 'pythonlib', 'html2text.py'),
+               HTML2TEXT)
+        shims.append('html2text')
     run(['make', 'update'], srcdir, log, env)
     run([python, 'bin/check_perms', '-f'], prefix, log, env, check=False)
     return shims, skipped
@@ -263,11 +314,14 @@ def run_output(cmd, cwd, log, env):
 
 def pylit(v, charset):
     """A Python 2 literal for config_list -i, in ASCII: text becomes a
-    byte string in charset."""
+    byte string in charset, or with charset None (mailman2-python3) a
+    text literal."""
     if isinstance(v, bool):
         return repr(v)
     if isinstance(v, int):
         return str(v)
+    if isinstance(v, str) and charset is None:
+        return ascii(v)
     if isinstance(v, str):
         return "'%s'" % ''.join(
             chr(c) if 32 <= c < 127 and c not in (39, 92) else '\\x%02x' % c
@@ -488,6 +542,10 @@ def _scenario(prefix, charset_of, sink_port, log, env, python):
     os.makedirs(work, exist_ok=True)
     qfiles = os.path.join(prefix, 'qfiles')
     count = [0]
+    py3 = is_py3(python)
+    c_env = {k: v for k, v in env.items()
+             if k != 'LANG' and not k.startswith('LC_')}
+    c_env['LC_ALL'] = 'C'
 
     def bin_(name):
         return os.path.join(prefix, 'bin', name)
@@ -509,7 +567,16 @@ def _scenario(prefix, charset_of, sink_port, log, env, python):
         return path
 
     def inject(listname, raw):
-        run(tool('inject') + ['-l', listname, save(raw)], prefix, log, env)
+        path = save(raw)
+        if not py3:
+            run(tool('inject') + ['-l', listname, path], prefix, log, env)
+            return
+        # mailman2-python3 reads the message as text, which works for
+        # 8-bit mail only from stdin without a locale (surrogateescape),
+        # as an MTA runs scripts/post.
+        with open(path, 'rb') as f:
+            run(tool('inject') + ['-l', listname], prefix, log, c_env,
+                stdin=f)
 
     def drain():
         # Old runners handle one file per "qrunner -o" pass.
@@ -540,7 +607,8 @@ def _scenario(prefix, charset_of, sink_port, log, env, python):
         settings = sc.settings(name)
         if settings:
             path = os.path.join(work, name + '.cfg')
-            _write(path, config_text(settings, charset_of(lang)))
+            _write(path, config_text(settings,
+                                     None if py3 else charset_of(lang)))
             out = run_output(tool('config_list') + ['-i', path, name],
                              prefix, log, env)
             for m in _CONFIG_RE.finditer(out):
@@ -623,15 +691,16 @@ def _scenario(prefix, charset_of, sink_port, log, env, python):
 
 
 
-def export(rev, srcdir):
-    """Unpack rev of this repository into srcdir; return its short id."""
+def export(rev, srcdir, repo=REPO):
+    """Unpack rev of the git repository repo into srcdir; return its short
+    id."""
     try:
         commit = subprocess.check_output(
-            ['git', '-C', REPO, 'rev-parse', '--short=8', rev + '^{commit}'],
+            ['git', '-C', repo, 'rev-parse', '--short=8', rev + '^{commit}'],
             stderr=subprocess.DEVNULL).decode().strip()
     except subprocess.CalledProcessError:
         raise BuildError('unknown revision %s' % rev)
-    git = subprocess.Popen(['git', '-C', REPO, 'archive', commit],
+    git = subprocess.Popen(['git', '-C', repo, 'archive', commit],
                            stdout=subprocess.PIPE)
     tar = subprocess.call(['tar', 'x', '-C', srcdir], stdin=git.stdout)
     git.stdout.close()
@@ -694,8 +763,11 @@ def make_tarball(varprefix, out):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--python', default=DEFAULT_PYTHON,
-                    help='the Python 2.7 that the release is built for and '
-                    'run with; default %(default)s')
+                    help='the Python 2.7 (Python 3 for mailman2-python3) '
+                    'that the release is built for and run with; default '
+                    '%(default)s')
+    ap.add_argument('--repo', default=REPO,
+                    help='the git repository of REV; default this one')
     ap.add_argument('--work', default=os.path.join(
         os.environ.get('TMPDIR', tempfile.gettempdir()), 'mkoldinst'))
     ap.add_argument('--keep', action='store_true',
@@ -714,7 +786,7 @@ def main(argv=None):
     sink = SMTPSink()
     try:
         with io.open(logpath, 'w', encoding='utf-8') as log:
-            commit = export(args.rev, srcdir)
+            commit = export(args.rev, srcdir, args.repo)
             release, dv = release_info(srcdir)
             shims, skipped = build(srcdir, prefix, log, args.python)
             env = dict(os.environ)

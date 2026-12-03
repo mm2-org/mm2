@@ -237,12 +237,50 @@ class GeneratorHelpersTest(unittest.TestCase):
             return 0
         self.addCleanup(setattr, mkoldinst, 'run', mkoldinst.run)
         mkoldinst.run = run
+        self.addCleanup(setattr, mkoldinst, 'is_py3', mkoldinst.is_py3)
+        mkoldinst.is_py3 = lambda python: False
         self.assertRaises(mkoldinst.BuildError, mkoldinst.build, src,
                           os.path.join(self.dir, 'inst'), None,
                           '/opt/py27/bin/python')
         self.assertEqual(commands[0][0], './configure')
         self.assertIn('--with-python=/opt/py27/bin/python', commands[0])
         self.assertEqual(mkoldinst.DEFAULT_PYTHON, '/usr/bin/python2')
+
+    def test_python3_port_shims(self):
+        # Only with py3, and only the lines they are for.
+        src = os.path.join(self.dir, 'src')
+        files = {
+            ('Mailman', 'mm_cfg.py.dist.in'):
+                u'  from Defaults import *\nfrom Defaults import *\n',
+            ('Mailman', 'Defaults.py.in'): u'from Version import *\n',
+            ('Mailman', 'htmlformat.py'): u'from mm_cfg import MAILMAN_URL\n',
+            ('Mailman', 'Archiver', 'Archiver.py'):
+                u'        if not txt.startswith(unixfrom):\n',
+            ('bin', 'withlist'): u'sys.exitfunc = atexit\n',
+        }
+        for parts, text in files.items():
+            os.makedirs(os.path.join(src, *parts[:-1]), exist_ok=True)
+            write(os.path.join(src, *parts), text)
+        self.assertEqual(mkoldinst.apply_shims(src), [])
+        self.assertEqual(sorted(mkoldinst.apply_shims(src, py3=True)),
+                         ['archive', 'imports', 'withlist'])
+
+        def read(*parts):
+            with io.open(os.path.join(src, *parts), encoding='utf-8') as f:
+                return f.read()
+        self.assertEqual(read('Mailman', 'mm_cfg.py.dist.in'),
+                         u'  from Defaults import *\n'
+                         u'from Mailman.Defaults import *\n')
+        self.assertEqual(read('Mailman', 'Defaults.py.in'),
+                         u'from Mailman.Version import *\n')
+        self.assertEqual(read('Mailman', 'htmlformat.py'),
+                         u'from Mailman.mm_cfg import MAILMAN_URL\n')
+        self.assertEqual(read('Mailman', 'Archiver', 'Archiver.py'),
+                         u'        if unixfrom and not '
+                         u'txt.startswith(unixfrom):\n')
+        self.assertEqual(read('bin', 'withlist'),
+                         u'import atexit as _atexit\n'
+                         u'_atexit.register(atexit)\n')
 
     def test_bad_revision_is_a_build_error(self):
         os.makedirs(os.path.join(self.dir, 'src'))

@@ -3,7 +3,8 @@
 
 The data (list settings, members, text) is shared with the generator,
 which imports this module under Python 3.  The functions below are run
-inside the old release under Python 2.7 with
+inside the old release under Python 2.7 (or mailman2-python3 under
+Python 3) with
 
     bin/withlist -l -r oldinst_scenario.FUNC LISTNAME [ARGS]
 
@@ -261,7 +262,9 @@ def add_members(mlist):
     warned = []
     for addr, fullname, lang, flags, password in MEMBERS.get(name, []):
         lang = lang or mlist.preferred_language
-        fullname = fullname.encode(_charset(mlist, lang))
+        if str is bytes:
+            # mailman2-python3 gets the browser's text decoded.
+            fullname = fullname.encode(_charset(mlist, lang))
         if hasattr(Utils, 'canonstr'):
             fullname = Utils.canonstr(fullname, lang)
         elif fullname and not warned:
@@ -363,7 +366,10 @@ def held_confirmation(mlist):
     """Check that holding a post pended a held-message confirmation
     (the cookie in the notice to the poster): per list in pending.pck
     from 2.1.5, in the site-wide data/pending.pck before."""
-    import cPickle
+    try:
+        import cPickle
+    except ImportError:
+        import pickle as cPickle
     from Mailman import mm_cfg, Pending
     name = mlist.internal_name()
     op = getattr(Pending, 'HELD_MESSAGE', None)
