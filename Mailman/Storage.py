@@ -100,7 +100,8 @@ def py2_charset(language: str, data_version: int | None) -> str | None:
 
 
 def config_charset(language: str) -> str:
-    """Return the charset of a list's text for its preferred language.
+    """Return the charset in which Mailman 2.1 stored a list's text, for
+    its preferred language.
 
     ISO-8859-1 stands for US-ASCII, as in Utils.canonstr() (browsers of
     English lists send 8-bit text in it); an unknown language or codec
@@ -114,9 +115,11 @@ def config_charset(language: str) -> str:
 
 
 def _language_charset(language: str) -> str | None:
-    # None for an unknown language or codec.
+    # The charset in which Mailman 2.1 kept language; None for an
+    # unknown language or codec.
     try:
-        charset = mm_cfg.LC_DESCRIPTIONS[language][1]
+        charset = (mm_cfg.MAILMAN21_CHARSETS.get(language)
+                   or mm_cfg.LC_DESCRIPTIONS[language][1])
         codecs.lookup(charset)
     except (KeyError, IndexError, TypeError, LookupError):
         return None

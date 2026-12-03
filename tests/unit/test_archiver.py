@@ -1079,7 +1079,7 @@ class Python2ArchiveTest(ArchiveTestCase):
                                          if not e.startswith(new.encode())]
                             self.assertEqual(len(now[name]),
                                              len(entries) - 1)
-                    from Mailman import Utils
+                    from Mailman import Storage, Utils
                     charset = Utils.GetCharSet(SNAPSHOT_LANGUAGES[listname])
                     self.assertEqual(sorted(now), sorted(pages))
                     recoded = []
@@ -1101,8 +1101,8 @@ class Python2ArchiveTest(ArchiveTestCase):
                             # text in its charset: they become character
                             # references, as with Python 2.
                             oldcs = ('koi8-r' if listname == 'russian'
-                                   else Utils.language_charset(
-                                       SNAPSHOT_LANGUAGES[listname]))
+                                   else Storage.py2_charset(
+                                       SNAPSHOT_LANGUAGES[listname], None))
                             if type(was) is list:
                                 self.assertEqual([e[:11] for e in now[name]],
                                                  [e[:11] for e in was], name)

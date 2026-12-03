@@ -529,8 +529,8 @@ class DecorateTestCase(MessageTestCase):
             self.speak(lang)
         # The list holds its attributes as text: bytes in its charset,
         # with what does not decode kept as surrogate escapes.
-        from Mailman import Utils
-        charset = Utils.language_charset(mlist.preferred_language)
+        from Mailman import Storage
+        charset = Storage.py2_charset(mlist.preferred_language, None)
         mlist.msg_header = header.decode(charset, 'surrogateescape')
         mlist.msg_footer = footer.decode(charset, 'surrogateescape')
         msg = self.parse(raw)

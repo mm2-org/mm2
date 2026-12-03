@@ -51,9 +51,10 @@ class CookHeadersTestCase(MessageTestCase):
     def listtext(self, raw):
         """The text the list holds for raw, bytes in the list's charset:
         what does not decode is kept as surrogate escapes."""
-        from Mailman import Utils
-        return raw.decode(Utils.language_charset(self.mlist.preferred_language),
-                          'surrogateescape')
+        from Mailman import Storage
+        return raw.decode(
+            Storage.py2_charset(self.mlist.preferred_language, None),
+            'surrogateescape')
 
     def decoded(self, value):
         """The text a header value stands for."""

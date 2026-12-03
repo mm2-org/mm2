@@ -170,10 +170,10 @@ def _charset_text(mlist, value):
     """A stored string as text: unicode as it is, a byte string decoded
     in the charset of the list's preferred language; bytes that do not
     decode are shown as ``<undecodable 'repr'>``."""
-    from Mailman import Utils
+    from Mailman import Storage
     if value is None or not isinstance(value, bytes):
         return value
-    charset = Utils.language_charset(mlist.preferred_language)
+    charset = Storage.py2_charset(mlist.preferred_language, None)
     try:
         return value.decode(charset)
     except (UnicodeError, LookupError):

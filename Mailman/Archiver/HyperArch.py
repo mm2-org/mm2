@@ -49,6 +49,7 @@ from email.errors import HeaderParseError
 from email.charset import Charset
 
 from Mailman import mm_cfg
+from Mailman import Storage
 from Mailman import Utils
 from Mailman import Errors
 from Mailman import LockFile
@@ -110,7 +111,8 @@ def uncanonstr(s: str, lang: str | None = None) -> str:
     charset of lang: with a character reference for each 8-bit byte.
     """
     if s and _escapes.search(s):
-        charset = Utils.language_charset(lang) if lang else 'us-ascii'
+        charset = (Storage.py2_charset(lang, None) if lang else None) \
+            or 'us-ascii'
         try:
             return Utils.uquote(s.encode(charset, 'surrogateescape'))
         except (UnicodeError, LookupError):
@@ -452,11 +454,11 @@ class Article(pipermail.Article):
 
     def _charset(self) -> str:
         # The charset in which the strings that Python 2 kept as bytes
-        # are text: the list's (see HyperDatabase).
+        # are text: that of the list's language in Mailman 2.1 (see
+        # HyperDatabase).
         mlist = getattr(self, '_mlist', None)
-        if mlist is not None:
-            return Utils.language_charset(mlist.preferred_language)
-        return Utils.language_charset(self._lang)
+        lang = self._lang if mlist is None else mlist.preferred_language
+        return Storage.py2_charset(lang, None) or 'us-ascii'
 
     def quote(self, buf: str) -> str:
         return html_quote(buf, self._lang)

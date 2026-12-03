@@ -1839,4 +1839,19 @@ add_language('vi',    _('Vietnamese'),          'utf-8',       'ltr')
 add_language('zh_CN', _('Chinese (China)'),     'utf-8',       'ltr')
 add_language('zh_TW', _('Chinese (Taiwan)'),    'utf-8',       'ltr')
 
+# The charset in which Mailman 2.1 kept the text of each language that is
+# UTF-8 now: its templates and catalogs, its pages, and the byte strings
+# that its lists stored.  Only the code that upgrades and reads the data
+# of Mailman 2.1 uses these.
+MAILMAN21_CHARSETS = {
+    'ast': 'iso-8859-1', 'cs': 'iso-8859-2', 'da': 'iso-8859-1',
+    'de': 'iso-8859-1', 'el': 'iso-8859-7', 'es': 'iso-8859-1',
+    'et': 'iso-8859-15', 'eu': 'iso-8859-15', 'fi': 'iso-8859-1',
+    'fr': 'iso-8859-1', 'hr': 'iso-8859-2', 'hu': 'iso-8859-2',
+    'ia': 'iso-8859-15', 'it': 'iso-8859-1', 'ja': 'euc-jp', 'ko': 'euc-kr',
+    'lt': 'iso-8859-13', 'nl': 'iso-8859-1', 'no': 'iso-8859-1',
+    'pl': 'iso-8859-2', 'pt': 'iso-8859-1', 'pt_BR': 'iso-8859-1',
+    'sl': 'iso-8859-2', 'sv': 'iso-8859-1', 'tr': 'iso-8859-9',
+    }
+
 del _

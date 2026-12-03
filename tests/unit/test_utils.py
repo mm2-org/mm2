@@ -1245,10 +1245,14 @@ class CharsetTest(UtilsTestCase):
         self.assertEqual(self.Utils.GetCharSet('ja'), 'utf-8')
         self.assertEqual(self.Utils.GetCharSet('ru'), 'utf-8')
         self.assertEqual(self.Utils.GetCharSet('en'), 'us-ascii')
-        # What Mailman 2.1 stored is read in the charsets of the
-        # languages.
+        # What Mailman 2.1 stored is read in the charsets it gave the
+        # languages, which only the upgrade knows.
         self.assertEqual(self.Utils.language_charset('de'), 'iso-8859-1')
-        from Mailman import Storage
+        from Mailman import Storage, mm_cfg
+        self.assertEqual(Storage.py2_charset('de', None), 'iso-8859-1')
+        self.assertEqual(Storage.py2_charset('ja', None), 'euc-jp')
+        self.assertEqual(Storage.py2_charset('en', None), 'us-ascii')
+        self.assertEqual(Storage.py2_charset('ru', None), 'utf-8')
         self.assertEqual(Storage.config_charset('de'), 'iso-8859-1')
         # An unknown language is still an error.
         self.assertRaises(KeyError, self.Utils.GetCharSet, 'xx')

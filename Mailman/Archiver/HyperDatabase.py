@@ -231,7 +231,8 @@ class HyperDatabase(pipermail.Database):
         if mlist is None:
             self.charset = 'us-ascii'
         else:
-            self.charset = Utils.language_charset(mlist.preferred_language)
+            self.charset = Storage.py2_charset(
+                mlist.preferred_language, None) or 'us-ascii'
         self.basedir = os.path.expanduser(basedir)
         # Recently added articles, indexed only by message ID
         self.changed={}
