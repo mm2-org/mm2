@@ -152,8 +152,8 @@ AC_MSG_RESULT($without_gcc)
 # If the user switches compilers, we can't believe the cache
 if test ! -z "$ac_cv_prog_CC" -a ! -z "$CC" -a "$CC" != "$ac_cv_prog_CC"
 then
-  AC_ERROR(cached CC is different -- throw away $cache_file
-(it is also a good idea to do 'make clean' before compiling))
+  AC_MSG_ERROR([cached CC is different -- throw away $cache_file
+(it is also a good idea to do 'make clean' before compiling)])
 fi
 
 AC_PROG_CC
@@ -294,15 +294,15 @@ AC_MSG_RESULT($USERNAME)
 
 # User `mailman' must exist
 AC_SUBST(MAILMAN_USER)
-AC_MSG_CHECKING(for user name \"$USERNAME\")
+AC_MSG_CHECKING(for user name "$USERNAME")
 MM_FIND_USER_NAME(MAILMAN_USER, $USERNAME)
 if test -z "$MAILMAN_USER"
 then
   if test "$with_permcheck" = "yes"
   then
     AC_MSG_ERROR([
-***** No \"$USERNAME\" user found!
-***** Your system must have a \"$USERNAME\" user defined
+***** No "$USERNAME" user found!
+***** Your system must have a "$USERNAME" user defined
 ***** (usually in your /etc/passwd file).  Please see the INSTALL
 ***** file for details.])
   fi
@@ -325,15 +325,15 @@ AC_MSG_RESULT($GROUPNAME)
 
 # Target group must exist
 AC_SUBST(MAILMAN_GROUP)
-AC_MSG_CHECKING(for group name \"$GROUPNAME\")
+AC_MSG_CHECKING(for group name "$GROUPNAME")
 MM_FIND_GROUP_NAME(MAILMAN_GROUP, $GROUPNAME)
 if test -z "$MAILMAN_GROUP"
 then
   if test "$with_permcheck" = "yes"
   then
     AC_MSG_ERROR([
-***** No \"$GROUPNAME\" group found!
-***** Your system must have a \"$GROUPNAME\" group defined
+***** No "$GROUPNAME" group found!
+***** Your system must have a "$GROUPNAME" group defined
 ***** (usually in your /etc/group file).  Please see the INSTALL
 ***** file for details.])
   fi
@@ -409,7 +409,7 @@ then
   if test "$with_permcheck" = "yes"
   then
     AC_MSG_ERROR([
-***** No group name \"$with_mail_gid\" found for the mail wrapper program.
+***** No group name "$with_mail_gid" found for the mail wrapper program.
 ***** This is the group that your mail server will use to run Mailman's
 ***** programs.  You should specify an existing group with the
 ***** --with-mail-gid configure option, or use --without-permcheck to
@@ -436,7 +436,7 @@ then
   if test "$with_permcheck" = "yes"
   then
     AC_MSG_ERROR([
-***** No group name \"$with_cgi_gid\" found for the CGI wrapper program.
+***** No group name "$with_cgi_gid" found for the CGI wrapper program.
 ***** This is the group that your web server will use to run Mailman's
 ***** programs.  You should specify an existing group with the
 ***** --with-cgi-gid configure option, or use --without-permcheck to
@@ -528,8 +528,8 @@ if test $ac_cv_func_syslog = no; then
   for lib in bsd socket inet; do
     AC_MSG_CHECKING(for syslog in -l$lib)
     Mailman_LIBS_save="$LIBS"; LIBS="$LIBS -l$lib"
-    AC_TRY_LINK([#include <syslog.h>],
-                [syslog(LOG_DEBUG, "Just a test...");],
+    AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <syslog.h>]],
+                                    [[syslog(LOG_DEBUG, "Just a test...");]])],
                 [AC_MSG_RESULT(yes)
       AC_DEFINE(HAVE_SYSLOG)
       break],
@@ -540,7 +540,6 @@ if test $ac_cv_func_syslog = no; then
 fi
 
 # Checks for header files.
-AC_HEADER_STDC
 AC_CHECK_HEADERS(syslog.h)
 
 # Checks for typedefs, structures, and compiler characteristics.
@@ -627,7 +626,7 @@ AC_SUBST(SCRIPTS)
 mkdir -p build/bin build/contrib build/cron
 
 dnl Output everything
-AC_OUTPUT([misc/paths.py Mailman/Defaults.py Mailman/mm_cfg.py.dist
+AC_CONFIG_FILES([misc/paths.py Mailman/Defaults.py Mailman/mm_cfg.py.dist
            src/Makefile misc/Makefile bin/Makefile
            Mailman/Makefile Mailman/Cgi/Makefile Mailman/Logging/Makefile
            Mailman/Archiver/Makefile Mailman/Commands/Makefile
@@ -636,8 +635,9 @@ AC_OUTPUT([misc/paths.py Mailman/Defaults.py Mailman/mm_cfg.py.dist
            templates/Makefile cron/Makefile scripts/Makefile messages/Makefile
            cron/crontab.in misc/mailman Makefile
            tests/Makefile tests/bounces/Makefile tests/msgs/Makefile
-           $SCRIPTS],
-        echo "configuration completed at" `date`)
+           $SCRIPTS])
+AC_CONFIG_COMMANDS([default], [echo "configuration completed at" `date`])
+AC_OUTPUT
 
 # Make sure all the build scripts are executable.
 chmod -R +x build
