@@ -50,6 +50,31 @@ from typing import Any, NoReturn
 import paths
 import email.errors
 
+
+def check_site_file(path: str) -> bool:
+    """Tell whether Python 3 compiles a site's mm_cfg.py or extend.py; a
+    missing file is fine.
+
+    The messages are not translated: Mailman.i18n needs mm_cfg.
+    """
+    try:
+        with open(path, 'rb') as fp:
+            source = fp.read()
+    except FileNotFoundError:
+        return True
+    try:
+        compile(source, path, 'exec')
+    except (SyntaxError, ValueError) as e:
+        print('ERROR: Python 3 cannot compile %s:\n    %s\n'
+              'Convert it to Python 3 syntax (see UPGRADING), then run '
+              '"make update" again.' % (path, e), file=sys.stderr)
+        return False
+    return True
+
+
+if not check_site_file(os.path.join(paths.prefix, 'Mailman', 'mm_cfg.py')):
+    sys.exit(1)
+
 from Mailman import mm_cfg
 from Mailman import Errors
 from Mailman import Utils
@@ -997,6 +1022,12 @@ if __name__ == '__main__':
 Downgrade detected, from version %(hexlversion)s to version %(hextversion)s
 This is probably not safe.
 Exiting."""))
+        sys.exit(1)
+    # Loading a list runs its extend.py: check them all before anything
+    # is upgraded.
+    if not all([check_site_file(os.path.join(mm_cfg.LIST_DATA_DIR, name,
+                                             'extend.py'))
+                for name in sorted(Utils.list_names())]):
         sys.exit(1)
     print(C_('Upgrading from version %(hexlversion)s to %(hextversion)s'))
     errors = main() or 0

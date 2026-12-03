@@ -32,7 +32,8 @@ Here is a history of user visible changes to Mailman.
     - A site's mm_cfg.py and a list's extend.py are run as Python 3 code.
       "from Defaults import *" in mm_cfg.py works as before, but Python 2
       syntax (print statements, 0755 octal literals, "except X, e") must
-      be converted.  See UPGRADING.
+      be converted: bin/update names the files that Python 3 cannot
+      compile and upgrades nothing until they are.  See UPGRADING.
 
     - The data files have a new format and the upgrade is one way.  Mailman
       2.1.39 and older cannot read what this version writes, and nothing

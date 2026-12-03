@@ -77,6 +77,9 @@ UPGRADING FROM 2.1.x ON PYTHON 2 TO 2.3.0mm2 ON PYTHON 3
     - Convert your Mailman/mm_cfg.py, and any lists/<listname>/extend.py,
       to Python 3 syntax: print() instead of print statements, 0o755
       instead of 0755, "except X as e" instead of "except X, e", and so on.
+      bin/update names the files that Python 3 cannot compile, and
+      upgrades nothing until they are converted.  It does not find what
+      only fails when the code runs (dict.has_key(), string.join(), ...).
       "from Defaults import *" keeps working.
 
     - If your mm_cfg.py gave a language another charset than Mailman 2.1
@@ -272,6 +275,11 @@ UPGRADING FROM MAILMAN2-PYTHON3 TO 2.3.0mm2
     - bin/update prints "Upgrading from version 0x20200f0" and treats the
       data as that of 2.1.39, which it is, written by Python 3.
 
+    - Your mm_cfg.py and extend.py files are Python 3 code already.
+      bin/update checks them all the same, as described above.  The bare
+      "from Defaults import *" of the mm_cfg.py of cPanel's fork keeps
+      working.
+
     - Their files hold all text as str already.  Nothing in them is
       decoded or changed; bin/update writes the config.pck, pending.pck
       and request.pck of every list again with the new schema versions,
@@ -282,6 +290,11 @@ UPGRADING FROM MAILMAN2-PYTHON3 TO 2.3.0mm2
     - Where their archiver left a list with archived mail in the mbox but
       no pages, bin/arch --wipe <listname> builds the archive from the
       mbox.
+
+    - Code of your own that was written for mailman2-python3 (handlers,
+      extend.py, bin/withlist scripts) is checked for its syntax only.
+      mm2 is not built on their code: what it offers such code is
+      listed at the end of the section above.
 
     - mailman2-python3 sends the pages and mail of every language in
       UTF-8, and its sites keep the templates they edited

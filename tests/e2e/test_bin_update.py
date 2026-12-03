@@ -1463,6 +1463,64 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertEqual((config['data_version'], config['description']),
                          (113, u'caf\xe9'))
 
+    # -- site files: mm_cfg.py and extend.py ---------------------------------
+
+    def site_file(self, path, data):
+        """Write a site's file; put back what was there (or remove it)
+        after the test."""
+        if os.path.exists(path):
+            with open(path, 'rb') as f:
+                self.addCleanup(self.write, path, f.read())
+        else:
+            self.remove_later(path)
+        self.write(path, data)
+
+    def read(self, path):
+        with open(path, 'rb') as f:
+            return f.read()
+
+    def test_mm_cfg_is_left_alone(self):
+        # Its "from Defaults import *", which Python 2 resolved inside the
+        # package, keeps working as it is.
+        cfg = self.prefix('Mailman', 'mm_cfg.py')
+        orig = self.read(cfg)
+        self.assertIn(b'from Defaults import *\n', orig)
+        res, text = self.update('-f')
+        self.assertEqual((res.rc, res.err), (0, u''), text)
+        self.assertEqual(self.read(cfg), orig)
+
+    def test_mm_cfg_of_python2_syntax(self):
+        cfg = self.prefix('Mailman', 'mm_cfg.py')
+        self.site_file(cfg, self.read(cfg) + b'print "site"\n')
+        self.allow_errors = True
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 1, text)
+        self.assertNotIn(u'Traceback', res.err)
+        self.assertIn(u'ERROR: Python 3 cannot compile %s:\n' % cfg, res.err)
+        self.assertIn(u'Convert it to Python 3 syntax (see UPGRADING)',
+                      res.err)
+        self.assertEqual(res.out, u'')
+
+    def test_extend_py_of_python2_syntax(self):
+        # Every such file is named, and nothing is upgraded.
+        self.make_oldlist()
+        self.create_list('other')
+        bad = [self.var('lists', name, 'extend.py')
+               for name in ('oldlist', 'other')]
+        self.site_file(bad[0], b'def extend(mlist):\n    print "x"\n')
+        self.site_file(bad[1], b'mode = 0755\n')
+        lmv = self.var('data', 'last_mailman_version')
+        os.remove(lmv)
+        self.allow_errors = True
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 1, text)
+        self.assertNotIn(u'Traceback', res.err)
+        for path in bad:
+            self.assertIn(u'ERROR: Python 3 cannot compile %s:\n' % path,
+                          res.err)
+        self.assertNotIn(u'Updating mailing list', res.out)
+        self.assertFalse(os.path.exists(lmv))
+
     def test_no_lists(self):
         self.assert_ok(self.run_bin('rmlist', '-a', 'mailman'))
         res, text = self.update('-f')
