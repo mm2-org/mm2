@@ -1,0 +1,27 @@
+mailfrom: russian-bounces@localhost.localdomain
+rcpttos: ivanov@example.ru, smirnov@example.ru
+content-transfer-encoding: base64
+content-type: text/plain; charset="utf-8"
+date: <VOLATILE>
+errors-to: russian-bounces@localhost.localdomain
+from: Иван Иванов <ivanov@example.ru>
+list-archive: <http://localhost.localdomain/pipermail/russian/>
+list-help: <mailto:russian-request@localhost.localdomain?subject=help>
+list-id: Русский список рассылки <russian.localhost.localdomain>
+list-post: <mailto:russian@localhost.localdomain>
+list-subscribe: <http://localhost.localdomain/mailman/listinfo/russian>, <mailto:russian-request@localhost.localdomain?subject=subscribe>
+list-unsubscribe: <http://localhost.localdomain/mailman/options/russian>, <mailto:russian-request@localhost.localdomain?subject=unsubscribe>
+message-id: <VOLATILE>
+mime-version: 1.0
+precedence: list
+sender: "Russian" <russian-bounces@localhost.localdomain>
+subject: [russian] Письмо в очереди
+to: russian@localhost.localdomain
+x-beenthere: russian@localhost.localdomain
+x-mailman-version: <VOLATILE>
+--- part 1 text/plain utf-8
+Сообщение рассылки "Русский"
+Это письмо осталось в очереди.
+_______________________________________________
+Рассылка Russian
+http://localhost.localdomain/mailman/listinfo/russian

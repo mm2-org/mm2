@@ -810,7 +810,7 @@ class FirstLoadTest(VersionsTestCase):
         # UTF-8 with its configuration, those of every language it has.
         # A file that is UTF-8 already is left.
         # Nothing else says where the files come from, so for a list
-        # that Python 3 wrote (mm2) they are left too.
+        # that Python 3 wrote (mailman2-python3, mm2) they are left too.
         ru = u'<p>Добро пожаловать</p>\n'
         ro = u'<p>Bine aţi venit</p>\n'
         ja = u'<p>ようこそ</p>\n'

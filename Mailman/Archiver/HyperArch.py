@@ -684,8 +684,8 @@ class Article(pipermail.Article):
 
     def loadbody_fromHTML(self, fileobj: IO[bytes]) -> None:
         # fileobj is the article's page, opened in binary mode, in the
-        # charset its head declares: a page of another release need not
-        # be in today's.
+        # charset its head declares: a page of another release or of
+        # mailman2-python3 need not be in today's.
         cset = Utils.GetCharSet(self._lang)
         self.body = []
         begin = 0

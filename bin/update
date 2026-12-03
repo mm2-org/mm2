@@ -68,6 +68,13 @@ FRESH = 0
 NOTFRESH = -1
 
 LMVFILE = os.path.join(mm_cfg.DATA_DIR, 'last_mailman_version')
+
+# mailman2-python3 (jaredmauch's and cPanel's) calls itself 2.2.0; its
+# data is that of 2.1.39, written by Python 3.
+MM2PY3_VERSION = 0x020200f0
+MM2PY3_DATA = 0x020127f0
+from_mm2py3 = False
+
 PROGRAM = sys.argv[0]
 # The first release (2.1.19a0) with Romanian and Russian in UTF-8.
 RECODED_SINCE = 0x20113a0
@@ -813,8 +820,8 @@ def recode_site_templates() -> None:
     # charset of their language, KOI8-R and ISO-8859-2 for Russian and
     # Romanian before 2.1.19; the templates of a list are recoded with
     # its configuration (versions.RecodeTemplates()).  The releases
-    # after it keep them in UTF-8.
-    if lastversion >= AFTER_21:
+    # after it keep them in UTF-8, as mailman2-python3 did.
+    if from_mm2py3 or lastversion >= AFTER_21:
         return
     data_version = 0 if lastversion < RECODED_SINCE else \
         Storage._RECODED_BEFORE
@@ -976,7 +983,12 @@ if __name__ == '__main__':
     lastversion, thisversion = calcversions()
     hexlversion = hex(lastversion)
     hextversion = hex(thisversion)
-    if lastversion == thisversion and not force:
+    if lastversion == MM2PY3_VERSION:
+        lastversion = MM2PY3_DATA
+        from_mm2py3 = True
+    # Data of mailman2-python3 is always upgraded, whatever the version
+    # it is taken for.
+    if lastversion == thisversion and not force and not from_mm2py3:
         # nothing to do
         print(C_('No updates are necessary.'))
         sys.exit(0)

@@ -30,6 +30,7 @@ Bugs found here are in tests/KNOWN-BUGS.
 from __future__ import print_function
 
 import binascii
+import email
 import hashlib
 import io
 import os
@@ -42,6 +43,7 @@ from mmtest.compat import to_text
 from mmtest.mailflow import HOST
 from mmtest.normalize import (decode_rfc2047, normalize_archive_html,
                               normalize_message)
+from mmtest.admin import edit
 from mmtest.upgrade import RUSSIAN_POSTERS, UpgradeBase, scenario
 
 SC = scenario()
@@ -257,12 +259,16 @@ class UpgradeTests(object):
         for name in old:
             dump(os.path.join(env.VAR, name))
         # A byte string of Python 2 shows as bytes, the text it became
-        # as text.
+        # as text; mailman2-python3 stored text.
         config = [n for n in old if n.startswith('lists/russian/config.')][0]
         description = SC.RUSSIAN['description']
         shown = dump(os.path.join(env.VAR, config))
-        self.assertIn(u"b'description': b'", shown)
-        self.assertNotIn(description, shown)
+        if self.MM2PY3:
+            self.assertIn(u"'description': '%s'" % description, shown)
+            self.assertNotIn(u"b'", shown)
+        else:
+            self.assertIn(u"b'description': b'", shown)
+            self.assertNotIn(description, shown)
         self.assert_ok(self.run_update('--force'))
         new = []
         for top in ('lists', 'data', 'qfiles'):
@@ -493,7 +499,7 @@ class UpgradeTests(object):
         self.upgrade()
         for listname in self.archived_lists():
             self.assert_ok(self.run_bin('arch', '--wipe', listname))
-            for volume in self.archive_volumes(listname):
+            for volume in self.volumes_now(listname):
                 for page in ('date', 'thread'):
                     path = os.path.join(env.VAR, 'archives', 'private',
                                         listname, volume, page + '.html')
@@ -663,11 +669,12 @@ class UpgradeTests(object):
                              if names[addr] in p], addr)
 
     def archive_texts(self, listname):
-        """{path: text} of the pages of a list's archive volumes, each
-        decoded with the charset it declares."""
+        """{path: text} of the pages of a list's archive volumes as they
+        are now (mailman2-python3 left some unbuilt), each decoded with
+        the charset it declares."""
         base = os.path.join(env.VAR, 'archives', 'private', listname)
         found = {}
-        for volume in self.archive_volumes(listname):
+        for volume in self.volumes_now(listname):
             for name in os.listdir(os.path.join(base, volume)):
                 if not name.endswith('.html'):
                     continue
@@ -725,6 +732,114 @@ class Utf8RussianTests(object):
         text = page.body.decode('utf-8')
         self.assertIn(SC.RUSSIAN['listinfo'], text)
         self.assertIn(SC.RUSSIAN['description'], text)
+
+
+
+class Mm2Py3CharsetTests(object):
+    """For a snapshot of mailman2-python3, which sends every language in
+    UTF-8: so does mm2 after bin/update, for the German
+    list too, losing nothing ISO-8859-1 lacks; its own templates, which
+    mailman2-python3 kept in UTF-8, read and save as UTF-8."""
+
+    TEXT = u'<p>Willkommen, sch\xf6ne Gr\xfc\xdfe \u2013 \u20ac</p>'
+
+    def test_german_template_edited_on_the_port(self):
+        with io.open(os.path.join(env.PREFIX, 'templates', 'de',
+                                  'listinfo.html'), 'rb') as f:
+            distro = f.read().decode('iso-8859-1')
+        langdir = os.path.join(env.VAR, 'lists', 'rich', 'de')
+        if not os.path.isdir(langdir):
+            os.mkdir(langdir)
+        path = os.path.join(langdir, 'listinfo.html')
+        with io.open(path, 'wb') as f:
+            f.write(re.sub(r'(?i)</body>', self.TEXT + u'</body>', distro,
+                           count=1).encode('utf-8'))
+        self.upgrade()
+        page = self.request('listinfo', 'rich')
+        self.assertEqual(page.status, 200)
+        self.assertIn('charset=utf-8', page.header('Content-Type'))
+        self.assertIn(self.TEXT, page.body.decode('utf-8'))
+        self.assertIn(SC.GERMAN['description'], page.text)
+        # edithtml shows it so, and saves what the browser sends back.
+        cookies = self.admin_cookies('rich')
+        page = self.request('edithtml', 'rich/listinfo.html',
+                            cookies=cookies)
+        self.assertEqual(page.status, 200)
+        self.assertIn('charset=utf-8', page.header('Content-Type'))
+        form = page.forms()[-1]
+        code = form['fields']['html_code']
+        self.assertIn(self.TEXT, code)
+        code = code.replace(u'Willkommen', u'Hallo \u0416')
+        pairs = [(k, v.encode('utf-8'))
+                 for k, v in edit(form['pairs'], {'html_code': code})]
+        m = re.search(r'edithtml/([^?]*)$', form['action'])
+        res = self.request('edithtml', m.group(1), method='POST',
+                           params=pairs, cookies=cookies)
+        self.assertIn(u'HTML erfolgreich aktualisiert', res.text)
+        with io.open(path, 'rb') as f:
+            saved = f.read().decode('utf-8')
+        self.assertIn(self.TEXT.replace(u'Willkommen', u'Hallo \u0416'),
+                      saved)
+
+    def assert_utf8_text(self, data, *texts):
+        """Every text part of the mail data is UTF-8 (or ASCII), and
+        together they hold texts.  The messages a MIME digest holds keep
+        their own charsets and are left out."""
+        msg = email.message_from_bytes(data)
+        found = []
+
+        def walk(part):
+            yield part
+            if (part.is_multipart()
+                    and part.get_content_type() != 'message/rfc822'):
+                for sub in part.get_payload():
+                    for p in walk(sub):
+                        yield p
+
+        for part in walk(msg):
+            if part.get_content_maintype() != 'text':
+                continue
+            charset = part.get_content_charset() or 'us-ascii'
+            self.assertIn(charset, ('utf-8', 'us-ascii'),
+                          part.as_string()[:500])
+            found.append(part.get_payload(decode=True).decode(charset))
+        joined = u'\n'.join(found)
+        for text in texts:
+            self.assertIn(text, joined)
+        return msg
+
+    def test_post_digest_and_archive(self):
+        self.upgrade()
+        self.sent()
+        subject = u'Gr\xfc\xdfe \u2013 \u20ac'
+        body = u'Sch\xf6n: \u0416 \u20ac\n'
+        raw = self.make_message('alice@example.com', 'rich@' + HOST,
+                                subject, body, charset='utf-8')
+        msgs = self.flow('rich', raw)
+        self.assertEqual(self.log('error'), u'')
+        # The footer (msg_footer, personalized) is the list's German text.
+        mail = self.only(msgs, 'Bob.Upper@Example.COM')
+        msg = self.assert_utf8_text(mail.data, body, u'Mailingliste',
+                                    u'F\xfcr Bob Upper')
+        self.assertIn(subject, decode_rfc2047(msg['Subject']))
+        # The MIME digest of carol.
+        self._withlist('send_digest_now', 'rich')
+        digests = self.sent()
+        digest = self.only(digests, 'carol@example.com')
+        self.assert_utf8_text(digest.data, subject)
+        # The archived article.
+        base = os.path.join(env.VAR, 'archives', 'private', 'rich')
+        pages = []
+        for volume in self.volumes_now('rich'):
+            for name in os.listdir(os.path.join(base, volume)):
+                if re.match(r'\d+\.html$', name):
+                    with open(os.path.join(base, volume, name), 'rb') as f:
+                        data = f.read()
+                    if body.strip().encode('utf-8') in data:
+                        pages.append(data)
+        self.assertEqual(len(pages), 1)
+        self.assertIn(b'charset=utf-8', pages[0])
+        self.assertIn(subject, pages[0].decode('utf-8'))
 
 
 
@@ -821,6 +936,71 @@ class QueueDeliveredTests(object):
         self.assertEqual(len(queued), len(msgs))
         self.mail_golden('queued_delivered', sorted(
             queued, key=lambda m: sorted(m.rcpttos))[0])
+
+
+
+def stored_form(value):
+    """A value read by _Unpickler in a form that compares the type of
+    everything in it, an instance as its attributes."""
+    if isinstance(value, _Stub):
+        return ('instance', stored_form(value.__dict__))
+    if isinstance(value, dict):
+        return dict((stored_form(k), stored_form(v))
+                    for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return (type(value).__name__, tuple(stored_form(v) for v in value))
+    return (type(value).__name__, value)
+
+
+
+class Mm2Py3Tests(object):
+    """For a snapshot of mailman2-python3, which stored every string as
+    text: bin/update writes its files in today's format and decodes
+    nothing in them."""
+
+    def stored(self, data):
+        return _Unpickler(io.BytesIO(data)).load()
+
+    def test_values_are_those_of_mailman2_python3(self):
+        versions = {'config.pck': ('data_version', 112, 113),
+                    'pending.pck': ('version', 2, 3),
+                    'request.pck': ('version', (0, 1), (0, 2))}
+        theirs = dict(
+            (name, self.stored(self.snapshot_file(name)))
+            for name in self.manifest()[1]
+            if name.startswith('lists/')
+            and os.path.basename(name) in versions)
+        self.assertEqual(
+            sorted(set(os.path.basename(name) for name in theirs)),
+            sorted(versions))
+        self.assert_ok(self.run_update())
+        for name, their in sorted(theirs.items()):
+            key, old, new = versions[os.path.basename(name)]
+            with open(os.path.join(env.VAR, name), 'rb') as f:
+                data = f.read()
+            self.assertEqual(data[:2], b'\x80\x04', name)
+            mine = self.stored(data)
+            self.assertEqual((their.pop(key), mine.pop(key)), (old, new),
+                             name)
+            if key == 'data_version':
+                # What Mailman.versions adds to a list of 2.1.39 too.
+                self.assertEqual(mine.pop('useropts_version'), 1)
+            # The message of a bounce probe is stored as its bytes.
+            for cookie, record in their.items():
+                if isinstance(record, tuple) and record[:1] == ('P',):
+                    self.assertIsInstance(mine[cookie][2], bytes, name)
+                    their[cookie] = record[:2] + record[3:]
+                    mine[cookie] = mine[cookie][:2] + mine[cookie][3:]
+            self.assertEqual(stored_form(mine), stored_form(their), name)
+        # The text is there, and is text: a Russian description and
+        # member name, the name of a subscriber who waits for approval.
+        russian = stored_form(theirs['lists/russian/config.pck'])
+        self.assertEqual(russian[('str', 'description')],
+                         ('str', SC.RUSSIAN['description']))
+        for addr, name, flags, password in SC.CLI_MEMBERS['russian']:
+            self.assertEqual(russian[('str', 'usernames')][('str', addr)],
+                             ('str', name))
+        self.assertEqual(self.log('error'), u'')
 
 
 
@@ -924,3 +1104,22 @@ class Upgrade2133Test(UpgradeTests, Utf8RussianTests, QueueUpdateTests,
 class Upgrade2139Test(UpgradeTests, Utf8RussianTests, QueueDeliveredTests,
                       CurrentDataTests, UpgradeBase):
     SNAPSHOT = '2.1.39'
+
+
+# mailman2-python3, jaredmauch's and cPanel's: 2.1.39's data as Python 3
+# pickles it, which bin/update takes for 2.1.39's.
+
+
+
+class UpgradeJaredmauchTest(UpgradeTests, Utf8RussianTests,
+                            Mm2Py3CharsetTests, QueueDeliveredTests,
+                            Mm2Py3Tests, UpgradeBase):
+    SNAPSHOT = 'jaredmauch'
+    MM2PY3 = True
+
+
+
+class UpgradeCpanelTest(UpgradeTests, Utf8RussianTests, Mm2Py3CharsetTests,
+                        QueueDeliveredTests, Mm2Py3Tests, UpgradeBase):
+    SNAPSHOT = 'cpanel'
+    MM2PY3 = True

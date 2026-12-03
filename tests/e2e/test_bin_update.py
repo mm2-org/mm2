@@ -930,7 +930,8 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         # Mailman 2.1 kept the site's own templates in the charset of
         # their language, Russian in KOI8-R and Romanian in ISO-8859-2
         # before 2.1.19; they are recoded to UTF-8.  Files that are
-        # UTF-8 already are left.
+        # UTF-8 already are left, and so is everything on a site of
+        # mailman2-python3, which kept them in UTF-8.
         ru = u'<p>Добро пожаловать</p>\n'
         ro = u'<p>Bine aţi venit, Ştefan</p>\n'
         de = u'<p>Grüße</p>\n'
@@ -963,6 +964,10 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             text, charset = files[parts]
             self.assertIn(data, (text.encode(charset), text.encode('utf-8')))
             return data != text.encode(charset)
+        # mailman2-python3.
+        text = update(hex_version('2.2.0'))
+        self.assertNotIn(u'Recoded', text)
+        self.assertFalse(any(recoded(*parts) for parts in files))
         # 2.1.19 and later: Russian and Romanian are UTF-8 already.
         text = update(hex_version('2.1.19'))
         self.assertEqual([parts for parts in sorted(files)

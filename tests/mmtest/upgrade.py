@@ -81,6 +81,8 @@ def hex_version(release):
 
 class UpgradeBase(CGIBase):
     SNAPSHOT = '2.1.5'
+    # Written by mailman2-python3 (jaredmauch's or cPanel's).
+    MM2PY3 = False
 
     def setUp(self):
         super(UpgradeBase, self).setUp()
@@ -184,8 +186,18 @@ class UpgradeBase(CGIBase):
         return sorted(found)
 
     def archived_lists(self):
-        """The lists with archive volumes, sorted."""
-        return [l for l in self.lists() if self.archive_volumes(l)]
+        """The lists with archived posts (in the mbox that the volumes are
+        rebuilt from; mailman2-python3 left the volumes unbuilt),
+        sorted."""
+        sizes = dict(self.manifest()[1])
+        return [l for l in self.lists()
+                if sizes.get('archives/private/%s.mbox/%s.mbox' % (l, l))]
+
+    def volumes_now(self, listname):
+        """The archive volumes of a list as they are in the install,
+        sorted."""
+        base = os.path.join(env.VAR, 'archives', 'private', listname)
+        return sorted(n[:-4] for n in os.listdir(base) if n.endswith('.txt'))
 
     def snapshot_shunted(self):
         """How many messages the snapshot has in qfiles/shunt."""

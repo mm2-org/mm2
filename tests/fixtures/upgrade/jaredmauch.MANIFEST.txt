@@ -1,0 +1,41 @@
+release: 2.2.0
+commit: b72074bb
+data_version: 112
+shims: html2text, withlist
+skipped:
+
+archives/private/plain/index.html 495
+archives/private/priv.mbox/priv.mbox 2928
+archives/private/priv/index.html 539
+archives/private/priv/pipermail.pck 553
+archives/private/rich.mbox/rich.mbox 7109
+archives/private/rich/index.html 533
+archives/private/rich/pipermail.pck 553
+archives/private/russian.mbox/russian.mbox 3453
+archives/private/russian/index.html 682
+archives/private/russian/pipermail.pck 556
+data/heldmsg-rich-1.pck 735
+data/heldmsg-rich-2.pck 1363
+data/heldmsg-russian-1.pck 827
+data/last_mailman_version 10
+data/sitelist.cfg 14103
+lists/plain/config.pck 5229
+lists/plain/config.pck.last 5229
+lists/plain/pending.pck 440
+lists/priv/config.pck 5073
+lists/priv/config.pck.last 5073
+lists/priv/digest.mbox 2766
+lists/priv/request.pck 144
+lists/rich/config.pck 8220
+lists/rich/config.pck.last 8220
+lists/rich/digest.mbox 6785
+lists/rich/pending.pck 713
+lists/rich/request.pck 1384
+lists/russian/config.pck 6418
+lists/russian/config.pck.last 6418
+lists/russian/digest.mbox 3291
+lists/russian/pending.pck 105
+lists/russian/request.pck 731
+lists/russian/ru/listinfo.html 5681
+qfiles/in/1795800302.831455+5a75a3da256a6d25593af45f31ead4ef32aa45e9.pck 633
+qfiles/shunt/1795800302.7652946+b77d71206cb725c2d9ec4fee4efd3e2e92d6f2ca.pck 1007

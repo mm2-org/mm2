@@ -91,7 +91,9 @@ def _kind(name):
     return None
 
 
-# The snapshots of mailman2-python3, whose files Mm2Py3Test reads.
+# Snapshots of mailman2-python3: Python 3's pickles, which the
+# fixture-wide tests (what Python 2 wrote, and how many files of each
+# kind) are not about.  Mm2Py3Test reads them.
 MM2PY3_SNAPSHOTS = ('jaredmauch', 'cpanel')
 
 
@@ -103,17 +105,60 @@ class _Plain(object):
 
 class _PlainUnpickler(pickle.Unpickler):
     def find_class(self, module, name):
-        if module.partition('.')[0] in ('Mailman', 'email'):
+        if module == 'Mailman.Message':
+            import email.message
+            return email.message.Message
+        if module.partition('.')[0] == 'Mailman':
             return type(name, (_Plain,), {'__module__': module})
         return pickle.Unpickler.find_class(self, module, name)
 
 
 
+def plain_loads(data):
+    """What Python 3's own pickle gives for each pickle in data, written
+    by mailman2-python3: its values as they are, its messages as
+    messages of the email package and the instances of Mailman's other
+    classes as objects with the same attributes.  (For the fixtures
+    only: this unpickler imports what the data names.)"""
+    fp = io.BytesIO(data)
+    found = []
+    while fp.tell() < len(data):
+        found.append(_PlainUnpickler(fp).load())
+    return found
+
+
+
 def plain_load(data):
-    """What Python 3's own pickle gives for data written by
-    mailman2-python3: its values as they are, the instances of Mailman's
-    and email's classes as objects with the same attributes."""
-    return _PlainUnpickler(io.BytesIO(data)).load()
+    [value] = plain_loads(data)
+    return value
+
+
+
+def plain_form(value):
+    """value in a form that compares the type of everything in it: for
+    what a loader of Storage returns and what plain_loads() gives."""
+    import email.message
+    if isinstance(value, email.message.Message):
+        return ('message', value.as_bytes())
+    if isinstance(value, dict):
+        return {plain_form(k): plain_form(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return (type(value).__name__, tuple(plain_form(v) for v in value))
+    if type(value).__module__.partition('.')[0] == 'Mailman':
+        attrs = getattr(value, '__dict__', None)
+        if attrs is None:
+            attrs = {name: getattr(value, name)
+                     for name in value.__slots__ if hasattr(value, name)}
+        return (type(value).__name__, plain_form(attrs))
+    return (type(value).__name__, value)
+
+
+
+def python2_snapshots():
+    """The releases of the snapshots that Python 2 wrote, sorted."""
+    return [fn[:-len('.tar.gz')] for fn in sorted(os.listdir(UPGRADE))
+            if fn.endswith('.tar.gz')
+            and fn[:-len('.tar.gz')] not in MM2PY3_SNAPSHOTS]
 
 
 _FIXTURES = None
@@ -135,11 +180,9 @@ def fixture_files():
                 if kind:
                     with open(path, 'rb') as fp:
                         found.append(('oldfmt/' + rel, kind, fp.read()))
-        for fn in sorted(os.listdir(UPGRADE)):
-            if not fn.endswith('.tar.gz'):
-                continue
-            release = fn[:-len('.tar.gz')]
-            with tarfile.open(os.path.join(UPGRADE, fn), 'r:gz') as tar:
+        for release in python2_snapshots():
+            with tarfile.open(os.path.join(UPGRADE, release + '.tar.gz'),
+                              'r:gz') as tar:
                 for member in tar.getmembers():
                     kind = _kind(member.name)
                     if member.isfile() and kind:
@@ -735,9 +778,9 @@ class HostilePickleTest(StorageTestCase):
 
 class Mm2Py3Test(StorageTestCase):
     """What mailman2-python3 (jaredmauch's and its cPanel fork) writes:
-    Python 3's pickles of the same classes and Python 3's marshal, the
-    shapes one by one, pickled by this Python, and the archive databases
-    of tests/fixtures/mailman2-python3."""
+    Python 3's pickles of the same classes and Python 3's marshal.  The
+    snapshots of tests/fixtures/upgrade hold its files; here are the
+    shapes one by one, pickled by this Python."""
 
     def test_reconstructor(self):
         # Protocols 0 and 1: copy_reg._reconstructor and a BUILD.
@@ -862,6 +905,68 @@ class Mm2Py3Test(StorageTestCase):
         self.assertEqual([e[:3] for e in events],
                          [('test', 'a@example.com', (2026, 11, 27))] * 2)
         self.assertEqual([e[3].as_bytes() for e in events], [text] * 2)
+
+    def test_every_file_of_the_snapshots(self):
+        # Each pickle file of the snapshots of mailman2-python3 reads
+        # with the loader of its kind, as the values Python 3's own
+        # pickle gives for it: every str as it stored it, nothing
+        # decoded; the messages as the same bytes.
+        for port in MM2PY3_SNAPSHOTS:
+            with tarfile.open(os.path.join(UPGRADE, port + '.tar.gz'),
+                              'r:gz') as tar:
+                files = {m.name: tar.extractfile(m).read()
+                         for m in tar.getmembers()
+                         if m.isfile() and _kind(m.name)}
+            kinds = set()
+            for name, data in sorted(files.items()):
+                base = os.path.basename(name)
+                fp = io.BytesIO(data)
+                theirs = plain_loads(data)
+                config = files.get(os.path.dirname(name) + '/config.pck')
+                if config:
+                    config = Storage.load_config(io.BytesIO(config))
+                    lang = config['preferred_language']
+                    version = config['data_version']
+                with self.subTest(port=port, name=name):
+                    if base.startswith('config.pck'):
+                        kinds.add('config')
+                        escaped = []
+                        mine = [Storage.load_config(fp, escaped=escaped)]
+                        self.assertEqual(escaped, [])
+                        self.assertEqual(mine[0]['data_version'], 112)
+                    elif base == 'pending.pck':
+                        kinds.add('pending')
+                        mine = [Storage.load_pending(fp, lang, version)]
+                    elif base == 'request.pck':
+                        kinds.add('requests')
+                        mine = [Storage.load_requests(
+                            fp, lang, data_version=version)]
+                    elif base.startswith('heldmsg-'):
+                        kinds.add('held')
+                        mine = [Storage.load_held_message(fp)]
+                    elif name.startswith('qfiles/'):
+                        kinds.add('queue')
+                        mine = list(Storage.load_queue_entry(fp))
+                        if isinstance(theirs[0], str):
+                            # str(msg), queued for the parser
+                            kinds.add('queued text')
+                            self.assertTrue(theirs[1]['_parsemsg'])
+                            self.assertEqual(
+                                theirs[0].encode('utf-8', 'surrogateescape'),
+                                mine[0].as_bytes())
+                            del theirs[0], mine[0]
+                    elif base == 'pipermail.pck':
+                        kinds.add('archive state')
+                        self.assertEqual(Storage.archive_version(fp), 0)
+                        fp.seek(0)
+                        mine = [Storage.load_pipermail_state(fp)]
+                    else:
+                        self.fail('a file of no known kind')
+                    self.assertEqual(plain_form(mine), plain_form(theirs))
+                    self.assertEqual(list(bytes_in(mine)), [])
+            self.assertEqual(kinds, {'config', 'pending', 'requests', 'held',
+                                     'queue', 'queued text',
+                                     'archive state'}, port)
 
     def test_archive_databases(self):
         # Python 3's marshal holding Python 3's pickles of the articles.
@@ -3290,11 +3395,9 @@ def queue_fixtures():
             if rel.startswith('qfiles-'):
                 with open(path, 'rb') as fp:
                     out.append(('oldfmt/' + rel, fp.read()))
-    for fn in sorted(os.listdir(UPGRADE)):
-        if not fn.endswith('.tar.gz'):
-            continue
-        release = fn[:-len('.tar.gz')]
-        with tarfile.open(os.path.join(UPGRADE, fn), 'r:gz') as tar:
+    for release in python2_snapshots():
+        with tarfile.open(os.path.join(UPGRADE, release + '.tar.gz'),
+                          'r:gz') as tar:
             for member in tar.getmembers():
                 if member.isfile() and member.name.startswith('qfiles/'):
                     out.append((release + '/' + member.name,

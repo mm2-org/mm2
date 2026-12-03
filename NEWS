@@ -90,8 +90,17 @@ Here is a history of user visible changes to Mailman.
       by Python 2, is converted, and those under templates/site/ and
       templates/<domain>/.  bin/update prints "Recoded <file> from
       <charset> to utf-8" for each.  Files that are UTF-8 already are
-      left.  Passwords set on the pages of Mailman 2.1 match what is
-      typed on the new ones.
+      left, and so are the templates of mailman2-python3.  Passwords set
+      on the pages of Mailman 2.1 match what is typed on the new ones.
+
+    - mm2 installs over mailman2-python3, the Python 3 port of Mailman
+      2.1 by jaredmauch and its fork by cPanel, both of which call
+      themselves 2.2.0; bin/update no longer stops there with "Downgrade
+      detected".  Their files hold all text as str already: nothing in
+      them is decoded, and bin/update writes them again in the format
+      above, the archive indexes, which they wrote with Python 3's
+      marshal, as pickles.  This upgrade is one way as well.  See
+      UPGRADING.
 
     - Since stored text no longer depends on a charset, the text settings
       of a list stay what they were when its preferred language is
