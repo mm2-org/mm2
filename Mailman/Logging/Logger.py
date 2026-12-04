@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import io
 import sys
 import os
 from typing import Any, TextIO, overload
@@ -69,13 +70,20 @@ class Logger:
             try:
                 ou = os.umask(0o07)
                 try:
+                    # Unbuffered: every write goes to the file at once.
+                    # bin/qrunner and bin/mailmanctl log from their signal
+                    # handlers, and a buffered file raises RuntimeError
+                    # ("reentrant call") when a handler writes to it in
+                    # the middle of another write.
+                    raw = open(self.__filename, 'ab', 0)
                     try:
-                        f = open(self.__filename, 'a', 1,
-                                 encoding=self.__encoding,
-                                 errors='backslashreplace')
+                        f = io.TextIOWrapper(
+                            raw, encoding=self.__encoding,
+                            errors='backslashreplace', write_through=True)
                     except LookupError:
-                        f = open(self.__filename, 'a', 1, encoding='ascii',
-                                 errors='backslashreplace')
+                        f = io.TextIOWrapper(
+                            raw, encoding='ascii',
+                            errors='backslashreplace', write_through=True)
                     self.__fp = f
                 finally:
                     os.umask(ou)

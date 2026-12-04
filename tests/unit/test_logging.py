@@ -16,6 +16,7 @@ from __future__ import print_function
 import io
 import os
 import re
+import signal
 import subprocess
 import sys
 import traceback
@@ -236,6 +237,27 @@ class LoggerTest(LoggingTestCase):
         log.write(u'ok\n')
         log.close()
         self.assertEqual(self.read('plain'), b'ok\n')
+
+    def test_signal_handler_logs_during_a_write(self):
+        # bin/qrunner and bin/mailmanctl log from their signal handlers,
+        # and a handler may run in the middle of a write to the same log.
+        log = self.logger('signals')
+        handled = []
+
+        def handler(signum, frame):
+            handled.append(1)
+            log.write('handler\n')
+        self.addCleanup(signal.signal, signal.SIGALRM,
+                        signal.signal(signal.SIGALRM, handler))
+        self.addCleanup(signal.setitimer, signal.ITIMER_REAL, 0)
+        signal.setitimer(signal.ITIMER_REAL, 0.00005, 0.00005)
+        for i in range(20000):
+            log.write('main\n')
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        log.close()
+        self.assertTrue(handled)
+        self.assertEqual(self.read('signals').count(b'\n'),
+                         20000 + len(handled))
 
 
 
