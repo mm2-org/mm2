@@ -916,7 +916,9 @@ class DriverTest(CGIBase):
                   'SCRIPT_NAME': '/mailman/' + script,
                   'SERVER_NAME': 'localhost.localdomain',
                   'HTTP_HOST': 'localhost.localdomain',
-                  'HTTP_X_PROBE': '<b>&probe</b>'})
+                  'HTTP_X_PROBE': '<b>&probe</b>',
+                  # bytes that are not UTF-8 (\xe9), as Python decodes them
+                  'HTTP_X_BYTES': u'caf\udce9'})
         res = self.run_cmd([env.script_path('driver'), script], env=e)
         self.assertEqual(res.rc, 0, res.err)
         return res
@@ -971,6 +973,9 @@ class DriverTest(CGIBase):
         self.assertIn(u'<tr><td><tt> HTTP_X_PROBE </tt></td><td> '
                       u'&lt;b&gt;&amp;probe&lt;/b&gt; </td></tr>', page)
         self.assertNotIn(u'<b>&probe', page)
+        # Bytes that are not text are shown as escapes.
+        self.assertIn(u'<tr><td><tt> HTTP_X_BYTES </tt></td><td> '
+                      u'caf\\udce9 </td></tr>', page)
         # The sys.path row shows sys.exec_prefix (see KNOWN-BUGS).
         self.assertIn(u'<tr><td><tt>sys.path</tt></td><td> /', page)
         # The log has it all too, unescaped (each line labelled).

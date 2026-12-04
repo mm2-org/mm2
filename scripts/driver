@@ -204,7 +204,10 @@ def print_traceback(logfp: TextIO | StderrLogger | None = None) -> None:
         print('[failed to import module traceback]', file=logfp)
         print('[exc: %s, var: %s]' % sys.exc_info()[0:2], file=logfp)
 
-    # Write to the HTML sink.
+    # Write to the HTML sink.  The traceback and the environment may hold
+    # what stdout cannot encode (bytes that are not text are surrogates),
+    # and whether that raises depends on the locale: show it as escapes.
+    sys.stdout.reconfigure(errors='backslashreplace')  # type: ignore[union-attr]
     print("""\
 Content-type: text/html
 
