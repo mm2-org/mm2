@@ -2004,6 +2004,33 @@ class MailmanctlTest(AdminBase):
         self.assertIn(u'PID unreadable in: ', res.err)
         self.assertIn(u'Is qrunner even running?', res.err)
 
+    def test_stopping_master_does_not_restart_a_runner(self):
+        # A runner that dies while the master is stopping is not started
+        # again: nothing would stop the new one, and the master would
+        # wait for it for ever.
+        self.addCleanup(self.cleanup_daemons)
+        self.create_list('test', owner=OWNER)
+        self.run_bin('mailmanctl', 'start')
+        master = self.wait_for('the pid file', self.master_pid)
+        self.wait_for('the qrunners', lambda: self.log('qrunner').count(
+            u'qrunner started.') == 8)
+        procs = self.processes()
+        self.assertEqual(len(procs), 8)
+        victim = sorted(procs)[0]
+
+        def state(pid):
+            with open('/proc/%d/stat' % pid) as f:
+                return f.read().split(')')[-1].split()[0]
+        os.kill(victim, signal.SIGSTOP)
+        self.wait_for('the runner to stop', lambda: state(victim) == 'T')
+        os.kill(master, signal.SIGTERM)
+        self.wait_for('the other runners to exit',
+                      lambda: set(self.processes()) == {victim})
+        os.kill(victim, signal.SIGKILL)
+        self.wait_for('all processes to exit', lambda: not self.processes()
+                      and not self.alive(master))
+        self.assertNotIn(u'[restarting]', self.log('qrunner'))
+
     def parent(self, pid):
         with open('/proc/%d/stat' % pid) as f:
             return int(f.read().split(')')[-1].split()[1])

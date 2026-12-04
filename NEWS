@@ -297,6 +297,11 @@ Here is a history of user visible changes to Mailman.
 
   Bug Fixes and other patches
 
+    - The master qrunner no longer restarts a qrunner once it was told to
+      stop.  A qrunner that crashed or was killed during "mailmanctl stop"
+      was started again, nothing stopped the new one, and the master
+      never exited.
+
     - Test for a valid header following a Unix From_ line in bin/cleanarch
       has been improved.  (LP: #1957025)
     - A 500 Internal Server Error when requesting the options page for a

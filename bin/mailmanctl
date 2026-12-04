@@ -129,6 +129,8 @@ LOCKFILE = os.path.join(mm_cfg.LOCK_DIR, mm_cfg.MASTER_LOCK_FILE)
 LOCK_LIFETIME = mm_cfg.days(1) + mm_cfg.hours(6)
 SNOOZE = mm_cfg.days(1)
 MAX_RESTARTS = 10
+# The signals that the master watcher passes on to the qrunners
+MASTER_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
 
 quiet: int
 
@@ -259,6 +261,11 @@ def start_runner(qrname: str, slice: int, count: int) -> int:
         return pid
     # child
     #
+    # The master may have started us with its signals blocked.  Take them
+    # now, and die of them: its handlers are not ours.
+    for sig in MASTER_SIGNALS:
+        signal.signal(sig, signal.SIG_DFL)
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, MASTER_SIGNALS)
     # Craft the command line arguments for the exec() call.
     rswitch = '--runner=%s:%d:%d' % (qrname, slice, count)
     exe = os.path.join(mm_cfg.BIN_DIR, 'qrunner')
@@ -470,9 +477,12 @@ def main() -> None:
         signal.signal(signal.SIGHUP, sighup_handler)
         # We also need to install a SIGTERM handler because that's what init
         # will kill this process with when changing run levels.
+        stopping = False
         def sigterm_handler(signum: int, frame: FrameType | None,
                             kids: dict[int, tuple[str, int, int, int]] = kids
                             ) -> None:
+            nonlocal stopping
+            stopping = True
             for pid in kids.keys():
                 try:
                     os.kill(pid, signal.SIGTERM)
@@ -515,7 +525,7 @@ def main() -> None:
                 # handle runaway restarts (say, if the subproc had a syntax
                 # error!)
                 restarting = ''
-                if restart:
+                if restart and not stopping:
                     if (exitstatus == None and killsig != signal.SIGTERM) or \
                        (killsig == None and exitstatus != signal.SIGTERM):
                         # Then
@@ -538,8 +548,16 @@ Qrunner %s reached maximum restart limit of %d, not restarting.""",
                 # Now perhaps restart the process unless it exited with a
                 # SIGTERM or we aren't restarting.
                 if restarting:
-                    newpid = start_runner(qrname, slice, count)
-                    kids[newpid] = (qrname, slice, count, restarts)
+                    # A handler that runs between the fork and the update
+                    # of kids would miss the new runner: block the signals.
+                    signal.pthread_sigmask(signal.SIG_BLOCK, MASTER_SIGNALS)
+                    try:
+                        if not stopping:
+                            newpid = start_runner(qrname, slice, count)
+                            kids[newpid] = (qrname, slice, count, restarts)
+                    finally:
+                        signal.pthread_sigmask(signal.SIG_UNBLOCK,
+                                               MASTER_SIGNALS)
         finally:
             # Should we leave the main loop for any reason, we want to be sure
             # all of our children are exited cleanly.  Send SIGTERMs to all
