@@ -8,7 +8,14 @@ Content-Type: text/html; charset=us-ascii
 <LINK HREF="/icons/mm-icon.png" REL="SHORTCUT ICON">
 <META content="text/html; charset=us-ascii" http-equiv="Content-Type">
 <TITLE>Test Administration (General Options)</TITLE>
+<meta content="width=device-width, initial-scale=1" name="viewport">
 <style type="text/css">
+    img, input, select, textarea {max-width: 100%;}
+    @media (max-width: 40em) {
+    input:not([type]), input[type=text], input[type=password], input[type=email],
+    select, textarea {width: 100%; box-sizing: border-box;}
+    table[width], td[width] {width: auto;}
+    }
     div.hidden
         {position:absolute;
         left:-10000px;

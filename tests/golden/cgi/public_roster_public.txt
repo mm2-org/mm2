@@ -4,6 +4,13 @@ Content-Type: text/html; charset=us-ascii
 <!-- $Revision: 3394 $ -->
 <HTML>
   <HEAD>
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<style type="text/css">img, input, select, textarea {max-width: 100%;}
+@media (max-width: 40em) {
+input:not([type]), input[type=text], input[type=password], input[type=email],
+select, textarea {width: 100%; box-sizing: border-box;}
+table[width], td[width] {width: auto;}
+}</style>
     <TITLE>Test Subscribers</TITLE>
 
   </HEAD>

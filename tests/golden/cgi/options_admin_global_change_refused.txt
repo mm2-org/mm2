@@ -6,6 +6,13 @@ Content-Type: text/html; charset=us-ascii
             or addresses for this user's other subscriptions.  However, the
             subscription for this mailing list has been changed.</em></h3><html>
 <head>
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<style type="text/css">img, input, select, textarea {max-width: 100%;}
+@media (max-width: 40em) {
+input:not([type]), input[type=text], input[type=password], input[type=email],
+select, textarea {width: 100%; box-sizing: border-box;}
+table[width], td[width] {width: auto;}
+}</style>
     <link href="/icons/mm-icon.png" rel="SHORTCUT ICON">
     <title>member at example.com, Some Member membership configuration for Test
     </title>

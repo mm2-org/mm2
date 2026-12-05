@@ -684,6 +684,15 @@ class SuspiciousHTMLMoreTest(UtilsCase):
         self.assertIs(self.Utils.suspiciousHTML('<scr&#x1ffff;ipt>'), True)
         self.assertIs(self.Utils.suspiciousHTML('&#99999;'), False)
 
+    def test_only_the_viewport_meta_of_the_templates_is_allowed(self):
+        tag = '<meta name="viewport" content="width=device-width, ' \
+              'initial-scale=1">'
+        self.assertIs(self.Utils.suspiciousHTML(tag), False)
+        self.assertIs(self.Utils.suspiciousHTML(
+            '<meta http-equiv="refresh" content="0;url=//x">'), True)
+        self.assertIs(self.Utils.suspiciousHTML(
+            tag.replace('initial-scale=1', 'initial-scale=1" x="')), True)
+
     def test_control_characters_are_removed(self):
         self.assertIs(self.Utils.suspiciousHTML('<scr\x00ipt>'), True)
         self.assertIs(self.Utils.suspiciousHTML('<scr&#9;ipt>'), True)

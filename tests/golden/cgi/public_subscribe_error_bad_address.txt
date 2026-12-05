@@ -3,7 +3,15 @@ Content-Type: text/html; charset=us-ascii
 
 <!-- $Revision: 3550 $ -->
 <html>
-<head><title>Test Subscription results</title></head>
+<head>
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<style type="text/css">img, input, select, textarea {max-width: 100%;}
+@media (max-width: 40em) {
+input:not([type]), input[type=text], input[type=password], input[type=email],
+select, textarea {width: 100%; box-sizing: border-box;}
+table[width], td[width] {width: auto;}
+}</style>
+<title>Test Subscription results</title></head>
 <body bgcolor="white">
 <h1>Test Subscription results</h1>
 The email address you supplied is not valid.  (E.g. it must contain an

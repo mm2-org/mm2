@@ -333,10 +333,20 @@ class Document(Container):
                           'content="text/html; charset=%s">' % charset)
             if self.title:
                 output.append('%s<TITLE>%s</TITLE>' % (tab, self.title))
+            # Let a phone lay the page out at its own width.  The templates
+            # that have a <HEAD> of their own carry the same tag and rules.
+            output.append('<meta name="viewport" '
+                          'content="width=device-width, initial-scale=1">')
             # Add CSS to visually hide some labeling text but allow screen
             # readers to read it.
             output.append("""\
 <style type="text/css">
+    img, input, select, textarea {max-width: 100%;}
+    @media (max-width: 40em) {
+    input:not([type]), input[type=text], input[type=password], input[type=email],
+    select, textarea {width: 100%; box-sizing: border-box;}
+    table[width], td[width] {width: auto;}
+    }
     div.hidden
         {position:absolute;
         left:-10000px;

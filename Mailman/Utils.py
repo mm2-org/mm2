@@ -1549,7 +1549,9 @@ _badwords = [
     '<i?frame',
     # Kludge to allow the specific tag that's in the options.html template.
     '<link(?! rel="SHORTCUT ICON" href="<mm-favicon>">)',
-    '<meta',
+    # Likewise the tag that the templates have for phones.
+    '<meta(?! name="viewport" content="width=device-width, '
+    'initial-scale=1">)',
     '<object',
     '<script',
     '@keyframes',

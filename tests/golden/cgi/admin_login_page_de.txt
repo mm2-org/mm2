@@ -2,7 +2,12 @@ Status: 200
 Content-type: text/html; charset=utf-8
 
 
-<html> <head>
+<html> <head> <meta content="width=device-width,
+initial-scale=1" name="viewport"> <style type="text/css">img, input, select, textarea
+{max-width: 100%;} @media (max-width: 40em) { input:not([type]),
+input[type=text], input[type=password], input[type=email], select,
+textarea {width: 100%; box-sizing: border-box;} table[width],
+td[width] {width: auto;} }</style>
   <title>Anmeldung als De-Administrator</title>
 <script>function sf(){document.f.adminpw.focus();}</script> </head>
 <body bgcolor="#ffffff" onLoad="sf()"> <FORM ACTION="/mailman/admin/de"

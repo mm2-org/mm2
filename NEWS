@@ -25,6 +25,15 @@ Here is a history of user visible changes to Mailman.
       lists and the lists that are upgraded get what the site sets as
       DEFAULT_SHOW_OWNERS.
 
+    - The web pages tell phones to lay them out at the width of the
+      screen (a viewport tag) and keep images and input fields within
+      it, so the text can be read without zooming.  Wide tables still
+      scroll sideways.  Templates that a site or a list has edited are
+      not changed: copy the <meta> and <style> that follow <head> in the
+      shipped templates.  Messages that are archived already get them when the
+      archive is rebuilt (bin/arch --wipe).  The template editor of the
+      web interface accepts that viewport tag and no other <meta>.
+
   Python 3
 
     - Mailman now runs on Python 3.10 to 3.15.  Python 2 is no longer
