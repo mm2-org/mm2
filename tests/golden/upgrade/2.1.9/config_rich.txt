@@ -4,6 +4,7 @@ moderator = []
 description = 'Reichhaltige Liste für Übergänge'
 info = """Diese Liste prüft Umlaute: äöüß ÄÖÜ.
 Japanisch: &#26085;&#26412;&#35486;&#12398;&#12486;&#12461;&#12473;&#12488;."""
+show_owners = 0
 subject_prefix = '[rich] '
 from_is_list = 0
 anonymous_list = False

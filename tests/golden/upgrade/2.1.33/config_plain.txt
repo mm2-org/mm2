@@ -3,6 +3,7 @@ owner = ['owner@example.com']
 moderator = []
 description = ''
 info = ''
+show_owners = 0
 subject_prefix = '[Plain] '
 from_is_list = 0
 anonymous_list = False

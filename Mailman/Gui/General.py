@@ -149,6 +149,33 @@ class General(GUIBase):
              bad html (like some unterminated HTML constructs) can prevent
              display of the entire listinfo page.""")),
 
+            ('show_owners', mm_cfg.Radio,
+             (_('The -owner address'), _("Owners' local parts"),
+              _("Owners' addresses")), 0,
+             _("""What the footer of the list's web pages shows after
+             "list run by"."""),
+             _("""Every web page of the list ends with a line that says who
+             runs the list.  It can show
+             <ul>
+             <li>the list's -owner address, which forwards to the owners
+                 without naming them;
+             <li>the local parts of the addresses in <b>owner</b>, the
+                 part before the @ sign;
+             <li>the addresses in <b>owner</b>, with " at " in place of
+                 the @ sign.
+             </ul>
+             The link always goes to the -owner address.
+
+             <p>The last two choices publish the owners' addresses, or
+             enough of them to guess, on every public page of the list.
+             Anybody who reads such a page can put one of them in the
+             <tt>From:</tt> header of a message, and if that address may
+             post without moderation (a member with the moderation flag
+             off, or an address in <b>accept_these_nonmembers</b>), the
+             forged message goes to the list.  Keep such addresses
+             moderated, or set <b>owner</b> to a role address that is not
+             a member.""")),
+
             ('subject_prefix', mm_cfg.String, WIDTH, 0,
              _('Prefix for subject line of list postings.'),
              _("""This text will be prepended to subject lines of messages

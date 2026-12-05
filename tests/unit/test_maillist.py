@@ -294,7 +294,7 @@ class LegacyListTest(MailListTestCase):
         self.assertEqual(self.read()[:2], b'\x80\x04')
         with open(self.config, 'rb') as fp:
             stored = self.Storage.load_pickle(fp)
-        self.assertEqual(stored['data_version'], 113)
+        self.assertEqual(stored['data_version'], 114)
         self.assertEqual(stored['passwords']['bytes@example.com'],
                          u'p\udce4sswort')
         self.assertEqual(self.read('config.pck.last'), self.legacy)
@@ -302,7 +302,7 @@ class LegacyListTest(MailListTestCase):
     def test_opening_locked_saves_the_new_format(self):
         mlist = self.MailList.MailList('surr')
         self._lists.append(mlist)
-        self.assertEqual(mlist.data_version, 113)
+        self.assertEqual(mlist.data_version, 114)
         self.check_upgraded()
 
     def test_opening_unlocked_upgrades_under_the_lock(self):
@@ -310,7 +310,7 @@ class LegacyListTest(MailListTestCase):
         # change of data_version.
         mlist = self.MailList.MailList('surr', lock=0)
         self.assertFalse(mlist.Locked())
-        self.assertEqual(mlist.data_version, 113)
+        self.assertEqual(mlist.data_version, 114)
         self.check_upgraded()
 
     def test_load_change_save_keeps_the_values(self):

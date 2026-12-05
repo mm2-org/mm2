@@ -4,6 +4,7 @@ moderator = []
 description = 'Русский список рассылки'
 info = """Здесь обсуждают всё по-русски.
 Пишите письма в КОИ-8."""
+show_owners = 0
 subject_prefix = '[russian] '
 from_is_list = 0
 anonymous_list = False

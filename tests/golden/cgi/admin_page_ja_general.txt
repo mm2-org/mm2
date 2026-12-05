@@ -111,6 +111,19 @@ dir="ltr">
       <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=info ROWS=7 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
+      <td BGCOLOR="#dddddd"><div align="right">What the footer of the list's web pages shows after
+             "list run by". <a href="../../admin/ja/?VARHELP=general/show_owners"><br>(<b>show_owners</b>の詳細)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT CHECKED name="show_owners" type="RADIO" value="0" >The -owner address</label></td>
+              <td><label><INPUT name="show_owners" type="RADIO" value="1" >Owners' local parts</label></td>
+              <td><label><INPUT name="show_owners" type="RADIO" value="2" >Owners' addresses</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
       <td BGCOLOR="#dddddd"><div align="right">件名の先頭に付ける語句。 <a href="../../admin/ja/?VARHELP=general/subject_prefix"><br>(<b>subject_prefix</b>の詳細)</a></div></td>
       <td BGCOLOR="#dddddd"><INPUT name="subject_prefix" size="40" type="TEXT" value="[Ja] " ></td>
     </tr>

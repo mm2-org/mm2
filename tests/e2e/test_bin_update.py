@@ -1150,7 +1150,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             self.assertEqual(self.list_locks(), [])
             for name in ('aaa', 'badpend', 'badreq', 'zzz'):
                 self.assertEqual(
-                    self.stored(name, 'config.pck')['data_version'], 113)
+                    self.stored(name, 'config.pck')['data_version'], 114)
             for marker in (u'Updating mailing list: zzz\n',
                            u'Updating Usenet watermarks\n',
                            u'Updating Mailman 2.1.4 pending.pck database\n',
@@ -1196,7 +1196,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                          | set(['config.pck.last']))
         self.assertEqual(self.list_locks(), [])
         self.assertEqual(self.stored('aaa', 'config.pck')['data_version'],
-                         113)
+                         114)
         # Mailman itself takes the older state, as 2.1.39 does for a
         # damaged file.
         self.assert_ok(self.run_bin('list_lists'))
@@ -1274,7 +1274,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertIn(u'undecoded: description holds bytes that are not '
                       u'euc-jp text', self.log('error'))
         config = self.stored('undecoded', 'config.pck')
-        self.assertEqual(config['data_version'], 113)
+        self.assertEqual(config['data_version'], 114)
         self.assertEqual(config['description'], u'caf\udce9')
         self.assertEqual(self.stored('decoded', 'config.pck')['description'],
                          u'\u30c6\u30b9\u30c8')
@@ -1331,7 +1331,7 @@ with open(%r, 'wb') as fp:
         self.assertNotIn(u'Warning!', res.out)
         config = self.stored('russian', 'config.pck')
         self.assertEqual((config['data_version'], config['description']),
-                         (113, name))
+                         (114, name))
         requests = self.stored('russian', 'request.pck')
         self.assertEqual(requests, {
             1: (2, (2.5, 'b@example.com', name, 'pw', 0, 'ru')),
@@ -1462,7 +1462,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertEqual(self.list_files('first'), before)
         config = self.stored('last', 'config.pck')
         self.assertEqual((config['data_version'], config['description']),
-                         (113, u'caf\xe9'))
+                         (114, u'caf\xe9'))
 
     # -- site files: mm_cfg.py and extend.py ---------------------------------
 

@@ -127,6 +127,25 @@ UPGRADING FROM 2.1.x ON PYTHON 2 TO 2.3.0mm2 ON PYTHON 3
       bin/update would have printed for the list (see below); read it
       there, bin/update will not repeat it.
 
+    - The footer of a list's web pages names the list's -owner address
+      after "list run by", as it has since Mailman 2.1.24; up to 2.1.23
+      it showed the addresses of the owners.  The new list option
+      show_owners chooses between the -owner address (0), the local
+      parts of the owners' addresses (1) and the owners' addresses (2),
+      and every list gets the value of DEFAULT_SHOW_OWNERS, which is 0,
+      when it is upgraded.  To give all your lists another one, for
+      example to keep the footers of 2.1.23 and older, add
+
+          DEFAULT_SHOW_OWNERS = 2
+
+      to your mm_cfg.py before you install; the Mailman you upgrade from
+      ignores the line.  Set later, it only applies to new lists, and
+      the upgraded ones are changed one by one, on their General
+      Options page or with bin/config_list.  Mind why 2.1.24 dropped
+      the addresses: whoever reads the page can put one in the From: of
+      a message, which goes to the list if that address may post
+      without moderation.
+
     - Run configure with the options you used before, adding
       --with-python=/path/to/python3 if python3 is not the first Python on
       your PATH (configure now looks for python3 before python), then

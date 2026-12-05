@@ -786,7 +786,8 @@ class ConfigListTest(AdminBase):
         self.create_list('rone', owner=OWNER)
         self.configure('rone', description=u'D\xe9crit', max_message_size=7,
                        subject_prefix=u'[One] ',
-                       msg_footer=u'-- \nfooter %(real_name)s\n')
+                       msg_footer=u'-- \nfooter %(real_name)s\n',
+                       show_owners=2)
         first = self.output('rone')
         # The export names the list in its header.
         self.assertIn('## "rone" mailing list configuration settings', first)
@@ -817,6 +818,7 @@ class ConfigListTest(AdminBase):
         self.assertEqual(cfg['max_message_size'], 7)
         self.assertEqual(cfg['subject_prefix'], '[One] ')
         self.assertEqual(cfg['msg_footer'], '-- \nfooter %(real_name)s')
+        self.assertEqual(cfg['show_owners'], 2)
         # The owner of "rtwo" was replaced by the imported one.
         self.assertEqual(cfg['owner'], [OWNER])
         self.assertEqual(self.list_config('rtwo')['owner'], [OWNER])

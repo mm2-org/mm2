@@ -733,9 +733,9 @@ class FirstLoadTest(VersionsTestCase):
                 self.assertEqual(mlist.description, name)
                 self.assertEqual(mlist.data_version,
                                  self.mm_cfg.DATA_FILE_VERSION)
-                self.assertEqual(self.mm_cfg.DATA_FILE_VERSION, 113)
+                self.assertEqual(self.mm_cfg.DATA_FILE_VERSION, 114)
                 self.assertEqual(
-                    self.stored(dirname, 'config.pck')['data_version'], 113)
+                    self.stored(dirname, 'config.pck')['data_version'], 114)
                 pending = self.stored(dirname, 'pending.pck')
                 self.assertEqual(pending['version'], 3)
                 self.assertEqual(pending['c1'][1].fullname, name)
@@ -795,7 +795,7 @@ class FirstLoadTest(VersionsTestCase):
             with open(os.path.join(dirname, base), 'wb') as fp:
                 fp.write(b'garbage\n')
         mlist = self.load('bad')
-        self.assertEqual(mlist.data_version, 113)
+        self.assertEqual(mlist.data_version, 114)
         for base in ('pending.pck', 'request.pck'):
             with open(os.path.join(dirname, base), 'rb') as fp:
                 self.assertEqual(fp.read(), b'garbage\n')
@@ -873,7 +873,7 @@ class FirstLoadTest(VersionsTestCase):
         with open(os.path.join(dirname, 'pending.pck'), 'wb') as fp:
             fp.write(data)
         mlist = self.load('noev')
-        self.assertEqual(mlist.data_version, 113)
+        self.assertEqual(mlist.data_version, 114)
         with open(os.path.join(dirname, 'pending.pck'), 'rb') as fp:
             self.assertEqual(fp.read(), data)
         self.assertIn(u'noev: pending database not updated: ',

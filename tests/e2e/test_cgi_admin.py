@@ -579,6 +579,15 @@ class InvalidValuesTest(AdminBase):
                                             {'owner': u'not an address'},
                                             cookies))
 
+    def test_show_owners_saved(self):
+        cookies = self.make_list()
+        before = self.list_config('test')
+        res = self.change('general', {'show_owners': u'2'}, cookies)
+        self.assertEqual(self.error_texts(res), [])
+        self.assertEqual(self.config_changes(before),
+                         {'show_owners': (0, 2)})
+        self.assertIn('>owner at example.com</a><br>', res.text)
+
     def test_invalid_value_does_not_stop_the_others(self):
         # Each field of the form is handled on its own: the valid ones of
         # the same post are applied, the invalid one is reported.

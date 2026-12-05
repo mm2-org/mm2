@@ -13,6 +13,7 @@
             <option name="info" type="text">line one
 line two
 </option>
+            <option name="show_owners" type="radio">0</option>
             <option name="subject_prefix" type="string">[Test] </option>
             <option name="from_is_list" type="radio">0</option>
             <option name="anonymous_list" type="radio">False</option>

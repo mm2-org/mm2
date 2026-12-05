@@ -228,7 +228,7 @@ class UpgradeTests(object):
                     self.assertEqual(f.read(2), b'\x80\x04', path)
                     f.seek(0)
                     stored[name] = _Unpickler(f).load()
-            self.assertEqual(stored['config.pck']['data_version'], 113)
+            self.assertEqual(stored['config.pck']['data_version'], 114)
             self.assertEqual(stored['pending.pck']['version'], 3)
             self.assertEqual(stored['request.pck']['version'], (0, 2))
             self.assertEqual(bytes_in(stored['config.pck']), [], listname)
@@ -685,6 +685,15 @@ class UpgradeTests(object):
                     m.group(1).decode('ascii') if m else 'latin-1')
         return found
 
+    def test_show_owners_is_the_site_default(self):
+        # As every new option: the lists that are upgraded get what the
+        # site has set (without that 0, as the config_* golden files show).
+        self.env['MMTEST_SETTINGS'] = repr({'DEFAULT_SHOW_OWNERS': 2})
+        self.upgrade()
+        for listname in self.lists():
+            self.assertEqual(
+                self.list_config(listname)['show_owners'], 2, listname)
+
     # -- pages -------------------------------------------------------------
 
     def test_listinfo_pages(self):
@@ -902,8 +911,8 @@ class CurrentDataTests(object):
         # pending and requests databases.
         for listname in self.lists():
             state = self.dump_state(listname)
-            self.assertNotEqual(self.manifest()[0]['data_version'], '113')
-            self.assertIn(u'data_version: 113\n', state)
+            self.assertNotEqual(self.manifest()[0]['data_version'], '114')
+            self.assertIn(u'data_version: 114\n', state)
             self.assertTrue(self.config_text(listname))
             res = self.run_bin('list_members', listname)
             self.assert_ok(res)
@@ -962,7 +971,7 @@ class Mm2Py3Tests(object):
         return _Unpickler(io.BytesIO(data)).load()
 
     def test_values_are_those_of_mailman2_python3(self):
-        versions = {'config.pck': ('data_version', 112, 113),
+        versions = {'config.pck': ('data_version', 112, 114),
                     'pending.pck': ('version', 2, 3),
                     'request.pck': ('version', (0, 1), (0, 2))}
         theirs = dict(
@@ -985,6 +994,8 @@ class Mm2Py3Tests(object):
             if key == 'data_version':
                 # What Mailman.versions adds to a list of 2.1.39 too.
                 self.assertEqual(mine.pop('useropts_version'), 1)
+                # New in mm2.
+                self.assertEqual(mine.pop('show_owners'), 0)
             # The message of a bounce probe is stored as its bytes.
             for cookie, record in their.items():
                 if isinstance(record, tuple) and record[:1] == ('P',):

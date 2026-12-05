@@ -126,6 +126,73 @@ class ListinfoTest(CGIBase):
 
 
 
+class ShowOwnersTest(CGIBase):
+    """What follows "list run by" in the footer of the web pages
+    (show_owners)."""
+
+    def run_by(self, **attrs):
+        """The owner text of the footer of the listinfo page, after
+        setting ``attrs``.  The link is to the -owner alias always."""
+        if attrs:
+            self.configure('test', **attrs)
+        text = self.request('listinfo', 'test').text
+        line = re.search(r'<hr><address>(.*?)<br><a href="../admin/test">',
+                         text, re.S).group(1)
+        start = ('<a href="../listinfo/test">Test</a> list run by '
+                 '<a href="mailto:test-owner@%s">' % HOST)
+        self.assertEqual(line[:len(start)], start)
+        self.assertEqual(line[-4:], '</a>')
+        return line[len(start):-4]
+
+    ALIAS = 'test-owner at ' + HOST
+
+    def test_alias_by_default(self):
+        self.create_list('test', owner='alice@example.org')
+        self.assertEqual(self.list_config('test')['show_owners'], 0)
+        self.assertEqual(self.run_by(), self.ALIAS)
+
+    def test_local_parts(self):
+        self.create_list('test', owner='alice@example.org')
+        self.assertEqual(
+            self.run_by(show_owners=1,
+                        owner=['alice@example.org', 'bob@example.com']),
+            'alice, bob')
+        # Owners that share a local part are named once, in the order of
+        # the owner option.
+        self.assertEqual(
+            self.run_by(owner=['bob@example.com', 'alice@example.org',
+                               'bob@example.net']),
+            'bob, alice')
+
+    def test_addresses(self):
+        self.create_list('test', owner='alice@example.org')
+        self.assertEqual(
+            self.run_by(show_owners=2,
+                        owner=['alice@example.org', 'bob@example.com']),
+            'alice at example.org, bob at example.com')
+
+    def test_owner_text_is_escaped(self):
+        self.create_list('test', owner='alice@example.org')
+        self.assertEqual(
+            self.run_by(show_owners=1, owner=['a&b@example.org']),
+            'a&amp;b')
+        self.assertEqual(self.run_by(show_owners=2),
+                         'a&amp;b at example.org')
+
+    def test_no_owners_shows_the_alias(self):
+        self.create_list('test', owner='alice@example.org')
+        self.assertEqual(self.run_by(show_owners=1, owner=[]),
+                         self.ALIAS)
+        self.assertEqual(self.run_by(show_owners=2), self.ALIAS)
+
+    def test_new_list_gets_the_site_default(self):
+        self.env['MMTEST_SETTINGS'] = repr({'DEFAULT_SHOW_OWNERS': 2})
+        self.create_list('test', owner='alice@example.org')
+        self.assertEqual(self.list_config('test')['show_owners'], 2)
+        self.assertEqual(self.run_by(), 'alice at example.org')
+
+
+
 class SubscribeTest(CGIBase):
     def post_subscribe(self, listname='test', email=NEW, fullname='New Member',
                        pw=NEW_PW, pw_conf=None, **extra):

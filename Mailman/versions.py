@@ -469,6 +469,7 @@ def NewVars(l: MailList) -> None:
                         mm_cfg.DEFAULT_REGULAR_INCLUDE_LISTS)
     add_only_if_missing('regular_exclude_ignore',
                         mm_cfg.DEFAULT_REGULAR_EXCLUDE_IGNORE)
+    add_only_if_missing('show_owners', mm_cfg.DEFAULT_SHOW_OWNERS)
 
 
 

@@ -17,6 +17,14 @@ Here is a history of user visible changes to Mailman.
       mm2's home page, which is also the new default of MAILMAN_URL.  The
       Mailman and GNU logos are no longer shown; they are still installed.
 
+    - The new list option show_owners (General Options) chooses what
+      the footer of a list's web pages shows after "list run by": the
+      list's -owner address, the local parts of the owners' addresses, or
+      the owners' addresses as before 2.1.24.  The link goes to the -owner
+      address in every case.  The -owner address stays the default; new
+      lists and the lists that are upgraded get what the site sets as
+      DEFAULT_SHOW_OWNERS.
+
   Python 3
 
     - Mailman now runs on Python 3.10 to 3.15.  Python 2 is no longer
@@ -59,7 +67,7 @@ Here is a history of user visible changes to Mailman.
       entries, bounce events and the archive databases (pipermail.pck and
       database/*, the latter marshal files before).  Nothing is written
       with marshal any more.  The schema versions are DATA_FILE_VERSION
-      113, QFILE_SCHEMA_VERSION 4, PENDING_FILE_SCHEMA_VERSION 3,
+      114, QFILE_SCHEMA_VERSION 4, PENDING_FILE_SCHEMA_VERSION 3,
       REQUESTS_FILE_SCHEMA_VERSION 2 and the new ARCHIVE_DB_SCHEMA_VERSION
       1.
 

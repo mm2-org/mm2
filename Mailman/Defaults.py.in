@@ -1184,6 +1184,19 @@ DEFAULT_ADMIN_NOTIFY_MCHANGES = No
 # Discard held messages after this days
 DEFAULT_MAX_DAYS_TO_HOLD = 0
 
+# What do the web pages of a list show after "list run by" in their
+# footer?  The link is to the list's -owner address in every case.
+# 0 - the -owner address ("listname-owner at host")
+# 1 - the local parts of the owners' addresses ("alice, bob"), which may be
+#     enough to guess the addresses
+# 2 - the owners' addresses ("alice at example.org, bob at example.com"), as
+#     before Mailman 2.1.24
+# With 1 and 2 anybody who can read a page of the list learns addresses that
+# may be allowed to post to it without moderation, and can forge them.
+# New lists get this value, and so do the lists of an older version when
+# they are upgraded.
+DEFAULT_SHOW_OWNERS = 0
+
 # Should list members, by default, have their posts be moderated?
 DEFAULT_DEFAULT_MEMBER_MODERATION = No
 

@@ -115,6 +115,19 @@ dir="ltr">
       <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=info ROWS=7 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
+      <td BGCOLOR="#dddddd"><div align="right">What the footer of the list's web pages shows after
+             "list run by". <a href="../../admin/test/?VARHELP=general/show_owners"><br>(Details for <b>show_owners</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT CHECKED name="show_owners" type="RADIO" value="0" >The -owner address</label></td>
+              <td><label><INPUT name="show_owners" type="RADIO" value="1" >Owners' local parts</label></td>
+              <td><label><INPUT name="show_owners" type="RADIO" value="2" >Owners' addresses</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
       <td BGCOLOR="#dddddd"><div align="right">Prefix for subject line of list postings. <a href="../../admin/test/?VARHELP=general/subject_prefix"><br>(Details for <b>subject_prefix</b>)</a></div></td>
       <td BGCOLOR="#dddddd"><INPUT name="subject_prefix" size="40" type="TEXT" value="[Test] " ></td>
     </tr>

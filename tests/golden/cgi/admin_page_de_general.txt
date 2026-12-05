@@ -108,6 +108,19 @@ Lesen Sie die Detail-Seite für nähere Infos. <a href="../../admin/de/?VARHELP=
       <td BGCOLOR="#dddddd"><TEXTAREA COLS=40 NAME=info ROWS=7 WRAP=soft></TEXTAREA></td>
     </tr>
     <tr>
+      <td BGCOLOR="#dddddd"><div align="right">What the footer of the list's web pages shows after
+             "list run by". <a href="../../admin/de/?VARHELP=general/show_owners"><br>(Details zu <b>show_owners</b>)</a></div></td>
+      <td BGCOLOR="#dddddd">
+          <table CELLSPACING="5">
+            <tr>
+              <td><label><INPUT CHECKED name="show_owners" type="RADIO" value="0" >The -owner address</label></td>
+              <td><label><INPUT name="show_owners" type="RADIO" value="1" >Owners' local parts</label></td>
+              <td><label><INPUT name="show_owners" type="RADIO" value="2" >Owners' addresses</label></td>
+            </tr>
+          </table>
+</td>
+    </tr>
+    <tr>
       <td BGCOLOR="#dddddd"><div align="right">Präfix für Betreffzeile der Listennachrichten <a href="../../admin/de/?VARHELP=general/subject_prefix"><br>(Details zu <b>subject_prefix</b>)</a></div></td>
       <td BGCOLOR="#dddddd"><INPUT name="subject_prefix" size="40" type="TEXT" value="[De] " ></td>
     </tr>

@@ -53,7 +53,18 @@ COMMASPACE = ', '
 
 class HTMLFormatter(_MailListMixin):
     def GetMailmanFooter(self) -> str:
-        ownertext = Utils.ObscureEmail(self.GetOwnerEmail(), 1)
+        # The link is to the -owner address whatever the text shows.
+        if self.show_owners == 1:
+            # dict.fromkeys: each local part once, in the order of owner
+            owners = list(dict.fromkeys(
+                addr.rsplit('@', 1)[0] for addr in self.owner))
+        elif self.show_owners == 2:
+            owners = [Utils.ObscureEmail(addr, 1) for addr in self.owner]
+        else:
+            owners = []
+        ownertext = Utils.websafe(
+            COMMASPACE.join(owners)
+            or Utils.ObscureEmail(self.GetOwnerEmail(), 1))
         # Remove the .Format() when htmlformat conversion is done.
         realname = self.real_name
         hostname = self.host_name

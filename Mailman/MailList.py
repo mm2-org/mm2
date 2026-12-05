@@ -466,6 +466,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         self.real_name = internalname[0].upper() + internalname[1:]
         self.description = ''
         self.info = ''
+        self.show_owners = mm_cfg.DEFAULT_SHOW_OWNERS
         self.welcome_msg = ''
         self.goodbye_msg = ''
         self.subscribe_policy = mm_cfg.DEFAULT_SUBSCRIBE_POLICY
