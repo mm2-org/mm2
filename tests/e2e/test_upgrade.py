@@ -1113,7 +1113,7 @@ class Upgrade2133Test(UpgradeTests, Utf8RussianTests, QueueUpdateTests,
 
 
 class Upgrade2139Test(UpgradeTests, Utf8RussianTests, QueueDeliveredTests,
-                      CurrentDataTests, UpgradeBase):
+                      UpgradeBase):
     SNAPSHOT = '2.1.39'
 
 

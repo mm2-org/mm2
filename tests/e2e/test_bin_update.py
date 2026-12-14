@@ -94,10 +94,7 @@ class BinUpdateTest(CGIBase):
     # -- helpers -----------------------------------------------------------
 
     def current_hex(self):
-        path = os.path.join(env.PREFIX, 'Mailman', 'Version.py')
-        with io.open(path, encoding='utf-8') as f:
-            m = re.search(r"^VERSION = '([\d.]+)'", f.read(), re.M)
-        return hex_version(m.group(1))
+        return hex(env.version()[1])
 
     def make_oldlist(self):
         """The list that the fixtures' queue files and pending records

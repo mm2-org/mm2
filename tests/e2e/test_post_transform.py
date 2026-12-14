@@ -832,7 +832,7 @@ class ContentFilterTest(TransformBase):
             TEXT_PART, attachment(u'image/gif', u'a.gif')))
         self.assertEqual(self.kinds(got), [u'text/plain'])
         self.assertEqual(self.header(got, 'X-Content-Filtered-By'),
-                         u'Mailman/MimeDel 2.1.39')
+                         u'Mailman/MimeDel ' + env.version()[0])
         self.assertNotIn(b'image/gif', got.data)
         self.assertIn(u'Body text', self.norm(got))
         self.assert_delivered_golden('transform_filter_gif_removed', got)

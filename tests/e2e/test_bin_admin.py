@@ -1594,7 +1594,7 @@ class MtaTest(AdminBase):
 class InfoToolsTest(AdminBase):
     def test_version_and_mailman_config(self):
         res = self.run_ok('version')
-        self.assertTrue(re.match(r'^Using Mailman version: 2\.1\.\d+\n$',
+        self.assertTrue(re.match(r'^Using Mailman version: 2\.\d+\.\d+\S*\n$',
                                  res.out), res.out)
         res = self.run_ok('mailman-config')
         masked = re.sub(r'(?m)^Build Date:.*$', 'Build Date:      <DATE>',

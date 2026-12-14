@@ -232,12 +232,8 @@ class UpgradeBase(CGIBase):
         return hex_version(self.manifest()[0]['release'])
 
     def current_hex(self):
-        """HEX_VERSION of the Mailman under test (from the release in its
-        Mailman/Version.py, read as text)."""
-        path = os.path.join(env.PREFIX, 'Mailman', 'Version.py')
-        with io.open(path, encoding='utf-8') as f:
-            m = re.search(r"^VERSION = '([\d.]+)'", f.read(), re.M)
-        return hex_version(m.group(1))
+        """HEX_VERSION of the Mailman under test, as bin/update writes it."""
+        return hex(env.version()[1])
 
     def is_current(self):
         """Whether the snapshot was written by the release under test."""

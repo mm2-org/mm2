@@ -12,6 +12,15 @@ VAR = os.path.join(PREFIX, 'var')
 
 
 
+def version():
+    """VERSION and HEX_VERSION of the Mailman under test."""
+    ns = {}
+    with open(os.path.join(PREFIX, 'Mailman', 'Version.py')) as f:
+        exec(f.read(), ns)
+    return ns['VERSION'], ns['HEX_VERSION']
+
+
+
 def bin_path(name):
     return os.path.join(PREFIX, 'bin', name)
 

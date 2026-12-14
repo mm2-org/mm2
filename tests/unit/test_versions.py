@@ -889,3 +889,18 @@ class FirstLoadTest(VersionsTestCase):
         self.assertFalse(os.path.exists(os.path.join(dirname, 'pending.pck')))
         self.assertEqual(self.stored(dirname, 'request.pck'),
                          {'version': (0, 2)})
+
+
+
+class HexVersionTest(UnitTestCase):
+    def test_newer_than_the_last_release_of_mailman(self):
+        # bin/update upgrades what an older HEX_VERSION wrote: 2.1.39
+        # final, the last release of Mailman 2.1, is 0x20127f0.
+        from Mailman import Version
+        self.assertGreater(Version.HEX_VERSION, 0x20127f0)
+
+    def test_newer_than_mailman2_python3(self):
+        # mailman2-python3 calls itself 2.2.0 (0x20200f0); its lists are
+        # upgraded too.
+        from Mailman import Version
+        self.assertGreater(Version.HEX_VERSION, 0x20200f0)
