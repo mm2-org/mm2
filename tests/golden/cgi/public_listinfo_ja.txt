@@ -166,7 +166,7 @@ table[width], td[width] {width: auto;}
 <hr><address><a href="../listinfo/ja">Ja</a> リスト管理人 <a href="mailto:ja-owner@localhost.localdomain">ja-owner at localhost.localdomain</a><br><a href="../admin/ja">Ja 管理用ページ</a> (パスワードが必要です)<br><a href="../listinfo">localhost.localdomain の全メーリングリスト一覧</a><p>
 <table BORDER="0" WIDTH="100%">
   <tr>
-    <td><a href="https://github.com/mm2-org/mm2">mm2 <VERSION> による送信</a></td>
+    <td><img alt="Delivered by mm2" border=0 src="/icons/mm2.png"><br>version <VERSION></td>
     <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
   </tr>
 </table>

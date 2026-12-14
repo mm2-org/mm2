@@ -15,7 +15,13 @@ Here is a history of user visible changes to Mailman.
 
     - The footer of the web pages says "Delivered by mm2" and links to
       mm2's home page, which is also the new default of MAILMAN_URL.  The
-      Mailman and GNU logos are no longer shown; they are still installed.
+      GNU logo is no longer shown; it is still installed.
+
+    - mm2 has a logo and an icon of its own: mm2.png and mm2-large.png
+      replace mailman.jpg and mailman-large.jpg, and the mm-icon files
+      show the new icon.  misc/mm2.svg and misc/mm-icon.svg (the icon at
+      16 pixels) are their sources.  The artwork is licensed under
+      CC BY-SA 4.0.
 
     - The new list option show_owners (General Options) chooses what
       the footer of a list's web pages shows after "list run by": the

@@ -115,7 +115,7 @@ Content-Transfer-Encoding: 8bit</TEXTAREA></td>
 <hr><address>администраторы списка рассылки <a href="../listinfo/russian">Russian</a>: <a href="mailto:russian-owner@localhost.localdomain">russian-owner at localhost.localdomain</a><br><a href="../admin/russian">интерфейс администратора для Russian</a> (требует аутентификации)<br><a href="../listinfo">Списки рассылки, расположенные на localhost.localdomain</a><p>
 <table BORDER="0" WIDTH="100%">
   <tr>
-    <td><a href="https://github.com/mm2-org/mm2">mm2 версии <VERSION></a></td>
+    <td><img alt="Delivered by mm2" border=0 src="/icons/mm2.png"><br>version <VERSION></td>
     <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
   </tr>
 </table>

@@ -31,7 +31,7 @@ dir="ltr">
 <h3><strong><font color="#ff0000" size="+2">Bad confirmation string</font></strong></h3>No such list <em>nosuch</em>
 <table BORDER="0" WIDTH="100%">
   <tr>
-    <td><a href="https://github.com/mm2-org/mm2">Delivered by mm2<br>version <VERSION></a></td>
+    <td><img alt="Delivered by mm2" border=0 src="/icons/mm2.png"><br>version <VERSION></td>
     <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
   </tr>
 </table>

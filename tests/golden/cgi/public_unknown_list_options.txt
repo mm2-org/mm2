@@ -31,7 +31,7 @@ dir="ltr">
 <h2>CGI script error</h2><h3><strong><font color="red" size="+2">Error: </font></strong><em>No such list <em>nosuch</em></em></h3><hr>
 <table BORDER="0" WIDTH="100%">
   <tr>
-    <td><a href="https://github.com/mm2-org/mm2">Delivered by mm2<br>version <VERSION></a></td>
+    <td><img alt="Delivered by mm2" border=0 src="/icons/mm2.png"><br>version <VERSION></td>
     <td><img alt="Python Powered" border=0 src="/icons/PythonPowered.png"></td>
   </tr>
 </table>

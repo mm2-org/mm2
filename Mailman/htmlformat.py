@@ -689,21 +689,28 @@ class DefinitionList(Container):
 from Mailman.mm_cfg import MAILMAN_URL
 PYTHON_URL  = 'http://www.python.org/'
 
-# The name of the image logo file.  It is concatentated onto
+# The names of the image logo files.  These are concatentated onto
 # mm_cfg.IMAGE_LOGOS (not urljoined).
+DELIVERED_BY = 'mm2.png'
 PYTHON_POWERED = 'PythonPowered.png'
 
 
 def MailmanLogo() -> Table:
     t = Table(border=0, width='100%')
+    mmlink: str | Link
     pylink: str | Link
-    # mm2 has no logo of its own: its name is a textual link.
-    version = mm_cfg.VERSION
-    mmlink = Link(MAILMAN_URL, _('Delivered by mm2<br>version %(version)s'))
     if mm_cfg.IMAGE_LOGOS:
-        pylink = '<img src="%s" alt="Python Powered" border=0>' % (
-            mm_cfg.IMAGE_LOGOS + PYTHON_POWERED)
+        def logo(file: str) -> str:
+            return mm_cfg.IMAGE_LOGOS + file
+        mmlink = '<img src="%s" alt="Delivered by mm2" border=0>' \
+                 '<br>version %s' % (logo(DELIVERED_BY), mm_cfg.VERSION)
+        pylink = '<img src="%s" alt="Python Powered" border=0>' % \
+                 logo(PYTHON_POWERED)
     else:
+        # use only textual links
+        version = mm_cfg.VERSION
+        mmlink = Link(MAILMAN_URL,
+                      _('Delivered by mm2<br>version %(version)s'))
         pylink = Link(PYTHON_URL, _('Python Powered'))
     t.AddRow([mmlink, pylink])
     return t
