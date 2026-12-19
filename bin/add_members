@@ -86,7 +86,7 @@ from io import StringIO
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
-from email.utils import parseaddr
+from Mailman.Utils import parseaddr
 
 from Mailman import i18n
 from Mailman import Utils
@@ -191,7 +191,8 @@ def addall(mlist, members, digest, ack, outfp, nomail, invite, invite_msg):
                 print(_('Subscribed: %(member)s'), file=tee)
                 if nomail:
                     mlist.setDeliveryStatus(
-                        userdesc.address.lower(), MemberAdaptor.BYADMIN)
+                        Utils.lower_ascii(userdesc.address),
+                        MemberAdaptor.BYADMIN)
 
 
 

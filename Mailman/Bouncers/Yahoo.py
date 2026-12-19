@@ -20,7 +20,7 @@
 import re
 import email
 import email.iterators
-from email.utils import parseaddr
+from Mailman.Utils import parseaddr, lower_ascii
 
 tcre = (re.compile(r'message\s+from\s+yahoo\.\S+', re.IGNORECASE),
         re.compile(r'Sorry, we were unable to deliver your message to '
@@ -37,7 +37,7 @@ ecre = (re.compile(r'--- Original message follows'),
 def process(msg):
     # Yahoo! bounces seem to have a known subject value and something called
     # an x-uidl: header, the value of which seems unimportant.
-    sender = parseaddr(msg.get('from', '').lower())[1] or ''
+    sender = parseaddr(lower_ascii(msg.get('from', '')))[1] or ''
     if not sender.startswith('mailer-daemon@yahoo'):
         return None
     addrs = []

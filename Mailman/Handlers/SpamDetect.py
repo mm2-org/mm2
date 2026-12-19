@@ -30,7 +30,7 @@ import re
 from unicodedata import normalize
 from email.errors import HeaderParseError
 from email.header import decode_header
-from email.utils import parseaddr
+from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Errors

@@ -25,7 +25,8 @@ import re
 
 from email.charset import Charset
 from email.header import Header, decode_header, make_header
-from email.utils import parseaddr, formataddr, getaddresses
+from email.utils import formataddr
+from Mailman.Utils import parseaddr, getaddresses
 from email.errors import HeaderParseError
 
 from Mailman import i18n

@@ -21,7 +21,7 @@ an `addresslist' of failed addresses.
 
 """
 
-from email.utils import getaddresses
+from Mailman.Utils import getaddresses
 
 
 

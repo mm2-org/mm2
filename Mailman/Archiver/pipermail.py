@@ -8,7 +8,7 @@ import os
 import re
 import sys
 import time
-from email.utils import parseaddr, parsedate_tz, mktime_tz, formatdate
+from email.utils import parsedate_tz, mktime_tz, formatdate
 import pickle
 from io import BytesIO
 from string import ascii_lowercase as lowercase
@@ -18,6 +18,7 @@ VERSION = __version__
 CACHESIZE = 100    # Number of slots in the cache
 
 from Mailman import mm_cfg
+from Mailman.Utils import parseaddr
 from Mailman import Errors
 from Mailman.Mailbox import ArchiverMailbox
 from Mailman.Logging.Syslog import syslog

@@ -22,7 +22,6 @@ interface which is more convenient for use inside Mailman.
 """
 
 import re
-import inspect
 from io import StringIO
 
 import email
@@ -51,17 +50,6 @@ _badnewline_re = re.compile('\r\n(?![ \t])|\r(?![ \n\t])|\n(?![ \t])')
 _WHITESPACE = ' \t\n\r\x0b\x0c'
 _linebreak_re = re.compile('\r\n|\r|\n')
 _fieldname_re = re.compile('[\041-\176]+:$')
-
-# email.utils.getaddresses() is strict by default since Python 3.13 (and
-# 3.12.6), and then gives ('', '') for values Python 2 parsed, such as an
-# address followed by a comment with a comma.  The strict argument does not
-# exist in older releases, which are not strict.  This tests for the
-# argument, not for a version.
-if 'strict' in inspect.signature(email.utils.getaddresses).parameters:
-    def _getaddresses(fieldvalues):
-        return email.utils.getaddresses(fieldvalues, strict=False)
-else:
-    _getaddresses = email.utils.getaddresses
 
 
 
@@ -380,7 +368,7 @@ class Message(email.message.Message):
             # decoded before parsing since the decoded header may contain
             # an unquoted comma or other delimiter in a real name.
             fieldval = ''.join(fieldval.splitlines())
-            addrs = _getaddresses([fieldval])
+            addrs = Utils.getaddresses([fieldval])
             try:
                 realname, address = addrs[0]
             except IndexError:
@@ -437,7 +425,7 @@ class Message(email.message.Message):
                     # getaddresses() and multi-line headers
                     fieldvals = [''.join(fv.splitlines())
                                  for fv in fieldvals]
-                    pairs.extend(_getaddresses(fieldvals))
+                    pairs.extend(Utils.getaddresses(fieldvals))
         authors = []
         for pair in pairs:
             address = pair[1]

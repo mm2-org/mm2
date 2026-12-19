@@ -147,7 +147,7 @@ def process(mlist, msg, msgdata):
     # Are there too many recipients to the message?
     if mlist.max_num_recipients > 0:
         # figure out how many recipients there are
-        recips = email.utils.getaddresses(msg.get_all('to', []) +
+        recips = Utils.getaddresses(msg.get_all('to', []) +
                                           msg.get_all('cc', []))
         if len(recips) >= mlist.max_num_recipients:
             hold_for_approval(mlist, msg, msgdata, TooManyRecipients)

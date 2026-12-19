@@ -774,6 +774,79 @@ class OutgoingTextTest(UtilsTestCase):
 
 
 
+class AddressParsingTest(UtilsTestCase):
+    """getaddresses() and parseaddr() parse as Python 2.7 did.
+
+    The email package's functions are strict by default since Python
+    3.13 and 3.12.6 and then give ('', '') for these values.  Each result
+    is the one Python 2.7's email.utils gave.
+    """
+
+    GETADDRESSES = [
+        # a comma in an unquoted display name
+        (u'Doe, John <john@example.com>',
+         [(u'', u'Doe'), (u'John', u'john@example.com')]),
+        (u'john@example.com (Doe, John)',
+         [(u'Doe, John', u'john@example.com')]),
+        # unbalanced quotes, brackets and parentheses
+        (u'"unbalanced <a@example.com>',
+         [(u'', u'unbalanced <a@example.com>')]),
+        (u'a@example.com"', [(u'', u'a@example.com'), (u'', u'')]),
+        (u'alice@example.com>', [(u'', u'alice@example.com'), (u'', u'')]),
+        (u'a@b.c (unbalanced', [(u'unbalanced', u'a@b.c')]),
+        # trailing text after an address
+        (u'Alice <alice@example.com> trailing',
+         [(u'Alice', u'alice@example.com'), (u'', u'trailing')]),
+        (u'"Alice" <alice@example.com> <bob@example.com>',
+         [(u'Alice', u'alice@example.com'), (u'', u'bob@example.com')]),
+        # a missing or doubled @ part
+        (u'alice@', [(u'', u'')]),
+        (u'@example.com', [(u'', u'@example.com')]),
+        (u'alice@example.com@evil.example',
+         [(u'', u''), (u'', u'@evil.example')]),
+        (u'alice@example.com bob@example.com',
+         [(u'', u''), (u'', u'@example.com')]),
+        (u'alice@[127.0.0.1]', [(u'', u'alice@[127.0.0.1]')]),
+        # several addresses, groups, nothing
+        (u'alice@example.com, bob@example.com',
+         [(u'', u'alice@example.com'), (u'', u'bob@example.com')]),
+        (u'a@b.c, , d@e.f', [(u'', u'a@b.c'), (u'', u''), (u'', u'd@e.f')]),
+        (u'group: a@b.c, d@e.f;', [(u'', u'a@b.c'), (u'', u'd@e.f')]),
+        (u'', []),
+        (u'J\xf6rg <joerg@example.com>', [(u'J\xf6rg', u'joerg@example.com')]),
+    ]
+
+    def test_getaddresses_as_python_2(self):
+        for value, expected in self.GETADDRESSES:
+            self.assertEqual(self.Utils.getaddresses([value]), expected,
+                             value)
+
+    def test_getaddresses_joins_the_values(self):
+        self.assertEqual(
+            self.Utils.getaddresses([u'Doe, John <j@example.com>',
+                                     u'k@example.com (K, L)']),
+            [(u'', u'Doe'), (u'John', u'j@example.com'),
+             (u'K, L', u'k@example.com')])
+        self.assertEqual(self.Utils.getaddresses([]), [])
+
+    def test_parseaddr_as_python_2(self):
+        for value, expected in (
+                (u'Doe, John <john@example.com>', (u'', u'Doe')),
+                (u'john@example.com (Doe, John)',
+                 (u'Doe, John', u'john@example.com')),
+                (u'a@example.com"', (u'', u'a@example.com')),
+                (u'Alice <alice@example.com> trailing',
+                 (u'Alice', u'alice@example.com')),
+                (u'alice@example.com, bob@example.com',
+                 (u'', u'alice@example.com')),
+                (u'a@b.c (unbalanced', (u'unbalanced', u'a@b.c')),
+                (u'alice@[127.0.0.1]', (u'', u'alice@[127.0.0.1]')),
+                (u'alice@', (u'', u'')),
+                (u'', (u'', u''))):
+            self.assertEqual(self.Utils.parseaddr(value), expected, value)
+
+
+
 class DollarPercentTest(UtilsTestCase):
     def test_to_dollar(self):
         td = self.Utils.to_dollar

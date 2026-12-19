@@ -24,7 +24,7 @@ from io import BytesIO
 
 import email
 import email.iterators
-from email.utils import getaddresses
+from Mailman.Utils import getaddresses
 
 COMMASPACE = ', '
 

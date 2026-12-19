@@ -24,7 +24,7 @@
         quotes!)
 """
 
-from email.utils import parseaddr
+from Mailman.Utils import parseaddr
 
 from Mailman import Errors
 from Mailman.i18n import _
