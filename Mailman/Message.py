@@ -17,16 +17,19 @@
 
 """Standard Mailman message object.
 
-This is a subclass of email.Message but provides a slightly extended interface
-which is more convenient for use inside Mailman.
+This is a subclass of email.message.Message but provides a slightly extended
+interface which is more convenient for use inside Mailman.
 """
 
 import re
+import inspect
 from io import StringIO
 
 import email
+import email.errors
 import email.generator
 import email.message
+import email.policy
 import email.utils
 from email.charset import Charset
 from email.header import Header
@@ -37,8 +40,172 @@ from Mailman import Utils
 
 COMMASPACE = ', '
 
-mo = re.match(r'([\d.]+)', email.__version__)
-VERSION = tuple([int(s) for s in mo.group().split('.')])
+# Raw 8-bit bytes in text, as the surrogateescape error handler gives them.
+_rawbytes_re = re.compile('([\udc80-\udcff]+)')
+# From_ lines in a body, which mangling turns into >From_.
+_fromline_re = re.compile('^From ', re.MULTILINE)
+# A line break in a header value that does not start a continuation line,
+# also at the end of the value, where it would end the headers.
+_badnewline_re = re.compile('\r\n(?![ \t])|\r(?![ \n\t])|\n(?![ \t])')
+# What Python 2 took for whitespace and line breaks in a byte string.
+_WHITESPACE = ' \t\n\r\x0b\x0c'
+_linebreak_re = re.compile('\r\n|\r|\n')
+_fieldname_re = re.compile('[\041-\176]+:$')
+
+# email.utils.getaddresses() is strict by default since Python 3.13 (and
+# 3.12.6), and then gives ('', '') for values Python 2 parsed, such as an
+# address followed by a comment with a comma.  The strict argument does not
+# exist in older releases, which are not strict.  This tests for the
+# argument, not for a version.
+if 'strict' in inspect.signature(email.utils.getaddresses).parameters:
+    def _getaddresses(fieldvalues):
+        return email.utils.getaddresses(fieldvalues, strict=False)
+else:
+    _getaddresses = email.utils.getaddresses
+
+
+
+def _surrogates_to_latin1(text):
+    # The email package gives the value of an RFC 2231 parameter as text
+    # in which a byte is the Latin-1 character of the same number; raw
+    # 8-bit bytes in the header come as surrogate escapes instead.
+    return _rawbytes_re.sub(
+        lambda mo: ''.join([chr(ord(c) - 0xdc00) for c in mo.group()]),
+        text)
+
+
+
+def _collapse_rfc2231_value(value):
+    # Python 2.7's email.utils.collapse_rfc2231_value() for a value from
+    # Message.get_param(): an RFC 2231 value in a charset that cannot be
+    # used (one unknown to Python, or whose name has raw 8-bit bytes) is
+    # decoded as ASCII with replacement characters.  The email package's
+    # function returns it undecoded, or raises for such a name.
+    if not (isinstance(value, tuple) and len(value) == 3):
+        return email.utils.unquote(value)
+    charset, language, text = value
+    # get_param() gives the bytes as the Latin-1 characters of the same
+    # numbers
+    raw = email.utils.unquote(text).encode('raw-unicode-escape')
+    try:
+        return str(raw, charset or 'us-ascii', 'replace')
+    except (LookupError, UnicodeError):
+        return str(raw, 'us-ascii', 'replace')
+
+
+
+def _rfc2231_latin1(value):
+    if isinstance(value, tuple) and len(value) == 3:
+        charset, language, text = value
+        return (charset, language, _surrogates_to_latin1(text))
+    return value
+
+
+
+class MailmanPolicy(email.policy.Compat32):
+    """The compat32 policy, but header values are taken as Python 2 did.
+
+    A value with raw 8-bit bytes stays text with surrogate escapes, not a
+    Header in unknown-8bit; and only the whitespace of its first line is
+    stripped when parsed.
+    """
+
+    def header_source_parse(self, sourcelines):
+        """Return (name, value) of a header as it stands in the source."""
+        name, value = sourcelines[0].split(':', 1)
+        value = value.lstrip(_WHITESPACE) + ''.join(sourcelines[1:])
+        return (name, value.rstrip('\r\n'))
+
+    def header_fetch_parse(self, name, value):
+        """Return the stored value of a header unchanged."""
+        return value
+
+mailman_policy = MailmanPolicy()
+
+
+
+def _split_ascii(s, firstlen, restlen, continuation_ws, splitchars):
+    # Python 2's email.header._split_ascii(), which split long ASCII header
+    # values on ';', ',' or whitespace.
+    lines = []
+    maxlen = firstlen
+    for line in _linebreak_re.split(s):
+        line = line.lstrip(_WHITESPACE)
+        if len(line) < maxlen:
+            lines.append(line)
+            maxlen = restlen
+            continue
+        for ch in splitchars:
+            if ch in line:
+                break
+        else:
+            lines.append(line)
+            maxlen = restlen
+            continue
+        cre = re.compile(r'%s\s*' % ch, re.ASCII)
+        if ch in ';,':
+            eol = ch
+        else:
+            eol = ''
+        joiner = eol + ' '
+        joinlen = len(joiner)
+        wslen = len(continuation_ws.replace('\t', ' ' * 8))
+        this = []
+        linelen = 0
+        for part in cre.split(line):
+            curlen = linelen + max(0, len(this)-1) * joinlen
+            partlen = len(part)
+            onfirstline = not lines
+            if ch == ' ' and onfirstline and \
+                   len(this) == 1 and _fieldname_re.match(this[0]):
+                this.append(part)
+                linelen += partlen
+            elif curlen + partlen > maxlen:
+                if this:
+                    lines.append(joiner.join(this) + eol)
+                if partlen > maxlen and ch != ' ':
+                    subl = _split_ascii(part, maxlen, restlen,
+                                        continuation_ws, ' ')
+                    lines.extend(subl[:-1])
+                    this = [subl[-1]]
+                else:
+                    this = [part]
+                linelen = wslen + len(this[-1])
+                maxlen = restlen
+            else:
+                this.append(part)
+                linelen += partlen
+        if this:
+            lines.append(joiner.join(this))
+    return lines
+
+
+
+def _fold_ascii(name, value, maxlinelen, linesep):
+    # What Python 2's Header(value, maxlinelen=maxlinelen,
+    # header_name=name).encode() gave for an ASCII value: the value as it
+    # is when it fits, else split on ';', ',' or whitespace and joined
+    # again as far as the first line's length allows.
+    firstlen = maxlinelen - len(name) - 2
+    restlen = maxlinelen - 1
+    if len(value) <= firstlen - 1:
+        lines = [value]
+    else:
+        lines = _split_ascii(value, firstlen - 1, restlen, ' ', ';, ')
+    chunks = []
+    for line in lines:
+        if not line:
+            continue
+        if not chunks:
+            chunks.append(line.lstrip(_WHITESPACE))
+        elif len(chunks[-1]) + len(line) <= firstlen:
+            if chunks[-1].endswith(' '):
+                chunks[-1] += line
+            else:
+                chunks[-1] += ' ' + line
+        else:
+            chunks.append(line.lstrip(_WHITESPACE))
+    return (linesep + ' ').join(chunks)
 
 
 
@@ -46,6 +213,10 @@ class Generator(email.generator.Generator):
     """Generates output from a Message object tree, keeping signatures.
 
        Headers will by default _not_ be folded in attachments.
+
+       Headers and bodies are written as Python 2's email package wrote
+       them: only a long ASCII header value is folded, and bodies keep
+       their line ends and raw 8-bit bytes (as surrogate escapes).
     """
     def __init__(self, outfp, mangle_from_=True,
                  maxheaderlen=78, children_maxheaderlen=0):
@@ -58,17 +229,76 @@ class Generator(email.generator.Generator):
         return self.__class__(fp, self._mangle_from_,
                 self.__children_maxheaderlen, self.__children_maxheaderlen)
 
+    def _write_headers(self, msg):
+        maxlinelen = self.policy.max_line_length
+        for h, v in msg.raw_items():
+            if not isinstance(v, str):
+                # A Header object folds itself, to its own line length.
+                text = v.encode(linesep=self._NL)
+            elif not maxlinelen or _rawbytes_re.search(v):
+                text = v
+            elif v.isascii():
+                text = _fold_ascii(h, v, maxlinelen, self._NL)
+            else:
+                # Text that is not ASCII is encoded, as Python 2 encoded
+                # a unicode value.
+                text = Header(v, header_name=h).encode(
+                    linesep=self._NL, maxlinelen=maxlinelen)
+            # The check of the email package against values that would
+            # start another header, on by default.
+            if (getattr(self.policy, 'verify_generated_headers', True)
+                    and _badnewline_re.search(text)):
+                raise email.errors.HeaderParseError(
+                    'header value contains a line break that does not '
+                    'start a continuation line: %r' % text)
+            self.write('%s: %s%s' % (h, text, self._NL))
+        # A blank line always separates headers from body
+        self.write(self._NL)
+
+    def _handle_text(self, msg):
+        # The base class would recode a body with raw 8-bit bytes into the
+        # transfer encoding of its charset.
+        payload = msg._payload
+        if payload is None:
+            return
+        if not isinstance(payload, str):
+            raise TypeError('string payload expected: %s' % type(payload))
+        if self._mangle_from_:
+            payload = _fromline_re.sub('>From ', payload)
+        self._write_lines(payload)
+
+    _writeBody = _handle_text
+
+    def _write_lines(self, lines):
+        # The base class would turn every line end into its own.
+        self.write(lines)
+
 
 
 class Message(email.message.Message):
+    """A message, flattened as Python 2's Mailman wrote it.
+
+    as_string() mangles From_ lines, as_bytes() does not (as in the email
+    package); str(msg) and bytes(msg) add the envelope header and mangle.
+    Where Python 2 wrote str(msg) out, write bytes(msg); where it wrote
+    msg.as_string(), write msg.as_bytes(mangle_from_=True).  Parse with
+    this module's message_from_*() functions, which use Mailman's policy.
+    """
+
     def __init__(self):
-        # We need a version number so that we can optimize __setstate__()
-        self.__version__ = VERSION
-        email.message.Message.__init__(self)
+        email.message.Message.__init__(self, policy=mailman_policy)
 
     # BAW: For debugging w/ bin/dumpdb.  Apparently pprint uses repr.
     def __repr__(self):
         return self.__str__()
+
+    def __str__(self):
+        # Like as_string(), with the envelope header.
+        return self.as_string(unixfrom=True)
+
+    def __bytes__(self):
+        # The email package's bytes(msg) has no envelope header.
+        return self.__str__().encode('ascii', 'surrogateescape')
 
     def __setstate__(self, d):
         # The base class attributes have changed over time.  Which could
@@ -76,11 +306,6 @@ class Message(email.message.Message):
         # upgrading the email package.  We shouldn't burden email with this,
         # so we handle schema updates here.
         self.__dict__ = d
-        # We know that email 2.4.3 is up-to-date
-        version = d.get('__version__', (0, 0, 0))
-        d['__version__'] = VERSION
-        if version >= VERSION:
-            return
         # Messages grew a _charset attribute between email version 0.97 and 1.1
         if '_charset' not in d:
             self._charset = None
@@ -153,7 +378,7 @@ class Message(email.message.Message):
             # decoded before parsing since the decoded header may contain
             # an unquoted comma or other delimiter in a real name.
             fieldval = ''.join(fieldval.splitlines())
-            addrs = email.utils.getaddresses([fieldval])
+            addrs = _getaddresses([fieldval])
             try:
                 realname, address = addrs[0]
             except IndexError:
@@ -172,7 +397,7 @@ class Message(email.message.Message):
                 # TBD: now what?!
                 address = ''
         if not preserve_case:
-            return address.lower()
+            return Utils.lower_ascii(address)
         return address
 
     def get_senders(self, preserve_case=0, headers=None):
@@ -210,12 +435,12 @@ class Message(email.message.Message):
                     # getaddresses() and multi-line headers
                     fieldvals = [''.join(fv.splitlines())
                                  for fv in fieldvals]
-                    pairs.extend(email.utils.getaddresses(fieldvals))
+                    pairs.extend(_getaddresses(fieldvals))
         authors = []
         for pair in pairs:
             address = pair[1]
             if address is not None and not preserve_case:
-                address = address.lower()
+                address = Utils.lower_ascii(address)
             authors.append(address)
         return authors
 
@@ -223,12 +448,62 @@ class Message(email.message.Message):
         """Some MUA have bugs in RFC2231 filename encoding and cause
         Mailman to stop delivery in Scrubber.py (called from ToDigest.py).
         """
+        missing = object()
         try:
-            filename = email.message.Message.get_filename(self, failobj)
-            return filename
+            filename = self.get_param('filename', missing,
+                                      'content-disposition')
+            if filename is missing:
+                filename = self.get_param('name', missing, 'content-type')
+            if filename is missing:
+                return failobj
+            return _collapse_rfc2231_value(filename).strip()
         except (UnicodeError, LookupError, ValueError):
             return failobj
 
+
+    def get_param(self, param, failobj=None, header='content-type',
+                  unquote=True):
+        """Like email.message.Message.get_param().
+
+        But raw 8-bit bytes in an RFC 2231 value are given as the Latin-1
+        characters the email package uses there for bytes, so that
+        email.utils.collapse_rfc2231_value() decodes them.
+        """
+        return _rfc2231_latin1(email.message.Message.get_param(
+            self, param, failobj, header, unquote))
+
+    def get_params(self, failobj=None, header='content-type', unquote=True):
+        """Like email.message.Message.get_params(), see get_param()."""
+        params = email.message.Message.get_params(self, failobj, header,
+                                                  unquote)
+        if params is failobj:
+            return params
+        return [(k, _rfc2231_latin1(v)) for k, v in params]
+
+    def get_boundary(self, failobj=None):
+        """Like email.message.Message.get_boundary().
+
+        But an RFC 2231 value is collapsed as Python 2 did it (see
+        _collapse_rfc2231_value()); the email package raises an exception
+        for a charset name with raw 8-bit bytes, also when it parses or
+        flattens the message.
+        """
+        missing = object()
+        boundary = self.get_param('boundary', missing)
+        if boundary is missing:
+            return failobj
+        return _collapse_rfc2231_value(boundary).rstrip()
+
+    def get_payload(self, i=None, decode=False):
+        """Like email.message.Message.get_payload().
+
+        But a body with raw 8-bit bytes is returned as it is, with the
+        bytes kept as surrogate escapes, where the email package would
+        decode it in its charset with replacement characters.
+        """
+        if i is None and not decode and isinstance(self._payload, str):
+            return self._payload
+        return email.message.Message.get_payload(self, i, decode)
 
     def as_string(self, unixfrom=False, mangle_from_=True):
         """Return entire formatted message as a string using
@@ -236,12 +511,50 @@ class Message(email.message.Message):
 
         Operates like email.Message.Message.as_string, only
         using Mailman's Message.Generator class. Only the top headers will
-        get folded.
+        get folded.  Raw 8-bit bytes of the original message are kept as
+        surrogate escapes.
         """
         fp = StringIO()
         g = Generator(fp, mangle_from_=mangle_from_)
         g.flatten(self, unixfrom=unixfrom)
         return fp.getvalue()
+
+    def as_bytes(self, unixfrom=False, mangle_from_=False):
+        """Return the bytes of as_string(), not mangled by default."""
+        return self.as_string(unixfrom, mangle_from_).encode(
+            'ascii', 'surrogateescape')
+
+    def as_stored_bytes(self):
+        """Return the message as bytes to be stored and parsed back.
+
+        From_ lines in the body are not mangled, and the envelope header
+        is written when the message has one, so that message_from_bytes()
+        gives back a message with the same envelope header, headers and
+        payload.
+        """
+        return self.as_bytes(unixfrom=self.get_unixfrom() is not None,
+                             mangle_from_=False)
+
+
+
+def message_from_bytes(data):
+    """Parse bytes into a Mailman.Message.Message with Mailman's policy."""
+    return email.message_from_bytes(data, Message, policy=mailman_policy)
+
+
+
+def message_from_binary_file(fp):
+    """Parse the rest of a binary file, keeping its line ends (the email
+    package's function reads it with universal newlines).
+    """
+    return message_from_bytes(fp.read())
+
+
+
+def message_from_string(text):
+    """Parse text, with raw 8-bit bytes as surrogate escapes."""
+    return email.message_from_string(text, Message, policy=mailman_policy)
+
 
 
 
@@ -257,8 +570,18 @@ class UserNotification(Message):
             self.set_payload(text, charset)
         if subject is None:
             subject = '(no subject)'
-        self['Subject'] = Header(subject, charset, header_name='Subject',
-                                 errors='replace')
+        # Replace the characters the charset cannot hold, which Header()
+        # would only find when the message is flattened: its errors
+        # argument does not reach that far.  Raw bytes, kept as surrogate
+        # escapes, are left as they are.
+        codec = (charset or Charset('us-ascii')).output_codec or 'us-ascii'
+        parts = _rawbytes_re.split(subject)
+        parts[::2] = [part.encode(codec, 'replace').decode(codec)
+                      for part in parts[::2]]
+        subject = ''.join(parts)
+        # The line length is Python 2's default, which Python 3 raised.
+        self['Subject'] = Header(subject, charset, maxlinelen=76,
+                                 header_name='Subject', errors='replace')
         self['From'] = sender
         if isinstance(recip, list):
             self['To'] = COMMASPACE.join(recip)
