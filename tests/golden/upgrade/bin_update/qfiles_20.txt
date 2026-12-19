@@ -45,7 +45,7 @@ A post that Mailman 2.0 queued.
     'listname': 'oldlist',
     'received_time': <TIME>,
     'tolist': 1,
-    'version': 3}
+    'version': 4}
 [----- end pickle file -----]
 
 in/<QFILE>.pck
@@ -87,7 +87,7 @@ http://localhost.localdomain/mailman/listinfo/oldlist
     'received_time': <TIME>,
     'recips': ['bob@example.com'],
     'tolist': 1,
-    'version': 3}
+    'version': 4}
 [----- end pickle file -----]
 
 in/<QFILE>.pck
@@ -107,9 +107,10 @@ A non-member post that Mailman 2.0 held and the owner approved.
     'approved': 1,
     'listname': 'oldlist',
     'received_time': <TIME>,
-    'rejection_notice': 'Non-members are not allowed to post messages to this list.',
+    'rejection_notice': 'Non-members are not allowed to post messages to this '
+                        'list.',
     'tolist': 1,
-    'version': 3}
+    'version': 4}
 [----- end pickle file -----]
 
 delivered:

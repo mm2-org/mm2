@@ -40,7 +40,7 @@ HEX_VERSION = ((MAJOR_REV << 24) | (MINOR_REV << 16) | (MICRO_REV << 8) |
 DATA_FILE_VERSION = 113
 
 # qfile/*.db schema version number
-QFILE_SCHEMA_VERSION = 3
+QFILE_SCHEMA_VERSION = 4
 
 # version number for the lists/<listname>/pending.db file schema
 PENDING_FILE_SCHEMA_VERSION = 3

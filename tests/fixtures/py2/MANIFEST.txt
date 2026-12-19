@@ -22,3 +22,26 @@ followed by 34 zeros, which expires in 2100: a classic instance of
 Mailman.UserDesc.UserDesc with address 'rene@example.com', fullname
 'Ren\xe9 M\xfcller' (a byte string in ISO-8859-1), password 'renepw',
 digest 0 and language 'de'.
+
+qfile.pck, qfile.eml, bounce-events.pck: a queue entry and a bounce
+event as Mailman 2.1.39 writes them, made by Python 2.7.18 with its
+email 4.0.3, read by tests/unit/test_storage.py and test_queue.py and
+by tests/e2e/test_delivery_failures.py.  The message is
+
+    email.message_from_string(TEXT, Mailman.Message.Message)
+
+of a post to the list "test" with an envelope header, raw ISO-8859-1
+bytes in the Subject and the body and a From_ line in the body
+(Mailman.Message.Message being a bare subclass of
+email.Message.Message, as far as pickling goes).  qfile.pck is
+cPickle.dump(msg, fp, 1) followed by cPickle.dump(data, fp, 1), data
+being {'listname': 'test', 'tolist': 1, 'version': 3, 'received_time':
+1764072000.5, '_parsemsg': False, 'rejection_notice': 'Gr\xfc\xdfe',
+'realname': u'Gr\xfc\xdfe'}.  qfile.eml is that message as 2.1.39
+flattens it:
+
+    Mailman.Message.Generator(fp, mangle_from_=False).flatten(
+        msg, unixfrom=True)
+
+bounce-events.pck is cPickle.dump(('test', 'a@example.com',
+(2026, 11, 25), msg), fp, 1), one event of BounceRunner.

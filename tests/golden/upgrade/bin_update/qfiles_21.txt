@@ -58,7 +58,7 @@ A post that Mailman 2.1.4 queued for delivery.
     'received_time': 1075000000.25,
     'recips': ['alice@example.com', 'bob@example.com'],
     'tolist': 1,
-    'version': 3}
+    'version': 4}
 [----- end pickle file -----]
 
 virgin/<QFILE>.pck
@@ -84,7 +84,7 @@ Welcome to the Oldlist@localhost.localdomain mailing list!
     'received_time': 1075000100.25,
     'recips': ['bob@example.com'],
     'reduced_list_headers': 1,
-    'version': 3}
+    'version': 4}
 [----- end pickle file -----]
 
 delivered:

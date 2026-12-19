@@ -19,36 +19,42 @@
 
 import binascii
 import codecs
+import email.charset
 import email.errors
+import email.header
 import email.message
 import random
 import re
 from email.utils import unquote
-from Mailman.Logging.Syslog import syslog
 
-from Mailman.SafePickle import WHITELIST, CorruptDataError, Instance, _short
+from Mailman.Logging.Syslog import syslog
+from Mailman.SafePickle import (
+    _POLICY_CLASSES, WHITELIST, CorruptDataError, Instance, _short)
 
 __all__ = ['message_from_raw']
 
 # Messages
 #
-# Pickled message objects (queue entries, held messages, bounce probes)
-# hold the internals of Python 2's email package (2.5, 3.0 or 4), which
-# Python 3's cannot rebuild faithfully (its Header folds differently).
-# So the state is flattened to the text Python 2.7's generator, as
-# Mailman used it, would have written, and that text is parsed.
+# Message objects pickled by Python 2 (queue entries, held messages,
+# bounce probes) hold the internals of its email package (2.5, 3.0 or
+# 4), which Python 3's cannot rebuild faithfully (its Header folds
+# differently).  So the state is flattened to the text Python 2.7's
+# generator, as Mailman used it, would have written, and that text is
+# parsed.  Those pickled by Python 3 hold what Python 3's email package
+# works with, so they are rebuilt from their state, once it is checked.
 
 
 
 def message_from_raw(obj):
     """Return the Mailman.Message.Message for a stored message in the raw
-    form: its text (bytes) or an Instance of a message class.
+    form: its text (bytes) or an Instance of a message class, pickled
+    by Python 2 or by Python 3.
 
     The notification class and its recips and _sender are kept.
     Unknown attributes (a site's handler may have added some) are
     dropped and logged, as Python 2 wrote the text without them.
-    Raises CorruptDataError for anything Python 2 could not have
-    stored or flattened.
+    Raises CorruptDataError for anything that could not have been
+    stored or cannot be flattened.
     """
     if type(obj) is not bytes and not (isinstance(obj, Instance)
                                        and _is_message(obj)):
@@ -56,13 +62,18 @@ def message_from_raw(obj):
     try:
         if type(obj) is bytes:
             return _parse(obj)
-        top = _Py2Message(obj, _MessageContext())
-        msg = _parse(_flatten(top))
-        _unfold(msg, top)
+        if type(obj.state) is dict and 'policy' in obj.state:
+            top = _Py3Message(obj, _MessageContext())
+            msg = top.msg
+        else:
+            top = _Py2Message(obj, _MessageContext())
+            msg = _parse(_flatten(top))
+            _unfold(msg, top)
     except RecursionError as e:
         raise CorruptDataError('message parts nested too deeply for the '
                                'stack') from e
-    if obj.name in ('UserNotification', 'OwnerNotification'):
+    if (obj.module == 'Mailman.Message'
+            and obj.name in ('UserNotification', 'OwnerNotification')):
         from Mailman import Message
         msg.__class__ = getattr(Message, obj.name)
     msg.__dict__.update(top.extra)
@@ -275,14 +286,7 @@ class _Py2Message:
             if not _is_defect(defect):
                 raise CorruptDataError('message defect %s' % _short(defect))
             _state(defect, (), ('line',))
-        self.extra = {}
-        if 'recips' in state:
-            recips = state['recips']
-            if type(recips) not in (list, tuple):
-                raise CorruptDataError('recips %s' % _short(recips))
-            self.extra['recips'] = [_text(r) for r in recips]
-        if '_sender' in state:
-            self.extra['_sender'] = _text(state['_sender'])
+        self.extra = _carried(state)
 
     @staticmethod
     def part(inst, context, depth):
@@ -384,6 +388,144 @@ class _Py2Message:
         except UnicodeEncodeError:
             raise CorruptDataError('Content-Type parameter %s that is not '
                                    'text of bytes' % _short(value)) from None
+
+
+
+def _carried(state):
+    # The attributes of a notification that are kept: recips, _sender.
+    extra = {}
+    if 'recips' in state:
+        recips = state['recips']
+        if type(recips) not in (list, tuple):
+            raise CorruptDataError('recips %s' % _short(recips))
+        extra['recips'] = [_text(r) for r in recips]
+    if '_sender' in state:
+        extra['_sender'] = _text(state['_sender'])
+    return extra
+
+
+_PY3_MESSAGE_ATTRIBUTES = ('_headers', '_payload', 'policy')
+_PY3_MESSAGE_OPTIONAL = ('_unixfrom', 'preamble', 'epilogue', 'defects',
+                         '_default_type', '_charset', 'postamble',
+                         'recips', '_sender')
+
+
+
+class _Py3Message:
+    """A checked message of Python 3's email package, rebuilt as msg.
+
+    Every part becomes a Mailman.Message.Message, as when a message is
+    parsed, with the headers and payload it was stored with, so that it
+    is flattened to the same bytes.  Defects are left out.
+    """
+
+    def __init__(self, inst, context):
+        self.context = context
+        self.msg = self.build(inst, 0)
+        self.extra = _carried(inst.state)
+
+    def build(self, inst, depth):
+        from Mailman import Message
+        if not isinstance(inst, Instance) or not _is_message(inst):
+            raise CorruptDataError('message part %s' % _short(inst))
+        if depth > _MAX_PARTS_DEPTH:
+            raise CorruptDataError('message parts nested deeper than %d '
+                                   'levels' % _MAX_PARTS_DEPTH)
+        # A part shared by two messages would be changed through both.
+        if id(inst) in self.context.seen:
+            raise CorruptDataError('a message part occurs twice')
+        self.context.seen.add(id(inst))
+        state = inst.state
+        known = set(_PY3_MESSAGE_ATTRIBUTES) | set(_PY3_MESSAGE_OPTIONAL)
+        if type(state) is dict:
+            self.context.dropped.extend(k for k in state if k not in known)
+            state = {k: v for k, v in state.items() if k in known}
+        state = _state(Instance(inst.module, inst.name, state),
+                       _PY3_MESSAGE_ATTRIBUTES, _PY3_MESSAGE_OPTIONAL)
+        # Mailman flattens messages of both policies alike; one of
+        # another policy would hold other header objects.
+        policy = state['policy']
+        if not (isinstance(policy, Instance)
+                and (policy.module, policy.name) in _POLICY_CLASSES):
+            raise CorruptDataError('message policy %s' % _short(policy))
+        msg = Message.Message()
+        headers = state['_headers']
+        if type(headers) is not list:
+            raise CorruptDataError('message headers %s' % _short(headers))
+        for item in headers:
+            if type(item) is not tuple or len(item) != 2:
+                raise CorruptDataError('message header %s' % _short(item))
+            name, value = item
+            if isinstance(value, Instance):
+                value = _py3_header(value)
+            else:
+                value = _text(value)
+            msg._headers.append((_text(name), value))
+        payload = state['_payload']
+        if type(payload) is list:
+            if id(payload) in self.context.seen:
+                raise CorruptDataError('a list of message parts occurs '
+                                       'twice')
+            self.context.seen.add(id(payload))
+            payload = [self.build(p, depth + 1) for p in payload]
+        elif isinstance(payload, Instance):
+            payload = self.build(payload, depth + 1)
+        elif payload is not None:
+            payload = _text(payload)
+        msg._payload = payload
+        for attr in ('_unixfrom', 'preamble', 'epilogue'):
+            value = state.get(attr)
+            setattr(msg, attr, None if value is None else _text(value))
+        if '_default_type' in state:
+            msg._default_type = _text(state['_default_type'])
+        if state.get('_charset') is not None:
+            msg._charset = _py3_charset(state['_charset'])
+        return msg
+
+
+
+def _py3_charset(inst):
+    if not (isinstance(inst, Instance)
+            and (inst.module, inst.name) in _CHARSET_CLASSES):
+        raise CorruptDataError('charset %s' % _short(inst))
+    state = _state(inst, ('input_charset',),
+                   ('header_encoding', 'body_encoding', 'output_charset',
+                    'input_codec', 'output_codec'))
+    # The other attributes all follow from the name.
+    try:
+        return email.charset.Charset(_text(state['input_charset']))
+    except (UnicodeError, LookupError, email.errors.MessageError) as e:
+        raise CorruptDataError('charset %s: %s'
+                               % (_short(state['input_charset']), e)) from e
+
+
+
+def _py3_header(inst):
+    # The Header of Python 3's email package for its raw form.
+    if (inst.module, inst.name) not in _HEADER_CLASSES:
+        raise CorruptDataError('header value %s.%s'
+                               % (inst.module, inst.name))
+    state = _state(inst, ('_chunks',), ('_charset', '_continuation_ws',
+                                        '_maxlinelen', '_headerlen'))
+    h = email.header.Header()
+    chunks = state['_chunks']
+    if type(chunks) is not list:
+        raise CorruptDataError('header chunks %s' % _short(chunks))
+    for chunk in chunks:
+        if type(chunk) is not tuple or len(chunk) != 2:
+            raise CorruptDataError('header chunk %s' % _short(chunk))
+        h._chunks.append((_text(chunk[0]), _py3_charset(chunk[1])))
+    if state.get('_charset') is not None:
+        h._charset = _py3_charset(state['_charset'])
+    if '_continuation_ws' in state:
+        h._continuation_ws = _text(state['_continuation_ws'])
+    for attr in ('_maxlinelen', '_headerlen'):
+        if attr in state:
+            value = state[attr]
+            if type(value) is not int or value < 0:
+                raise CorruptDataError('header %s %s' % (attr, _short(value)))
+            setattr(h, attr, value)
+    return h
 
 
 

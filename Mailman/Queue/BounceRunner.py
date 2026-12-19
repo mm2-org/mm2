@@ -20,7 +20,6 @@
 import os
 import re
 import time
-import pickle
 
 from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
@@ -29,6 +28,7 @@ from email.utils import parseaddr
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import LockFile
+from Mailman import Storage
 from Mailman.Errors import NotAMemberError
 from Mailman.Message import UserNotification
 from Mailman.Bouncer import _BounceInfo
@@ -91,8 +91,10 @@ class BounceMixin:
             finally:
                 os.umask(omask)
         for addr in addrs:
-            pickle.dump((listname, addr, today, msg),
-                         self._bounce_events_fp, 1)
+            # Written whole or not at all: half an event would hide the
+            # events after it.
+            self._bounce_events_fp.write(
+                Storage.dumps((listname, addr, today, msg)))
         self._bounce_events_fp.flush()
         os.fsync(self._bounce_events_fp.fileno())
         self._bouncecnt += len(addrs)
@@ -104,14 +106,14 @@ class BounceMixin:
         # records by listname for more efficient processing.
         events = {}
         self._bounce_events_fp.seek(0)
-        while True:
-            try:
-                listname, addr, day, msg = pickle.load(self._bounce_events_fp)
-            except ValueError as e:
-                syslog('bounce', 'Error reading bounce events: %s', e)
-            except EOFError:
-                break
-            events.setdefault(listname, []).append((addr, day, msg))
+        try:
+            for listname, addr, day, msg in Storage.load_bounce_events(
+                    self._bounce_events_fp):
+                events.setdefault(listname, []).append((addr, day, msg))
+        except Storage.CorruptDataError as e:
+            # The events after one that cannot be read are lost with it:
+            # the file cannot be read beyond it.
+            syslog('bounce', 'Error reading bounce events: %s', e)
         # Now register all events sorted by list
         for listname in events.keys():
             mlist = self._open_list(listname)
