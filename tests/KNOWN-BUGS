@@ -519,17 +519,24 @@ the same way in every case (the key is the lower-case address), so this is
 cosmetic.  Pinned in `test_address_case_handling`; asserted by the
 `expectedFailure` test `CloneDomainCaseTest.test_clone_member_domain_case_is_folded`.
 
-## list_lists crashes on a description stored as text
+## list_lists crashes on a description that the locale cannot hold
 
 Found by: `tests/e2e/test_bin_members.py`
-`OwnersAdminsListsTest.test_list_lists_unicode_description_crashes`.
+`OwnersAdminsListsTest.test_list_lists_description_outside_the_locale_crashes`.
 
-A description that is a `unicode` object with characters outside ASCII (as
-`config_list -i` stores a unicode literal; the web interface stores bytes) ends
-`bin/list_lists` in a `UnicodeEncodeError` traceback with exit code 1, after
-`N matching mailing lists found:` and before any list is printed.  `-b` is not
-affected.  Expected: the listing is printed.  Asserted by the `expectedFailure`
-test `OwnersAdminsListsTest.test_list_lists_unicode_description_is_listed`.
+`bin/list_lists` prints each list's description as text to standard
+output, which Python encodes in the charset of the locale.  A
+description with characters that charset does not have (a Russian list
+under an ISO-8859-1 locale such as `de_DE`), or with surrogate escapes
+for bytes that did not decode in the list's charset (a Russian list
+whose description is still KOI8-R bytes, under a UTF-8 locale), ends the
+listing in a `UnicodeEncodeError` traceback with exit code 1, after the
+lists before it.  2.1.39 printed the stored bytes as they were.  `-b`
+is not affected.  Expected: the listing is printed.  Asserted by the
+`expectedFailure` test
+`OwnersAdminsListsTest.test_list_lists_description_outside_the_locale_is_listed`.
+The tests set the output charset to ISO-8859-1 with `PYTHONIOENCODING`,
+so that they do not depend on the locales installed.
 
 ## export.py fails on non-ASCII values
 
@@ -1150,27 +1157,3 @@ volume.  Expected: the quarter as `(month - 1) // 3`, and a new volume
 when the year has grown.  Asserted by the `expectedFailure` tests
 `DigestVolumeTest.test_quarterly_follows_the_quarters` and
 `test_weekly_across_the_new_year`.
-
-## Scrubber picks the extension of a nameless attachment by dict order
-
-Found by: running the suite with `PYTHONHASHSEED` set;
-`tests/unit/test_scrubber_decorate.py`
-`ScrubberExtensionOrderTest.test_extension_follows_the_string_hashes`.
-
-When an attachment's file name gives no usable extension,
-`guess_extension()` in `Handlers/Scrubber.py` stores it under the first
-extension `mimetypes.guess_all_extensions()` lists for its type.  On
-Python 2 mimetypes keeps its tables in dicts, so that first extension
-follows the string hashes: with different `PYTHONHASHSEED` values a
-`text/html` part is stored as `attachment.htm` or `attachment.html`,
-and an embedded message as `.eml`, `.mht`, `.mhtml` or `.nws`.
-Without hash randomization (the default on Python 2) the choice is
-stable for one interpreter and system, but it differs between
-interpreter builds, between systems (mimetypes also reads the system's
-`mime.types` files) and, after the port, from Python 3, which keeps
-insertion order.  The URLs of archived attachments change with it.
-Expected: the same extension whatever the hashes, for instance the one
-`mimetypes.guess_extension()` prefers on Python 3.  Asserted by the
-`expectedFailure` test
-`ScrubberExtensionOrderTest.test_extension_is_the_same_whatever_the_hashes`.
-Related: "Scrubber never prefers .bin and .txt".

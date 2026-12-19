@@ -1,3 +1,15 @@
 LockFile.py: Mailman/LockFile.py of Mailman 2.1.39, byte for byte, which
 /usr/bin/python2 runs in the lock compatibility tests of
 tests/unit/test_lockfile.py (Python2CompatibilityTest).
+
+config-surrogates.pck: config.pck of a Russian list "surr" written by
+MailList.Save() of Mailman 2.1.39 under Python 2.7.18 (narrow build,
+cPickle protocol 1), read by tests/unit/test_storage.py and
+test_maillist.py.  The list was
+made by Create(), then given the values that 2.1.39's web interface
+stores through Utils.canonstr(): subject_prefix canonstr('[x &#56832;] ')
+(u'[x \ude00] ', a lone surrogate), the member names
+canonstr('Emoji &#55357; Fan') (u'Emoji \ud83d Fan') and
+canonstr('Bad \xed\xb3\xa4 utf8', 'ru') (u'Bad \udce4 utf8'), a name as
+bin/add_members stores it (the UTF-8 bytes of 'Ольга') and a member
+password typed as ISO-8859-1 bytes ('p\xe4sswort').

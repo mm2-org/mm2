@@ -17,7 +17,6 @@ from mmtest.compat import text_type
 from unit.base import UnitTestCase
 
 JOERG_UTF8 = b'J\xc3\xb6rg'
-JOERG_LATIN1 = b'J\xf6rg'
 JOERG_TEXT = u'J\xf6rg'
 
 
@@ -146,9 +145,11 @@ class RealNameTest(MembershipTestCase):
     """Real names are stored as passed in and come back the same."""
 
     def test_every_kind_of_name_round_trips_through_save_and_load(self):
-        names = {'text@example.com': JOERG_TEXT,
-                 'utf8@example.com': JOERG_UTF8,
-                 'latin1@example.com': JOERG_LATIN1}
+        names = {'ascii@example.com': u'Joerg',
+                 'latin1@example.com': JOERG_TEXT,
+                 'cyrillic@example.com':
+                     u'\u0421\u0435\u0440\u0433\u0435\u0439',
+                 'cjk@example.com': u'\u5c71\u7530'}
         for addr in sorted(names):
             self.mlist.addNewMember(addr, realname=names[addr])
         mlist = self.reload()
@@ -203,10 +204,10 @@ class RealNameTest(MembershipTestCase):
         other.Save()
         other.Unlock()
         self.mlist.addNewMember('a@example.com', realname='old')
-        self.mlist.ChangeMemberName('a@example.com', JOERG_UTF8, True)
+        self.mlist.ChangeMemberName('a@example.com', JOERG_TEXT, True)
         again = self.MailList.MailList('other')
         self._lists.append(again)
-        self.assertEqual(again.getMemberName('a@example.com'), JOERG_UTF8)
+        self.assertEqual(again.getMemberName('a@example.com'), JOERG_TEXT)
 
 
 

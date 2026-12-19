@@ -71,10 +71,9 @@ class ScrubberTestCase(MessageTestCase):
     def first_guess(self, name, ctype):
         """name with its extension replaced by the one Scrubber picks for
         ctype when the part has no file name: the first that mimetypes
-        knows for the type.  Which one that is follows the order of a
-        dict (.htm or .html, .eml or .nws, ...), so the tests compare with
-        the rule instead of a fixed extension.  See KNOWN-BUGS: "Scrubber
-        picks the extension of a nameless attachment by dict order"."""
+        knows for the type.  Which one that is depends on mimetypes'
+        tables (.htm or .html, .eml or .nws, ...), so the tests compare
+        with the rule instead of a fixed extension."""
         import mimetypes
         return os.path.splitext(name)[0] + mimetypes.guess_all_extensions(
             ctype, strict=False)[0]
@@ -499,16 +498,9 @@ class ScrubberExtensionOrderTest(ScrubberTestCase):
             found.add(out.decode('ascii').strip())
         return found
 
-    def test_extension_follows_the_string_hashes(self):
-        # On Python 2 mimetypes' tables are dicts, so the first extension
-        # for a type follows the hash seed.  See KNOWN-BUGS: "Scrubber
-        # picks the extension of a nameless attachment by dict order".
-        self.assertGreater(len(self.guesses()), 1)
-
-    @unittest.expectedFailure
     def test_extension_is_the_same_whatever_the_hashes(self):
-        # See KNOWN-BUGS: "Scrubber picks the extension of a nameless
-        # attachment by dict order".
+        # On Python 2 mimetypes kept its tables in dicts, so the first
+        # extension for a type followed the hash seed.
         self.assertEqual(len(self.guesses()), 1)
 
 

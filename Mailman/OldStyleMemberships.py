@@ -60,7 +60,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
         return list(self.__mlist.digest_members.keys())
 
     def __get_cp_member(self, member):
-        lcmember = member.lower()
+        lcmember = Utils.lower_ascii(member)
         missing = []
         val = self.__mlist.members.get(lcmember, missing)
         if val is not missing:
@@ -86,7 +86,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
         cpaddr, where = self.__get_cp_member(member)
         if cpaddr is None:
             raise Errors.NotAMemberError(member)
-        return member.lower()
+        return Utils.lower_ascii(member)
 
     def getMemberCPAddress(self, member):
         cpaddr, where = self.__get_cp_member(member)
@@ -98,7 +98,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
         return [self.__get_cp_member(member)[0] for member in members]
 
     def getMemberPassword(self, member):
-        secret = self.__mlist.passwords.get(member.lower())
+        secret = self.__mlist.passwords.get(Utils.lower_ascii(member))
         if secret is None:
             raise Errors.NotAMemberError(member)
         return secret
@@ -115,7 +115,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
 
     def getMemberLanguage(self, member):
         lang = self.__mlist.language.get(
-            member.lower(), self.__mlist.preferred_language)
+            Utils.lower_ascii(member), self.__mlist.preferred_language)
         if lang in self.__mlist.GetAvailableLanguages():
             return lang
         return self.__mlist.preferred_language
@@ -125,21 +125,23 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
         if flag == mm_cfg.Digests:
             cpaddr, where = self.__get_cp_member(member)
             return where == ISDIGEST
-        option = self.__mlist.user_options.get(member.lower(), 0)
+        option = self.__mlist.user_options.get(Utils.lower_ascii(member),
+                                               0)
         return not not (option & flag)
 
     def getMemberName(self, member):
         self.__assertIsMember(member)
-        return self.__mlist.usernames.get(member.lower())
+        return self.__mlist.usernames.get(Utils.lower_ascii(member))
 
     def getMemberTopics(self, member):
         self.__assertIsMember(member)
-        return self.__mlist.topics_userinterest.get(member.lower(), [])
+        return self.__mlist.topics_userinterest.get(
+            Utils.lower_ascii(member), [])
 
     def getDeliveryStatus(self, member):
         self.__assertIsMember(member)
         return self.__mlist.delivery_status.get(
-            member.lower(),
+            Utils.lower_ascii(member),
             # Values are tuples, so the default should also be a tuple.  The
             # second item will be ignored.
             (MemberAdaptor.ENABLED, 0))[0]
@@ -147,7 +149,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
     def getDeliveryStatusChangeTime(self, member):
         self.__assertIsMember(member)
         return self.__mlist.delivery_status.get(
-            member.lower(),
+            Utils.lower_ascii(member),
             # Values are tuples, so the default should also be a tuple.  The
             # second item will be ignored.
             (MemberAdaptor.ENABLED, 0))[1]
@@ -160,11 +162,12 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
                 if self.getDeliveryStatus(member) in status]
 
     def getBouncingMembers(self):
-        return [member.lower() for member in self.__mlist.bounce_info.keys()]
+        return [Utils.lower_ascii(member)
+                for member in self.__mlist.bounce_info.keys()]
 
     def getBounceInfo(self, member):
         self.__assertIsMember(member)
-        return self.__mlist.bounce_info.get(member.lower())
+        return self.__mlist.bounce_info.get(Utils.lower_ascii(member))
 
     #
     # Write interface
@@ -198,11 +201,11 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
         # members (or digest_members) dict is the case preserved address.
         # Otherwise the value is 0.  Note that the case of the domain part is
         # of course ignored.
-        if Utils.LCDomain(member) == member.lower():
+        if Utils.LCDomain(member) == Utils.lower_ascii(member):
             value = 0
         else:
             value = member
-        member = member.lower()
+        member = Utils.lower_ascii(member)
         if digest:
             self.__mlist.digest_members[member] = value
         else:
@@ -222,7 +225,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
         # Delete the appropriate entries from the various MailList attributes.
         # Remember that not all of them will have an entry (only those with
         # values different than the default).
-        memberkey = member.lower()
+        memberkey = Utils.lower_ascii(member)
         for attr in ('passwords', 'user_options', 'members', 'digest_members',
                      'language',  'topics_userinterest',     'usernames',
                      'bounce_info', 'delivery_status',
@@ -237,15 +240,15 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
         # address is not already a member is done by addNewMember() below.
         self.__assertIsMember(member)
         # Get the old values
-        memberkey = member.lower()
+        memberkey = Utils.lower_ascii(member)
         fullname = self.getMemberName(memberkey)
         flags = self.__mlist.user_options.get(memberkey, 0)
         digestsp = self.getMemberOption(memberkey, mm_cfg.Digests)
         password = self.__mlist.passwords.get(memberkey,
                                               Utils.MakeRandomPassword())
         lang = self.getMemberLanguage(memberkey)
-        delivery = self.__mlist.delivery_status.get(member.lower(),
-                                              (MemberAdaptor.ENABLED,0))
+        delivery = self.__mlist.delivery_status.get(
+            Utils.lower_ascii(member), (MemberAdaptor.ENABLED,0))
         # First, possibly delete the old member
         if not nodelete:
             self.removeMember(memberkey)
@@ -254,27 +257,28 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
                           password=password, language=lang)
         # Set the entire options bitfield
         if flags:
-            self.__mlist.user_options[newaddress.lower()] = flags
+            self.__mlist.user_options[Utils.lower_ascii(newaddress)] = flags
         # If this is a straightforward address change, i.e. nodelete = 0,
         # preserve the delivery status and time if BYUSER or BYADMIN
         if delivery[0] in (MemberAdaptor.BYUSER, MemberAdaptor.BYADMIN)\
           and not nodelete:
-            self.__mlist.delivery_status[newaddress.lower()] = delivery
+            self.__mlist.delivery_status[Utils.lower_ascii(newaddress)] = \
+                delivery
 
     def setMemberPassword(self, memberkey, password):
         assert self.__mlist.Locked()
         self.__assertIsMember(memberkey)
-        self.__mlist.passwords[memberkey.lower()] = password
+        self.__mlist.passwords[Utils.lower_ascii(memberkey)] = password
 
     def setMemberLanguage(self, memberkey, language):
         assert self.__mlist.Locked()
         self.__assertIsMember(memberkey)
-        self.__mlist.language[memberkey.lower()] = language
+        self.__mlist.language[Utils.lower_ascii(memberkey)] = language
 
     def setMemberOption(self, member, flag, value):
         assert self.__mlist.Locked()
         self.__assertIsMember(member)
-        memberkey = member.lower()
+        memberkey = Utils.lower_ascii(member)
         # There's one extra gotcha we have to deal with.  If the user is
         # toggling the Digests flag, then we need to move their entry from
         # mlist.members to mlist.digest_members or vice versa.  Blarg.  Do
@@ -332,12 +336,12 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
     def setMemberName(self, member, realname):
         assert self.__mlist.Locked()
         self.__assertIsMember(member)
-        self.__mlist.usernames[member.lower()] = realname
+        self.__mlist.usernames[Utils.lower_ascii(member)] = realname
 
     def setMemberTopics(self, member, topics):
         assert self.__mlist.Locked()
         self.__assertIsMember(member)
-        memberkey = member.lower()
+        memberkey = Utils.lower_ascii(member)
         if topics:
             self.__mlist.topics_userinterest[memberkey] = topics
         # if topics is empty, then delete the entry in this dictionary
@@ -350,7 +354,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
                           MemberAdaptor.BYBOUNCE)
         assert self.__mlist.Locked()
         self.__assertIsMember(member)
-        member = member.lower()
+        member = Utils.lower_ascii(member)
         if status == MemberAdaptor.ENABLED:
             # Enable by resetting their bounce info.
             self.setBounceInfo(member, None)
@@ -360,7 +364,7 @@ class OldStyleMemberships(MemberAdaptor.MemberAdaptor):
     def setBounceInfo(self, member, info):
         assert self.__mlist.Locked()
         self.__assertIsMember(member)
-        member = member.lower()
+        member = Utils.lower_ascii(member)
         if info is None:
             if member in self.__mlist.bounce_info:
                 del self.__mlist.bounce_info[member]

@@ -9,11 +9,14 @@ Message.send() puts them; the log files are read from var/logs."""
 from __future__ import print_function
 
 import email
+import errno
 import glob
 import io
 import marshal
 import os
 import pickle
+import shutil
+import socket
 import unittest
 
 from mmtest import env
@@ -188,12 +191,14 @@ class LoadTest(MailListTestCase):
     def test_old_config_db_last_is_used_and_copied(self):
         # A list of before 2.1a3 kept a marshal in config.db; with only
         # config.db.last readable, that is loaded and copied to config.db.
+        from Mailman import Storage
         with open(self.path('config.pck'), 'rb') as fp:
-            state = pickle.load(fp)
+            state = Storage.load_config(fp)
         os.remove(self.path('config.pck'))
         os.remove(self.path('config.pck.last'))
         with open(self.path('config.db.last'), 'wb') as fp:
-            marshal.dump(state, fp)
+            # Version 2 is the newest format that Python 2 reads too.
+            marshal.dump(state, fp, 2)
         # Opened locked: the lock is already held when the copy is made.
         mlist = self.MailList.MailList('u')
         self._lists.append(mlist)
@@ -216,24 +221,173 @@ class LoadTest(MailListTestCase):
 
 
 
+def public(mlist):
+    """The attributes of a list that Save() stores, each _BounceInfo as
+    its attributes (the class has no __eq__)."""
+    def plain(value):
+        if type(value).__name__ == '_BounceInfo':
+            return ('_BounceInfo', plain(vars(value)))
+        if type(value) in (list, tuple):
+            return type(value)(plain(x) for x in value)
+        if type(value) is dict:
+            return {k: plain(v) for k, v in value.items()}
+        return value
+    return {k: plain(v) for k, v in vars(mlist).items()
+            if not k.startswith('_') and not callable(v)}
+
+
+
+class LegacyListTest(MailListTestCase):
+    """A list that Mailman 2.1.39 saved under Python 2: a Russian list
+    with 8-bit bytes in a password and lone surrogates in names
+    (config-surrogates.pck, tests/fixtures/py2/MANIFEST.txt)."""
+
+    def setUp(self):
+        MailListTestCase.setUp(self)
+        from Mailman import Storage
+        self.Storage = Storage
+        self.install(os.path.join(env.SRC, 'tests', 'fixtures', 'py2',
+                                  'config-surrogates.pck'))
+
+    def install(self, source=None, data=None, name='surr'):
+        listdir = os.path.join(self.mm_cfg.LIST_DATA_DIR, name)
+        os.mkdir(listdir)
+        self.config = os.path.join(listdir, 'config.pck')
+        if source:
+            shutil.copy(source, self.config)
+        else:
+            with open(self.config, 'wb') as fp:
+                fp.write(data)
+        # Not written this very second: MailList compares the time of the
+        # file with that of its last load, in whole seconds.
+        os.utime(self.config, (1700000000, 1700000000))
+        with open(self.config, 'rb') as fp:
+            self.legacy = fp.read()
+
+    def read(self, name='config.pck'):
+        with open(os.path.join(os.path.dirname(self.config), name),
+                  'rb') as fp:
+            return fp.read()
+
+    def load_unlocked(self):
+        # As Load() reads the file, without the upgrade of CheckVersion().
+        mlist = self.MailList.MailList()
+        mlist.InitTempVars('surr')
+        mlist.Load(check_version=False)
+        return mlist
+
+    def test_loading_converts_in_memory_and_writes_nothing(self):
+        first = self.load_unlocked()
+        second = self.load_unlocked()
+        self.assertEqual(public(first), public(second))
+        self.assertEqual(first.data_version, 112)
+        self.assertEqual(first.usernames['bytes@example.com'],
+                         u'\u041e\u043b\u044c\u0433\u0430')
+        self.assertEqual(first.passwords['bytes@example.com'],
+                         u'p\udce4sswort')
+        self.assertEqual(self.read(), self.legacy)
+        self.assertEqual(os.listdir(os.path.dirname(self.config)),
+                         ['config.pck'])
+
+    def check_upgraded(self):
+        self.assertEqual(self.read()[:2], b'\x80\x04')
+        with open(self.config, 'rb') as fp:
+            stored = self.Storage.load_pickle(fp)
+        self.assertEqual(stored['data_version'], 113)
+        self.assertEqual(stored['passwords']['bytes@example.com'],
+                         u'p\udce4sswort')
+        self.assertEqual(self.read('config.pck.last'), self.legacy)
+
+    def test_opening_locked_saves_the_new_format(self):
+        mlist = self.MailList.MailList('surr')
+        self._lists.append(mlist)
+        self.assertEqual(mlist.data_version, 113)
+        self.check_upgraded()
+
+    def test_opening_unlocked_upgrades_under_the_lock(self):
+        # CheckVersion() takes the lock for the upgrade, as for every
+        # change of data_version.
+        mlist = self.MailList.MailList('surr', lock=0)
+        self.assertFalse(mlist.Locked())
+        self.assertEqual(mlist.data_version, 113)
+        self.check_upgraded()
+
+    def test_load_change_save_keeps_the_values(self):
+        mlist = self.MailList.MailList('surr')
+        self._lists.append(mlist)
+        before = public(mlist)
+        self.assertEqual(mlist.getMemberName('emoji@example.com'),
+                         u'Emoji \ud83d Fan')
+        self.assertEqual(mlist.getMemberName('cesu@example.com'),
+                         u'Bad \udce4 utf8')
+        self.assertEqual(mlist.subject_prefix, u'[x \ude00] ')
+        mlist.description = u'Changed'
+        mlist.Save()
+        mlist.Unlock()
+        again = self.MailList.MailList('surr', lock=0)
+        before['description'] = u'Changed'
+        self.assertEqual(public(again), before)
+
+    def test_an_8bit_password_is_compared_as_its_bytes(self):
+        mlist = self.MailList.MailList('surr', lock=0)
+        stored = b'p\xe4sswort'.decode('ascii', 'surrogateescape')
+        self.assertEqual(mlist.getMemberPassword('bytes@example.com'), stored)
+        self.assertEqual(
+            mlist.authenticateMember('bytes@example.com', stored), stored)
+        self.assertEqual(
+            mlist.authenticateMember('bytes@example.com', u'p\xe4sswort'), 0)
+
+    def variant(self, name, **attrs):
+        """Install the list of self.mlist as Python 2 would have stored
+        it with attrs (pickle protocol 3 writes bytes as the reader gives
+        a Python 2 str)."""
+        with open(os.path.join(self.mlist.fullpath(), 'config.pck'),
+                  'rb') as fp:
+            state = self.Storage.load_config(fp)
+        state['data_version'] = 112
+        state.update(attrs)
+        self.install(data=pickle.dumps(state, 3), name=name)
+
+    def test_text_that_is_not_in_the_charset_of_the_list(self):
+        # ISO-8859-1 bytes in a Japanese (EUC-JP) list.
+        self.variant('ja', preferred_language=b'ja', description=b'caf\xe9')
+        mlist = self.MailList.MailList('ja')
+        self._lists.append(mlist)
+        self.assertEqual(mlist.description, u'caf\udce9')
+        before = public(mlist)
+        mlist.Save()
+        mlist.Unlock()
+        again = self.MailList.MailList('ja', lock=0)
+        self.assertEqual(public(again), before)
+
+    def test_keys_that_read_as_the_same_text(self):
+        self.variant('twice', members={b'a@example.com': 0,
+                                       u'a@example.com': u'A@example.com'})
+        mlist = self.MailList.MailList('twice', lock=0)
+        self.assertEqual(mlist.members, {'a@example.com': 0})
+        self.assertIn(u"list attribute members: two keys read as "
+                      u"'a@example.com', the first is kept",
+                      self.log('error'))
+
+
+
+class SiteThing(object):
+    """What the code of a site might keep in a list attribute."""
+
+
+
 class SaveTest(MailListTestCase):
     def test_failed_write_keeps_the_old_state(self):
-        import pickle
+        from Mailman import Storage
 
-        class FailingPickle(object):
-            PicklingError = pickle.PicklingError
-            UnpicklingError = pickle.UnpicklingError
-            load = staticmethod(pickle.load)
-
-            @staticmethod
-            def dump(*args):
-                raise IOError(28, 'No space left on device')
+        def failing_dump(*args):
+            raise IOError(28, 'No space left on device')
 
         self.mlist.Save()
         with open(os.path.join(self.mlist.fullpath(), 'config.pck'),
                   'rb') as fp:
             before = fp.read()
-        self.patch(self.MailList, 'pickle', FailingPickle)
+        self.patch(Storage, 'dump', failing_dump)
         self.mlist.addNewMember('a@example.com', password='pw')
         self.assertRaises(IOError, self.mlist.Save)
         self.assertIn(u'Failed config.pck write, retaining old state.\n'
@@ -245,6 +399,55 @@ class SaveTest(MailListTestCase):
         with open(os.path.join(self.mlist.fullpath(), 'config.pck'),
                   'rb') as fp:
             self.assertEqual(fp.read(), before)
+
+    def test_full_disk_leaves_no_temporary_file(self):
+        # The write fails when the buffer is flushed, and again when
+        # the file is closed.
+        path = os.path.join(self.mlist.fullpath(), 'config.pck')
+        self.mlist.Save()
+        with open(path, 'rb') as fp:
+            before = fp.read()
+        os.symlink('/dev/full', '%s.tmp.%s.%d' % (path, socket.gethostname(),
+                                                  os.getpid()))
+        self.mlist.addNewMember('a@example.com', password='pw')
+        with self.assertRaises(IOError) as cm:
+            self.mlist.Save()
+        self.assertEqual(cm.exception.errno, errno.ENOSPC)
+        self.assertIn(u'Failed config.pck write, retaining old state.\n'
+                      u'[Errno 28] No space left on device',
+                      self.log('error'))
+        self.assertEqual(glob.glob(path + '.tmp*'), [])
+        with open(path, 'rb') as fp:
+            self.assertEqual(fp.read(), before)
+
+    def test_value_that_cannot_be_pickled_leaves_no_temporary_file(self):
+        self.mlist.Save()
+        self.mlist.site_hook = lambda: None
+        self.assertRaises(TypeError, self.mlist.Save)
+        self.assertEqual(glob.glob(os.path.join(self.mlist.fullpath(),
+                                                'config.pck.tmp*')), [])
+        del self.mlist.site_hook
+        self.mlist.Save()
+
+    def test_value_the_reader_refuses_is_not_written(self):
+        # What Storage could not load again must never replace config.pck.
+        path = os.path.join(self.mlist.fullpath(), 'config.pck')
+        self.mlist.Save()
+        with open(path, 'rb') as fp:
+            before = fp.read()
+        for value in (SiteThing(), [bytearray(b'x')], {'k': SiteThing}):
+            self.mlist.site_value = value
+            self.assertRaises(TypeError, self.mlist.Save)
+            self.assertEqual(glob.glob(path + '.tmp*'), [])
+            with open(path, 'rb') as fp:
+                self.assertEqual(fp.read(), before)
+        self.assertEqual(self.MailList.MailList('u', lock=0).real_name,
+                         self.mlist.real_name)
+        # A set is written and read back.
+        self.mlist.site_value = {'a', 'b'}
+        self.mlist.Save()
+        self.assertEqual(self.MailList.MailList('u', lock=0).site_value,
+                         {'a', 'b'})
 
     def test_sync_after_write(self):
         self.patch(self.mm_cfg, 'SYNC_AFTER_WRITE', True)
