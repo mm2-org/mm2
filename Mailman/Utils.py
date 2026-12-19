@@ -29,7 +29,7 @@ from __future__ import nested_scopes
 import os
 import sys
 import re
-import cgi
+import html
 import time
 import errno
 import base64
@@ -38,7 +38,7 @@ import hashlib
 import urllib.error
 import urllib.parse
 import urllib.request
-import htmlentitydefs
+import html.entities
 import email.header
 import email.iterators
 from email.errors import HeaderParseError
@@ -512,6 +512,10 @@ def check_global_password(response, siteadmin=True):
 
 
 
+def _escape(s):
+    # cgi.escape(s, quote=True): not the single quote
+    return html.escape(s, quote=False).replace('"', '&quot;')
+
 _ampre = re.compile('&amp;((?:#[0-9]+|[a-z]+);)', re.IGNORECASE)
 def websafe(s, doubleescape=False):
     # If a user submits a form or URL with post data or query fragments
@@ -529,10 +533,10 @@ def websafe(s, doubleescape=False):
             for k in mm_cfg.BROKEN_BROWSER_REPLACEMENTS:
                 s = s.replace(k, mm_cfg.BROKEN_BROWSER_REPLACEMENTS[k])
     if doubleescape:
-        return cgi.escape(s, quote=True)
+        return _escape(s)
     else:
         # Don't double escape html entities
-        return _ampre.sub(r'&\1', cgi.escape(s, quote=True))
+        return _ampre.sub(r'&\1', _escape(s))
 
 
 def nntpsplit(s):
@@ -909,6 +913,11 @@ def percent_identifiers(s):
 
 
 
+# The named entities as htmlentitydefs.entitydefs had them: the character for
+# those in Latin-1, a numeric reference for the others.
+_entitydefs = dict((name, chr(cp) if cp <= 0xff else '&#%d;' % cp)
+                   for name, cp in html.entities.name2codepoint.items())
+
 # Utilities to canonicalize a string, which means un-HTML-ifying the string to
 # produce a Unicode string or an 8-bit string if all the characters are ASCII.
 def canonstr(s, lang=None):
@@ -944,7 +953,7 @@ def canonstr(s, lang=None):
                 # Non-convertable, stick with what we got
                 newparts.append(tounicode('&'+ref+';'))
         else:
-            c = htmlentitydefs.entitydefs.get(ref, '?')
+            c = _entitydefs.get(ref, '?')
             if c.startswith('#') and c.endswith(';'):
                 appchr(int(ref[1:-1]))
             else:
