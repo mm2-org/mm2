@@ -52,6 +52,16 @@ _ = i18n._
 
 
 
+def _text_part(text, charset):
+    # MIMEText(text, _charset=charset), with the characters charset cannot
+    # hold as '?' and raw bytes as they were (see Utils.encode_text()).
+    part = MIMEText('', _charset=charset)
+    del part['Content-Transfer-Encoding']
+    Utils.set_text_payload(part, text, charset)
+    return part
+
+
+
 class _BounceInfo:
     def __init__(self, member, score, date, noticesleft):
         self.member = member
@@ -252,9 +262,16 @@ class Bouncer:
         # a MultipartConversionError.
         umsg.set_type('multipart/mixed')
         umsg.attach(
-            MIMEText(text, _charset=Utils.GetCharSet(self.preferred_language)))
+            _text_part(text, Utils.GetCharSet(self.preferred_language)))
         if isinstance(msg, str):
-            umsg.attach(MIMEText(msg))
+            # A translated text instead of a message (cron/disabled):
+            # Python 2 attached the bytes of the catalog, labelled us-ascii.
+            translation = i18n.get_translation()
+            charset = translation and translation.charset()
+            if charset:
+                msg = Utils.encode_text(msg, charset).decode(
+                    'ascii', 'surrogateescape')
+            umsg.attach(_text_part(msg, 'us-ascii'))
         else:
             umsg.attach(MIMEMessage(msg))
         umsg.send(self)
@@ -346,8 +363,8 @@ class Bouncer:
         # BAW: Be sure you set the type before trying to attach, or you'll get
         # a MultipartConversionError.
         bmsg.set_type('multipart/mixed')
-        txt = MIMEText(notice,
-                       _charset=Utils.GetCharSet(self.preferred_language))
+        txt = _text_part(notice,
+                         Utils.GetCharSet(self.preferred_language))
         bmsg.attach(txt)
         bmsg.attach(MIMEMessage(msg))
         bmsg.send(self)
