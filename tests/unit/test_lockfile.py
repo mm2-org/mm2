@@ -18,6 +18,7 @@ from __future__ import print_function
 import errno
 import os
 import re
+import select
 import socket
 import stat
 import subprocess
@@ -231,6 +232,22 @@ class LockUnlockTest(LockFileTestCase):
                                             self.claim_name(a))])
         a.unlock()
 
+    def test_lock_in_a_directory_with_a_utf_8_name(self):
+        # The claim holds the bytes of its file name.
+        self.dir = os.path.join(self.dir, u'caf\xe9')
+        os.mkdir(self.dir)
+        self.path = os.path.join(self.dir, 'mylock')
+        lf = self.make()
+        lf.lock()
+        name = self.claim_name(lf)
+        with open(self.path, 'rb') as fp:
+            data = fp.read()
+        self.assertEqual(data, os.fsencode(name))
+        self.assertIn(b'/caf\xc3\xa9/mylock.', data)
+        self.assertTrue(lf.locked())
+        lf.unlock()
+        self.assertEqual(self.files(), [])
+
     def test_unlock_tolerates_a_missing_claim(self):
         lf = self.make()
         lf.lock()
@@ -255,6 +272,25 @@ class LockUnlockTest(LockFileTestCase):
         lf.lock()
         del lf
         self.assertEqual(self.files(), [])
+
+    def test_del_at_interpreter_exit(self):
+        # At interpreter exit __del__ can run when the built-ins are
+        # gone, and reading the lock file raises NameError for open().
+        # That is not reported; at any other time it is.
+        from unittest import mock
+        lf = self.make()
+        lf.lock()
+
+        def gone(*args, **kw):
+            raise NameError("name 'open' is not defined")
+        self.mod.open = gone
+        try:
+            self.assertRaises(NameError, lf.__del__)
+            with mock.patch('sys.is_finalizing', return_value=True):
+                lf.__del__()
+        finally:
+            del self.mod.open
+        lf.unlock()
 
     def test_disowned_lock_survives_garbage_collection(self):
         lf = self.mod.LockFile(self.path)
@@ -417,6 +453,19 @@ class ContentionTest(LockFileTestCase):
         self.assertEqual(self.files(), [])
 
 
+    def test_foreign_lock_file_that_is_not_ascii(self):
+        # Its contents are read without error, and it is broken like any
+        # other.
+        with open(self.path, 'wb') as fp:
+            fp.write(b'junk \xff\xe9')
+        lf = self.make()
+        self.clock.offset += 20
+        lf.lock(timeout=100)
+        self.assertTrue(lf.locked())
+        lf.unlock()
+        self.assertEqual(self.files(), [])
+
+
 
 class LinkErrorTest(LockFileTestCase):
     def setUp(self):
@@ -514,6 +563,16 @@ class LoggingTest(LockFileTestCase):
         text = self.log_text()
         self.assertIn('test_log_of_lock_and_unlock\n', text)
         self.assertIn('in __writelog\n', text)
+
+    def test_every_line_of_the_stack_is_stamped(self):
+        lf = self.make(withlogging=True)
+        lf.lock()
+        lf.unlock()
+        lines = self.log_text().splitlines()
+        self.assertTrue(len(lines) > 6, lines)
+        for line in lines:
+            self.assertTrue(re.match(r'^[A-Z][a-z]{2} \d\d \d\d:\d\d:\d\d '
+                                     r'\d{4} \(\d+\) ', line), line)
 
     def test_log_of_contention(self):
         a = self.make()
@@ -666,6 +725,220 @@ class CrossProcessTest(LockFileTestCase):
         # the child unlocked; the parent no longer owns the lock
         self.assertEqual(self.files(), [])
         self.assertFalse(lf._LockFile__owned)
+
+
+PYTHON2 = '/usr/bin/python2'
+# Mailman 2.1.39's LockFile.py, which PYTHON2 runs.
+PY2_LOCKFILE = os.path.join(env.SRC, 'tests', 'fixtures', 'py2', 'LockFile.py')
+
+# The Mailman.Logging.StampedLogger the Mailman 2.1 LockFile imports, a
+# stub that appends to the file named in the environment.
+PY2_LOGGER = r'''
+import os
+class StampedLogger:
+    def __init__(self, category):
+        self.fp = open(os.environ['PY2_LOCK_LOG'], 'a')
+    def write(self, msg):
+        self.fp.write(msg)
+        self.fp.flush()
+'''
+
+# Runs under Python 2 with the Mailman 2.1 LockFile on sys.path.
+PY2_CHILD = r'''
+import os, sys
+sys.path.insert(0, sys.argv[1])
+from LockFile import LockFile, TimeOutError, NotLockedError
+path, how, arg = sys.argv[2], sys.argv[3], int(sys.argv[4])
+out = sys.stdout
+if how == 'hold':
+    lf = LockFile(path, lifetime=arg)
+    lf.lock()
+    out.write(lf._LockFile__tmpfname + '\n')
+    out.flush()
+    sys.stdin.readline()
+    try:
+        lf.unlock()
+        out.write('unlocked\n')
+    except NotLockedError:
+        out.write('not locked\n')
+elif how == 'die':
+    lf = LockFile(path, lifetime=arg)
+    lf.lock()
+    out.write(lf._LockFile__tmpfname + '\n')
+    out.flush()
+    os._exit(0)
+elif how == 'probe':
+    lf = LockFile(path)
+    out.write('locked=%s\n' % lf.locked())
+    try:
+        lf.lock(timeout=arg)
+        out.write('got the lock\n')
+        lf.unlock()
+    except TimeOutError:
+        out.write('timed out\n')
+out.flush()
+'''
+
+
+
+@unittest.skipUnless(os.path.exists(PYTHON2), 'no %s' % PYTHON2)
+class Python2CompatibilityTest(LockFileTestCase):
+    """The lock files of Mailman 2.1 running under Python 2 and of this
+    code: during an upgrade both can use the same lock directory."""
+
+    def setUp(self):
+        LockFileTestCase.setUp(self)
+        with open(PY2_LOCKFILE, 'rb') as fp:
+            source = fp.read()
+        self.py2dir = os.path.join(env.VAR, 'py2lock')
+        logging = os.path.join(self.py2dir, 'Mailman', 'Logging')
+        os.makedirs(logging)
+        with open(os.path.join(self.py2dir, 'LockFile.py'), 'wb') as fp:
+            fp.write(source)
+        for d in (os.path.dirname(logging), logging):
+            with open(os.path.join(d, '__init__.py'), 'w'):
+                pass
+        with open(os.path.join(logging, 'StampedLogger.py'), 'w') as fp:
+            fp.write(PY2_LOGGER)
+        self.py2log = os.path.join(self.py2dir, 'locks.log')
+
+    def py2(self, how, arg):
+        environ = dict(os.environ, PY2_LOCK_LOG=self.py2log)
+        environ.pop('PYTHONPATH', None)
+        return subprocess.Popen(
+            [PYTHON2, '-c', PY2_CHILD, self.py2dir, self.path, how,
+             str(arg)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=environ)
+
+    def readline(self, proc):
+        """The claim name the child writes, or a failure after a minute."""
+        ready, _, _ = select.select([proc.stdout], [], [], 60)
+        if not ready:
+            proc.kill()
+            proc.wait()
+            self.fail('no claim name from python2')
+        return os.fsdecode(proc.stdout.readline().rstrip(b'\n'))
+
+    def utf_8_dir(self):
+        self.dir = os.path.join(self.dir, u'caf\xe9')
+        os.mkdir(self.dir)
+        self.path = os.path.join(self.dir, 'mylock')
+
+    def claim_pattern(self, pid):
+        return r'^%s\.%s\.%d\.\d+$' % (re.escape(self.path),
+                                     re.escape(socket.gethostname()), pid)
+
+    def test_lock_of_python_2(self):
+        proc = self.py2('hold', 60)
+        try:
+            claim = self.readline(proc)
+            # the claim and the lock file: same name pattern, contents and
+            # link count as this code makes
+            self.assertTrue(re.match(self.claim_pattern(proc.pid), claim),
+                            claim)
+            with open(self.path, 'rb') as fp:
+                self.assertEqual(fp.read(), claim.encode('ascii'))
+            self.assertEqual(self.nlink(self.path), 2)
+            self.assertEqual(os.stat(claim).st_ino,
+                             os.stat(self.path).st_ino)
+            self.assertTrue(abs(self.mtime(self.path)
+                                - (time.time() + 60)) <= 2)
+            lf = self.make()
+            self.assertFalse(lf.locked())
+            # held: not broken before its lifetime and CLOCK_SLOP end
+            self.clock.offset += 60 + 10 - 5
+            self.assertRaises(self.mod.TimeOutError, lf.lock, timeout=3)
+            self.assertEqual(self.files(), ['mylock',
+                                            os.path.basename(claim)])
+            self.assertEqual(self.read(self.path), claim)
+            # then broken
+            self.clock.offset += 10
+            lf.lock(timeout=100)
+            self.assertTrue(lf.locked())
+            self.assertFalse(os.path.exists(claim))
+            mine = self.claim_name(lf)
+            self.assertTrue(re.match(self.claim_pattern(os.getpid()), mine),
+                            mine)
+            with open(self.path, 'rb') as fp:
+                self.assertEqual(fp.read(), mine.encode('ascii'))
+        finally:
+            out, _ = proc.communicate(b'\n', timeout=60)
+        self.assertEqual(proc.returncode, 0)
+        # Python 2 finds its lock broken, as it would by its own kind
+        self.assertEqual(out, b'not locked\n')
+        self.assertTrue(lf.locked())
+        lf.unlock()
+        self.assertEqual(self.files(), [])
+
+    def test_lock_seen_by_python_2(self):
+        lf = self.make(lifetime=60)
+        lf.lock()
+        claim = self.claim_name(lf)
+        proc = self.py2('probe', 1)
+        out, _ = proc.communicate(timeout=60)
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(out, b'locked=False\ntimed out\n')
+        self.assertTrue(lf.locked())
+        self.assertEqual(self.files(), ['mylock', os.path.basename(claim)])
+        # A lifetime that ended more than CLOCK_SLOP seconds ago: Python 2
+        # breaks the lock, removes our claim, and takes the lock.
+        lf.set_lifetime(-20)
+        self.assertTrue(lf.locked())
+        proc = self.py2('probe', 30)
+        out, _ = proc.communicate(timeout=60)
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(out, b'locked=False\ngot the lock\n')
+        self.assertFalse(lf.locked())
+        self.assertEqual(self.files(), [])
+        with open(self.py2log) as fp:
+            self.assertIn('mylock lifetime has expired, breaking\n',
+                          fp.read())
+        lf.unlock(unconditionally=True)
+
+
+    def test_dead_lock_of_python_2_in_a_utf_8_directory(self):
+        self.utf_8_dir()
+        proc = self.py2('die', 60)
+        claim = self.readline(proc)
+        proc.wait()
+        self.assertEqual(proc.returncode, 0)
+        self.assertTrue(re.match(self.claim_pattern(proc.pid), claim),
+                        claim)
+        with open(self.path, 'rb') as fp:
+            self.assertEqual(fp.read(), os.fsencode(claim))
+        lf = self.make()
+        self.assertFalse(lf.locked())
+        self.clock.offset += 60 + 10 - 5
+        self.assertRaises(self.mod.TimeOutError, lf.lock, timeout=3)
+        self.clock.offset += 10
+        lf.lock(timeout=100)
+        self.assertTrue(lf.locked())
+        self.assertEqual(self.files(), ['mylock',
+                                        os.path.basename(
+                                            self.claim_name(lf))])
+        lf.unlock()
+        self.assertEqual(self.files(), [])
+
+    def test_dead_lock_broken_by_python_2_in_a_utf_8_directory(self):
+        self.utf_8_dir()
+        lf = self.make(lifetime=60)
+        lf.lock()
+        claim = self.claim_name(lf)
+        with open(self.path, 'rb') as fp:
+            self.assertEqual(fp.read(), os.fsencode(claim))
+        proc = self.py2('probe', 1)
+        out, _ = proc.communicate(timeout=60)
+        self.assertEqual(out, b'locked=False\ntimed out\n')
+        self.assertEqual(self.files(), ['mylock', os.path.basename(claim)])
+        # this process "dies": its lifetime ended 20 seconds ago
+        lf.set_lifetime(-20)
+        self.assertTrue(lf.locked())
+        lf._disown()
+        proc = self.py2('probe', 30)
+        out, _ = proc.communicate(timeout=60)
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(out, b'locked=False\ngot the lock\n')
+        self.assertEqual(self.files(), [])
 
 
 if __name__ == '__main__':
