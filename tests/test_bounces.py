@@ -195,7 +195,7 @@ class BounceTest(unittest.TestCase):
             __import__(module)
             fp = io.open(os.path.join('tests', 'bounces', file), 'rb')
             try:
-                msg = email.message_from_file(fp)
+                msg = email.message_from_binary_file(fp)
             finally:
                 fp.close()
             foundaddrs = sys.modules[module].process(msg)
@@ -215,7 +215,7 @@ class BounceTest(unittest.TestCase):
         # This file has no X-Mailer: header
         fp = io.open(os.path.join('tests', 'bounces', 'postfix_01.txt'), 'rb')
         try:
-            msg = email.message_from_file(fp)
+            msg = email.message_from_binary_file(fp)
         finally:
             fp.close()
         self.assertFalse(msg['x-mailer'] is not None)

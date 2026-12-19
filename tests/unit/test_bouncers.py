@@ -9,6 +9,7 @@ Compuserve and Caiwireless; Sina is not in BouncerAPI's list.
 """
 from __future__ import print_function
 
+import base64
 import email
 import sys
 import unittest
@@ -89,7 +90,7 @@ class BouncerTestCase(UnitTestCase):
         self.Message = Message
 
     def msg(self, raw):
-        return email.message_from_string(raw, self.Message.Message)
+        return self.Message.message_from_bytes(raw)
 
     def detector(self, name):
         return __import__('Mailman.Bouncers.' + name, {}, {}, ['process'])
@@ -177,3 +178,54 @@ class SinaTest(BouncerTestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+
+class DecodedBodyTest(BouncerTestCase):
+    """The detectors that read the decoded payload: Python 2 gave them its
+    bytes, which they matched as text."""
+
+    SIMPLE = (b'From: MAILER-DAEMON@example.org\n'
+              b'To: test-bounces@example.com\n'
+              b'Subject: Returned mail\n'
+              b'MIME-Version: 1.0\n'
+              b'Content-Type: text/plain; charset=iso-8859-1\n'
+              b'Content-Transfer-Encoding: base64\n\n')
+
+    def test_simple_match_reads_the_decoded_body(self):
+        body = (b'Gr\xfc\xdfe.\n'
+                b'   ----- The following addresses had permanent fatal '
+                b'errors -----\n'
+                b'<gone@example.net>\n'
+                b'   ----- Transcript of session follows -----\n')
+        raw = self.SIMPLE + base64.encodebytes(body)
+        mod = self.detector('SimpleMatch')
+        self.assertEqual(mod.process(self.msg(raw)), ['gone@example.net'])
+
+    def test_simple_warning_reads_the_decoded_body(self):
+        from Mailman.Bouncers.BouncerAPI import Stop
+        body = (b'The address to which the message has not yet been '
+                b'delivered is:\n'
+                b'  late@example.net\n'
+                b'No action is required on your part.\n')
+        raw = self.SIMPLE + base64.encodebytes(body)
+        mod = self.detector('SimpleWarning')
+        self.assertIs(mod.process(self.msg(raw)), Stop)
+
+    def test_aol_with_raw_bytes(self):
+        raw = (b'From: Mail Delivery Subsystem <MAILER-DAEMON@aol.com>\n'
+               b'Content-Type: text/plain\n\n'
+               b'Gr\xfc\xdfe\n'
+               b'Your mail to the following recipients could not be '
+               b'delivered:\n\n'
+               b'screenname\n')
+        mod = self.detector('AOL')
+        self.assertEqual(mod.process(self.msg(raw)), ['screenname@aol.com'])
+
+    def test_body_lines(self):
+        from Mailman.Bouncers.BouncerAPI import body_lines
+        raw = (b'From: x@example.org\n'
+               b'Content-Type: text/plain\n\n'
+               b'one\r\ntwo\x0cthree \xe9\n')
+        self.assertEqual(list(body_lines(self.msg(raw))),
+                         ['one\r\n', 'two\x0cthree \udce9\n'])
