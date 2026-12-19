@@ -1,0 +1,13 @@
+From: a@example.org
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="NV"
+X-None: 
+X-Eightbit: raw дц bytes
+
+--NV
+Content-Type: text/plain
+X-None: None
+X-Int: 5
+
+part
+--NV--

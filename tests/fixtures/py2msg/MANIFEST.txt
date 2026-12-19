@@ -1,0 +1,104 @@
+Python 2 messages and the text Python 2 wrote for them.  Each NAME.txt is
+the text that Mailman 2.1.39 on Python 2.7.18
+with its email 4.0.3 made of a pickled message, loaded with cPickle:
+
+    fp = cStringIO.StringIO()
+    Mailman.Message.Generator(fp, mangle_from_=False).flatten(
+        msg, unixfrom=msg.get_unixfrom() is not None)
+
+For a message queued as text (a Python 2 str) the message is what
+email.message_from_string(text, Mailman.Message.Message) parses.  A
+multipart that has no boundary stored gets a random one when it is
+flattened, so for those the boundaries differ from one flattening to
+the next.  For gen-ja-oldcodec and gen-ko-oldcodec the codec names of the
+JapaneseCodecs and KoreanCodecs packages in their Charsets are replaced
+by those of Python 2.7's own codecs before flattening (see their lines).
+NAME.reparsed.txt, where there is one, is what Python 2 makes
+of the message it parses from NAME.txt: the folding of its top headers
+differs.  The gen-*.p0.pck and gen-*.p1.pck files are messages built
+with 2.1.39's code and the email package of Python 2.7.18 (the classes
+2.1.39 uses that the snapshots under ../upgrade do not contain),
+pickled with cPickle at protocols 0 and 1.  tests/unit/test_storage.py
+reads the lines below: "NAME.txt: SOURCE... -- description", SOURCE a
+pickle under ../oldfmt or a snapshot ../upgrade/RELEASE.tar.gz (the key
+of a pending record after #), or a file here.
+
+gen-boundary-2231.txt: gen-boundary-2231.p0.pck gen-boundary-2231.p1.pck -- boundary as an RFC 2231 value in an unknown, non-ASCII charset; email 4.0.3: Mailman.Message.Message
+gen-cooked-ascii.txt: gen-cooked-ascii.p0.pck gen-cooked-ascii.p1.pck -- post after CookHeaders.prefix_subject: long us-ascii Header with Re:, folded; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header
+gen-cooked-koi8.txt: gen-cooked-koi8.p0.pck gen-cooked-koi8.p1.pck -- post after CookHeaders.prefix_subject: Header of an iso-8859-1 prefix and a koi8-r subject, continuation_ws tab; From_ line in the body; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header
+gen-cooked-koi8.reparsed.txt: gen-cooked-koi8.txt -- that text parsed and flattened again by Python 2
+gen-defect-headers.txt: gen-defect-headers.p0.pck gen-defect-headers.p1.pck -- From_ line among the headers (misplaced envelope header); defects MisplacedEnvelopeHeaderDefect; email 4.0.3: Mailman.Message.Message, email.errors.MisplacedEnvelopeHeaderDefect
+gen-defect-noboundary.txt: gen-defect-noboundary.p0.pck gen-defect-noboundary.p1.pck -- multipart without a boundary parameter; defects NoBoundaryInMultipartDefect, MultipartInvariantViolationDefect; email 4.0.3: Mailman.Message.Message, email.errors.MultipartInvariantViolationDefect, email.errors.NoBoundaryInMultipartDefect
+gen-defect-noclose.txt: gen-defect-noclose.p0.pck gen-defect-noclose.p1.pck -- multipart without its closing boundary (no defect recorded by Python 2.7); email 4.0.3: Mailman.Message.Message
+gen-defect-nostart.txt: gen-defect-nostart.p0.pck gen-defect-nostart.p1.pck -- multipart whose start boundary is missing (the payload a string) and a first header line that is a continuation: two defects; defects FirstHeaderLineIsContinuationDefect, StartBoundaryNotFoundDefect, MultipartInvariantViolationDefect; email 4.0.3: Mailman.Message.Message, email.errors.FirstHeaderLineIsContinuationDefect, email.errors.MultipartInvariantViolationDefect, email.errors.StartBoundaryNotFoundDefect
+gen-digest.txt: gen-digest.p0.pck gen-digest.p1.pck -- MIME digest as ToDigest builds it: Message with MIMEText parts (Charset iso-8859-1, utf-8), MIMEBase multipart/digest of MIMEMessage, no boundaries stored, postamble attribute; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header, email.mime.base.MIMEBase, email.mime.message.MIMEMessage, email.mime.text.MIMEText
+gen-dsn.txt: gen-dsn.p0.pck gen-dsn.p1.pck -- parsed delivery status notification: multipart/report with message/delivery-status and message/rfc822 parts; email 4.0.3: Mailman.Message.Message
+gen-header-lengths.txt: gen-header-lengths.p0.pck gen-header-lengths.p1.pck -- Headers of 40 and 200 columns, tab continuation, and a Header in a part; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header
+gen-header-lengths.reparsed.txt: gen-header-lengths.txt -- that text parsed and flattened again by Python 2
+gen-header-linebreak.txt: gen-header-linebreak.p0.pck gen-header-linebreak.p1.pck -- Header of an ASCII chunk ending in a line break and a long iso-8859-1 chunk; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header
+gen-hold-notice.txt: gen-hold-notice.p0.pck gen-hold-notice.p1.pck -- UserNotification made multipart: MIMEText with Charset and MIMEMessage of a parsed post, no boundary stored; email 4.0.3: Mailman.Message.Message, Mailman.Message.UserNotification, email.charset.Charset, email.header.Header, email.mime.message.MIMEMessage, email.mime.text.MIMEText
+gen-ja-oldcodec.txt: gen-ja-oldcodec.p0.pck gen-ja-oldcodec.p1.pck -- UserNotification (ja) whose Charsets name the codecs of JapaneseCodecs (japanese.euc-jp, japanese.iso-2022-jp), Header chunk included; the reference is not what Python 2.7 wrote for it (it lacks those codecs and wrote the raw euc-jp bytes labelled iso-2022-jp) but what it wrote with the codec names of its own codecs, which is what the Mailman on Python 2.3 with JapaneseCodecs that wrote such a pickle delivered; email 4.0.3: Mailman.Message.UserNotification, email.charset.Charset, email.header.Header
+gen-ja-oldcodec-body-only.txt: gen-ja-oldcodec-body-only.p0.pck gen-ja-oldcodec-body-only.p1.pck -- UserNotification (ja) with an ASCII subject whose body Charset names the codecs of JapaneseCodecs; email 4.0.3: Mailman.Message.UserNotification, email.charset.Charset, email.header.Header
+gen-ko-oldcodec.txt: gen-ko-oldcodec.p0.pck gen-ko-oldcodec.p1.pck -- Header chunk in euc-kr whose Charset names the codec of KoreanCodecs (korean.euc-kr); the reference is made with the name of Python 2.7's own codec, as for gen-ja-oldcodec; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header
+gen-long-headers.txt: gen-long-headers.p0.pck gen-long-headers.p1.pck -- parsed post given 7-bit string headers of one line longer than 78 columns (Subject, To, Reply-To, References), which Python 2 folds whenever it writes them; email 4.0.3: Mailman.Message.Message
+gen-long-headers.reparsed.txt: gen-long-headers.txt -- that text parsed and flattened again by Python 2
+gen-multicharset.txt: gen-multicharset.p0.pck gen-multicharset.p1.pck -- parsed 8-bit post with a raw 8-bit From header and a Header Subject of iso-8859-1, us-ascii and utf-8 chunks; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header
+gen-multipart-parsed.txt: gen-multipart-parsed.p0.pck gen-multipart-parsed.p1.pck -- parsed multipart with preamble, epilogue, 8-bit part and From_ line in a part; email 4.0.3: Mailman.Message.Message
+gen-odd-values.txt: gen-odd-values.p0.pck gen-odd-values.p1.pck -- None header values (top and part), an int header value in a part, a Header chunk in the charset 8bit, an unknown attribute x_site_handler; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header
+gen-owner-de.txt: gen-owner-de.p0.pck gen-owner-de.p1.pck -- OwnerNotification (de): recips and _sender; email 4.0.3: Mailman.Message.OwnerNotification, email.charset.Charset, email.header.Header
+gen-signed.txt: gen-signed.p0.pck gen-signed.p1.pck -- parsed multipart/signed with a long header in a part, which is not folded; email 4.0.3: Mailman.Message.Message
+gen-surrogates.txt: gen-surrogates.p0.pck gen-surrogates.p1.pck -- lone surrogates in a unicode header value and encoded in a utf-8 Header chunk; email 4.0.3: Mailman.Message.Message, email.charset.Charset, email.header.Header
+gen-un-de.txt: gen-un-de.p0.pck gen-un-de.p1.pck -- UserNotification (de, iso-8859-1), Subject a Header, recips; email 4.0.3: Mailman.Message.UserNotification, email.charset.Charset, email.header.Header
+gen-un-ja.txt: gen-un-ja.p0.pck gen-un-ja.p1.pck -- UserNotification (ja, euc-jp to iso-2022-jp), Subject a Header; email 4.0.3: Mailman.Message.UserNotification, email.charset.Charset, email.header.Header
+gen-un-ru.txt: gen-un-ru.p0.pck gen-un-ru.p1.pck -- UserNotification (ru, utf-8), long Subject Header folded over lines, two recips; email 4.0.3: Mailman.Message.UserNotification, email.charset.Charset, email.header.Header
+gen-unicode-values.txt: gen-unicode-values.p0.pck gen-unicode-values.p1.pck -- header values that are unicode: non-ASCII (utf-8 encoded words) and a long ASCII one; email 4.0.3: Mailman.Message.Message
+gen-unixfrom.txt: gen-unixfrom.p0.pck gen-unixfrom.p1.pck -- parsed post with an envelope From_ line and From_ lines in the body; email 4.0.3: Mailman.Message.Message
+2.1.14-heldmsg-rich-1.txt: 2.1.14/data/heldmsg-rich-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.14-heldmsg-rich-2.txt: 2.1.14/data/heldmsg-rich-2.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.14-heldmsg-russian-1.txt: 2.1.14/data/heldmsg-russian-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.14-in.txt: 2.1.14/qfiles/in/1795539662.92458+aea4df5a7164bec4715a91d489ec64b7bef027f8.pck -- queue entry (in); text form
+2.1.14-shunt.txt: 2.1.14/qfiles/shunt/1795539662.860945+2733da11839ab952c27889c76e5cd8d8e6945665.pck -- queue entry (shunt); email 4.0.3: Mailman.Message.Message
+2.1.20-heldmsg-rich-1.txt: 2.1.20/data/heldmsg-rich-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.20-heldmsg-rich-2.txt: 2.1.20/data/heldmsg-rich-2.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.20-heldmsg-russian-1.txt: 2.1.20/data/heldmsg-russian-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.20-in.txt: 2.1.20/qfiles/in/1795539677.187267+b03027748e969c5f8907dd5f579c77baa42b74af.pck -- queue entry (in); text form
+2.1.20-shunt.txt: 2.1.20/qfiles/shunt/1795539677.107585+cf9162cdbc4edb7a2294c7ab943fa91454304060.pck -- queue entry (shunt); email 4.0.3: Mailman.Message.Message
+2.1.29-heldmsg-rich-1.txt: 2.1.29/data/heldmsg-rich-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.29-heldmsg-rich-2.txt: 2.1.29/data/heldmsg-rich-2.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.29-heldmsg-russian-1.txt: 2.1.29/data/heldmsg-russian-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.29-in.txt: 2.1.29/qfiles/in/1795539677.752969+f14c50f3e9e1d9758aeaad4460a3433fc5294e3f.pck -- queue entry (in); text form
+2.1.29-shunt.txt: 2.1.29/qfiles/shunt/1795539677.668343+16c014cc03a6a5955ac34bbd0f14480f977acb2a.pck -- queue entry (shunt); email 4.0.3: Mailman.Message.Message
+2.1.3-heldmsg-rich-1.txt: 2.1.3/data/heldmsg-rich-1.pck -- held message; email 2.5.4: Mailman.Message.Message
+2.1.3-heldmsg-rich-2.txt: 2.1.3/data/heldmsg-rich-2.pck -- held message; email 2.5.4: Mailman.Message.Message
+2.1.3-heldmsg-russian-1.txt: 2.1.3/data/heldmsg-russian-1.pck -- held message; email 2.5.4: Mailman.Message.Message
+2.1.3-shunt.txt: 2.1.3/qfiles/shunt/1795539663.024691+da74b9981e929eacc9fac1bc084a1adc71ea04e3.pck -- queue entry (shunt); email 2.5.4: Mailman.Message.Message
+2.1.33-heldmsg-rich-1.txt: 2.1.33/data/heldmsg-rich-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.33-heldmsg-rich-2.txt: 2.1.33/data/heldmsg-rich-2.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.33-heldmsg-russian-1.txt: 2.1.33/data/heldmsg-russian-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.33-in.txt: 2.1.33/qfiles/in/1795539677.787861+eb7f03391307bd027df629c65111ba7e4ff59cb8.pck -- queue entry (in); text form
+2.1.33-shunt.txt: 2.1.33/qfiles/shunt/1795539677.7026+e4c69382c60fd65230f247b807c48160472c89f4.pck -- queue entry (shunt); email 4.0.3: Mailman.Message.Message
+2.1.39-heldmsg-rich-1.txt: 2.1.39/data/heldmsg-rich-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.39-heldmsg-rich-2.txt: 2.1.39/data/heldmsg-rich-2.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.39-heldmsg-russian-1.txt: 2.1.39/data/heldmsg-russian-1.pck -- held message; email 4.0.3: Mailman.Message.Message
+2.1.39-in.txt: 2.1.39/qfiles/in/1795539677.782488+5683d050dc9856d39a66019fa0dc167175eea5ac.pck -- queue entry (in); text form
+2.1.39-shunt.txt: 2.1.39/qfiles/shunt/1795539677.696217+118875999bd8ab895c478462a0a3a5986acfa3f1.pck -- queue entry (shunt); email 4.0.3: Mailman.Message.Message
+2.1.5-heldmsg-rich-1.txt: 2.1.5/data/heldmsg-rich-1.pck -- held message; email 2.5.5: Mailman.Message.Message
+2.1.5-heldmsg-rich-2.txt: 2.1.5/data/heldmsg-rich-2.pck -- held message; email 2.5.5: Mailman.Message.Message
+2.1.5-heldmsg-russian-1.txt: 2.1.5/data/heldmsg-russian-1.pck -- held message; email 2.5.5: Mailman.Message.Message
+2.1.5-in.txt: 2.1.5/qfiles/in/1795539663.572685+de7b6fa0d60be83822376c4d97b881980b9834b6.pck -- queue entry (in); text form
+2.1.5-shunt.txt: 2.1.5/qfiles/shunt/1795539663.523875+4e90bc82963c44678698653533224cad99ac3b4a.pck -- queue entry (shunt); email 2.5.5: Mailman.Message.Message
+2.1.9-heldmsg-rich-1.txt: 2.1.9/data/heldmsg-rich-1.pck -- held message; email 2.5.8: Mailman.Message.Message
+2.1.9-heldmsg-rich-2.txt: 2.1.9/data/heldmsg-rich-2.pck -- held message; email 2.5.8: Mailman.Message.Message
+2.1.9-heldmsg-russian-1.txt: 2.1.9/data/heldmsg-russian-1.pck -- held message; email 2.5.8: Mailman.Message.Message
+2.1.9-in.txt: 2.1.9/qfiles/in/1795539663.719502+14f3cab099974c3f60a36b2c64c78520d843f264.pck -- queue entry (in); text form
+2.1.9-shunt.txt: 2.1.9/qfiles/shunt/1795539663.661583+42aab055a310cb08cece51073c970ed050b810f1.pck -- queue entry (shunt); email 2.5.8: Mailman.Message.Message
+oldfmt-2.1-out.txt: oldfmt/qfiles-2.1/out/1075000000.25+d94c8027d9c2606f2383b6e15b5abf37aaca0b8d.pck -- queue entry of Mailman 2.1.4/2.1.9 (see ../oldfmt/MANIFEST.txt); email 2.5.4: Mailman.Message.Message, email.Charset.Charset, email.Header.Header
+oldfmt-2.1-bak.txt: oldfmt/qfiles-2.1/out/1170000000.5+079fa55b870cad637d01d1580d4837ffc29c9bab.bak -- queue entry of Mailman 2.1.4/2.1.9 (see ../oldfmt/MANIFEST.txt); text form
+oldfmt-2.1-virgin.txt: oldfmt/qfiles-2.1/virgin/1075000100.25+362865f04b8b6f833a3e0252d32548571a87bb25.pck -- queue entry of Mailman 2.1.4/2.1.9 (see ../oldfmt/MANIFEST.txt); email 2.5.4: Mailman.Message.UserNotification, email.Charset.Charset, email.Header.Header
+2.1.14-pending-rich.txt: 2.1.14/lists/rich/pending.pck#4a32970c27bc0f04da66ef65e7d8f8543835def3 -- message of a pending bounce probe; email 4.0.3: Mailman.Message.Message
+2.1.20-pending-rich.txt: 2.1.20/lists/rich/pending.pck#fd96f1904737f5edd1f44762d1964c327309bfa3 -- message of a pending bounce probe; email 4.0.3: Mailman.Message.Message
+2.1.29-pending-rich.txt: 2.1.29/lists/rich/pending.pck#7fe7cf859b1951c1358a8cb5c33085138acaceae -- message of a pending bounce probe; email 4.0.3: Mailman.Message.Message
+2.1.33-pending-rich.txt: 2.1.33/lists/rich/pending.pck#36906cd0854afb46d476b1b15d02b5f67f04cc6a -- message of a pending bounce probe; email 4.0.3: Mailman.Message.Message
+2.1.39-pending-rich.txt: 2.1.39/lists/rich/pending.pck#bcc53f1a3cee200e7556baec6313add3b71de821 -- message of a pending bounce probe; email 4.0.3: Mailman.Message.Message
+2.1.5-pending-rich.txt: 2.1.5/lists/rich/pending.pck#b25d4191ee74ad28fda3854f1976c258a8825e8a -- message of a pending bounce probe; email 2.5.5: Mailman.Message.Message
+2.1.9-pending-rich.txt: 2.1.9/lists/rich/pending.pck#e14c5d85f5000b13ed6ebb210eac0a593fd320a0 -- message of a pending bounce probe; email 2.5.8: Mailman.Message.Message

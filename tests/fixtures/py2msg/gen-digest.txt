@@ -1,0 +1,53 @@
+Content-Type: multipart/mixed; boundary="===============3828812499739308778=="
+MIME-Version: 1.0
+From: rich-request@example.com
+Subject: =?iso-8859-1?q?Rich_Digest=2C_Vol_1=2C_Ausgabe_2_=FCber_alles?=
+To: rich@example.com
+Reply-To: rich@example.com
+Message-ID: <fixed.1@example.com>
+Date: Wed, 25 Nov 2026 12:00:00 +0000
+
+--===============3828812499739308778==
+Content-Type: text/plain; charset="iso-8859-1"
+MIME-Version: 1.0
+Content-Transfer-Encoding: quoted-printable
+Content-Description: Rich Digest, Vol 1, Ausgabe 2 über alles
+
+Senden Sie Beitr=E4ge an rich@example.com
+
+--===============3828812499739308778==
+Content-Type: text/plain; charset="utf-8"
+MIME-Version: 1.0
+Content-Transfer-Encoding: base64
+Content-Description: Today's Topics (1 messages)
+
+VGhlbWVuIGRlcyBUYWdlczoKCiAgIDEuIEdyw7zDn2UgKHgpCg==
+
+--===============3828812499739308778==
+Content-Type: multipart/digest; boundary="===============1321092571826918510=="
+MIME-Version: 1.0
+
+--===============1321092571826918510==
+Content-Type: message/rfc822
+MIME-Version: 1.0
+
+From: x@example.org
+To: rich@example.com
+Subject: =?iso-8859-1?q?Gr=FC=DFe?=
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
+
+Grüße aus Köln
+From here
+
+--===============1321092571826918510==--
+
+--===============3828812499739308778==
+Content-Type: text/plain; charset="iso-8859-1"
+MIME-Version: 1.0
+Content-Transfer-Encoding: quoted-printable
+Content-Description: Digest Footer
+
+Fu=DFzeile
+
+--===============3828812499739308778==--

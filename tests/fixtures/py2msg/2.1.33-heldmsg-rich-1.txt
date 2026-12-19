@@ -1,0 +1,10 @@
+From: Stranger <stranger@example.net>
+To: rich@localhost.localdomain
+Subject: Frage zur Liste
+Date: Thu, 22 Apr 2004 10:00:00 +0200
+Message-ID: <held-1@example.net>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+Content-Transfer-Encoding: 7bit
+
+Darf ich hier fragen?

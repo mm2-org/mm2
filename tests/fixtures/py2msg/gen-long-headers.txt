@@ -1,0 +1,23 @@
+From: Anne Example <anne@example.org>
+Message-ID: <long-1@example.org>
+Subject: word word word word word word word word word word word word word word
+ word word word word word word word word word word word word word word word
+To: "Member Number 0" <member0@lists.example.org>,
+ "Member Number 1" <member1@lists.example.org>,
+ "Member Number 2" <member2@lists.example.org>,
+ "Member Number 3" <member3@lists.example.org>,
+ "Member Number 4" <member4@lists.example.org>,
+ "Member Number 5" <member5@lists.example.org>,
+ "Member Number 6" <member6@lists.example.org>,
+ "Member Number 7" <member7@lists.example.org>,
+ "Member Number 8" <member8@lists.example.org>
+Reply-To: Anne Example <anne@a-rather-long-host-name.example.org>,
+ The List <rich@lists.example.org>
+References: <message-0.of.the.thread@mail.example.org>
+ <message-1.of.the.thread@mail.example.org>
+ <message-2.of.the.thread@mail.example.org>
+ <message-3.of.the.thread@mail.example.org>
+ <message-4.of.the.thread@mail.example.org>
+ <message-5.of.the.thread@mail.example.org>
+
+From here the body.

@@ -1,0 +1,5 @@
+From: MAILER-DAEMON@example.com
+To: rich-bounces@localhost.localdomain
+Subject: Undelivered Mail Returned to Sender
+
+This is the mail system.

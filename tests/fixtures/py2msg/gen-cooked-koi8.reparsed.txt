@@ -1,0 +1,10 @@
+From: JЖrg <j@example.org>
+To: rich@example.com
+Content-Type: text/plain; charset=koi8-r
+Content-Transfer-Encoding: 8bit
+Subject: =?iso-8859-1?q?=5BGr=FC=DFe_42=5D_?=
+ =?koi8-r?b?8NLJ18XUIMnaIO3P08vX2SwgxNLV2tjRIM3P?=
+ =?koi8-r?b?ySEg8NLJ18XUIMnaIO3P08vX2SwgxNLV2tjRIM3PySEg8NLJ18XU?=
+
+Текст
+From the body

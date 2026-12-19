@@ -126,7 +126,9 @@ mailman_policy = MailmanPolicy()
 
 def _split_ascii(s, firstlen, restlen, continuation_ws, splitchars):
     # Python 2's email.header._split_ascii(), which split long ASCII header
-    # values on ';', ',' or whitespace.
+    # values on ';', ',' or whitespace.  Mailman.StoredMessage uses it to write
+    # Header objects pickled by Python 2 as Python 2.7 wrote them: check
+    # that against tests/unit/test_storage.py when this changes.
     lines = []
     maxlen = firstlen
     for line in _linebreak_re.split(s):

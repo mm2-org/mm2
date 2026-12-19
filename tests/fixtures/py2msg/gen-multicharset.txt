@@ -1,0 +1,8 @@
+From: Jörg <j@example.org>
+To: rich@example.com
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
+Subject: =?iso-8859-1?q?=5BRich=5D_?= =?iso-8859-1?q?Gr=FC=DFe?=  und 
+ =?utf-8?b?0J/RgNC40LLQtdGC?=
+
+Köln

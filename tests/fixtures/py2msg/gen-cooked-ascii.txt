@@ -1,0 +1,6 @@
+From: a@example.org
+To: rich@example.com
+Subject: [Rich 42] Re: a rather long subject line that has to be folded when
+ the prefix is added, with commas, semicolons; and so on
+
+body

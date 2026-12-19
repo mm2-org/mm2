@@ -1,0 +1,19 @@
+From: a@example.org
+Subject: mp
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BB"
+
+preamble
+--BB
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+äö
+From me
+--BB
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+
+AAEC
+--BB--
+epilogue

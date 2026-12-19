@@ -1,0 +1,5 @@
+From: alice@example.com
+To: oldlist@localhost.localdomain
+Subject: Left over by Mailman 2.1.9
+
+A backup file.

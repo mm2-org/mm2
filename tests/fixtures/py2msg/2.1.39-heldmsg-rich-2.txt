@@ -1,0 +1,26 @@
+From: Outsider <outsider@example.org>
+To: rich@localhost.localdomain
+Subject: Datei anbei
+Date: Fri, 23 Apr 2004 10:00:00 +0200
+Message-ID: <held-2@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+This is a multi-part message in MIME format.
+
+--BOUNDARY
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
+
+Bitte die Datei ansehen.
+
+--BOUNDARY
+Content-Type: application/pdf; name="datei.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="datei.pdf"
+
+JVBERi0xLjEKMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4gZW5kb2Jq
+CjIgMCBvYmogPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFtdIC9Db3VudCAwID4+IGVuZG9iagp0cmFp
+bGVyIDw8IC9Sb290IDEgMCBSID4+CiUlRU9GCg==
+
+--BOUNDARY--

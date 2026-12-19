@@ -1,0 +1,14 @@
+From: a@example.org
+Subject: no close
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="XX"
+
+--XX
+Content-Type: text/plain
+
+part one
+--XX
+Content-Type: text/plain
+
+part two, no closing boundary
+--XX--

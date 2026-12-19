@@ -1,0 +1,5 @@
+From: a@example.org
+Content-Type: multipart/mixed
+
+body
+From nobody Wed Nov 25 12:00:00 2026
