@@ -51,9 +51,11 @@ class UnitTestCase(unittest.TestCase):
         """Create, save and return a locked MailList."""
         from Mailman import MailList
         mlist = MailList.MailList()
+        # Registered first, so that tearDown also unlocks a list whose
+        # Create() or Save() failed after the lock was taken.
+        self._lists.append(mlist)
         mlist.Create(name, owner, password)
         mlist.Save()
-        self._lists.append(mlist)
         return mlist
 
     def reopen_list(self, mlist):
