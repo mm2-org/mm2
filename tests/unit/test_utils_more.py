@@ -340,6 +340,45 @@ class PasswordTest(UtilsCase):
         self.assertTrue(Utils.check_global_password(self.NON_ASCII_PW))
         self.assertFalse(Utils.check_global_password(u'passwort'))
 
+    # sha1 of u'p\xe4ssw\xf6rd' as Latin-1 bytes, which Python 2 stored
+    # for a password set through a page in ISO-8859-1.
+    LATIN1_SHA = '798c481d8ec06c08915eb09639f9c210131fa4bf'
+
+    def test_password_set_from_a_latin1_page_under_python_2(self):
+        # Text is hashed as UTF-8, so the old hash no longer matches the
+        # password as text; it matches the same bytes, given as bytes or
+        # as the surrogate escapes of a UTF-8 decoding.
+        Utils = self.Utils
+        with open(self.mm_cfg.SITE_PW_FILE, 'w') as fp:
+            fp.write(self.LATIN1_SHA + '\n')
+        self.assertFalse(Utils.check_global_password(self.NON_ASCII_PW))
+        self.assertTrue(Utils.check_global_password(
+            self.NON_ASCII_PW.encode('latin-1')))
+        self.assertTrue(Utils.check_global_password(u'p\udce4ssw\udcf6rd'))
+        # Setting the password again stores the UTF-8 hash.
+        Utils.set_global_password(self.NON_ASCII_PW)
+        self.assertTrue(Utils.check_global_password(self.NON_ASCII_PW))
+
+    def test_password_file_with_crlf_does_not_match(self):
+        # As with Python 2, only the last character is stripped, so a
+        # file ending in CR LF keeps the CR and does not match.
+        Utils = self.Utils
+        with open(self.mm_cfg.SITE_PW_FILE, 'wb') as fp:
+            fp.write(self.NON_ASCII_SHA.encode('ascii') + b'\r\n')
+        self.assertEqual(Utils.get_global_password(),
+                         self.NON_ASCII_SHA + '\r')
+        self.assertFalse(Utils.check_global_password(self.NON_ASCII_PW))
+
+    def test_password_file_holds_ascii_text(self):
+        Utils = self.Utils
+        Utils.set_global_password(u'x', siteadmin=False)
+        with open(self.mm_cfg.LISTCREATOR_PW_FILE, 'rb') as fp:
+            self.assertEqual(
+                fp.read(), b'11f6ad8ec52a2984abaafd7c3b516503785c2072\n')
+        with open(self.mm_cfg.LISTCREATOR_PW_FILE, 'wb') as fp:
+            fp.write(b'\xff\xfe\n')
+        self.assertFalse(Utils.check_global_password(u'x', siteadmin=False))
+
     def test_secure_password_is_the_base64_of_urandom(self):
         self.patch(self.Utils.os, 'urandom', lambda n: b'\xff' * n)
         self.assertEqual(self.Utils.Secure_MakeRandomPassword(6), '//////')
