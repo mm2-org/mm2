@@ -5,6 +5,9 @@ are blank or start with '#' are ignored.  The entry forms are:
 
   e2e.test_smoke.SmokeTest.test_list_lists    a test
   unittest.loader._FailedTest.unit.test_utils a module that does not import
+  test_handlers.LoadError.test_load           a legacy test module that
+                                              does not import; the form is
+                                              test_<name>.LoadError.test_load
   setUpClass (unit.test_utils.WebsafeTest)    a class whose setUpClass fails
   build:newlist                               a build step of run.py
 

@@ -115,7 +115,8 @@ A message
 
 def suite():
     suite = unittest.TestSuite()
-    suite.addTest(unittest.makeSuite(TestPrepMessage))
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
+    suite.addTest(load(TestPrepMessage))
     return suite
 
 

@@ -97,8 +97,9 @@ Cc: bperson@dom.ain
 
 def suite():
     suite = unittest.TestSuite()
-    suite.addTest(unittest.makeSuite(TestSafeDict))
-    suite.addTest(unittest.makeSuite(TestMsgSafeDict))
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
+    suite.addTest(load(TestSafeDict))
+    suite.addTest(load(TestMsgSafeDict))
     return suite
 
 

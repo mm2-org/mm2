@@ -376,8 +376,9 @@ class TestMembers(TestBase):
 
 def suite():
     suite = unittest.TestSuite()
-    suite.addTest(unittest.makeSuite(TestNoMembers))
-    suite.addTest(unittest.makeSuite(TestMembers))
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
+    suite.addTest(load(TestNoMembers))
+    suite.addTest(load(TestMembers))
     return suite
 
 

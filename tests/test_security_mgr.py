@@ -273,9 +273,10 @@ class TestWebAuthenticate(TestBase):
 
 def suite():
     suite = unittest.TestSuite()
-    suite.addTest(unittest.makeSuite(TestSecurityManager))
-    suite.addTest(unittest.makeSuite(TestAuthenticate))
-    suite.addTest(unittest.makeSuite(TestWebAuthenticate))
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
+    suite.addTest(load(TestSecurityManager))
+    suite.addTest(load(TestAuthenticate))
+    suite.addTest(load(TestWebAuthenticate))
     return suite
 
 

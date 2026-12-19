@@ -656,7 +656,8 @@ def run_serial(args, env, name, outcomes=None):
         env['PYTHONPATH'] = os.pathsep.join(
             [os.path.join(inst, 'bin'), env['PYTHONPATH']])
         if lopts or args.no_list:
-            # Through the runner, which gives the legacy tests ids.
+            # Through the runner, which gives the legacy tests ids and
+            # tracebacks for a module that does not import.
             cmd = runner_cmd(args, name, *lopts)
         else:
             cmd = [args.python, os.path.join(TESTS, 'testall.py')]

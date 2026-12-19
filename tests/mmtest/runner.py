@@ -9,6 +9,7 @@ import os
 import signal
 import sys
 import time
+import traceback
 import unittest
 
 from mmtest.failing import read_list
@@ -33,6 +34,15 @@ def class_id(test):
 
 
 
+def load_error(modname, text):
+    def test_load(self):
+        raise AssertionError(text)
+    cls = type('LoadError', (unittest.TestCase,), {'test_load': test_load})
+    cls.__module__ = modname
+    return cls('test_load')
+
+
+
 def load(suite_name, substr=None, classes=None, skip=()):
     result = unittest.TestSuite()
     if suite_name == 'legacy':
@@ -41,7 +51,16 @@ def load(suite_name, substr=None, classes=None, skip=()):
         if TESTS_DIR not in sys.path:
             sys.path.insert(0, TESTS_DIR)
         import testall
-        found = testall.suite()
+        found = unittest.TestSuite()
+        for modname in testall.MODULES:
+            # A module that cannot be imported (a Mailman module that is
+            # not ported yet) is one failing test, test_<name>.LoadError.
+            try:
+                mod = __import__('test_' + modname)
+                found.addTest(mod.suite())
+            except Exception:
+                found.addTest(load_error('test_' + modname,
+                                         traceback.format_exc()))
     else:
         start = os.path.join(TESTS_DIR, suite_name)
         if not os.path.isdir(start):

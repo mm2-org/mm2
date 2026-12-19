@@ -40,7 +40,8 @@ class TestLockFile(unittest.TestCase):
 
 def suite():
     suite = unittest.TestSuite()
-    suite.addTest(unittest.makeSuite(TestLockFile))
+    load = unittest.defaultTestLoader.loadTestsFromTestCase
+    suite.addTest(load(TestLockFile))
     return suite
 
 
