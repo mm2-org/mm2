@@ -287,6 +287,30 @@ class PasswordTest(UtilsCase):
             self.assertEqual(len(pw), length)
             self.assertTrue(re.match(r'^[A-Za-z0-9+/]+$', pw), pw)
 
+    # sha1 and md5 of u'p\xe4ssw\xf6rd' in UTF-8, as Python 2's hashlib
+    # computes them from the bytes a UTF-8 terminal or form gives.
+    NON_ASCII_PW = u'p\xe4ssw\xf6rd'
+    NON_ASCII_SHA = 'f517ddf1d32a112ff1ad55c66d1b12cb38e7e8f7'
+    NON_ASCII_MD5 = '12841e4ba5e37d2fbfc78458c6714ade'
+
+    def test_hash_of_a_non_ascii_password(self):
+        Utils = self.Utils
+        for pw in (self.NON_ASCII_PW, self.NON_ASCII_PW.encode('utf-8')):
+            self.assertEqual(Utils.sha_new(pw).hexdigest(),
+                             self.NON_ASCII_SHA)
+            self.assertEqual(Utils.md5_new(pw).hexdigest(),
+                             self.NON_ASCII_MD5)
+        # ASCII is hashed as the bytes it is
+        self.assertEqual(Utils.sha_new('secret').hexdigest(),
+                         'e5e9fa1ba31ecd1ae84f75caaa474f3a663f05f4')
+
+    def test_global_password_of_a_non_ascii_password(self):
+        Utils = self.Utils
+        Utils.set_global_password(self.NON_ASCII_PW)
+        self.assertEqual(Utils.get_global_password(), self.NON_ASCII_SHA)
+        self.assertTrue(Utils.check_global_password(self.NON_ASCII_PW))
+        self.assertFalse(Utils.check_global_password(u'passwort'))
+
     def test_secure_password_is_the_base64_of_urandom(self):
         self.patch(self.Utils.os, 'urandom', lambda n: b'\xff' * n)
         self.assertEqual(self.Utils.Secure_MakeRandomPassword(6), '//////')
