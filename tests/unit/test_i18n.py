@@ -1,16 +1,24 @@
 # -*- coding: utf-8 -*-
 """Mailman.i18n: the current translation, _(), C_(), tolocale(), ctime().
 
-_() returns an encoded byte string in the charset of the current language
-and interpolates from the caller's local variables, turning text values
-into bytes first; the tests set the language, define locals of every
-kind (text, UTF-8 bytes) and look at the bytes that come out.
+_() returns text, the translation decoded from the catalog in the
+catalog's charset, and interpolates from the caller's local variables;
+byte string values are decoded in that charset, and bytes that are not
+valid there are kept as surrogates.  The tests set the language, define
+locals of every kind (text, UTF-8 bytes) and look at the text that comes
+out.
 """
 from __future__ import print_function
 
 import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import time
 import unittest
+
+from mmtest import env
 
 from mmtest.compat import text_type
 from unit.base import UnitTestCase
@@ -37,6 +45,20 @@ class SetLanguageTest(I18nTestCase):
             self.i18n.set_language(lang)
             self.assertEqual(self.i18n.get_translation().charset(), charset)
 
+    def test_catalogs_whose_header_is_not_utf_8_load(self):
+        # A translator's name in the catalog's own charset.
+        for lang, charset, msgid, raw in (
+                ('es', 'iso-8859-1', 'Action:', b'Acci\xf3n:'),
+                ('fi', 'iso-8859-1', None, None),
+                ('hu', 'iso-8859-2', None, None),
+                ('sl', 'iso-8859-2', None, None),
+                ('sv', 'iso-8859-1', '(help)', b'(hj\xe4lp)')):
+            self.i18n.set_language(lang)
+            tr = self.i18n.get_translation()
+            self.assertEqual(tr.charset().lower(), charset)
+            if msgid:
+                self.assertEqual(tr.gettext(msgid), raw.decode(charset))
+
     def test_english_and_unknown_languages_are_not_translated(self):
         for lang in ('en', 'xx', None):
             self.i18n.set_language(lang)
@@ -55,23 +77,126 @@ class SetLanguageTest(I18nTestCase):
 
 
 class UnderscoreTest(I18nTestCase):
-    def test_translates_into_bytes_of_the_language_charset(self):
+    def test_translates_into_text(self):
         from Mailman.i18n import _
         self.i18n.set_language('de')
         res = _('Server Local Time')
-        self.assertEqual(res, b'Lokale Serverzeit')
-        self.assertIsInstance(res, bytes)
+        self.assertEqual(res, 'Lokale Serverzeit')
+        self.assertIsInstance(res, text_type)
         self.i18n.set_language('ja')
         res = _('Mon')
-        self.assertEqual(res, b'\xb7\xee')
-        self.assertIsInstance(res, bytes)
+        self.assertEqual(res, u'月')
+        self.assertIsInstance(res, text_type)
+
+    def test_translation_is_decoded_in_the_charset_of_the_catalog(self):
+        from Mailman.i18n import _
+        # The Dutch catalog is UTF-8, the language ISO-8859-1; the catalog
+        # has U+FFFD (EF BF BD) where the translator meant an e diaeresis.
+        for lang, msgid, text in (
+                ('de', 'Daily', u't\xe4glich'),
+                ('ja', '(as owner)', u'(管理者)'),
+                ('nl', 'Portuguese (Brazil)', u'Portugees (Brazili\ufffd)'),
+                ('es', 'Arabic', u'\xc1rabe')):
+            self.i18n.set_language(lang)
+            res = _(msgid)
+            self.assertEqual(res, text)
+            self.assertIsInstance(res, text_type)
+
+    def make_catalog(self, po):
+        """Compile po (bytes) with bin/msgfmt.py as the catalog of the
+        language xx in a messages directory of its own."""
+        from Mailman import mm_cfg
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        msgdir = os.path.join(tmp, 'xx', 'LC_MESSAGES')
+        os.makedirs(msgdir)
+        with open(os.path.join(tmp, 'mailman.po'), 'wb') as f:
+            f.write(po)
+        subprocess.check_call([sys.executable, env.bin_path('msgfmt.py'),
+                               '-o', os.path.join(msgdir, 'mailman.mo'),
+                               os.path.join(tmp, 'mailman.po')])
+        self.patch(mm_cfg, 'MESSAGES_DIR', tmp)
+
+    def test_undecodable_translation_keeps_its_bytes(self):
+        from Mailman.i18n import _
+        # A Latin-1 byte in a UTF-8 catalog, in the header and a message.
+        self.make_catalog(
+            b'msgid ""\n'
+            b'msgstr ""\n'
+            b'"Last-Translator: J\xf6rg <j@example.com>\\n"\n'
+            b'"Content-Type: text/plain; charset=utf-8\\n"\n'
+            b'\n'
+            b'msgid "Coffee for %(name)s"\n'
+            b'msgstr "Caf\xe9 f\xc3\xbcr %(name)s"\n'
+            b'\n'
+            b'msgid "Tea"\n'
+            b'msgstr "T\xc3\xa9"\n')
+        self.i18n.set_language('xx')
+        self.assertEqual(self.i18n.get_translation().charset(), 'utf-8')
+        name = u'J\xf6rg'
+        res = _('Coffee for %(name)s')
+        self.assertEqual(res, u'Caf\udce9 f\xfcr J\xf6rg')
+        self.assertEqual(res.encode('utf-8', 'surrogateescape'),
+                         b'Caf\xe9 f\xc3\xbcr J\xc3\xb6rg')
+        # The rest of the catalog is not affected.
+        self.assertEqual(_('Tea'), u'T\xe9')
+
+    def test_unreadable_catalog_leaves_the_text_untranslated(self):
+        from Mailman.i18n import _
+        self.make_catalog(b'msgid "Tea"\nmsgstr "Th\xc3\xa9"\n')
+        from Mailman import mm_cfg
+        mo = os.path.join(mm_cfg.MESSAGES_DIR, 'xx', 'LC_MESSAGES',
+                          'mailman.mo')
+        with open(mo, 'rb') as f:
+            good = f.read()
+        # A bad magic number, and a file cut off in its strings.
+        for data in (b'\0\0\0\0' + good[4:], good[:-4]):
+            with open(mo, 'wb') as f:
+                f.write(data)
+            self.i18n.set_language('xx')
+            self.assertEqual(_('Tea'), 'Tea')
+            self.assertIsNone(self.i18n.get_translation().charset())
+
+    def test_ngettext_and_fallback(self):
+        # bin/msgfmt.py writes no plural entries: ngettext() picks the
+        # msgid or its plural by n, as for an untranslated message.
+        self.i18n.set_language('de')
+        de = self.i18n.get_translation()
+        self.make_catalog(
+            b'msgid ""\n'
+            b'msgstr ""\n'
+            b'"Last-Translator: J\xf6rg <j@example.com>\\n"\n'
+            b'"Content-Type: text/plain; charset=iso-8859-1\\n"\n'
+            b'\n'
+            b'msgid "Tea"\n'
+            b'msgstr "Tee"\n')
+        self.i18n.set_language('xx')
+        tr = self.i18n.get_translation()
+        self.assertEqual(tr.ngettext('one file', '%d files', 1), 'one file')
+        self.assertEqual(tr.ngettext('one file', '%d files', 2), '%d files')
+        self.assertEqual(tr.info()['last-translator'],
+                         u'J\xf6rg <j@example.com>')
+        self.assertEqual(tr.gettext('Tea'), 'Tee')
+        self.assertEqual(tr.gettext('Mon'), 'Mon')
+        tr.add_fallback(de)
+        self.assertEqual(tr.gettext('Tea'), 'Tee')
+        self.assertEqual(tr.gettext('Mon'), 'Mo')
+
+    def test_byte_values_are_in_the_charset_of_the_language(self):
+        from Mailman.i18n import _
+        # Dutch: UTF-8 catalog, ISO-8859-1 pages and mail.
+        name = b'J\xf6rg'
+        self.i18n.set_language('nl')
+        self.assertEqual(self.i18n.get_translation().charset(), 'utf-8')
+        res = _('Hello %(name)s')
+        self.assertEqual(res, u'Hello J\xf6rg')
 
     def test_english_returns_the_original_string(self):
         from Mailman.i18n import _
         self.i18n.set_language('en')
         res = _('Server Local Time')
         self.assertEqual(res, 'Server Local Time')
-        self.assertIsInstance(res, bytes)
+        self.assertIsInstance(res, text_type)
 
     def test_untranslated_string_is_returned_in_every_language(self):
         from Mailman.i18n import _
@@ -93,32 +218,48 @@ class UnderscoreTest(I18nTestCase):
     def test_byte_values_are_inserted_unchanged(self):
         from Mailman.i18n import _
         name = b'J\xc3\xb6rg'
-        for lang in ('en', 'de', 'ja'):
+        # Decoded in the charset of the language (us-ascii for English),
+        # they encode back to the same bytes.
+        for lang, charset in (('en', 'us-ascii'), ('de', 'iso-8859-1'),
+                              ('ja', 'euc-jp')):
             self.i18n.set_language(lang)
-            self.assertEqual(_('Hello %(name)s'), b'Hello J\xc3\xb6rg')
+            res = _('Hello %(name)s')
+            self.assertIsInstance(res, text_type)
+            self.assertEqual(res.encode(charset, 'surrogateescape'),
+                             b'Hello J\xc3\xb6rg')
+        self.i18n.set_language('en')
+        self.assertEqual(_('Hello %(name)s'), u'Hello J\udcc3\udcb6rg')
+        self.i18n.set_language('de')
+        self.assertEqual(_('Hello %(name)s'), u'Hello J\xc3\xb6rg')
 
-    def test_text_values_are_encoded_in_the_language_charset(self):
+    def test_text_values_are_inserted_as_they_are(self):
         from Mailman.i18n import _
         name = u'J\xf6rg'
         self.i18n.set_language('de')
         res = _('Hello %(name)s')
-        self.assertEqual(res, b'Hello J\xf6rg')
-        self.assertIsInstance(res, bytes)
+        self.assertEqual(res, u'Hello J\xf6rg')
+        self.assertIsInstance(res, text_type)
+        # Encoded in the language's charset, they are what Python 2's _()
+        # returned.
+        self.assertEqual(res.encode('iso-8859-1'), b'Hello J\xf6rg')
         self.i18n.set_language('ja')
-        self.assertEqual(_('Hello %(name)s'),
-                         b'Hello J\x8f\xab\xd3rg')
+        res = _('Hello %(name)s')
+        self.assertEqual(res, u'Hello J\xf6rg')
+        self.assertEqual(res.encode('euc-jp'), b'Hello J\x8f\xab\xd3rg')
 
-    def test_text_values_the_charset_cannot_hold_become_question_marks(self):
+    def test_text_values_the_charset_cannot_hold_are_kept(self):
         from Mailman.i18n import _
         name = u'J\xf6rg'
-        # English has no catalog and so no charset: us-ascii is used.
+        # English has no catalog and so no charset.
         self.i18n.set_language('en')
-        self.assertEqual(_('Hello %(name)s'), b'Hello J?rg')
+        self.assertEqual(_('Hello %(name)s'), u'Hello J\xf6rg')
         name = u'こん'
         self.i18n.set_language('de')
-        self.assertEqual(_('Hello %(name)s'), b'Hello ??')
+        self.assertEqual(_('Hello %(name)s'), u'Hello こん')
         self.i18n.set_language('ja')
-        self.assertEqual(_('Hello %(name)s'), b'Hello ' + KONN_EUCJP)
+        res = _('Hello %(name)s')
+        self.assertEqual(res, u'Hello こん')
+        self.assertEqual(res.encode('euc-jp'), b'Hello ' + KONN_EUCJP)
 
     def test_missing_names_are_left_in_the_string(self):
         from Mailman.i18n import _
@@ -152,11 +293,15 @@ HELLO_GLOBAL = 'world'
 
 
 class ToLocaleTest(I18nTestCase):
-    def test_text_is_returned_as_is(self):
+    def test_text_comes_back_as_far_as_the_locale_can_show_it(self):
         self.patch(self.i18n, '_ctype_charset', 'utf-8')
         self.i18n.set_language('de')
         res = self.i18n.tolocale(u'M\xe4rz')
         self.assertEqual(res, u'M\xe4rz')
+        self.assertIsInstance(res, text_type)
+        self.patch(self.i18n, '_ctype_charset', 'us-ascii')
+        res = self.i18n.tolocale(u'M\xe4rz')
+        self.assertEqual(res, u'M?rz')
         self.assertIsInstance(res, text_type)
 
     def test_no_locale_charset_returns_the_bytes_unchanged(self):
@@ -197,15 +342,24 @@ class ToLocaleTest(I18nTestCase):
         res = self.i18n.C_('Mon')
         # C_ is only a function of its own when the locale charset
         # conversion is enabled (the default).
-        self.assertEqual(res, u'月'.encode('utf-8'))
-        self.assertIsInstance(res, bytes)
+        self.assertEqual(res, u'月')
+        self.assertIsInstance(res, text_type)
 
     def test_c_underscore_interpolates_from_the_caller(self):
         self.patch(self.i18n, '_ctype_charset', 'utf-8')
         self.i18n.set_language('de')
         name = u'J\xf6rg'
-        self.assertEqual(self.i18n.C_('Hello %(name)s'),
-                         b'Hello J\xc3\xb6rg')
+        self.assertEqual(self.i18n.C_('Hello %(name)s'), u'Hello J\xf6rg')
+
+    def test_c_underscore_replaces_what_the_locale_cannot_show(self):
+        self.patch(self.i18n, '_ctype_charset', 'us-ascii')
+        self.i18n.set_language('de')
+        name = u'J\xf6rg'
+        res = self.i18n.C_('Hello %(name)s')
+        self.assertEqual(res, u'Hello J?rg')
+        self.assertIsInstance(res, text_type)
+        self.i18n.set_language('ja')
+        self.assertEqual(self.i18n.C_('Mon'), u'?')
 
 
 
@@ -219,22 +373,20 @@ class CtimeTest(I18nTestCase):
         for arg in (self.STAMP, float(self.STAMP), self.ASCTIME):
             res = self.i18n.ctime(arg)
             self.assertEqual(res, 'Sun Mar  7 12:34:56 UTC 2021')
-            self.assertIsInstance(res, bytes)
+            self.assertIsInstance(res, text_type)
 
     def test_german_uses_the_iso_8859_1_names(self):
         self.i18n.set_language('de')
         for arg in (self.STAMP, self.ASCTIME):
             self.assertEqual(self.i18n.ctime(arg),
-                             b'So M\xe4r  7 12:34:56 UTC 2021')
+                             u'So M\xe4r  7 12:34:56 UTC 2021')
 
     def test_japanese_puts_the_year_first(self):
         self.i18n.set_language('ja')
         for arg in (self.STAMP, self.ASCTIME):
             res = self.i18n.ctime(arg)
-            self.assertEqual(
-                res, u'2021年 3月  7日 (日) 12:34:56 UTC'
-                .encode('euc-jp'))
-            self.assertIsInstance(res, bytes)
+            self.assertEqual(res, u'2021年 3月  7日 (日) 12:34:56 UTC')
+            self.assertIsInstance(res, text_type)
 
     def test_epoch(self):
         self.i18n.set_language('en')
@@ -259,7 +411,7 @@ class CtimeTest(I18nTestCase):
                          'Mon Jan  1 24:61:00 Server Local Time 1999')
         self.i18n.set_language('de')
         self.assertEqual(self.i18n.ctime('Sun Mar 32 12:34:56 2021'),
-                         b'So M\xe4r 32 12:34:56 Lokale Serverzeit 2021')
+                         u'So M\xe4r 32 12:34:56 Lokale Serverzeit 2021')
 
     def test_five_fields_that_are_not_a_date(self):
         self.i18n.set_language('en')
