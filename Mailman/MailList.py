@@ -33,7 +33,7 @@ import urllib
 import cPickle
 
 from cStringIO import StringIO
-from UserDict import UserDict
+from collections import UserDict
 from urlparse import urlparse
 from types import *
 
