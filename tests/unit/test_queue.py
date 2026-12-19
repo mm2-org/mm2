@@ -18,6 +18,7 @@ import os
 import pickle
 import shutil
 import socket
+import ssl
 import time
 import unittest
 
@@ -716,6 +717,35 @@ class RunnerTest(RunnerTestCase):
         self.assertIn(u'SHUNTING FAILED, preserving original entry: ' + fb,
                       log)
 
+    def test_message_that_cannot_be_written_is_shunted_as_it_came(self):
+        # A message that a handler left unable to be written: Python 2
+        # shunted it; the original entry goes to the shunt queue, and is
+        # kept in the bad queue as well.
+        def dispose(runner, mlist, msg, msgdata):
+            msg['Subject'] = 'changed'
+            msg._payload = object()
+            msgdata['seen'] = 1
+            raise RuntimeError('boom')
+        self.dispose = dispose
+        fb = self.enqueue(tolist=1)
+        r = self.runner()
+        r._oneloop()
+        self.assertEqual(self.entries(self.qdir), [])
+        self.assertEqual(self.entries(self.mm_cfg.BADQUEUE_DIR),
+                         [fb + '.psv'])
+        shunted = self.shunted()
+        self.assertEqual(len(shunted), 1)
+        sfb, msg, data = shunted[0]
+        self.assertEqual(msg['subject'], 'Hello')
+        self.assertEqual(msg.as_bytes(), self.message().as_bytes())
+        self.assertEqual(data['whichq'], self.qdir)
+        self.assertEqual(data['tolist'], 1)
+        self.assertEqual(data['seen'], 1)
+        log = self.log('error')
+        self.assertIn(u'SHUNTING FAILED, preserving original entry: ' + fb,
+                      log)
+        self.assertIn(u'SHUNTING: ' + sfb, log)
+
     def write_truncated(self):
         # The message without the metadata.
         from Mailman import Storage
@@ -831,6 +861,24 @@ class RunnerTest(RunnerTestCase):
         r.run()
         self.assertEqual(sleeps, [self.mm_cfg.QRUNNER_SLEEP_TIME])
 
+    def test_long_sleep_ends_when_the_runner_is_stopped(self):
+        # On Python 2 the SIGTERM or SIGINT that stopped a runner also
+        # ended the sleep it was in (time.sleep() returned after the
+        # handler); the retry runner sleeps for 15 minutes, which
+        # mailmanctl stop must not wait for.
+        from Mailman.Queue.RetryRunner import RetryRunner
+        r = RetryRunner()
+        self.addCleanup(r._cleanup)
+        sleeps = []
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) == 3:
+                r.stop()
+        self.patch(time, 'sleep', sleep)
+        r._snooze(0)
+        self.assertEqual(sleeps, [1, 1, 1])
+
     def test_busy_runner_does_not_sleep(self):
         self.enqueue()
         r = self.runner()
@@ -932,6 +980,24 @@ class OutgoingRunnerTest(QueueTestCase):
         self.assertRaises(IOError, self.dispose)
         self.fail_with(OSError(errno.EACCES, 'Permission denied'))
         self.assertRaises(OSError, self.dispose)
+        self.assertEqual(self.snoozes, [])
+        self.assertNotIn(u'Cannot connect', self.log('error'))
+
+    def test_ssl_errors_are_connection_errors(self):
+        # On Python 2 ssl.SSLError was a socket.error: a TLS failure with
+        # the SMTP server keeps the message queued like a refused
+        # connection.
+        self.fail_with(ssl.SSLError(1, 'handshake failure'))
+        self.assertTrue(self.dispose())
+        self.assertEqual(self.snoozes, [0])
+        self.assertIn(u'Cannot connect to SMTP server', self.log('error'))
+
+    def test_broken_pipe_is_not_a_connection_error(self):
+        # A broken pipe to the sendmail program was an IOError on Python 2,
+        # not a socket.error: it reaches the runner, which shunts the
+        # message, instead of retrying it for ever.
+        self.fail_with(IOError(errno.EPIPE, 'Broken pipe'))
+        self.assertRaises(BrokenPipeError, self.dispose)
         self.assertEqual(self.snoozes, [])
         self.assertNotIn(u'Cannot connect', self.log('error'))
 

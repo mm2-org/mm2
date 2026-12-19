@@ -56,7 +56,7 @@ def main():
     # processing is minimal though, so craft our own pipeline, expressly for
     # the purpose of delivering to the list owners.
     inq = get_switchboard(mm_cfg.INQUEUE_DIR)
-    inq.enqueue(sys.stdin.read(),
+    inq.enqueue(sys.stdin.buffer.read(),
                 listname=listname,
                 _plaintext=1,
                 envsender=Utils.get_site_email(extra='bounces'),

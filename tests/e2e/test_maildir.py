@@ -355,7 +355,7 @@ class MaildirLayoutTest(MaildirBase):
         self.allow_errors = True
         res = self.run_bin('qrunner', '-r', 'Maildir', '-o')
         self.assertEqual(res.rc, 1)
-        self.assertIn(u'OSError: [Errno 20] Not a directory', res.err)
+        self.assertIn(u'[Errno 20] Not a directory', res.err)
         self.assertEqual(sorted(os.listdir(NEW)), ['msg'])
         self.assertEqual(self.error_lines(), [
             u'Could not rename maildir file: '

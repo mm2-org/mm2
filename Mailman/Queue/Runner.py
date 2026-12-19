@@ -18,6 +18,7 @@
 """Generic queue runner class.
 """
 
+import os
 import time
 import traceback
 from io import StringIO
@@ -27,6 +28,7 @@ from Mailman import Utils
 from Mailman import Errors
 from Mailman import MailList
 from Mailman import i18n
+from Mailman import Storage
 
 from Mailman.Logging.Syslog import syslog
 from Mailman.Queue.Switchboard import Switchboard
@@ -138,12 +140,31 @@ class Runner:
                            'SHUNTING FAILED, preserving original entry: %s',
                            filebase)
                     self._switchboard.finish(filebase, preserve=True)
+                    if not self._can_store(msg):
+                        # Python 2 shunted such a message: shunt the
+                        # message of the original entry.
+                        self._shunt_preserved(filebase, msgdata)
             # Other work we want to do each time through the loop
             Utils.reap(self._kids, once=True)
             self._doperiodic()
             if self._shortcircuit():
                 break
         return len(files)
+
+    def _can_store(self, msg):
+        try:
+            Storage.dumps(msg)
+        except Exception:
+            return False
+        return True
+
+    def _shunt_preserved(self, filebase, msgdata):
+        psvfile = os.path.join(mm_cfg.BADQUEUE_DIR, filebase + '.psv')
+        try:
+            new_filebase = self._shunt.enqueue_stored(psvfile, msgdata)
+            syslog('error', 'SHUNTING: %s', new_filebase)
+        except Exception as e:
+            self._log(e)
 
     def _onefile(self, msg, msgdata):
         # Do some common sanity checking on the message metadata.  It's got to
@@ -257,7 +278,16 @@ class Runner:
         """
         if filecnt or self.SLEEPTIME <= 0:
             return
-        time.sleep(self.SLEEPTIME)
+        self._sleep(self.SLEEPTIME)
+
+    def _sleep(self, seconds):
+        # Python 3's time.sleep() goes on after a signal handler has run
+        # (PEP 475), so sleep in short steps until stop() was called.
+        remaining = seconds
+        end = time.time() + seconds
+        while remaining > 0 and not self._stop:
+            time.sleep(min(remaining, 1))
+            remaining = end - time.time()
 
     def _shortcircuit(self):
         """Return a true value if the individual file processing loop should

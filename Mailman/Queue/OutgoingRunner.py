@@ -21,7 +21,10 @@ import os
 import sys
 import copy
 import time
+import ssl
+import errno
 import socket
+import smtplib
 
 import email
 
@@ -37,6 +40,22 @@ from Mailman.Logging.Syslog import syslog
 # This controls how often _doperiodic() will try to deal with deferred
 # permanent failures.  It is a count of calls to _doperiodic()
 DEAL_WITH_PERMFAILURES_EVERY = 10
+
+# What Python 2 caught as socket.error, now that it is OSError (smtplib's
+# errors too).  A broken pipe came from the Sendmail module's pipe, an
+# IOError there: such a message is shunted.
+_SOCKET_ERRNOS = (errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTDOWN,
+                  errno.EHOSTUNREACH)
+
+
+
+def _is_socket_error(e):
+    if isinstance(e, (smtplib.SMTPException, BrokenPipeError)):
+        return False
+    if isinstance(e, (ConnectionError, TimeoutError, socket.herror,
+                      socket.gaierror, ssl.SSLError)):
+        return True
+    return e.errno in _SOCKET_ERRNOS
 
 
 
@@ -71,7 +90,9 @@ class OutgoingRunner(Runner, BounceMixin):
                 syslog('error', 'child process leaked thru: %s', modname)
                 os._exit(1)
             self.__logged = False
-        except socket.error:
+        except OSError as e:
+            if not _is_socket_error(e):
+                raise
             # There was a problem connecting to the SMTP server.  Log this
             # once, but crank up our sleep time so we don't fill the error
             # log.

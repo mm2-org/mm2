@@ -53,12 +53,11 @@ import os
 import re
 import errno
 
-from email.parser import Parser
 from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
 from Mailman import Utils
-from Mailman.Message import Message
+from Mailman.Message import message_from_binary_file
 from Mailman.Queue.Runner import Runner
 from Mailman.Queue.sbcache import get_switchboard
 from Mailman.Logging.Syslog import syslog
@@ -99,7 +98,6 @@ class MaildirRunner(Runner):
         self._stop = 0
         self._dir = os.path.join(mm_cfg.MAILDIR_DIR, 'new')
         self._cur = os.path.join(mm_cfg.MAILDIR_DIR, 'cur')
-        self._parser = Parser(Message)
 
     def _oneloop(self):
         # Refresh this each time through the list.  BAW: could be too
@@ -126,9 +124,9 @@ class MaildirRunner(Runner):
                 raise
             # Now open, read, parse, and enqueue this message
             try:
-                fp = open(dstname)
+                fp = open(dstname, 'rb')
                 try:
-                    msg = self._parser.parse(fp)
+                    msg = message_from_binary_file(fp)
                 finally:
                     fp.close()
                 # Now we need to figure out which queue of which list this
