@@ -1549,3 +1549,64 @@ class CommandRunnerTest(QueueTestCase):
         self.assertIn('Last autoresponse notification for today',
                       str(second[0]['subject']))
         self.assertEqual(third, [])
+
+
+
+class NewsRunnerTest(QueueTestCase):
+    """NewsRunner against the fake NNTP server of the e2e tests."""
+
+    def setUp(self):
+        QueueTestCase.setUp(self)
+        from mmtest.nntpsink import NNTPSink
+        from Mailman.Queue.NewsRunner import NewsRunner
+        self.nntp = NNTPSink()
+        self.nntp.start()
+        self.addCleanup(self.nntp.stop)
+        self.setenv('HOME', env.VAR)
+        mlist = self.make_list('u')
+        mlist.gateway_to_news = 1
+        mlist.nntp_host = '127.0.0.1:%d' % self.nntp.port
+        mlist.linked_newsgroup = 'comp.test'
+        mlist.Save()
+        mlist.Unlock()
+        self.r = NewsRunner()
+        self.addCleanup(self.r._cleanup)
+
+    def post(self, raw):
+        sw = self.Switchboard.Switchboard(self.mm_cfg.NEWSQUEUE_DIR)
+        sw.enqueue(self.Message.message_from_bytes(raw), listname='u')
+        self.r._oneloop()
+
+    RAW = (b'From: a@example.com\n'
+           b'To: u@localhost.localdomain\n'
+           b'Subject: Gr\xfc\xdfe\n'
+           b'Message-ID: <n1@example.com>\n'
+           b'\n'
+           b'.leading dot\n'
+           b'From the start\n'
+           b'Gr\xfc\xdfe\n')
+
+    def test_article_bytes(self):
+        self.post(self.RAW)
+        self.assertEqual(len(self.nntp.posted), 1)
+        article = self.nntp.posted[0]
+        head, body = article.split(b'\n\n', 1)
+        # The raw bytes go out as they came, a From_ line is mangled as
+        # Python 2's as_string() did, the leading dot is unstuffed again.
+        self.assertEqual(body, b'.leading dot\n>From the start\nGr\xfc\xdfe\n')
+        self.assertIn(b'\nSubject: Gr\xfc\xdfe\n', head)
+        self.assertIn(b'\nNewsgroups: comp.test\n', head)
+        self.assertIn(b'\nX-Mailman-Original-Message-ID: <n1@example.com>\n',
+                      head)
+        self.assertTrue(head.endswith(b'\nLines: 3'), head)
+        self.assertEqual(self.nntp.commands[:2], ['mode reader', 'POST'])
+        self.assertEqual(self.nntp.commands[-1], 'QUIT')
+        self.assertEqual(self.entries(
+            os.path.join(self.mm_cfg.QUEUE_DIR, 'news')), [])
+
+    def test_temporary_error_is_logged(self):
+        self.nntp.post_start = (440, 'posting not allowed')
+        self.post(self.RAW)
+        self.assertEqual(self.nntp.posted, [])
+        self.assertIn('(NNTPDirect) NNTP error for list "u": '
+                      '440 posting not allowed', self.log('error'))
