@@ -4151,3 +4151,84 @@ class HeldMessageTest(StorageTestCase):
                     dumps_raw('\ud800'), dumps_raw(bounce_instance())):
             with self.subTest(bad=bad[:20]):
                 self.assertRaises(Storage.CorruptDataError, self.load, bad)
+
+
+# =====================================================================
+# Any file: load_objects()
+
+
+
+class ObjectsLoadTest(StorageTestCase):
+    """load_objects() shows what a file holds, decoding nothing."""
+
+    def load(self, data, marshalled=False):
+        return list(Storage.load_objects(io.BytesIO(data), marshalled))
+
+    def test_every_fixture(self):
+        # Nothing raises, and no stand-in is left for the classes that
+        # the files of Mailman hold.
+        for label, kind, data in fixture_files():
+            if label.startswith('oldfmt/config-corrupt'):
+                continue
+            with self.subTest(label):
+                objects = self.load(data, kind == 'marshal')
+                self.assertTrue(objects)
+                self.assertEqual(
+                    [(i.module, i.name) for i in instances_in(objects)], [])
+
+    def test_strings_stay_as_they_are_stored(self):
+        raw = {b'bytes': [b'caf\xe9', (b'a', 1.5, None, True)],
+               'text': 'caf\xe9 \udce9', 3: {b'k': 'v'}}
+        self.assertTypedEqual(self.load(dumps_raw(raw)), [raw])
+        # What dump() wrote comes back as it was.
+        db = {'version': (0, 2), 1: (3, 'a\udce9@example.com')}
+        self.assertTypedEqual(self.load(Storage.dumps(db)), [db])
+
+    def test_queue_entry_of_python2(self):
+        from Mailman import Message
+        msg, data = self.load(py2file('qfile.pck'))
+        self.assertIs(type(msg), Message.Message)
+        self.assertEqual(msg.as_stored_bytes(), py2file('qfile.eml'))
+        self.assertEqual(data[b'listname'], b'test')
+        self.assertEqual(list(bytes_in(data)) == [], False)
+
+    def test_message_stored_as_text(self):
+        text = py2file('heldmsg-test-1.eml')
+        self.assertTypedEqual(self.load(dumps_raw(text) + dumps_raw({})),
+                              [text, {}])
+
+    def test_instances(self):
+        from Mailman.Bouncer import _BounceInfo
+        from Mailman.UserDesc import UserDesc
+        ud, info, article = self.load(
+            dumps_raw(raw_userdesc(address=b'a@example.com',
+                                   fullname=b'Ren\xe9', language='de'))
+            + dumps_raw([bounce_instance()])
+            + dumps_raw(Storage.Instance('Mailman.Archiver.HyperArch',
+                                         'Article', {'subject': b'S'})))
+        self.assertIs(type(ud), UserDesc)
+        self.assertTypedEqual(ud.__dict__, {
+            'address': b'a@example.com', 'fullname': b'Ren\xe9',
+            'language': 'de'})
+        self.assertIs(type(info[0]), _BounceInfo)
+        self.assertTypedEqual(article, Storage.Instance(
+            'Mailman.Archiver.HyperArch', 'Article', {'subject': b'S'}))
+
+    def test_marshalled(self):
+        data = fixture('oldfmt/config.db')
+        (config,) = self.load(data, marshalled=True)
+        self.assertEqual(config[b'data_version'], 21)
+        self.assertEqual(self.load(b'', marshalled=True), [])
+        self.assertEqual(self.load(b''), [])
+
+    def test_corrupt(self):
+        # The objects before the one that cannot be read are given.
+        objects = Storage.load_objects(
+            io.BytesIO(dumps_raw([1]) + b'garbage\n'))
+        self.assertEqual(next(objects), [1])
+        self.assertRaises(Storage.CorruptDataError, next, objects)
+        for data, marshalled in ((b'garbage\n', True),
+                                 (b'cos\nsystem\n(S\'true\'\ntR.', False)):
+            with self.subTest(data=data):
+                self.assertRaises(Storage.CorruptDataError, self.load, data,
+                                  marshalled)

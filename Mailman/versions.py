@@ -33,12 +33,13 @@ run again until another version change is detected.
 """
 
 
-import email
-
+import os
+import stat
 
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import Message
+from Mailman import Storage
 from Mailman.Bouncer import _BounceInfo
 from Mailman.MemberAdaptor import UNKNOWN
 from Mailman.Logging.Syslog import syslog
@@ -53,6 +54,8 @@ def Update(l, stored_state):
     UpdateOldVars(l, stored_state)
     CanonicalizeUserOptions(l)
     NewRequestsDatabase(l)
+    UpdateRequestsAndPending(l)
+    RecodeTemplates(l)
 
 
 
@@ -512,6 +515,93 @@ def CanonicalizeUserOptions(l):
 
 
 
+def UpdateRequestsAndPending(l):
+    """Write the requests and pending databases in today's format.
+
+    The list still has the data_version it was stored with here, by
+    which the byte strings that Python 2 stored in them are read (see
+    Storage.load_requests() and load_pending()); once the list is
+    saved, nothing says how old they are."""
+    # What NewRequestsDatabase() held is in memory only.
+    l.SaveRequestsDb()
+    for what, update in (('requests', l._UpdateRecords),
+                         ('pending', l._UpdatePending)):
+        try:
+            update()
+        except Storage.CorruptDataError as e:
+            # The list must load; the database is left as it is.
+            syslog('error', '%s: %s database not updated: %s',
+                   l.internal_name(), what, e)
+
+
+
+def RecodeTemplates(l):
+    """Recode the list's own templates of its language to UTF-8 when its
+    configuration was recoded (see Storage.load_config()): Mailman
+    2.1.18 and older on Python 2 wrote them in the old charset.  This
+    must come before the list is saved; after that nothing says how old
+    the templates are.  bin/update reports the files recoded, which
+    _recoded_templates holds."""
+    if l._recoded_from:
+        l._recoded_templates = recode_templates(
+            os.path.join(l.fullpath(), l.preferred_language),
+            l._recoded_from)
+
+
+
+def recode_templates(dirname, charset):
+    """Recode the files in dirname from charset to UTF-8 and return
+    their paths.  A file that already is UTF-8 is left, so a second run
+    changes nothing; one that cannot be read or written is logged and
+    left as it is."""
+    recoded = []
+    try:
+        names = sorted(os.listdir(dirname))
+    except OSError:
+        return recoded
+    for name in names:
+        path = os.path.join(dirname, name)
+        tmp = path + '.tmp'
+        try:
+            st = os.lstat(path)
+            if not stat.S_ISREG(st.st_mode) or name.endswith('.tmp'):
+                continue
+            with open(path, 'rb') as fp:
+                data = fp.read()
+            try:
+                data.decode('utf-8')
+                continue
+            except UnicodeDecodeError:
+                pass
+            with open(tmp, 'wb') as fp:
+                fp.write(data.decode(charset).encode('utf-8'))
+            os.chmod(tmp, stat.S_IMODE(st.st_mode))
+            try:
+                os.chown(tmp, st.st_uid, st.st_gid)
+            except OSError:
+                pass
+            os.replace(tmp, path)
+        except (OSError, UnicodeError) as e:
+            syslog('error', 'template %s not recoded: %s', path, e)
+            continue
+        recoded.append(path)
+    return recoded
+
+
+
+def _stored_bytes(mlist, text):
+    """The byte string that the list's configuration stored for text.
+
+    The old `requests' attribute is not in Storage.CONFIG_SCHEMA, so its
+    byte strings were read as text in the list's charset, with
+    surrogate escapes for the bytes that did not decode."""
+    charset = Storage.config_charset(mlist.preferred_language)
+    try:
+        return text.encode(charset, 'surrogateescape')
+    except UnicodeError:
+        return text.encode('utf-8', 'surrogateescape')
+
+
 def NewRequestsDatabase(l):
     """With version 1.2, we use a new pending request database schema."""
     r = getattr(l, 'requests', {})
@@ -535,7 +625,7 @@ def NewRequestsDatabase(l):
             for p in v:
                 author, text = p[2]
                 reason = p[3]
-                msg = email.message_from_string(text, Message.Message)
+                msg = Message.message_from_bytes(_stored_bytes(l, text))
                 l.HoldMessage(msg, reason)
             del r[k]
         elif k == 'add_member':
@@ -549,6 +639,11 @@ def NewRequestsDatabase(l):
             #
             # See the note above; the same holds true.
             for ign, ign, digest, addr, password in v:
+                # The address and password are kept as the bytes that
+                # were stored (see Storage.load_config(), the ASCII rule).
+                addr, password = [
+                    _stored_bytes(l, x).decode('ascii', 'surrogateescape')
+                    for x in (addr, password)]
                 l.HoldSubscription(addr, '', password, digest,
                                    mm_cfg.DEFAULT_SERVER_LANGUAGE)
             del r[k]

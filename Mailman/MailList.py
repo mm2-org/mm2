@@ -289,6 +289,14 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # timestamp is newer than the modtime of the config.pck file, we don't
         # need to reload, otherwise... we do.
         self.__timestamp = 0
+        # The attributes in which the configuration last read held bytes
+        # that did not decode, and those of the configuration that
+        # CheckVersion() converted.
+        self.__escaped = []
+        self._escaped = []
+        self.__recoded_from = None
+        self._recoded_from = None
+        self._recoded_templates = []
         self.__lock = LockFile.LockFile(
             os.path.join(mm_cfg.LOCK_DIR, name or '<site>') + '.lock',
             # TBD: is this a good choice of lifetime?
@@ -663,18 +671,27 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
             # The file doesn't exist yet
             return None, e
         now = int(time.time())
+        escaped = []
+        recoded = []
         try:
             try:
-                d = Storage.load_config(fp, marshalled)
+                d = Storage.load_config(fp, marshalled, escaped, recoded)
             except (Storage.CorruptDataError, MemoryError) as e:
                 return None, e
         finally:
             fp.close()
+        self.__escaped = escaped
+        self.__recoded_from = recoded[0] if recoded else None
         # Update the timestamp.  We use current time here rather than mtime
         # so the test above might succeed the next time.  And we get the time
         # before unpickling in case it takes more than a second.  (LP: #266464)
         self.__timestamp = now
         return d, None
+
+    # bin/update sets this to false: a config.pck that cannot be read is
+    # then an error, and Load() does not go back to the older state in
+    # config.pck.last.
+    use_last_config = True
 
     def Load(self, check_version=True):
         if not Utils.list_exists(self.internal_name()):
@@ -697,6 +714,9 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                     # Had problems with this file; log it and try the next one.
                     syslog('error', "couldn't load config file %s\n%s",
                            file, e)
+                    if (file == pfile and not self.use_last_config
+                            and not isinstance(e, EnvironmentError)):
+                        raise Errors.MMCorruptListDatabaseError(e)
                 else:
                     # We already have the most up-to-date state
                     return
@@ -779,10 +799,22 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         if not waslocked:
             self.Lock()
         try:
+            if self.data_version >= mm_cfg.DATA_FILE_VERSION:
+                # Lock() loads the list, which has updated it.
+                return
             from Mailman.versions import Update
+            self._recoded_from = self.__recoded_from
             Update(self, stored_state)
             self.data_version = mm_cfg.DATA_FILE_VERSION
             self.Save()
+            # Nothing is lost, but the text is not what was meant, and
+            # the next load will not tell: say it once.
+            self._escaped = sorted(self.__escaped)
+            for name in self._escaped:
+                syslog('error', '%s: %s holds bytes that are not %s text; '
+                       'they are kept as surrogate escapes',
+                       self.internal_name(), name,
+                       Storage.config_charset(self.preferred_language))
         finally:
             if not waslocked:
                 self.Unlock()

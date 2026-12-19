@@ -354,7 +354,7 @@ def _saved_config(data):
 
 
 
-def load_config(fp, marshalled=False, escaped=None):
+def load_config(fp, marshalled=False, escaped=None, recoded=None):
     """Read a list's config.pck (or, with marshalled true, its config.db)
     from the binary file fp and return its attributes as a dict of
     native values.
@@ -368,7 +368,10 @@ def load_config(fp, marshalled=False, escaped=None):
     Mailman.Bouncer._BounceInfo objects.  Russian and Romanian lists
     older than data_version 108 are first recoded to UTF-8 exactly as
     2.1.39's versions.py does (2.1.39 never recoded Chinese and Catalan,
-    so neither does this).  Raises CorruptDataError.
+    so neither does this); when Python 2 wrote such a file (its
+    attribute names are byte strings), the old charset is appended to
+    the list recoded, if given: the list's own templates are in it too
+    (see versions.RecodeTemplates()).  Raises CorruptDataError.
     """
     data = fp.read()
     if not marshalled:
@@ -405,6 +408,9 @@ def load_config(fp, marshalled=False, escaped=None):
                                  'utf-8', seen)
                 if nv:
                     raw[name] = nv
+            if (recoded is not None
+                    and all(type(name) is bytes for name in raw)):
+                recoded.append(_OLD_CHARSETS[language])
     decoder = _Decoder(config_charset(language))
     config = {}
     for text, stored in names.items():
@@ -792,3 +798,48 @@ def load_held_message(fp):
     the message.  Raises CorruptDataError.
     """
     return _stored_message(load_pickle(fp))
+
+
+# =====================================================================
+# Any file, for bin/dumpdb
+
+
+
+class _ObjectDecoder(_QueueDecoder):
+    # Decodes nothing: no rule says what the byte strings of an unknown
+    # file are.  Instances become the objects they stand for where one
+    # of the readers above makes them, and stay Instances otherwise.
+
+    def decode(self, raw, ascii, depth=0):
+        if type(raw) is bytes:
+            return raw
+        if (type(raw) is Instance
+                and (raw.module, raw.name) not in _HEADER_CLASSES):
+            if _is_message(raw):
+                return message_from_raw(raw)
+            if ((raw.module, raw.name) not in self.classes
+                    or type(raw.state) is not dict):
+                return raw
+        return super().decode(raw, ascii, depth)
+
+
+
+def load_objects(fp, marshalled=False):
+    """Read the binary file fp, a sequence of pickles or, with
+    marshalled true, one value marshalled by Python 2, and yield each
+    object as it is stored: text as str and a byte string of Python 2 as
+    bytes.  A pickled message comes as a Mailman.Message.Message, a
+    _BounceInfo or UserDesc as such an object, an instance of any other
+    class as an Instance.  Nothing the file names is imported.  Raises
+    CorruptDataError at an object that cannot be read.
+    """
+    if marshalled:
+        data = fp.read()
+        # As marshal.load() at the end of a file: nothing more.
+        raws = [loads_marshal(data)] if data else []
+    else:
+        raws = load_pickles(fp)
+    for raw in raws:
+        decoder = _ObjectDecoder(None, (_BOUNCE_INFO, _USERDESC))
+        decoder.where = 'an object'
+        yield decoder.decode(raw, _ASCII)

@@ -13,6 +13,7 @@ Updating the held requests database.
 - updating old private mbox file
 Nothing to do.
 - updating old public mbox file
+Nothing to do.
 Fixing language templates: plain
 
 Updating mailing list: priv
@@ -27,6 +28,7 @@ Updating the held requests database.
 - updating old private mbox file
 Nothing to do.
 - updating old public mbox file
+Nothing to do.
 Fixing language templates: rich
 
 Updating mailing list: russian
@@ -34,6 +36,7 @@ Updating the held requests database.
 - updating old private mbox file
 Nothing to do.
 - updating old public mbox file
+Nothing to do.
 Fixing language templates: russian
 
 Updating Usenet watermarks

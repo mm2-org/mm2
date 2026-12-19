@@ -371,11 +371,8 @@ def relocate_queues(mlist):
     directory of another installation (where the upgrade snapshot was
     made) at the same queue of this one, as it would be after an upgrade
     in place.  ``mlist`` is not used."""
-    try:
-        import cPickle as pickle
-    except ImportError:
-        import pickle
     from Mailman import mm_cfg
+    from Mailman import Storage
     for name in sorted(os.listdir(mm_cfg.QUEUE_DIR)):
         qdir = os.path.join(mm_cfg.QUEUE_DIR, name)
         if not os.path.isdir(qdir):
@@ -386,9 +383,9 @@ def relocate_queues(mlist):
             path = os.path.join(qdir, filename)
             fp = open(path, 'rb')
             try:
-                pickle.load(fp)
+                Storage.load_pickle(fp)
                 msgsave = fp.tell()
-                data = pickle.load(fp)
+                data = Storage.queue_metadata_from_raw(Storage.load_pickle(fp))
                 fp.seek(0)
                 msgsave = fp.read(msgsave)
             finally:
@@ -399,12 +396,11 @@ def relocate_queues(mlist):
                     mm_cfg.QUEUE_DIR:
                 continue
             data['whichq'] = os.path.join(mm_cfg.QUEUE_DIR, m.group(1))
-            protocol = 0 if data.get('_parsemsg') else 1
             tmp = path + '.tmp'
             fp = open(tmp, 'wb')
             try:
                 fp.write(msgsave)
-                pickle.dump(data, fp, protocol)
+                Storage.dump(data, fp)
             finally:
                 fp.close()
             os.rename(tmp, path)
