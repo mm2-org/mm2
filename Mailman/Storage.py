@@ -18,16 +18,17 @@
 """Read and write Mailman's data files.
 
 Mailman works with native values: every string is a str.  load_config()
-reads a file through the raw readers and converts it: bytes are decoded
-by the rule of their place, str is left alone, so converting what was
-already converted changes nothing and one path reads the files of
-Python 2 and those written by dump().
+and load_pending() read a file through the raw readers and convert it:
+bytes are decoded by the rule of their place, str is left alone, so
+converting what was already converted changes nothing and one path
+reads the files of Python 2 and those written by dump().
 
 The raw readers, dump() and dumps() are those of Mailman.SafePickle;
 message_from_raw() is that of Mailman.StoredMessage.
 """
 
 import codecs
+import importlib
 import io
 import pickle
 
@@ -37,12 +38,13 @@ from Mailman.SafePickle import (
     MAX_DEPTH, MAX_INT_BITS, PROTOCOL, WHITELIST, CorruptDataError, Instance,
     _short, dump, dumps, load_marshal, load_pickle, load_pickles,
     loads_marshal, loads_pickle)
-from Mailman.StoredMessage import message_from_raw
+from Mailman.StoredMessage import _is_message, message_from_raw
 
 __all__ = [
     'CorruptDataError', 'Instance', 'MAX_DEPTH', 'MAX_INT_BITS',
     'CONFIG_SCHEMA', 'PROTOCOL', 'WHITELIST', 'config_charset', 'dump',
-    'dumps', 'load_config', 'load_marshal', 'load_pickle', 'load_pickles',
+    'dumps', 'load_config', 'load_marshal', 'load_pending',
+    'load_pending_subscriptions', 'load_pickle', 'load_pickles',
     'loads_marshal', 'loads_pickle', 'message_from_raw',
 ]
 
@@ -61,6 +63,20 @@ _CONFIG_DEPTH = 100
 # Romanian and Russian text is UTF-8 from this data_version (2.1.19) on.
 _RECODED_BEFORE = 108
 _OLD_CHARSETS = {'ro': 'iso-8859-2', 'ru': 'koi8-r'}
+
+
+
+def _old_charset(language, data_version):
+    # The charset of the text that a Romanian or Russian list stored
+    # before it was recoded to UTF-8, when data_version (of the list
+    # that wrote the file) is that old; else None.  2.1.39's update
+    # recodes the configuration of a list, not its other files.
+    if (type(data_version) is int and data_version < _RECODED_BEFORE
+            and language in _OLD_CHARSETS):
+        from Mailman import Utils
+        if Utils.GetCharSet(language) == 'utf-8':
+            return _OLD_CHARSETS[language]
+    return None
 
 
 
@@ -150,14 +166,24 @@ CONFIG_SCHEMA = {
 }
 
 _BOUNCE_INFO = ('Mailman.Bouncer', '_BounceInfo')
+_USERDESC = ('Mailman.UserDesc', 'UserDesc')
+
+# The attributes of an instance that do not follow the rule of its place.
+_ATTRIBUTE_RULES = {
+    _BOUNCE_INFO: {},
+    # the rest is ASCII
+    _USERDESC: {'fullname': _TEXT},
+}
 
 
 
 class _Decoder:
-    """Converts raw values to native ones for one file."""
+    """Converts raw values to native ones for one file, whose instances
+    are of the given classes."""
 
-    def __init__(self, charset):
+    def __init__(self, charset, classes=(_BOUNCE_INFO,)):
         self.charset = charset
+        self.classes = classes
         # The place being converted, for the error log.
         self.where = None
         # Set when a string needed surrogate escapes.
@@ -197,16 +223,17 @@ class _Decoder:
             value = tuple([self.decode(x, ascii, depth) for x in raw])
         elif t is dict:
             value = self.items(raw, ascii, ascii, depth)
-        elif ((raw.module, raw.name) == _BOUNCE_INFO
+        elif ((raw.module, raw.name) in self.classes
                 and type(raw.state) is dict):
-            from Mailman.Bouncer import _BounceInfo
-            value = _BounceInfo.__new__(_BounceInfo)
+            cls = getattr(importlib.import_module(raw.module), raw.name)
+            rules = _ATTRIBUTE_RULES[raw.module, raw.name]
+            value = cls.__new__(cls)
             for k, v in raw.state.items():
                 if k.startswith('__'):
                     # setattr() would raise or change the class.
-                    raise CorruptDataError('_BounceInfo attribute %s in %s'
-                                           % (k, self.where))
-                setattr(value, k, self.decode(v, ascii, depth))
+                    raise CorruptDataError('%s attribute %s in %s'
+                                           % (raw.name, k, self.where))
+                setattr(value, k, self.decode(v, rules.get(k, ascii), depth))
         else:
             # dump() refuses an Instance.
             raise CorruptDataError('unexpected %s.%s instance in %s'
@@ -384,3 +411,119 @@ def load_config(fp, marshalled=False, escaped=None):
         if decoder.escaped and escaped is not None:
             escaped.append(text)
     return config
+
+
+# =====================================================================
+# Pending requests: pending.pck and pending_subscriptions.db
+#
+# A dict of cookie to record, plus 'evictions' (cookie to expiry time)
+# and 'version'.  A record is a tuple whose first item names its kind:
+#
+#     ('S', UserDesc)               subscription
+#     ('U', address)                unsubscription
+#     ('C', old, new, globally)     change of address
+#     ('H', id)                     held message
+#     ('E', listname, address)      re-enabling a member disabled by bounces
+#     ('P', member, message)        bounce probe
+#
+# and old databases hold empty records ().  The message of a probe is
+# stored as its text; Python 2 pickled the message object.
+
+_PENDING_KINDS = frozenset('SUCHEP')
+
+
+
+def _pending_record(decoder, raw):
+    # Errors never show a cookie or a value: the one confirms the
+    # request, the other may be a password.
+    if type(raw) is not tuple:
+        raise CorruptDataError('a pending record is a %s, not a tuple'
+                               % type(raw).__name__)
+    kind = _ascii_name(raw[0]) if raw else None
+    decoder.where = 'a pending record'
+    if kind in _PENDING_KINDS:
+        decoder.where = 'pending record %s' % kind
+    record = []
+    for i, x in enumerate(raw):
+        if i == 2 and kind == 'P':
+            if type(x) is not bytes and not (isinstance(x, Instance)
+                                             and _is_message(x)):
+                raise CorruptDataError('%s without a message'
+                                       % decoder.where)
+            record.append(message_from_raw(x))
+        else:
+            record.append(decoder.decode(x, _ASCII, 1))
+    return tuple(record)
+
+
+
+def load_pending(fp, language=None, data_version=None):
+    """Read a pending database (pending.pck) from the binary file fp and
+    return it with native values.
+
+    Byte strings are decoded as ASCII, other bytes becoming surrogate
+    escapes, except the fullname of a UserDesc: that is text in
+    config_charset(language), the list's preferred language (ASCII
+    without one, as for the site-wide database of 2.1.4); or, given a
+    data_version below 108 of the list that wrote the file, in the
+    charset that Romanian and Russian lists had then.  str is taken
+    as it is, so a file written by dump() comes back unchanged.  UserDesc
+    instances become Mailman.UserDesc.UserDesc objects and the message
+    of a probe, stored as an object or as its text, a
+    Mailman.Message.Message.  Raises CorruptDataError, also for a
+    database without its evictions.
+    """
+    raw = load_pickle(fp)
+    if type(raw) is not dict:
+        raise CorruptDataError('pending database is a %s, not a dict'
+                               % type(raw).__name__)
+    charset = 'ascii' if language is None else (
+        _old_charset(language, data_version) or config_charset(language))
+    decoder = _Decoder(charset, (_USERDESC,))
+    db = {}
+    for key, value in raw.items():
+        cookie = _ascii_name(key)
+        if cookie is None:
+            raise CorruptDataError('pending database with a key of type %s'
+                                   % type(key).__name__)
+        if cookie in db:
+            raise CorruptDataError('pending database with keys that read '
+                                   'as the same text')
+        if cookie == 'evictions':
+            if type(value) is not dict:
+                raise CorruptDataError('evictions are a %s, not a dict'
+                                       % type(value).__name__)
+            evictions = db[cookie] = {}
+            for k, when in value.items():
+                k = _ascii_name(k)
+                if k is None or k in evictions or type(when) not in (int,
+                                                                     float):
+                    raise CorruptDataError('evictions with a bad or '
+                                           'repeated key, or a bad time')
+                evictions[k] = when
+        elif cookie == 'version':
+            if type(value) is not int:
+                raise CorruptDataError('pending database version %s'
+                                       % _short(value))
+            db[cookie] = value
+        else:
+            db[cookie] = _pending_record(decoder, value)
+    if 'evictions' not in db:
+        # Pending could neither confirm nor save a record of it.
+        raise CorruptDataError('pending database without evictions')
+    return db
+
+
+
+def load_pending_subscriptions(fp):
+    """Read Mailman 2.0's pending_subscriptions.db from the binary file
+    fp: a dict of int cookie to (address, password, digest, time) and
+    'lastculltime' to an int, strings as str.
+    """
+    raw = load_marshal(fp)
+    if type(raw) is not dict:
+        raise CorruptDataError('pending subscriptions are a %s, not a dict'
+                               % type(raw).__name__)
+    decoder = _Decoder('ascii', ())
+    decoder.where = 'pending_subscriptions.db'
+    return decoder.items(raw, _ASCII, _ASCII, 1)
