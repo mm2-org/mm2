@@ -13,6 +13,7 @@ import io
 import json
 import os
 import shutil
+import sys
 import tempfile
 import time
 import unittest
@@ -585,6 +586,191 @@ class OnelineTest(UtilsTestCase):
 
     def test_raw_8bit_bytes_pass_through(self):
         self.assertEqual(self.Utils.oneline(JOERG_UTF8, 'utf-8'), JOERG_TEXT)
+
+
+
+class OutgoingTextTest(UtilsTestCase):
+    """encode_text() and the helpers for mail, pages and terminals.
+
+    Characters the charset cannot hold become '?' (a character reference
+    in HTML), surrogate escapes the bytes they stand for, and nothing
+    raises.
+    """
+
+    # A name outside Latin-1, from a Latin-1 list.
+    NAME = u'Zo\xeb Łukasz'
+    # Catalog text that decoded with U+FFFD for a byte (Dutch, Basque).
+    CATALOG = u'Bevestig uw abonnement �'
+    # A Latin-1 value stored by Python 2 that did not decode as UTF-8.
+    RAW = JOERG_LATIN1.decode('utf-8', 'surrogateescape')
+
+    def setUp(self):
+        UtilsTestCase.setUp(self)
+        from Mailman import Message
+        self.Message = Message
+
+    def test_characters_the_charset_cannot_hold(self):
+        enc = self.Utils.encode_text
+        self.assertEqual(enc(self.NAME, 'iso-8859-1'), b'Zo\xeb ?ukasz')
+        self.assertEqual(enc(self.NAME, 'iso-8859-1', html=True),
+                         b'Zo\xeb &#321;ukasz')
+        self.assertEqual(enc(self.NAME, 'us-ascii'), b'Zo? ?ukasz')
+        self.assertEqual(enc(self.NAME, 'us-ascii', html=True),
+                         b'Zo&#235; &#321;ukasz')
+        self.assertEqual(enc(self.NAME, 'utf-8'),
+                         self.NAME.encode('utf-8'))
+        self.assertEqual(enc(u'\U0001f600', 'iso-8859-1', html=True),
+                         b'&#128512;')
+
+    def test_replacement_character_of_a_catalog(self):
+        for charset in ('iso-8859-1', 'iso-8859-15'):
+            self.assertEqual(self.Utils.encode_text(self.CATALOG, charset),
+                             b'Bevestig uw abonnement ?')
+        self.assertEqual(self.Utils.encode_text(self.CATALOG, 'utf-8'),
+                         b'Bevestig uw abonnement \xef\xbf\xbd')
+
+    def test_surrogate_escapes_are_their_bytes(self):
+        for charset in ('us-ascii', 'iso-8859-1', 'iso-8859-15', 'utf-8',
+                        'euc-jp'):
+            for html in (False, True):
+                self.assertEqual(
+                    self.Utils.encode_text(self.RAW, charset, html),
+                    JOERG_LATIN1)
+        # also next to characters that are replaced
+        self.assertEqual(
+            self.Utils.encode_text(u'Ł' + self.RAW + u'Ł',
+                                   'iso-8859-1'),
+            b'?J\xf6rg?')
+
+    def test_lone_surrogates_that_are_no_escapes(self):
+        for html in (False, True):
+            self.assertEqual(
+                self.Utils.encode_text(u'a\ud800b\udc7f', 'utf-8', html),
+                b'a?b?')
+
+    def test_japanese(self):
+        enc = self.Utils.encode_text
+        self.assertEqual(enc(KONN_TEXT, 'euc-jp'), KONN_EUCJP)
+        self.assertEqual(enc(KONN_TEXT + u'Ł', 'iso-2022-jp'),
+                         b'\x1b$B$3$s\x1b(B?')
+        self.assertEqual(enc(u'Ł' + KONN_TEXT, 'iso-2022-jp',
+                             html=True),
+                         b'&#321;\x1b$B$3$s\x1b(B')
+
+    def test_registered_error_handlers(self):
+        self.assertEqual(self.NAME.encode('iso-8859-1', 'mailman-text'),
+                         b'Zo\xeb ?ukasz')
+        self.assertEqual(self.NAME.encode('us-ascii', 'mailman-html'),
+                         b'Zo&#235; &#321;ukasz')
+        self.assertEqual(self.RAW.encode('us-ascii', 'mailman-text'),
+                         JOERG_LATIN1)
+
+    def test_unknown_charset(self):
+        self.assertRaises(LookupError, self.Utils.encode_text, u'x',
+                          'x-unknown')
+
+    def body(self, text, charset):
+        msg = self.Message.Message()
+        self.Utils.set_text_payload(msg, text, charset)
+        return msg
+
+    def test_body_of_a_latin1_list(self):
+        msg = self.body(self.NAME + u'\n' + self.CATALOG + self.RAW,
+                        'iso-8859-1')
+        self.assertEqual(msg.get_content_charset(), 'iso-8859-1')
+        self.assertEqual(msg['content-transfer-encoding'],
+                         'quoted-printable')
+        self.assertEqual(msg.get_payload(decode=True),
+                         b'Zo\xeb ?ukasz\nBevestig uw abonnement ?J\xf6rg')
+
+    def test_body_of_a_utf8_list(self):
+        msg = self.body(self.NAME + self.CATALOG + self.RAW, 'utf-8')
+        self.assertEqual(msg.get_content_charset(), 'utf-8')
+        self.assertEqual(msg['content-transfer-encoding'], 'base64')
+        self.assertEqual(
+            msg.get_payload(decode=True),
+            (self.NAME + self.CATALOG).encode('utf-8') + JOERG_LATIN1)
+
+    def test_body_of_an_english_list(self):
+        msg = self.body(self.NAME + self.RAW, 'us-ascii')
+        self.assertEqual(msg.get_content_charset(), 'us-ascii')
+        self.assertEqual(msg['content-transfer-encoding'], '8bit')
+        self.assertTrue(msg.as_bytes().endswith(b'\n\nZo? ?ukaszJ\xf6rg'))
+
+    def test_body_of_a_japanese_list(self):
+        # euc-jp goes out as iso-2022-jp, raw bytes are taken to be EUC-JP
+        from email.charset import Charset
+        raw = KONN_EUCJP.decode('ascii', 'surrogateescape')
+        for charset in ('euc-jp', Charset('euc-jp')):
+            msg = self.body(KONN_TEXT + raw + self.NAME, charset)
+            self.assertEqual(msg.get_content_charset(), 'iso-2022-jp')
+            self.assertEqual(msg['content-transfer-encoding'], '7bit')
+            self.assertEqual(msg.get_payload(),
+                             u'\x1b$B$3$s$3$s\x1b(BZo? ?ukasz')
+
+    def header(self, text, charset, **kws):
+        return self.Utils.make_header_text(text, charset, **kws).encode()
+
+    def test_header_of_a_latin1_list(self):
+        self.assertEqual(self.header(self.NAME, 'iso-8859-1'),
+                         '=?iso-8859-1?q?Zo=EB_=3Fukasz?=')
+        self.assertEqual(self.header(self.CATALOG, 'iso-8859-15'),
+                         '=?iso-8859-15?q?Bevestig_uw_abonnement_=3F?=')
+        self.assertEqual(self.header(self.RAW, 'iso-8859-1'),
+                         '=?iso-8859-1?q?J=F6rg?=')
+
+    def test_header_of_a_utf8_list(self):
+        self.assertEqual(self.header(self.NAME, 'utf-8'),
+                         '=?utf-8?b?Wm/DqyDFgXVrYXN6?=')
+        # a raw byte that is not UTF-8 cannot go into an encoded word
+        self.assertEqual(self.header(self.RAW, 'utf-8'),
+                         '=?utf-8?q?J=3Frg?=')
+        self.assertEqual(
+            self.header(JOERG_UTF8.decode('ascii', 'surrogateescape'),
+                        'utf-8'),
+            '=?utf-8?b?SsO2cmc=?=')
+
+    def test_header_of_an_english_list(self):
+        # Raw bytes are written as they are, as Python 2 did.
+        h = self.Utils.make_header_text(self.NAME + self.RAW, 'us-ascii',
+                                        header_name='Subject')
+        msg = self.Message.Message()
+        msg['Subject'] = h
+        self.assertEqual(msg.as_bytes(),
+                         b'Subject: Zo? ?ukaszJ\xf6rg\n\n')
+
+    def test_header_of_a_japanese_list(self):
+        raw = KONN_EUCJP.decode('ascii', 'surrogateescape')
+        self.assertEqual(self.header(u'S' + raw + u'Ł', 'euc-jp'),
+                         '=?iso-2022-jp?b?UxskQiQzJHMbKEI/?=')
+
+    def test_header_line_length_and_name(self):
+        h = self.Utils.make_header_text(u'\xf6' * 40, 'iso-8859-1',
+                                        header_name='Subject')
+        # as Python 2 folded it: 76 columns, the first line after "Subject: "
+        self.assertEqual(h.encode(), '=?iso-8859-1?q?' + '=F6' * 16 +
+                         '?=\n =?iso-8859-1?q?' + '=F6' * 19 +
+                         '?=\n =?iso-8859-1?q?' + '=F6' * 5 + '?=')
+
+    def test_terminal(self):
+        out = io.TextIOWrapper(io.BytesIO(), encoding='ascii')
+        self.Utils.reconfigure_terminal(out)
+        out.write(self.NAME + self.RAW)
+        out.flush()
+        self.assertEqual(out.buffer.getvalue(), b'Zo? ?ukaszJ\xf6rg')
+        # a stream without an encoding is left alone
+        self.Utils.reconfigure_terminal(io.StringIO())
+
+    def test_terminal_defaults_to_stdout_and_stderr(self):
+        saved = sys.stdout, sys.stderr
+        try:
+            sys.stdout = io.TextIOWrapper(io.BytesIO(), encoding='latin-1')
+            sys.stderr = io.TextIOWrapper(io.BytesIO(), encoding='ascii')
+            self.Utils.reconfigure_terminal()
+            self.assertEqual(sys.stdout.errors, 'mailman-text')
+            self.assertEqual(sys.stderr.errors, 'mailman-text')
+        finally:
+            sys.stdout, sys.stderr = saved
 
 
 

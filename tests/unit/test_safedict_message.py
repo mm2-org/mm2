@@ -768,9 +768,10 @@ class UserNotificationTest(MessageTestCase):
             self.assertIn(b'\nSubject: ' + raw + b'\n', msg.as_bytes())
             self.assertTrue(msg.as_bytes().endswith(b'\n\n' + raw))
 
-    def test_english_text_that_is_not_ascii_cannot_be_set(self):
-        self.assertRaises(UnicodeEncodeError, self.notify, 'x', JOERG_TEXT,
-                          'en')
+    def test_english_text_that_is_not_ascii_is_replaced(self):
+        msg = self.notify('x', JOERG_TEXT, 'en')
+        self.assertEqual(msg.get_payload(), 'J?rg')
+        self.assertEqual(msg['content-transfer-encoding'], '7bit')
 
     def test_german_text_is_latin1_quoted_printable(self):
         msg = self.notify('Hello', JOERG_TEXT, 'de')
@@ -813,9 +814,13 @@ class UserNotificationTest(MessageTestCase):
         self.assertEqual(self.subject(self.notify(star, 'x', 'ru')),
                          '=?utf-8?b?SsO2cmcg4piF?=')
 
-    def test_body_characters_the_charset_cannot_hold_are_an_error(self):
-        self.assertRaises(UnicodeEncodeError, self.notify, 'x',
-                          u'J\xf6rg \u2605', 'de')
+    def test_body_characters_the_charset_cannot_hold_are_replaced(self):
+        # Raw bytes next to them go out as they are.
+        text = u'J\xf6rg \u2605 ' + b'\xff'.decode('ascii', 'surrogateescape')
+        msg = self.notify('x', text, 'de')
+        self.assertEqual(msg.get_payload(), 'J=F6rg ? =FF')
+        msg = self.notify('x', text, 'en')
+        self.assertTrue(msg.as_bytes().endswith(b'\n\nJ?rg ? \xff'))
 
     def test_a_subject_with_a_line_break_is_refused(self):
         import email.errors
@@ -861,9 +866,15 @@ class UserNotificationTest(MessageTestCase):
         self.assertEqual(self.subject(msg), '=?iso-2022-jp?b?UxskQiQzJHMbKEI=?=')
         self.assertIsInstance(msg.get_payload(), text_type)
 
-    def test_japanese_text_iso_2022_jp_cannot_hold_is_an_error(self):
-        self.assertRaises(UnicodeEncodeError, self.notify, 'x', JOERG_TEXT,
-                          'ja')
+    def test_japanese_text_iso_2022_jp_cannot_hold_is_replaced(self):
+        konn = KONN_EUCJP.decode('euc-jp')
+        msg = self.notify('x', JOERG_TEXT + konn, 'ja')
+        self.assertEqual(msg.get_payload(), u'J?rg\x1b$B$3$s\x1b(B')
+        self.assertEqual(msg['content-transfer-encoding'], '7bit')
+        # So are raw bytes that are not EUC-JP, in a 7bit charset.
+        text = (b'J\xff' + KONN_EUCJP).decode('ascii', 'surrogateescape')
+        msg = self.notify('x', text, 'ja')
+        self.assertEqual(msg.get_payload(), u'J?\x1b$B$3$s\x1b(B')
 
     def test_raw_bytes_in_a_japanese_body_are_taken_to_be_euc_jp(self):
         # UTF-8 bytes happen to be valid EUC-JP: they become other

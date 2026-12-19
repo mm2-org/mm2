@@ -243,8 +243,8 @@ class Generator(email.generator.Generator):
                 text = _fold_ascii(h, v, maxlinelen, self._NL)
             else:
                 # Text that is not ASCII is encoded, as Python 2 encoded
-                # a unicode value.
-                text = Header(v, header_name=h).encode(
+                # a unicode value: in UTF-8.
+                text = Utils.make_header_text(v, 'utf-8', h).encode(
                     linesep=self._NL, maxlinelen=maxlinelen)
             # The check of the email package against values that would
             # start another header, on by default.
@@ -569,21 +569,14 @@ class UserNotification(Message):
         if lang is not None:
             charset = Charset(Utils.GetCharSet(lang))
         if text is not None:
-            self.set_payload(text, charset)
+            if charset is None:
+                self.set_payload(text)
+            else:
+                Utils.set_text_payload(self, text, charset)
         if subject is None:
             subject = '(no subject)'
-        # Replace the characters the charset cannot hold, which Header()
-        # would only find when the message is flattened: its errors
-        # argument does not reach that far.  Raw bytes, kept as surrogate
-        # escapes, are left as they are.
-        codec = (charset or Charset('us-ascii')).output_codec or 'us-ascii'
-        parts = _rawbytes_re.split(subject)
-        parts[::2] = [part.encode(codec, 'replace').decode(codec)
-                      for part in parts[::2]]
-        subject = ''.join(parts)
-        # The line length is Python 2's default, which Python 3 raised.
-        self['Subject'] = Header(subject, charset, maxlinelen=76,
-                                 header_name='Subject', errors='replace')
+        self['Subject'] = Utils.make_header_text(
+            subject, charset or 'us-ascii', header_name='Subject')
         self['From'] = sender
         if isinstance(recip, list):
             self['To'] = COMMASPACE.join(recip)
