@@ -10,6 +10,7 @@ out.
 """
 from __future__ import print_function
 
+import importlib
 import os
 import shutil
 import subprocess
@@ -17,6 +18,7 @@ import sys
 import tempfile
 import time
 import unittest
+import zipfile
 
 from mmtest import env
 
@@ -461,6 +463,73 @@ class CommandLocaleTest(I18nTestCase):
         self.assertIs(self.i18n.C_, self.i18n._)
         self.i18n.set_language('de')
         self.assertEqual(self.i18n.tolocale(b'M\xe4rz'), b'M\xe4rz')
+
+
+
+class DocstringTest(I18nTestCase):
+    def module(self, source):
+        """Import a module made of source; return its name."""
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        name = 'mm_docstring_' + os.path.basename(tmp).replace('-', '_')
+        with open(os.path.join(tmp, name + '.py'), 'wb') as fp:
+            fp.write(source)
+        sys.path.insert(0, tmp)
+        self.addCleanup(sys.path.remove, tmp)
+        importlib.import_module(name)
+        self.addCleanup(sys.modules.pop, name, None)
+        return name
+
+    def test_indentation_is_kept(self):
+        name = self.module(b'"""\n    cmd <arg>\n        Text.\n\n'
+                           b'        More.\n"""\n')
+        self.assertEqual(self.i18n.docstring(name),
+                         '\n    cmd <arg>\n        Text.\n\n'
+                         '        More.\n')
+
+    def test_source_encoding(self):
+        name = self.module(b'# -*- coding: iso-8859-1 -*-\n'
+                           b'"""Usage:\n    Gr\xfc\xdfe\n"""\n')
+        self.assertEqual(self.i18n.docstring(name),
+                         u'Usage:\n    Gr\xfc\xdfe\n')
+
+    def test_without_source_or_docstring(self):
+        name = self.module(b'x = 1\n')
+        self.assertIsNone(self.i18n.docstring(name))
+        name = self.module(b'"""\n    a\n        b\n"""\n')
+        os.unlink(sys.modules[name].__file__)
+        self.assertEqual(self.i18n.docstring(name),
+                         sys.modules[name].__doc__)
+        from Mailman.Logging.Syslog import syslog
+        syslog.close()
+        with open(os.path.join(env.VAR, 'logs', 'error')) as fp:
+            log = fp.read()
+        self.assertEqual(log.count('No source for the docstring of %s'
+                                   % name), 1)
+        # Logged once.
+        self.i18n.docstring(name)
+        syslog.close()
+        with open(os.path.join(env.VAR, 'logs', 'error')) as fp:
+            self.assertEqual(fp.read(), log)
+
+    def test_module_in_a_zip_file(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        name = 'mm_docstring_zip_' + os.path.basename(tmp).replace('-', '_')
+        path = os.path.join(tmp, 'm.zip')
+        with zipfile.ZipFile(path, 'w') as zf:
+            zf.writestr(name + '.py', '"""\n    a\n        b\n"""\n')
+        sys.path.insert(0, path)
+        self.addCleanup(sys.path.remove, path)
+        importlib.import_module(name)
+        self.addCleanup(sys.modules.pop, name, None)
+        self.assertEqual(self.i18n.docstring(name), '\n    a\n        b\n')
+
+    def test_docstring_of_an_email_command(self):
+        from Mailman.Commands import cmd_info
+        self.assertEqual(self.i18n.docstring(cmd_info.__name__),
+                         '\n    info\n'
+                         '        Get information about this mailing list.\n')
 
 
 if __name__ == '__main__':

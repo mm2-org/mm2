@@ -79,7 +79,7 @@ from Mailman import MemberAdaptor
 from Mailman import Errors
 from Mailman.Bouncer import _BounceInfo
 from Mailman.Logging.Syslog import syslog
-from Mailman.i18n import _
+from Mailman.i18n import _, docstring
 
 # Work around known problems with some RedHat cron daemons
 import signal
@@ -94,7 +94,7 @@ def usage(code, msg=''):
         fd = sys.stderr
     else:
         fd = sys.stdout
-    print(_(__doc__), file=fd)
+    print(_(docstring(__name__)), file=fd)
     if msg:
         print(msg, file=fd)
     sys.exit(code)
