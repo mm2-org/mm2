@@ -265,6 +265,20 @@ class CheckPermsTest(AdminBase):
             u'Problems found: 1',
             u'Re-run as %s (or root) with -f flag to fix' % self.user()])
 
+    def test_install_compiles_the_scripts_directories(self):
+        # make install compiles the modules of bin/, cron/ and scripts/
+        # (paths.py at least), so that the commands, cron jobs and
+        # wrappers find their __pycache__ made by the install, with the
+        # modes check_perms wants, instead of making it with their umask.
+        import importlib.util
+        for d in ('Mailman', 'bin', 'cron', 'scripts'):
+            source = os.path.join(env.PREFIX, d, 'paths.py'
+                                  if d != 'Mailman' else 'Defaults.py')
+            pyc = importlib.util.cache_from_source(source)
+            self.assertTrue(os.path.isfile(pyc), pyc)
+            self.assertEqual(mode(os.path.dirname(pyc)) & 0o2775, 0o2775,
+                             pyc)
+
     def test_usage_and_source_directory(self):
         res = self.run_bin('check_perms', '-h')
         self.assertEqual((res.rc, res.err), (0, u''))

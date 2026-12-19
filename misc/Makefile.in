@@ -47,17 +47,6 @@ SCRIPTSDIR=	$(prefix)/scripts
 
 SHELL=		/bin/sh
 PYTHONLIBDIR=	$(prefix)/pythonlib
-SETUPINSTOPTS=	--install-lib $(DESTDIR)$(PYTHONLIBDIR) \
-		--install-purelib $(DESTDIR)$(PYTHONLIBDIR) \
-		--install-data $(DESTDIR)$(PYTHONLIBDIR)
-SETUPCMD=	setup.py --quiet install $(SETUPINSTOPTS)
-PKGDIR= 	$(srcdir)
-
-EMAILPKG=	@EMAILPKG@
-JACODECSPKG=	@JACODECSPKG@
-KOCODECSPKG=	@KOCODECSPKG@
-
-PACKAGES= $(EMAILPKG) $(JACODECSPKG) $(KOCODECSPKG)
 
 # Modes for directories and executables created by the install
 # process.  Default to group-writable directories but
@@ -90,16 +79,10 @@ install-other:
 	$(INSTALL) -m $(EXEMODE) mailman $(DESTDIR)$(SCRIPTSDIR)
 	$(INSTALL) -m $(FILEMODE) sitelist.cfg $(DESTDIR)$(DATADIR)
 
+# Python 3 has the email package and the codecs: the copy of the email
+# package that older versions installed would hide its own.
 install-packages:
-	if [ -z "$(EMAILPKG)" -a -d $(DESTDIR)$(PYTHONLIBDIR)/email ] ; \
-	then \
-	    rm -rf $(DESTDIR)$(PYTHONLIBDIR)/email* ; \
-	fi
-	for p in $(PACKAGES); \
-	do \
-	    gunzip -c $(srcdir)/$$p.tar.gz | (cd $(PKGDIR) ; tar xf -); \
-	    (cd $(PKGDIR)/$$p ; umask 02 ; PYTHONPATH=$(PYTHONLIBDIR) $(PYTHON) $(SETUPCMD)); \
-	done
+	rm -rf $(DESTDIR)$(PYTHONLIBDIR)/email*
 
 finish:
 
@@ -107,4 +90,3 @@ clean:
 
 distclean:
 	-rm Makefile paths.py mailman
-	-rm -rf $(PACKAGES)

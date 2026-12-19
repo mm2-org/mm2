@@ -40,7 +40,7 @@ AC_MSG_RESULT($ans)
 
 if test -z "$with_python"
 then
-        AC_PATH_PROG(with_python, python, /usr/local/bin/python)
+        AC_PATH_PROGS(with_python, python3 python, /usr/local/bin/python)
 fi
 
 AC_MSG_CHECKING(Python interpreter)
@@ -61,11 +61,7 @@ AC_MSG_CHECKING(Python version)
 changequote(,)
 cat > conftest.py <<EOF
 import sys
-try:
-    v = sys.hexversion
-except AttributeError:
-    v = 0
-if v >= 0x2040000:
+if sys.hexversion >= 0x30a0000:
     s = sys.version.split()[0]
 else:
     s = ""
@@ -82,7 +78,7 @@ then
     AC_MSG_ERROR([
 
 ***** $PYTHON is too old (or broken)
-***** Python 2.4 or newer is required])
+***** Python 3.10 or newer is required])
 fi
 AC_MSG_RESULT($version)
 
@@ -92,7 +88,11 @@ changequote(,)
 cat > conftest.py <<EOF
 try:
     import dns.resolver
-    res = 'ok'
+    import dns.version
+    if dns.version.MAJOR >= 2:
+        res = 'ok'
+    else:
+        res = 'no'
 except ImportError:
     res = 'no'
 fp = open("conftest.out", "w")
@@ -106,39 +106,13 @@ rm -f conftest.out conftest.py
 if test "$havednspython" = "no"
 then
     AC_MSG_ERROR([
- 
-***** dnspython <2.0 not found. It is required for the new
+
+***** dnspython 2.0 or newer not found. It is required for the
 ***** dmarc_moderation_action feature. Get it from
 ***** <http://www.dnspython.org/> or
-***** <https://pypi.python.org/pypi/dnspython/>
-***** You must get a version < 2.0])
+***** <https://pypi.python.org/pypi/dnspython/>])
 fi
 AC_MSG_RESULT($havednspython)
- 
-# Check the email package version.
-AC_MSG_CHECKING(Python's email package)
-changequote(,)
-cat > conftest.py <<EOF
-import sys
-try:
-    import email
-except ImportError:
-    res = "not ok"
-else:
-    provided = (2, 5, 8)
-    version = tuple(int(v) for v in email.__version__.split('.'))
-    if provided > version:
-        res = "not ok"
-    else:
-        res = "ok"
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-changequote([, ])
-$PYTHON conftest.py
-needemailpkg=`cat conftest.out`
-rm -f conftest.out conftest.py
 
 cat > getver.py <<EOF
 from Mailman.Version import VERSION
@@ -150,118 +124,6 @@ $PYTHON getver.py
 MM_VERSION=`cat getver.out`
 rm -f getver.out getver.py
 AC_SUBST(MM_VERSION)
-
-# Should we rely on Python's own email package or use the pre-packaged version?
-AC_SUBST(EMAILPKG)
-if test "$needemailpkg" = "ok"
-then
-    EMAILPKG=""
-else
-    EMAILPKG=email-2.5.8
-fi
-AC_MSG_RESULT($needemailpkg)
-
-# Check Japanese codecs.
-AC_MSG_CHECKING(Japanese codecs)
-changequote(,)
-cat > conftest.py <<EOF
-try:
-    unicode('OK', 'iso-2022-jp')
-except LookupError:
-    res = "not ok"
-else:
-    res = "ok"
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-changequote([, ])
-$PYTHON conftest.py
-needjacodecs=`cat conftest.out`
-rm -f conftest.out conftest.py
-
-# Does Python have Japanese codecs or do we need the pre-packaged version?
-AC_SUBST(JACODECSPKG)
-if test "$needjacodecs" = "ok"
-then
-    JACODECSPKG=""
-else
-    JACODECSPKG=JapaneseCodecs-1.4.11
-fi
-AC_MSG_RESULT($needjacodecs)
-
-# Check Korean codecs.
-AC_MSG_CHECKING(Korean codecs)
-changequote(,)
-cat > conftest.py <<EOF
-try:
-    unicode('OK', 'euc-kr')
-except LookupError:
-    res = "not ok"
-else:
-    res = "ok"
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-changequote([, ])
-$PYTHON conftest.py
-needkocodecs=`cat conftest.out`
-rm -f conftest.out conftest.py
-
-# Does Python have Korean codecs or do we need the pre-packaged version?
-AC_SUBST(KOCODECSPKG)
-if test "$needkocodecs" = "ok"
-then
-    KOCODECSPKG=""
-else
-    KOCODECSPKG=KoreanCodecs-2.0.5
-fi
-AC_MSG_RESULT($needkocodecs)
-
-# Make sure distutils is available.  Some Linux Python packages split
-# distutils into the "-devel" package, so they need both.
-AC_MSG_CHECKING(that Python has a working distutils)
-changequote(,)
-cat > conftest.py <<EOF
-try:
-    import distutils.errors
-    import distutils.sysconfig
-except ImportError:
-    res = "no"
-else:
-    try:
-        distutils.sysconfig.get_config_vars()
-    except distutils.errors.DistutilsPlatformError:
-        res = "no"
-    else:
-        # some RedHat packages put distutils in python, but the C headers
-        # are in python-devel so check for headers too.
-        import os.path
-        pdothpath = distutils.sysconfig.get_python_inc()
-        if os.path.isfile(os.path.join(pdothpath, "Python.h")):
-            res = "yes"
-        else:
-            res = "no"
-fp = open("conftest.out", "w")
-fp.write("%s\n" % res)
-fp.close()
-EOF
-changequote([, ])
-$PYTHON conftest.py
-havedistutils=`cat conftest.out`
-rm -f conftest.out conftest.py
-if test "$havedistutils" != "yes"
-then
-    AC_MSG_ERROR([
-
-***** Distutils is not available or is incomplete for $PYTHON
-***** If you installed Python from RPM (or other package manager)
-***** be sure to install the -devel package, or install Python
-***** from source.  See sec. 15.1 of the Installation Manual for
-***** details])
-fi
-AC_MSG_RESULT($havedistutils)
 
 # Checks for programs.
 AC_PROG_INSTALL
@@ -492,13 +354,13 @@ except OSError:
 else:
     mode = statdata[ST_MODE]
     gid = statdata[ST_GID]
-    if mailmangid <> gid:
+    if mailmangid != gid:
         problems.append("Directory must be owned by group " +
                         groupname + ": " + prefix)
-    if (mode & S_ISGID) <> S_ISGID:
+    if (mode & S_ISGID) != S_ISGID:
         problems.append("Set-gid bit must be set for directory: " + prefix)
     perms = S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH
-    if (mode & perms) <> perms:
+    if (mode & perms) != perms:
         problems.append("Permissions should be at least 02775: " + prefix)
 if not problems:
     msg = "okay\n"
@@ -630,8 +492,8 @@ cat > conftest.py <<EOF
 from socket import *
 fqdn = getfqdn()
 fp = open('conftest.out', 'w')
-print >> fp, fqdn
-print >> fp, fqdn
+print(fqdn, file=fp)
+print(fqdn, file=fp)
 fp.close()
 EOF
 $PYTHON conftest.py
@@ -788,7 +650,6 @@ dnl AC_MSG_RESULT($chinese)
 dnl if test "x$chinese" != "xfound"
 dnl then
 dnl     AC_MSG_WARN([
-
 dnl ***** Python Unicode codecs for Chinese not found.
 dnl ***** Chinese emails generated by or manipulated in Mailman will not
 dnl ***** be sent in the correct encoding and may be unreadable.

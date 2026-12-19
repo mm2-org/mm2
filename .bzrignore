@@ -4,9 +4,6 @@ build
 config.log
 config.status
 cron/crontab.in
-misc/JapaneseCodecs-1.4.11
-misc/KoreanCodecs-2.0.5
-misc/email-2.5.8
 misc/mailman
 misc/paths.py
 src/admin

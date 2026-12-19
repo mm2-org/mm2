@@ -379,12 +379,10 @@ class MsgfmtTest(MsgfmtBase):
         self.assertEqual(read_mo(read(out)).get(b'cafe'), b'caf\xe9')
         with open(out, 'rb') as f:
             t = gettext.GNUTranslations(f)
-        # ugettext on Python 2, gettext on Python 3: both give text.
-        text = getattr(t, 'ugettext', t.gettext)
         self.assertEqual(t.charset(), 'iso-8859-1')
-        self.assertEqual(text('cafe'), u'caf\xe9')
-        self.assertEqual(text('first\nsecond'), u'erste\nzweite \xfc')
-        self.assertEqual(text('doubtful'), u'doubtful')
+        self.assertEqual(t.gettext('cafe'), u'caf\xe9')
+        self.assertEqual(t.gettext('first\nsecond'), u'erste\nzweite \xfc')
+        self.assertEqual(t.gettext('doubtful'), u'doubtful')
 
     def test_fuzzy_entry_left_out(self):
         po = (b'#: a\n#, fuzzy\nmsgid "a"\nmsgstr "A"\n\n'

@@ -13,13 +13,15 @@ Requirements
 ------------
 
 - autoconf and make: run.py runs autoreconf -fi, configure, make,
-  make install and, as the installation instructions say,
-  bin/check_perms -f;
+  make doinstall, make update (which runs bin/update) and, as the
+  installation instructions say, bin/check_perms -f;
 - Python 3 to run run.py itself;
-- Python 2.7 with distutils for Mailman (--python, default
-  /usr/bin/python2);
-- the json module and dnspython older than 2.0 for that Python (run.py
-  checks for them, and for distutils, before it builds);
+- Python 3.10 or newer for Mailman (--python, default /usr/bin/python3),
+  with dnspython 2 and the json module (run.py checks for them before it
+  builds);
+- Python 2.7, only for the snapshot tools tests/tools/mkoldinst.py
+  and mkoldfmt.py; the suites themselves are not run on
+  Python 2 any more;
 - the C.UTF-8 locale, for the tests of the command-line tools.
 
 
@@ -34,8 +36,10 @@ The suites are py3syntax (see "Python 3 syntax check" below), selftest
 (tests of the test helpers, no install needed), legacy (tests/testall.py),
 e2e and unit.  --suite all, the default, runs py3syntax and those of the
 others whose directory exists.  -k runs only the tests whose id
-(module.Class.test) contains the given string; it does not apply to the
-legacy suite.
+(module.Class.test) contains the given string.  The legacy suite takes
+-k (and -v) only when it runs through mmtest.runner, which it does while
+tests/PY3-FAILING exists and with --no-list (see "Failing list"); without
+the list tests/testall.py runs it, and ignores both.
 
 The first run builds Mailman in --build-dir (default
 $TMPDIR/mailman-tests/<basename of --python>, called $BUILD here); the
@@ -43,6 +47,14 @@ logs of the build steps are in $BUILD/logs.  --no-build reuses that
 install and only refreshes the test mm_cfg.py and the site hooks, which
 is enough after a change under tests/.  Run without it after a change to
 Mailman itself.  "python3 tests/run.py --help" lists all options.
+
+run.py starts every test runner and build step in a process group of its
+own.  When run.py gets SIGTERM, SIGINT or SIGHUP, or ends on an error, it
+kills those groups (the runners and what the tests started under them:
+queue runners, mailmanctl, fake servers), then exits with 128 plus the
+signal number, so that timeout(1) and Ctrl-C leave nothing running in the
+build directory.  A signal that was ignored when run.py started (as under
+nohup) stays ignored.
 
 
 Parallel runs
@@ -75,7 +87,7 @@ the queue runners, the CGI scripts and their children) and writes a
 report per subsystem to $BUILD/coverage-report.txt.  To list the lines
 that were not run:
 
-    python2 tests/tools/covreport.py --prefix $BUILD/inst \
+    python3 tests/tools/covreport.py --prefix $BUILD/inst \
         --coverage-dir $BUILD/coverage --missing
 
 (with --jobs, give --prefix once for each $BUILD/inst-<n>).
@@ -133,9 +145,10 @@ Layout
                     commands, scripts, CGIs and the files it writes
     unit/           in-process tests of Mailman's modules
     golden/         golden files
-    tools/          covreport.py, the coverage report; py3syntax.py and
-                    py2astdiff.py, the syntax checks
+    tools/          covreport.py, the coverage report; py3syntax.py,
+                    the syntax check
     PY3-UNPARSED    the sources that do not parse under Python 3 yet
+    PY3-FAILING     the tests that are expected to fail (see "Failing list")
     KNOWN-BUGS      bugs found by the tests
     testall.py, test_*.py, TestBase.py, EmailBase.py
                     the legacy tests
@@ -162,7 +175,7 @@ REV is a commit of this repository, for instance bfcd71ec for 2.1.5.
 The tool exports it with git archive, patches it just enough to build
 and run under Python 2.7 (the shims, listed in the manifest), installs
 it under --work (default $TMPDIR/mkoldinst) for the Python 2.7 given
-with --python (default /usr/bin/python2, as for run.py), runs the
+with --python (default /usr/bin/python2), runs the
 scenario with the release's own commands and that Python and writes
 the two files.  --keep leaves the
 build and the install in --work, and its log is NAME.log there.
@@ -196,9 +209,9 @@ writes them:
 Python 3 syntax check
 ---------------------
 
-The port to Python 3 is done in steps that keep Mailman working on
-Python 2.7.  The py3syntax suite runs inside run.py's own interpreter,
-needs no build, and compiles every Python source of the tree under
+Mailman is being ported to Python 3 (3.10 or newer) and no longer runs
+on Python 2.  The py3syntax suite keeps the sources parsing: it runs
+inside run.py's own interpreter, needs no build, and compiles every Python source of the tree under
 Python 3: the *.py and *.py.in files under Mailman, bin, cron, scripts,
 misc and contrib, and the other files there that start with a Python
 shebang or a "-*- python -*-" line.  The .in templates are compiled as
@@ -234,21 +247,9 @@ passes the caller's __future__ flags on to the file given with -i.
 The tool also takes --list-sources (print the sources, one per line) and
 --verbose (print every source that does not parse, with its error).
 
-To see what a change did to code that no test runs, compare the Python 2
-syntax trees of the sources with those of a revision:
+The selftests of the check run with
 
-    python2 tests/tools/py2astdiff.py HEAD
-
-prints the sources whose tree differs between HEAD and the working tree,
-so a rewrite that must not change the meaning (<> to !=, for instance)
-prints nothing.  A source that was deleted or renamed is printed too, and
-so is a file whose first line stops matching the shebang rule: such a
-file drops out of the syntax check, and only this command reports it.
-With --strings it compares the string literals instead and prints the
-sources where one of them changed, which catches a rewrite that landed
-inside a string or a docstring.  Its selftest is
-
-    python3 tests/run.py --suite selftest --python python3 -k py3syntax
+    python3 tests/run.py --suite selftest -k py3syntax
 
 
 Failing list
@@ -266,14 +267,21 @@ string with the id of a test, and is one of
     setUpClass (unit.test_utils.WebsafeTest)
         a class whose setUpClass fails (the id of the error unittest
         reports);
-    build:check_perms, build:mmsitepass, build:newlist
-        a build step of run.py.  configure, make and install are never
-        tolerated.
+    test_handlers.LoadError.test_load
+        a legacy test module that does not import (the form is
+        test_<name>.LoadError.test_load; the runner turns the error into
+        this one failing test);
+    build:update, build:check_perms, build:mmsitepass, build:newlist
+        a build step of run.py.  configure, make and install (make
+        doinstall) are never tolerated.
 
 The rule: a listed test that fails or errors is an expected failure, a
 test that is not listed must pass, and a listed test that passes is an
 error, like an unexpected success, so that the list shrinks as the
-port progresses.  A listed test that is skipped is fine.  A full run
+port progresses.  A listed test that is skipped is fine.  Tests decorated
+@expectedFailure (the known bugs) and skipped tests are outside the list:
+the first count as passes when they fail as declared (outcome xfail), the
+second are ignored.  A full run
 (no -k, no --suite) also reports a listed id that was not run at all;
 with -k or --suite that is not checked.  Any such message makes run.py
 exit 1.  With the file, every test also gets a time limit of 300
@@ -288,17 +296,45 @@ Without the file run.py behaves as if this feature did not exist.
 
 runs everything as usual and then rewrites tests/PY3-FAILING from the
 tests and build steps that failed, and exits 0.  It cannot be combined
-with -k, --suite or --skip-listed.  A failing build step is let through
-then, so that the tests still run.  When a runner crashed or was killed,
-the file is not rewritten and run.py exits 1.
+with -k, --suite, --skip-listed or --no-list.  A failing build step is
+let through then, so that the tests still run.  When a runner crashed
+or was killed, the file is not rewritten and run.py exits 1; the same
+when a selftest or the py3syntax suite failed (they are fixed, never
+listed), and run.py names what failed.  Afterwards it prints the entries
+it added to the list and those it removed (the counts, and the first
+thirty ids of each), and a warning when it added any.
+
+What a commit may do to the list: the diff of tests/PY3-FAILING must only
+remove lines.  A line that appears means that a test which passed (or a
+test that did not exist) now fails, or that a build step does: find out
+why and fix the cause, do not commit the line.  Look at the report of
+--update-failing and at "git diff tests/PY3-FAILING" before every commit
+that touches the list.  There is one legitimate exception: when a legacy
+test module that did not import is ported, its entry
+test_<name>.LoadError.test_load is replaced by the real tests of that
+module that still fail (and likewise an entry
+unittest.loader._FailedTest.<module> by the failing tests of the module
+that now imports).  In that case the diff adds lines for tests of that
+module only, and removes the entry of the module.
+
+    python3 tests/run.py --no-list --suite unit -k test_import_Mailman_Utils
+
+ignores the list for this run: every suite runs as if the file did not
+exist, so that a listed test fails with its traceback; this is the way
+to see why a listed test fails, typically with -k or --suite.  The
+legacy suite then goes through the runner too, so it takes -k.  Build
+steps listed as build:* are still tolerated, so that the build
+completes.  --no-list cannot be combined with --update-failing or
+--skip-listed.
 
     python3 tests/run.py --skip-listed
 
 does not run the listed tests at all, which is a quick way to see that
 nothing unlisted broke; it implies that listed ids missing from the run
-are not reported.
+are not reported.  It works with --jobs: the workers get the classes
+that still have a test to run.
 
 The mmtest.runner options behind this are --failing-list, --skip-listed,
---outcomes-out (one "<id><TAB><pass|fail|skip>" line per test) and
+--outcomes-out (one "<id><TAB><pass|fail|xfail|skip>" line per test) and
 --test-timeout.  The legacy suite goes through the runner too once the
 file exists, so that its tests have ids and obey the list.
