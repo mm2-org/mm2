@@ -358,6 +358,128 @@ class WrapTest(UtilsTestCase):
         self.assertIsInstance(as_text, text_type)
         self.assertEqual(as_text.split(u'\n')[0], u'\xf6 \xf6 \xf6 \xf6 \xf6')
 
+    # Python 2.7 with 2.1.39's wrap() on the bytes of the text in the
+    # catalog's charset gave these results.
+    JA = u'日本語の長い文章 '
+    PY2_CASES = [
+        ('ja', u'メールコマンドの結果は以下のとおりです。\n'
+         u'また、送信されたコマンドメールを添付します。\n',
+         u'メールコマンドの結果は以下のとおりです。\n'
+         u'また、送信されたコマンドメールを添付します。\n'),
+        ('ja', JA * 6 + u'\n',
+         JA * 3 + JA.rstrip() + u'\n' + JA * 2 + u'\n'),
+        ('ru', u'Результаты выполнения ваших команд приведены ниже. '
+         u'Прилагается ваше исходное сообщение.\n',
+         u'Результаты выполнения ваших команд\n'
+         u'приведены ниже. Прилагается ваше\n'
+         u'исходное сообщение.\n'),
+        ('ru', u'x ' + u'Ж' * 40 + u' y\n', u'x ' + u'Ж' * 40 + u' \ny\n'),
+        ('de', u'Die Ergebnisse Ihrer E-Mail-Kommandos sind unten '
+         u'aufgeführt. Ihre ursprüngliche Nachricht ist angehängt, '
+         u'grüße.\n',
+         u'Die Ergebnisse Ihrer E-Mail-Kommandos sind unten aufgeführt. '
+         u'Ihre\nursprüngliche Nachricht ist angehängt, grüße.\n'),
+        ('en', u'The results of your email command are provided below.\n'
+         u'Attached is your original message.\n',
+         u'The results of your email command are provided below. Attached '
+         u'is your\noriginal message.\n'),
+    ]
+
+    def test_column_counts_the_bytes_of_the_catalog_charset(self):
+        from Mailman import i18n
+        saved = i18n.get_translation()
+        self.addCleanup(i18n.set_translation, saved)
+        for language, text, expected in self.PY2_CASES:
+            i18n.set_language(language)
+            self.assertEqual(self.Utils.wrap(text), expected, language)
+
+
+    def test_long_word_after_a_multibyte_character(self):
+        # Python 2 broke after the first character when it was followed by
+        # a space, since the index of its last byte was not 0.
+        from Mailman import i18n
+        saved = i18n.get_translation()
+        self.addCleanup(i18n.set_translation, saved)
+        i18n.set_language('ru')
+        self.assertEqual(
+            self.Utils.wrap(u'с ' + u'о' * 40 + u' x ' + u'y' * 10, 20),
+            u'с\n' + u'о' * 40 + u' \nx ' + u'y' * 10)
+        i18n.set_language('ja')
+        self.assertEqual(
+            self.Utils.wrap(u'は (' + u'あ' * 20 + u') い', 20),
+            u'は\n(' + u'あ' * 20 + u') \nい')
+
+    def test_only_ascii_whitespace_is_stripped_when_filling(self):
+        # A no-break space (and a NEL) at the end of a filled line stays,
+        # as Python 2 kept the byte 0xa0 (0x85) of a Latin-1 text.
+        from Mailman import i18n
+        saved = i18n.get_translation()
+        self.addCleanup(i18n.set_translation, saved)
+        i18n.set_language('de')
+        self.assertEqual(self.Utils.wrap(u'a\xa0 \nb\x85\t\nc'),
+                         u'a\xa0 b\x85 c')
+
+    # The masthead of a digest, filled and wrapped by maketext() with
+    # these values: what Python 2.7 gave with 2.1.39's wrap() on the
+    # template's bytes (EUC-JP and UTF-8).
+    MASTHEAD_DICT = {
+        'real_name': 'Test', 'got_list_email': 'test@example.com',
+        'got_listinfo_url': 'http://example.com/mailman/listinfo/test',
+        'got_request_email': 'test-request@example.com',
+        'got_owner_email': 'test-owner@example.com'}
+    MASTHEAD_JA = (
+        'Test メーリングリストへの投稿は以下のアドレスに送ってください。\n'
+        '\ttest@example.com\n'
+        '\n'
+        'Webブラウザを使って入退会するには以下のURLにどうぞ。\n'
+        '\thttp://example.com/mailman/listinfo/test\n'
+        'メールを使う場合、件名(Subject:)または本文に help と書いて以下の\n'
+        'アドレスに送信してください。\n'
+        '\ttest-request@example.com\n'
+        '\n'
+        'メーリングリストの管理者への連絡は、以下のアドレスにお願いします。\n'
+        '\ttest-owner@example.com\n'
+        '\n'
+        '返信する場合、件名を書き直して内容がわかるようにしてください。\n'
+        'そのままだと、以下のようになってしまいます。 "Re: Test まとめ読み, XX\n'
+        '巻 XX 号"\n'
+        ''
+    )
+    MASTHEAD_RU = (
+        'Сообщения, предназначенные для списка\n'
+        'рассылки Test, отправляйте по адресу\n'
+        '\ttest@example.com\n'
+        '\n'
+        'Для изменения параметров подписки или\n'
+        'отписки используйте веб-страницу\n'
+        '\thttp://example.com/mailman/listinfo/test\n'
+        'или отправьте письмо, в теле или теме\n'
+        "которого будет слово 'help', по адресу\n"
+        '\ttest-request@example.com\n'
+        '\n'
+        'Адрес администратора этого списка\n'
+        'рассылки:\n'
+        '\ttest-owner@example.com\n'
+        '\n'
+        'При ответе, пожалуйста, измените тему\n'
+        'письма на более содержательную чем "Re:\n'
+        'Содержание дайджеста списка рассылки\n'
+        'Test..."\n'
+        ''
+    )
+
+    def test_templates_wrap_by_the_bytes_of_their_charset(self):
+        # Whatever the current translation is.
+        from Mailman import i18n
+        saved = i18n.get_translation()
+        self.addCleanup(i18n.set_translation, saved)
+        i18n.set_language('en')
+        for lang, expected in (('ja', self.MASTHEAD_JA),
+                               ('ru', self.MASTHEAD_RU)):
+            text = self.Utils.maketext('masthead.txt', self.MASTHEAD_DICT,
+                                       lang=lang)
+            self.assertEqual(text, u''.join(expected), lang)
+
 
 
 class CanonStrTest(UtilsTestCase):
