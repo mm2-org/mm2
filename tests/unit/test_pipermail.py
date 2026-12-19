@@ -128,6 +128,15 @@ class HelpersTest(ArchiveTestCase):
         self.assertEqual(self.HyperArch.html_quote('<a href="x">&'),
                          '&lt;a href=&quot;x&quot;&gt;&amp;')
 
+    def test_url_quote_of_undecodable_header_bytes(self):
+        # The subject and Message-ID come from the raw headers; bytes
+        # that are not ASCII are kept as surrogate escapes and quoted as
+        # the bytes they stand for, as Python 2 quoted the raw bytes.
+        quote = self.HyperArch.url_quote
+        self.assertEqual(quote(u'Re: Gr\udcfc\udcdfe'), 'Re%3A%20Gr%FC%DFe')
+        self.assertEqual(quote(u'<20261125.abc\udce9@x>'),
+                         '%3C20261125.abc%E9%40x%3E')
+
 
 
 class PipermailArticleTest(ArchiveTestCase):

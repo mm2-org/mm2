@@ -18,7 +18,7 @@
 """ Cross-Site Request Forgery checker """
 
 import time
-import urllib
+import urllib.parse
 import marshal
 import binascii
 
@@ -41,7 +41,8 @@ def csrf_token(mlist, contexts, user=None):
 
     if user:
         # Unmunge a munged email address.
-        user = UnobscureEmail(urllib.unquote(user))
+        user = UnobscureEmail(urllib.parse.unquote(
+            user, errors='surrogateescape'))
         
     for context in contexts:
         key, secret = mlist.AuthContextInfo(context, user)
@@ -84,7 +85,8 @@ def csrf_check(mlist, token, cgi_user=None):
             # This is for CVE-2021-42097.  The token is a user token because
             # of the fix for CVE-2021-42096 but it must match the user for
             # whom the options page is requested.
-            raw_user = UnobscureEmail(urllib.unquote(user))
+            raw_user = UnobscureEmail(urllib.parse.unquote(
+                user, errors='surrogateescape'))
             if cgi_user and cgi_user.lower() != raw_user.lower():
                 syslog('mischief',
                        'Form for user %s submitted with CSRF token '

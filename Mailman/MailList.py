@@ -29,12 +29,11 @@ import errno
 import re
 import shutil
 import socket
-import urllib
 import cPickle
 
 from cStringIO import StringIO
 from collections import UserDict
-from urlparse import urlparse
+from urllib.parse import urlparse
 from types import *
 
 import email.iterators
@@ -254,7 +253,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         url = self.GetScriptURL('options', absolute)
         if obscure:
             user = Utils.ObscureEmail(user)
-        return '%s/%s' % (url, urllib.quote(user.lower()))
+        return '%s/%s' % (url, Utils.quote(
+            user.lower(), errors='surrogateescape'))
 
     def GetDescription(self, cset=None, errors='xmlcharrefreplace'):
         # Get list's description in charset specified by cset.

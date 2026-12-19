@@ -138,6 +138,39 @@ class CookieFormatTest(SecurityTestCase):
 
 
 
+class _FakeList(object):
+    """Just enough of a list for the cookie methods of SecurityManager."""
+    web_page_url = 'http://www.example.com/mailman/'
+    password = 'secret'
+
+    def internal_name(self):
+        return 'u'
+
+    def getMemberPassword(self, user):
+        return 'pw'
+
+
+
+class CookieTextTest(UnitTestCase):
+    """The cookie keys and Set-Cookie headers, without a real list."""
+
+    def setUp(self):
+        UnitTestCase.setUp(self)
+        from Mailman import SecurityManager, mm_cfg
+        self.SecurityManager = SecurityManager
+        self.mm_cfg = mm_cfg
+        self.fake = _FakeList()
+
+    def test_user_cookie_key_is_quoted_as_by_python2(self):
+        # urllib.quote(ObscureEmail('a~b+c@example.com'), safe='') of
+        # Python 2: the `~' too is quoted.
+        info = self.SecurityManager.SecurityManager.AuthContextInfo
+        self.assertEqual(
+            info(self.fake, self.mm_cfg.AuthUser, 'a~b+c@example.com'),
+            ('u+user+a%7Eb%2Bc--at--example.com', 'pw'))
+
+
+
 class SiteAdminCookieTest(SecurityTestCase):
     def setUp(self):
         SecurityTestCase.setUp(self)

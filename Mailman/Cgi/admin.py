@@ -25,7 +25,7 @@ import sys
 import os
 import re
 import cgi
-import urllib
+import urllib.parse
 import signal
 
 from email.utils import unquote, parseaddr, formataddr
@@ -157,7 +157,8 @@ def main():
     qsenviron = os.environ.get('QUERY_STRING')
     parsedqs = None
     if qsenviron:
-        parsedqs = cgi.parse_qs(qsenviron)
+        parsedqs = urllib.parse.parse_qs(qsenviron,
+                                         errors='surrogateescape')
     if 'VARHELP' in cgidata:
         varhelp = cgidata.getfirst('VARHELP')
     elif parsedqs:
@@ -976,7 +977,8 @@ def membership_options(mlist, subcat, cgidata, doc, form):
         # put into FieldStorage's keys :-(
         qsenviron = os.environ.get('QUERY_STRING')
         if qsenviron:
-            qs = cgi.parse_qs(qsenviron)
+            qs = urllib.parse.parse_qs(qsenviron,
+                                       errors='surrogateescape')
             bucket = qs.get('letter', '0')[0].lower()
         keys = sorted(buckets.keys())
         if not bucket or bucket not in buckets:
@@ -1018,7 +1020,10 @@ def membership_options(mlist, subcat, cgidata, doc, form):
         for letter in keys:
             findfrag = ''
             if regexp:
-                findfrag = '&findmember=' + urllib.quote(regexp)
+                findfrag = '&findmember=' + Utils.quote(
+                    regexp,
+                    encoding=Utils.GetCharSet(mlist.preferred_language),
+                    errors='surrogateescape')
             url = adminurl + '/members?letter=' + letter + findfrag
             if isinstance(url, unicode):
                 url = url.encode(Utils.GetCharSet(mlist.preferred_language),
@@ -1059,7 +1064,7 @@ def membership_options(mlist, subcat, cgidata, doc, form):
                   }
     # Now populate the rows
     for addr in members:
-        qaddr = urllib.quote(addr)
+        qaddr = Utils.quote(addr, errors='surrogateescape')
         link = Link(mlist.GetOptionsURL(addr, obscure=1),
                     mlist.getMemberCPAddress(addr))
         fullname = Utils.uncanonstr(mlist.getMemberName(addr),
@@ -1178,7 +1183,8 @@ def membership_options(mlist, subcat, cgidata, doc, form):
     parsedqs = 0
     qsenviron = os.environ.get('QUERY_STRING')
     if qsenviron:
-        qs = cgi.parse_qs(qsenviron).get('legend')
+        qs = urllib.parse.parse_qs(
+            qsenviron, errors='surrogateescape').get('legend')
         if qs and isinstance(qs, list):
             qs = qs[0]
         if qs == 'yes':
@@ -1746,13 +1752,15 @@ def change_options(mlist, category, subcat, cgidata, doc):
         if type(user) is list:
             users = []
             for ui in range(len(user)):
-                users.append(urllib.unquote(user[ui].value))
+                users.append(urllib.parse.unquote(
+                    user[ui].value, errors='surrogateescape'))
         else:
-            users = [urllib.unquote(user.value)]
+            users = [urllib.parse.unquote(user.value,
+                                          errors='surrogateescape')]
         errors = []
         removes = []
         for user in users:
-            quser = urllib.quote(user)
+            quser = Utils.quote(user, errors='surrogateescape')
             if '%s_unsub' % quser in cgidata:
                 try:
                     _ = D_

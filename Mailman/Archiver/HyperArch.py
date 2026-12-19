@@ -32,7 +32,6 @@ from __future__ import print_function
 import sys
 import re
 import errno
-import urllib
 import time
 import os
 from Mailman.Archiver import HyperDatabase
@@ -102,7 +101,7 @@ def html_quote(s, lang=None):
 
 
 def url_quote(s):
-    return urllib.quote(s)
+    return Utils.quote(s, errors='surrogateescape')
 
 
 def null_to_space(s):
@@ -1067,7 +1066,7 @@ class HyperArchive(pipermail.T):
         author = CGIescape(author, self.lang)
 
         d = {
-            'filename': urllib.quote(article.filename),
+            'filename': Utils.quote(article.filename),
             'subject':  subject,
             'sequence': article.sequence,
             'author':   author

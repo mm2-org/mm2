@@ -55,8 +55,8 @@ import time
 import Cookie
 import marshal
 import binascii
-import urllib
-from urlparse import urlparse
+import urllib.parse
+from urllib.parse import urlparse
 
 try:
     import crypt
@@ -99,9 +99,11 @@ class SecurityManager:
             if user is None:
                 # A bad system error
                 raise TypeError('No user supplied for AuthUser context')
-            user = Utils.UnobscureEmail(urllib.unquote(user))
+            user = Utils.UnobscureEmail(urllib.parse.unquote(
+                user, errors='surrogateescape'))
             secret = self.getMemberPassword(user)
-            userdata = urllib.quote(Utils.ObscureEmail(user), safe='')
+            userdata = Utils.quote(Utils.ObscureEmail(user), safe='',
+                                   errors='surrogateescape')
             key += 'user+%s' % userdata
         elif authcontext == mm_cfg.AuthListPoster:
             secret = self.post_password
@@ -311,7 +313,9 @@ class SecurityManager:
                         usernames.append(k[len(prefix):])
             # If any check out, we're golden.  Note: `@'s are no longer legal
             # values in cookie keys.
-            for user in [Utils.UnobscureEmail(urllib.unquote(u))
+            for user in [Utils.UnobscureEmail(
+                             urllib.parse.unquote(
+                                 u, errors='surrogateescape'))
                          for u in usernames]:
                 ok = self.__checkone(c, authcontext, user)
                 if ok:

@@ -24,8 +24,9 @@ import os
 import cgi
 import time
 import signal
-import urllib
-import urllib2
+import urllib.error
+import urllib.parse
+import urllib.request
 import json
 
 from Mailman import mm_cfg
@@ -140,20 +141,21 @@ def process_form(mlist, doc, cgidata, lang):
 
     # Check reCAPTCHA submission, if enabled
     if mm_cfg.RECAPTCHA_SECRET_KEY:
-        request = urllib2.Request(
+        request = urllib.request.Request(
             url = 'https://www.recaptcha.net/recaptcha/api/siteverify',
-            data = urllib.urlencode({
+            data = urllib.parse.urlencode({
                 'secret': mm_cfg.RECAPTCHA_SECRET_KEY,
                 'response': cgidata.getvalue('g-recaptcha-response', ''),
-                'remoteip': remote}))
+                'remoteip': remote},
+                quote_via=Utils.quote_plus).encode('ascii'))
         try:
-            httpresp = urllib2.urlopen(request)
+            httpresp = urllib.request.urlopen(request)
             captcha_response = json.load(httpresp)
             httpresp.close()
             if not captcha_response['success']:
                 e_codes = COMMASPACE.join(captcha_response['error-codes'])
                 results.append(_('reCAPTCHA validation failed: %(e_codes)s'))
-        except urllib2.URLError as e:
+        except urllib.error.URLError as e:
             e_reason = e.reason
             results.append(_('reCAPTCHA could not be validated: %(e_reason)s'))
 
