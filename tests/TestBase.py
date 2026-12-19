@@ -23,10 +23,7 @@ import os
 import shutil
 import difflib
 import unittest
-try:
-    from cStringIO import StringIO
-except ImportError:
-    from io import StringIO
+from io import StringIO
 
 from Mailman import MailList
 from Mailman import Utils

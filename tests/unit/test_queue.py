@@ -14,6 +14,7 @@ import email
 import errno
 import io
 import os
+import pickle
 import shutil
 import socket
 import time
@@ -87,13 +88,12 @@ class QueueTestCase(UnitTestCase):
 
     def read_entry(self, path):
         """(message object or text, metadata, raw bytes) of a queue file."""
-        import cPickle
         with open(path, 'rb') as fp:
             raw = fp.read()
         with open(path, 'rb') as fp:
-            msg = cPickle.load(fp)
+            msg = pickle.load(fp)
             pos = fp.tell()
-            data = cPickle.load(fp)
+            data = pickle.load(fp)
         return msg, data, raw, pos
 
 
@@ -341,11 +341,10 @@ class SwitchboardRecoverTest(QueueTestCase):
         self.assertIn(u'preserving file: ' + fb, log)
 
     def test_backup_without_metadata_is_preserved(self):
-        import cPickle
         os.mkdir(self.qdir)
         fb = '1000.0+' + '2' * 40
         with open(os.path.join(self.qdir, fb + '.bak'), 'wb') as fp:
-            fp.write(cPickle.dumps(self.message(), 1))
+            fp.write(pickle.dumps(self.message(), 1))
         self.Switchboard.Switchboard(self.qdir, recover=True)
         self.assertEqual(self.entries(self.mm_cfg.BADQUEUE_DIR),
                          [fb + '.psv'])
@@ -467,12 +466,11 @@ class RunnerTest(RunnerTestCase):
                       log)
 
     def write_truncated(self):
-        import cPickle
         if not os.path.isdir(self.qdir):
             os.mkdir(self.qdir)
         fb = '1000.0+' + '3' * 40
         with open(os.path.join(self.qdir, fb + '.pck'), 'wb') as fp:
-            fp.write(cPickle.dumps(self.message(), 1))
+            fp.write(pickle.dumps(self.message(), 1))
         return fb
 
     def test_truncated_entry_is_preserved(self):
@@ -774,7 +772,6 @@ class BounceEventsTest(QueueTestCase):
         return info and (info.score, info.date)
 
     def test_events_are_pickled_records(self):
-        import cPickle
         msg = self.message()
         self.r._queue_bounces('u', [A, B], msg)
         self.assertEqual(self.r._bouncecnt, 2)
@@ -786,7 +783,7 @@ class BounceEventsTest(QueueTestCase):
             fp.seek(0)
             while True:
                 try:
-                    records.append(cPickle.load(fp))
+                    records.append(pickle.load(fp))
                 except EOFError:
                     break
         self.assertEqual([r[:3] for r in records],
@@ -825,13 +822,12 @@ class BounceEventsTest(QueueTestCase):
         self.assertEqual(self.r._nextaction, 0)
 
     def write_events(self, *records):
-        import cPickle
         with open(self.events, 'wb') as fp:
             for rec in records:
                 if isinstance(rec, bytes):
                     fp.write(rec)
                 else:
-                    cPickle.dump(rec, fp, 1)
+                    pickle.dump(rec, fp, 1)
         self.r._bounce_events_fp = open(self.events, 'a+b')
         self.r._bouncecnt = len(records)
 
@@ -1069,7 +1065,7 @@ class ArchRunnerDateTest(QueueTestCase):
                    lambda mlist, msg: self.archived.append(msg))
 
     def archive(self, date):
-        from email.Utils import formatdate
+        from email.utils import formatdate
         text = TEXT
         if date is not None:
             text = 'Date: %s\n' % date + text
@@ -1097,7 +1093,7 @@ class ArchRunnerDateTest(QueueTestCase):
         self.assert_clobbered('Tue, 18 Jun 99999999999 05:12:09 +0500')
 
     def test_recent_date_is_kept(self):
-        from email.Utils import formatdate
+        from email.utils import formatdate
         now = formatdate(time.time())
         msg, received = self.archive(now)
         self.assertEqual(msg['date'], now)

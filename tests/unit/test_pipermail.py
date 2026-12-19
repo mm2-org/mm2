@@ -64,7 +64,7 @@ class ArchiveTestCase(MessageTestCase):
 
     def archive(self, messages, lang='en', **attrs):
         """Archive the raw messages and return the HyperArchive."""
-        from cStringIO import StringIO
+        from io import BytesIO as StringIO
         self.speak(lang)
         for name, value in attrs.items():
             setattr(self.mlist, name, value)
@@ -638,13 +638,13 @@ class ArticlePageTest(ArchiveTestCase):
         raw = (b'From sender@example.com Sun Jan 15 10:00:00 2023\n' + raw +
                b'\n')
         self.speak('en')
-        from cStringIO import StringIO
+        from io import BytesIO as StringIO
         archive = self.HyperArch.HyperArchive(self.mlist)
         archive.processUnixMailbox(StringIO(raw))
         archive.close()
         page = self.page()
         self.assertIn(b'A non-text attachment was scrubbed...', page)
-        self.assertRegexpMatches(
+        self.assertRegex(
             page, br'URL: &lt;<A HREF="http://localhost\.localdomain/'
             br'pipermail/u/attachments/20230115/[0-9a-f]{8}/'
             br'attachment\.png">')

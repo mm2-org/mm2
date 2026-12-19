@@ -23,16 +23,12 @@ from __future__ import print_function
 import os
 import unittest
 import errno
-import Cookie
+import http.cookies
 try:
     import crypt
 except ImportError:
     crypt = None
-# Don't use cStringIO because we're going to inherit
-try:
-    from StringIO import StringIO
-except ImportError:
-    from io import StringIO
+from io import StringIO
 try:
     from Mailman import __init__
 except ImportError:

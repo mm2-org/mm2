@@ -46,9 +46,9 @@ class CookHeadersTestCase(MessageTestCase):
 
     def decoded(self, value):
         """The text a header value stands for."""
-        import email.Header
-        return text_type(email.Header.make_header(
-            email.Header.decode_header(str(value))))
+        import email.header
+        return text_type(email.header.make_header(
+            email.header.decode_header(str(value))))
 
     def prefixed(self, subject, **kw):
         msg, msgdata = self.cook(subject, **kw)
