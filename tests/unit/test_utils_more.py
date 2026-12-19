@@ -808,18 +808,25 @@ class _Name(object):
 
 
 class _Item(object):
+    # As in dnspython 2, the strings of a TXT record are bytes.
     def __init__(self, strings=None, target=None):
-        self.strings = strings
+        self.strings = strings and tuple(
+            t if isinstance(t, bytes) else t.encode('utf-8') for t in strings)
         self.target = target and _Name(target)
 
 
 
 class _RRset(object):
+    # As in dnspython 2, the records are the keys of a dict, read by
+    # iterating over the rrset.
     def __init__(self, name, rdtype, items, text=''):
         self.name = _Name(name)
         self.rdtype = rdtype
-        self.items = items
+        self.items = dict.fromkeys(items)
         self.text = text
+
+    def __iter__(self):
+        return iter(self.items)
 
     def to_text(self):
         return self.text
@@ -849,15 +856,19 @@ class DNSCase(UtilsCase):
         self.dns = dns
         self.answers = {}
         self.queries = []
+        self.searches = []
+        self.ndots = []
         case = self
 
         class Resolver(object):
             def __init__(self, *args, **kw):
                 self.timeout = self.lifetime = None
 
-            def query(self, name, rdtype=None):
+            def resolve(self, name, rdtype=None, search=None):
                 case.queries.append((name, rdtype, self.timeout,
                                      self.lifetime))
+                case.searches.append(search)
+                case.ndots.append(getattr(self, 'ndots', None))
                 found = case.answers.get(name)
                 if found is None:
                     raise dns.resolver.NXDOMAIN()
@@ -869,6 +880,10 @@ class DNSCase(UtilsCase):
     def txt(self, name, *texts):
         return _RRset(name, self.dns.rdatatype.TXT,
                       [_Item(strings=[t]) for t in texts])
+
+    def txt_strings(self, name, *strings):
+        # One record made of several strings.
+        return _RRset(name, self.dns.rdatatype.TXT, [_Item(strings=strings)])
 
     def cname(self, name, target):
         return _RRset(name, self.dns.rdatatype.CNAME, [_Item(target=target)])
@@ -1000,6 +1015,94 @@ class DMARCMoreTest(DNSCase):
 
 
 
+class _List(object):
+    real_name = 'T'
+    dmarc_quarantine_moderation_action = 1
+    dmarc_none_moderation_action = 0
+    dmarc_moderation_action = 1
+
+
+
+class DMARCRecordTest(DNSCase):
+    """The parsing of the TXT record, with a list object that needs no
+    list on disk.  The expected values are those of the Python 2 code
+    for the same records as byte strings."""
+
+    NAME = '_dmarc.x.example'
+
+    def setUp(self):
+        DNSCase.setUp(self)
+        self.logged = []
+        self.patch(self.Utils, 'syslog',
+                   lambda *args: self.logged.append(args))
+
+    def check(self, strings, org=False):
+        self.answers[self.NAME] = _Answer(
+            [self.txt_strings(self.NAME + '.', *strings)])
+        return self.Utils._DMARCProhibited(_List(), 'a@x.example',
+                                           self.NAME, org=org)
+
+    def test_the_query(self):
+        self.check([b'v=DMARC1; p=reject'])
+        self.assertEqual(self.queries[0][:2],
+                         (self.NAME, self.dns.rdatatype.TXT))
+        # resolve() searches like query() of dnspython 1 did, trying a
+        # name of more than one label as given first whatever the ndots
+        # option of resolv.conf says.
+        self.assertEqual(self.searches, [True])
+        self.assertEqual(self.ndots, [1])
+
+    def test_cname_is_followed(self):
+        self.answers[self.NAME] = _Answer([
+            self.cname(self.NAME + '.', 'dmarc.provider.example.'),
+            self.txt_strings('dmarc.provider.example.', b'v=DMARC1; ',
+                             b'p=reject')])
+        self.assertIs(self.Utils._DMARCProhibited(_List(), 'a@x.example',
+                                                  self.NAME), True)
+
+    def test_no_nameservers(self):
+        self.answers[self.NAME] = self.dns.resolver.NoNameservers
+        self.assertIs(self.Utils._DMARCProhibited(_List(), 'a@x.example',
+                                                  self.NAME), True)
+        self.assertEqual(self.logged[-1][0], 'error')
+
+    def test_record_split_over_several_strings(self):
+        self.assertIs(self.check([b'v=DMARC1; ', b'p=reject']), True)
+        self.assertIs(self.check([b'v=DMARC1;', b' p=reject']), True)
+        self.assertIs(self.check([b'v=DMARC1; p=none', b'; p=reject']),
+                      False)
+
+    def test_case_of_the_tags(self):
+        # The version must be written exactly; p= and its value are
+        # compared in any case.
+        self.assertEqual(self.check([b'V=DMARC1; p=reject']), 'continue')
+        self.assertEqual(self.check([b'v=dmarc1; p=reject']), 'continue')
+        self.assertIs(self.check([b'v=DMARC1; P=REJECT']), True)
+        self.assertIs(self.check([b'v=DMARC1; p=Quarantine']), True)
+        self.assertIs(self.check([b'v=DMARC1; p=none; SP=Reject'], org=True),
+                      True)
+
+    def test_long_s_is_not_an_s(self):
+        # U+017F matches s case-insensitively in a text pattern, and is a
+        # word character; with re.ASCII neither, as with the bytes of
+        # Python 2: no sp= tag here, and a word boundary before p=.
+        self.assertIs(self.check([u'v=DMARC1; p=none; \u017fp=reject'],
+                                 org=True), False)
+        self.assertIs(self.check([u'v=DMARC1; \u017fp=reject; p=none']),
+                      True)
+
+    def test_non_ascii_and_non_utf8_bytes(self):
+        # A policy word ends at the first byte that is not ASCII.
+        self.assertIs(self.check([b'v=DMARC1; p=reject\xc3\xb6']), True)
+        self.assertIs(self.check([b'v=DMARC1; p=reject\xff']), True)
+        self.assertIs(self.check([b'v=DMARC1; p=\xc3\xa9reject']), False)
+        self.assertIs(self.check([b'v=DMARC1; p=r\xc3\xa9ject']), False)
+        self.assertIs(self.check([b'v=DMARC1; \xff p=reject']), True)
+        # The record is logged as text, the byte as a surrogate escape.
+        self.assertEqual(self.logged[-1][-1], u'v=DMARC1; \udcff p=reject')
+
+
+
 class SpamhausTest(DNSCase):
     def test_banned_ip(self):
         name = '4.3.2.1.zen.spamhaus.org'
@@ -1018,6 +1121,15 @@ class SpamhausTest(DNSCase):
         self.assertIs(self.Utils.banned_ip('1.2.3.4'), False)
         self.assertEqual(set(q[1] for q in self.queries),
                          set([self.dns.rdatatype.A]))
+
+    def test_resolver_settings(self):
+        # The lifetime of dnspython 1 (30 s), and the order of the names
+        # tried that it had.
+        self.Utils.banned_ip('1.2.3.4')
+        self.Utils.banned_domain('a@spam.example')
+        self.assertEqual([q[3] for q in self.queries], [30.0, 30.0])
+        self.assertEqual(self.searches, [True, True])
+        self.assertEqual(self.ndots, [1, 1])
 
     def test_banned_ip_without_ipaddress(self):
         self.patch(self.Utils, 'have_ipaddress', False)

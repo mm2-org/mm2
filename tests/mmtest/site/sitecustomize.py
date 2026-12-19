@@ -19,19 +19,26 @@ def _install_dns_stub():
             return self._text
 
     class _TXT(object):
+        # As in dnspython 2, the strings of a TXT record are bytes.
         def __init__(self, strings):
-            self.strings = strings
+            self.strings = tuple(s.encode('utf-8') for s in strings)
 
     class _RRset(object):
         rdtype = dns.rdatatype.TXT
 
+        # As in dnspython 2, the records are the keys of a dict, read by
+        # iterating over the rrset.
         def __init__(self, name, texts):
             self.name = _Name(name)
-            self.items = [_TXT([t]) for t in texts]
+            self.items = dict.fromkeys(_TXT([t]) for t in texts)
+
+        def __iter__(self):
+            return iter(self.items)
 
         def to_text(self):
-            return '\n'.join('%s IN TXT "%s"' % (self.name.to_text(), t)
-                             for t in [i.strings[0] for i in self.items])
+            return '\n'.join('%s IN TXT "%s"' % (self.name.to_text(),
+                                                 i.strings[0].decode('utf-8'))
+                             for i in self.items)
 
     class _Response(object):
         def __init__(self, rrset):
@@ -43,7 +50,7 @@ def _install_dns_stub():
             self.response = _Response(self.rrset)
 
         def __iter__(self):
-            return iter(self.rrset.items)
+            return iter(self.rrset)
 
         def __len__(self):
             return len(self.rrset.items)
@@ -53,12 +60,12 @@ def _install_dns_stub():
             self.timeout = None
             self.lifetime = None
 
-        def query(self, name, rdtype=None, *args, **kw):
+        def resolve(self, name, rdtype=None, *args, **kw):
             name = str(name).rstrip('.').lower()
             path = os.environ.get('MMTEST_DNS_FILE')
             records = {}
             if path and os.path.exists(path):
-                with open(path) as fp:
+                with open(path, encoding='utf-8') as fp:
                     records = json.load(fp)
             if (rdtype == dns.rdatatype.TXT and name in records
                     and records[name]):
