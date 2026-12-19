@@ -23,7 +23,6 @@ been audited for differences between the two.
 
 from email.iterators import typed_subpart_iterator
 from email.utils import parseaddr
-from cStringIO import StringIO
 
 from Mailman.Bouncers.BouncerAPI import Stop
 

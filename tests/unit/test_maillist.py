@@ -233,7 +233,7 @@ class SaveTest(MailListTestCase):
         with open(os.path.join(self.mlist.fullpath(), 'config.pck'),
                   'rb') as fp:
             before = fp.read()
-        self.patch(self.MailList, 'cPickle', FailingPickle)
+        self.patch(self.MailList, 'pickle', FailingPickle)
         self.mlist.addNewMember('a@example.com', password='pw')
         self.assertRaises(IOError, self.mlist.Save)
         self.assertIn(u'Failed config.pck write, retaining old state.\n'

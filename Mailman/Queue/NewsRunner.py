@@ -20,7 +20,7 @@
 import re
 import socket
 import nntplib
-from cStringIO import StringIO
+from io import BytesIO
 
 import email
 import email.iterators
@@ -58,8 +58,8 @@ class NewsRunner(Runner):
         if not msgdata.get('prepped'):
             prepare_message(mlist, msg, msgdata)
         try:
-            # Flatten the message object, sticking it in a StringIO object
-            fp = StringIO(msg.as_string())
+            # Flatten the message object, sticking it in a BytesIO object
+            fp = BytesIO(msg.as_string())
             conn = None
             try:
                 try:

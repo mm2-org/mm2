@@ -29,9 +29,9 @@ import errno
 import re
 import shutil
 import socket
-import cPickle
+import pickle
 
-from cStringIO import StringIO
+from io import BytesIO
 from collections import UserDict
 from urllib.parse import urlparse
 from types import *
@@ -563,7 +563,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         try:
             fp = open(fname_tmp, 'w')
             # Use a binary format... it's more efficient.
-            cPickle.dump(dict, fp, 1)
+            pickle.dump(dict, fp, 1)
             fp.flush()
             if mm_cfg.SYNC_AFTER_WRITE:
                 os.fsync(fp.fileno())
@@ -626,7 +626,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         if dbfile.endswith('.db') or dbfile.endswith('.db.last'):
             loadfunc = marshal.load
         elif dbfile.endswith('.pck') or dbfile.endswith('.pck.last'):
-            loadfunc = cPickle.load
+            loadfunc = pickle.load
         else:
             assert 0, 'Bad database file name'
         try:
@@ -660,7 +660,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 if type(dict) != DictType:
                     return None, 'Load() expected to return a dictionary'
             except (EOFError, ValueError, TypeError, MemoryError,
-                    cPickle.PicklingError, cPickle.UnpicklingError) as e:
+                    pickle.PicklingError, pickle.UnpicklingError) as e:
                 return None, e
         finally:
             fp.close()
@@ -1430,7 +1430,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                     except IndexError:
                         subpart = None
                     if subpart:
-                        s = StringIO(subpart.get_payload(decode=True))
+                        s = BytesIO(subpart.get_payload(decode=True))
                         while True:
                             line = s.readline()
                             if not line:

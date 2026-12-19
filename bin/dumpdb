@@ -50,7 +50,7 @@ from __future__ import print_function
 import sys
 import getopt
 import pprint
-import cPickle
+import pickle
 import marshal
 
 import paths
@@ -118,7 +118,7 @@ def main():
         load = marshal.load
         typename = 'marshal'
     else:
-        load = cPickle.load
+        load = pickle.load
         typename = 'pickle'
     fp = open(filename)
     m = []

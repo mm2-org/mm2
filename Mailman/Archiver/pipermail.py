@@ -9,8 +9,8 @@ import re
 import sys
 import time
 from email.utils import parseaddr, parsedate_tz, mktime_tz, formatdate
-import cPickle as pickle
-from cStringIO import StringIO
+import pickle
+from io import BytesIO
 from string import lowercase
 
 # Work around for some misguided Python packages that add iso-8859-1
@@ -224,7 +224,7 @@ class Article:
                 self.headers[i] = message[i]
 
         # Read the message body
-        s = StringIO(message.get_payload(decode=True)\
+        s = BytesIO(message.get_payload(decode=True)\
                      or message.as_string().split('\n\n',1)[1])
         self.body = s.readlines()
 

@@ -19,7 +19,6 @@
 import re
 import email
 import email.iterators
-from cStringIO import StringIO
 
 tcre = re.compile(r'the following recipients did not receive this message:',
                   re.IGNORECASE)

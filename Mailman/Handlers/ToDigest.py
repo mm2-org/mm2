@@ -32,7 +32,7 @@ import re
 import copy
 import time
 import traceback
-from cStringIO import StringIO
+from io import StringIO
 
 from email.parser import Parser
 from email.generator import Generator
