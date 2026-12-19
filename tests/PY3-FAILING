@@ -1039,7 +1039,6 @@ test_bounces.BounceTest.test_bounce
 test_handlers.LoadError.test_load
 test_membership.LoadError.test_load
 test_runners.LoadError.test_load
-test_safedict.TestMsgSafeDict.test_copy
 test_security_mgr.LoadError.test_load
 test_smtp.LoadError.test_load
 unit.test_archiver.ArchiverSettingsTest.test_archive_links

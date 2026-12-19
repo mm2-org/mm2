@@ -51,21 +51,21 @@ class MMCookieError(MMAuthenticationError): pass
 class MMExpiredCookieError(MMCookieError): pass
 class MMInvalidCookieError(MMCookieError): pass
 
-class MMMustDigestError: pass
-class MMCantDigestError: pass
-class MMNeedApproval:
+class MMMustDigestError(Exception): pass
+class MMCantDigestError(Exception): pass
+class MMNeedApproval(Exception):
     def __init__(self, message=None):
         self.message = message
     def __str__(self):
         return self.message or ''
-class MMSubscribeNeedsConfirmation: pass
-class MMBadConfirmation:
+class MMSubscribeNeedsConfirmation(Exception): pass
+class MMBadConfirmation(Exception):
     def __init__(self, message=None):
         self.message = message
     def __str__(self):
         return self.message or ''
-class MMAlreadyDigested: pass
-class MMAlreadyUndigested: pass
+class MMAlreadyDigested(Exception): pass
+class MMAlreadyUndigested(Exception): pass
 
 MODERATED_LIST_MSG    = "Moderated list"
 IMPLICIT_DEST_MSG     = "Implicit destination"
