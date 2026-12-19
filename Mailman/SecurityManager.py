@@ -52,22 +52,90 @@ from __future__ import print_function
 import os
 import re
 import time
+import ctypes
+import ctypes.util
 import http.cookies
-import marshal
 import binascii
+import marshal
 import urllib.parse
 from urllib.parse import urlparse
-
-try:
-    import crypt
-except ImportError:
-    crypt = None
 
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import Errors
+from Mailman import Storage
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import md5_new, sha_new
+
+
+
+# crypt(3), for list passwords Mailman 2.0 stored crypt()ed (the crypt
+# module is gone): False until first needed, None when there is none.
+_libcrypt = False
+
+
+
+def _load_libcrypt():
+    # libcrypt, or else the C library itself (musl has crypt() there).
+    name = ctypes.util.find_library('crypt')
+    try:
+        func = ctypes.CDLL(name).crypt
+    except (OSError, AttributeError):
+        return None
+    func.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    func.restype = ctypes.c_char_p
+    return func
+
+
+
+def _crypt(word, salt):
+    """Return crypt(3) of word with salt, as Python 2's crypt.crypt()
+    did, or None if there is no crypt(3) or it fails.
+    """
+    global _libcrypt
+    if _libcrypt is False:
+        _libcrypt = _load_libcrypt()
+    if _libcrypt is None:
+        return None
+    try:
+        word = word.encode('utf-8', 'surrogateescape')
+        salt = salt.encode('utf-8', 'surrogateescape')
+    except UnicodeEncodeError:
+        return None
+    if b'\0' in word or b'\0' in salt:
+        return None
+    result = _libcrypt(word, salt)
+    if result is None:
+        return None
+    return result.decode('ascii', 'surrogateescape')
+
+
+
+def make_cookie_value(issued, mac):
+    """Return the value of an authentication cookie or CSRF token, the
+    hex of the marshal data of (issued, mac) exactly as Python 2 made it.
+    """
+    # Version 2 with the mac as bytes is what Python 2's marshal wrote.
+    return binascii.hexlify(marshal.dumps(
+        (issued, mac.encode('ascii', 'surrogateescape')), 2)).decode('ascii')
+
+
+
+def read_cookie_value(value):
+    """Return (issued, mac) from a value make_cookie_value() or Python 2
+    made, or None.  Unlike Python 2, trailing data is refused.
+    """
+    try:
+        issued, mac = Storage.loads_marshal(binascii.unhexlify(value))
+    except (Storage.CorruptDataError, ValueError, TypeError):
+        return None
+    if isinstance(mac, bytes):
+        mac = mac.decode('ascii', 'surrogateescape')
+    # Python 2 ordered every other type after the numbers: a time that
+    # is not a number was in the future (or its arithmetic failed).
+    if not isinstance(issued, (int, float)) or not isinstance(mac, str):
+        return None
+    return issued, mac
 
 
 
@@ -150,40 +218,55 @@ class SecurityManager:
             return None, None
         return key, secret
 
-    def Authenticate(self, authcontexts, response, user=None):
+    def _typed_forms(self, response, charset):
+        # The forms of a typed password to compare, as text with
+        # surrogate escapes for the bytes Python 2 had: its UTF-8 bytes,
+        # then (if they differ) its bytes in the charset of the page, by
+        # default the charset of the list's language.
+        if charset is None:
+            charset = Utils.GetCharSet(self.preferred_language)
+        forms = [Utils.stored_password(response, 'utf-8')]
+        form = Utils.stored_password(response, charset)
+        if form != forms[0]:
+            forms.append(form)
+        return forms
+
+    def Authenticate(self, authcontexts, response, user=None, charset=None):
         # Given a list of authentication contexts, check to see if the
         # response matches one of the passwords.  authcontexts must be a
         # sequence, and if it contains the context AuthUser, then the user
         # argument must not be None.
+        #
+        # Passwords are stored (and list passwords hashed) as the bytes
+        # Python 2 got from the page they were typed on.  The response is
+        # compared as UTF-8 first and then, if that fails, as its bytes in
+        # charset, the charset of the page it was typed on (for the
+        # command-line tools, the encoding of the locale), by default the
+        # charset of the list's preferred language.
         #
         # Return the authcontext from the argument sequence that matches the
         # response, or UnAuthorized.
         if not response:
             # Don't authenticate null passwords
             return mm_cfg.UnAuthorized
+        forms = self._typed_forms(response, charset)
         for ac in authcontexts:
             if ac == mm_cfg.AuthCreator:
-                ok = Utils.check_global_password(response, siteadmin=0)
-                if ok:
-                    return mm_cfg.AuthCreator
+                for form in forms:
+                    if Utils.check_global_password(form, siteadmin=0):
+                        return mm_cfg.AuthCreator
             elif ac == mm_cfg.AuthSiteAdmin:
-                ok = Utils.check_global_password(response)
-                if ok:
-                    return mm_cfg.AuthSiteAdmin
+                for form in forms:
+                    if Utils.check_global_password(form):
+                        return mm_cfg.AuthSiteAdmin
             elif ac == mm_cfg.AuthListAdmin:
                 def cryptmatchp(response, secret):
-                    try:
-                        salt = secret[:2]
-                        if crypt and crypt.crypt(response, salt) == secret:
-                            return True
+                    # Python 2 passed the first two characters as the salt,
+                    # so only traditional DES crypt() passwords ever
+                    # matched; None from _crypt() matches nothing.
+                    if not isinstance(secret, str):
                         return False
-                    except TypeError:
-                        # BAW: Hard to say why we can get a TypeError here.
-                        # SF bug report #585776 says crypt.crypt() can raise
-                        # this if salt contains null bytes, although I don't
-                        # know how that can happen (perhaps if a MM2.0 list
-                        # with USE_CRYPT = 0 has been updated?  Doubtful.
-                        return False
+                    return _crypt(response, secret[:2]) == secret
                 # The password for the list admin and list moderator are not
                 # kept as plain text, but instead as an sha hexdigest.  The
                 # response being passed in is plain text, so we need to
@@ -194,14 +277,26 @@ class SecurityManager:
                 key, secret = self.AuthContextInfo(ac)
                 if secret is None:
                     continue
-                sharesponse = sha_new(response).hexdigest()
+                # An MD5 digest stored by Python 2 is a byte string, read
+                # as text with surrogate escapes (or set as bytes).
+                # SHA-1 and MD5 are tried over every form before crypt().
                 upgrade = ok = False
-                if sharesponse == secret:
-                    ok = True
-                elif md5_new(response).digest() == secret:
-                    ok = upgrade = True
-                elif cryptmatchp(response, secret):
-                    ok = upgrade = True
+                for form in forms:
+                    sharesponse = sha_new(form).hexdigest()
+                    digest = md5_new(form).digest()
+                    if sharesponse == secret:
+                        ok = True
+                    elif secret in (digest, digest.decode('ascii',
+                                                          'surrogateescape')):
+                        ok = upgrade = True
+                    if ok:
+                        break
+                else:
+                    for form in forms:
+                        if cryptmatchp(form, secret):
+                            sharesponse = sha_new(form).hexdigest()
+                            ok = upgrade = True
+                            break
                 if upgrade:
                     save_and_unlock = False
                     if not self.Locked():
@@ -219,18 +314,25 @@ class SecurityManager:
             elif ac == mm_cfg.AuthListModerator:
                 # The list moderator password must be sha'd
                 key, secret = self.AuthContextInfo(ac)
-                if secret and sha_new(response).hexdigest() == secret:
+                if secret and any(sha_new(form).hexdigest() == secret
+                                  for form in forms):
                     return ac
             elif ac == mm_cfg.AuthListPoster:
                 # The list poster password must be sha'd
                 key, secret = self.AuthContextInfo(ac)
-                if secret and sha_new(response).hexdigest() == secret:
+                if secret and any(sha_new(form).hexdigest() == secret
+                                  for form in forms):
                     return ac
             elif ac == mm_cfg.AuthUser:
                 if user is not None:
+                    # A member password is stored as typed: compare the
+                    # response as it is (for member adaptors that store
+                    # text) and then in its stored forms.
                     try:
-                        if self.authenticateMember(user, response):
-                            return ac
+                        for form in [response] + [f for f in forms
+                                                  if f != response]:
+                            if self.authenticateMember(user, form):
+                                return ac
                     except Errors.NotAMemberError:
                         pass
             else:
@@ -239,12 +341,14 @@ class SecurityManager:
                 raise ValueError('Bad authcontext: %s' % ac)
         return mm_cfg.UnAuthorized
 
-    def WebAuthenticate(self, authcontexts, response, user=None):
+    def WebAuthenticate(self, authcontexts, response, user=None,
+                        charset=None):
         # Given a list of authentication contexts, check to see if the cookie
         # contains a matching authorization, falling back to checking whether
         # the response matches one of the passwords.  authcontexts must be a
         # sequence, and if it contains the context AuthUser, then the user
-        # argument should not be None.
+        # argument should not be None.  charset is the charset of the page
+        # the response was typed on, as for Authenticate().
         #
         # Returns a flag indicating whether authentication succeeded or not.
         for ac in authcontexts:
@@ -252,7 +356,7 @@ class SecurityManager:
             if ok:
                 return True
         # Check passwords
-        ac = self.Authenticate(authcontexts, response, user)
+        ac = self.Authenticate(authcontexts, response, user, charset)
         if ac:
             print(self.MakeCookie(ac, user))
             return True
@@ -268,7 +372,7 @@ class SecurityManager:
         mac = sha_new(secret + repr(issued)).hexdigest()
         # Create the cookie object.
         c = _SimpleCookie()
-        c[key] = binascii.hexlify(marshal.dumps((issued, mac)))
+        c[key] = make_cookie_value(issued, mac)
         # The path to all Mailman stuff, minus the scheme and host,
         # i.e. usually the string `/mailman'
         parsed = urlparse(self.web_page_url)
@@ -361,11 +465,10 @@ class SecurityManager:
         # which case, the cookie decoding will fail.  In either case, we'll
         # simply request reauthorization, resulting in a new cookie being
         # returned to the client.
-        try:
-            data = marshal.loads(binascii.unhexlify(c[key]))
-            issued, received_mac = data
-        except (EOFError, ValueError, TypeError, KeyError):
+        data = read_cookie_value(c[key])
+        if data is None:
             return False
+        issued, received_mac = data
         # Make sure the issued timestamp makes sense
         now = time.time()
         if now < issued:

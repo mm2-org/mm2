@@ -19,12 +19,11 @@
 
 import time
 import urllib.parse
-import marshal
-import binascii
 
 from Mailman import mm_cfg
 from Mailman.Logging.Syslog import syslog
-from Mailman.Utils import UnobscureEmail, sha_new
+from Mailman.SecurityManager import make_cookie_value, read_cookie_value
+from Mailman.Utils import UnobscureEmail, lower_ascii, sha_new
 
 keydict = {
     'user':      mm_cfg.AuthUser,
@@ -53,13 +52,17 @@ def csrf_token(mlist, contexts, user=None):
     issued = int(time.time())
     mac = sha_new(secret + repr(issued)).hexdigest()
     keymac = '%s:%s' % (key, mac)
-    token = binascii.hexlify(marshal.dumps((issued, keymac)))
+    # The bytes Python 2 made, as an authentication cookie.
+    token = make_cookie_value(issued, keymac)
     return token
 
 def csrf_check(mlist, token, cgi_user=None):
     """ check token by mailman cookie validation algorithm """
     try:
-        issued, keymac = marshal.loads(binascii.unhexlify(token))
+        data = read_cookie_value(token)
+        if data is None:
+            return False
+        issued, keymac = data
         key, received_mac = keymac.split(':', 1)
         if not key.startswith(mlist.internal_name() + '+'):
             return False
@@ -87,7 +90,7 @@ def csrf_check(mlist, token, cgi_user=None):
             # whom the options page is requested.
             raw_user = UnobscureEmail(urllib.parse.unquote(
                 user, errors='surrogateescape'))
-            if cgi_user and cgi_user.lower() != raw_user.lower():
+            if cgi_user and lower_ascii(cgi_user) != lower_ascii(raw_user):
                 syslog('mischief',
                        'Form for user %s submitted with CSRF token '
                        'issued for %s.',

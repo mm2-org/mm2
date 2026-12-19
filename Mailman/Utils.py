@@ -478,6 +478,31 @@ def MakeRandomPassword(length=mm_cfg.MEMBER_PASSWORD_LENGTH):
     return Secure_MakeRandomPassword(length)
 
 
+# Surrogate escapes: the bytes 0x80 to 0xff that did not decode.
+_escaped_bytes = re.compile('([\udc80-\udcff]+)')
+
+
+
+def stored_password(password, charset):
+    """Return the stored form of a typed password: the bytes received,
+    as ASCII text with every other byte as a surrogate escape.
+
+    password was decoded with charset (the page's, or the locale's) and
+    errors='surrogateescape'.  Python 2 stored and hashed the raw bytes,
+    which browsers do not always send in the charset the page names
+    (us-ascii and iso-8859-1 are treated as windows-1252), so decoding
+    any other way locks such users out.  Characters charset cannot
+    encode become character references, as a browser would send them.
+    """
+    parts = []
+    for i, part in enumerate(_escaped_bytes.split(password)):
+        if i % 2:
+            parts.append(part.encode('ascii', 'surrogateescape'))
+        else:
+            parts.append(part.encode(charset, 'xmlcharrefreplace'))
+    return b''.join(parts).decode('ascii', 'surrogateescape')
+
+
 def GetRandomSeed():
     chr1 = int(random.random() * 52)
     chr2 = int(random.random() * 52)
