@@ -1662,7 +1662,7 @@ def change_options(mlist, category, subcat, cgidata, doc):
         # entities. We need to fix those.
         def i_to_c(mo):
             # Convert a matched string of digits to the corresponding unicode.
-            return unichr(int(mo.group(1)))
+            return chr(int(mo.group(1)))
         def clean_input(x):
             # Strip leading/trailing whitespace and convert numeric HTML
             # entities.

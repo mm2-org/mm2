@@ -34,12 +34,6 @@ from Mailman.i18n import _
 from Mailman.Logging.Syslog import syslog
 from Mailman.Errors import MMUnknownListError
 
-# Use set for sibling list recipient calculation
-try:
-    set
-except NameError: # Python2.3
-    from sets import Set as set
-
 
 
 def process(mlist, msg, msgdata):

@@ -11,11 +11,7 @@ import time
 from email.utils import parseaddr, parsedate_tz, mktime_tz, formatdate
 import pickle
 from io import BytesIO
-from string import lowercase
-
-# Work around for some misguided Python packages that add iso-8859-1
-# accented characters to string.lowercase.
-lowercase = lowercase[:26]
+from string import ascii_lowercase as lowercase
 
 __version__ = '0.09 (Mailman edition)'
 VERSION = __version__

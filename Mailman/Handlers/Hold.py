@@ -33,7 +33,6 @@ import email.iterators
 from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
 import email.utils
-from types import ClassType
 
 from Mailman import mm_cfg
 from Mailman import Utils
@@ -199,11 +198,8 @@ def hold_for_approval(mlist, msg, msgdata, exc):
     # that the message can be approved or denied via email as well as the
     # web.
     #
-    # XXX We use the weird type(type) construct below because in Python 2.1,
-    # type is a function not a type and so can't be used as the second
-    # argument in isinstance().  However, in Python 2.5, exceptions are
-    # new-style classes and so are not of ClassType.
-    if isinstance(exc, ClassType) or isinstance(exc, type(type)):
+    # exc is either an exception class or an instance of one.
+    if isinstance(exc, type):
         # Go ahead and instantiate it now.
         exc = exc()
     listname = mlist.real_name

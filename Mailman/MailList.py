@@ -656,8 +656,8 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         now = int(time.time())
         try:
             try:
-                dict = loadfunc(fp)
-                if type(dict) != DictType:
+                d = loadfunc(fp)
+                if type(d) != dict:
                     return None, 'Load() expected to return a dictionary'
             except (EOFError, ValueError, TypeError, MemoryError,
                     pickle.PicklingError, pickle.UnpicklingError) as e:
@@ -668,7 +668,7 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
         # so the test above might succeed the next time.  And we get the time
         # before unpickling in case it takes more than a second.  (LP: #266464)
         self.__timestamp = now
-        return dict, None
+        return d, None
 
     def Load(self, check_version=True):
         if not Utils.list_exists(self.internal_name()):

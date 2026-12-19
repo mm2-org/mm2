@@ -159,7 +159,8 @@ class CookieTextTest(UnitTestCase):
         from Mailman import SecurityManager, mm_cfg
         self.SecurityManager = SecurityManager
         self.mm_cfg = mm_cfg
-        self.fake = _FakeList()
+        self.fake = type('FakeList',
+                         (_FakeList, SecurityManager.SecurityManager), {})()
 
     def test_user_cookie_key_is_quoted_as_by_python2(self):
         # urllib.quote(ObscureEmail('a~b+c@example.com'), safe='') of
@@ -168,6 +169,37 @@ class CookieTextTest(UnitTestCase):
         self.assertEqual(
             info(self.fake, self.mm_cfg.AuthUser, 'a~b+c@example.com'),
             ('u+user+a%7Eb%2Bc--at--example.com', 'pw'))
+
+    # The headers below are what Python 2's Cookie.SimpleCookie wrote for
+    # the same cookies.
+    def test_zap_cookie_text(self):
+        zap = self.fake.ZapCookie
+        self.assertEqual(
+            str(zap(self.mm_cfg.AuthListAdmin)),
+            'Set-Cookie: u+admin=; Max-Age=0; Path=/mailman/; Version=1')
+        self.assertEqual(
+            str(zap(self.mm_cfg.AuthUser, 'a~b+c@example.com')),
+            'Set-Cookie: u+user+a%7Eb%2Bc--at--example.com=; Max-Age=0; '
+            'Path=/mailman/; Version=1')
+
+    def test_cookie_text(self):
+        c = self.SecurityManager._SimpleCookie()
+        c['u+user+a%7Eb%2Bc--at--example.com'] = 'abcdef0123456789'
+        c['u+user+a%7Eb%2Bc--at--example.com']['path'] = '/mailman/'
+        c['u+user+a%7Eb%2Bc--at--example.com']['version'] = 1
+        self.assertEqual(
+            str(c), 'Set-Cookie: u+user+a%7Eb%2Bc--at--example.com='
+            'abcdef0123456789; Path=/mailman/; Version=1')
+
+    def test_secure_cookie_text(self):
+        c = self.SecurityManager._SimpleCookie()
+        c['u+admin'] = PY2_COOKIE
+        c['u+admin']['path'] = '/lists/'
+        c['u+admin']['secure'] = True
+        c['u+admin']['version'] = 1
+        self.assertEqual(
+            str(c), 'Set-Cookie: u+admin=%s; Path=/lists/; secure; Version=1'
+            % PY2_COOKIE)
 
 
 
