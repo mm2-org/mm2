@@ -1168,7 +1168,6 @@ class MembershipLeakTest(OptionsBase):
         self.assertEqual(len([l for l in self.error_lines()
                               if 'EOFError' in l]), 1)
 
-    @unittest.expectedFailure
     def test_csrf_empty_token_does_not_tell_members_apart(self):
         # See KNOWN-BUGS, entry 'Empty CSRF token crashes the options
         # CGI'.
