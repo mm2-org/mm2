@@ -19,15 +19,16 @@
 
 import sys
 import os
-import codecs
 
 from Mailman import mm_cfg
 from Mailman.Logging.Utils import _logexc
 
 # Set this to the encoding to be used for your log file output.  If set to
 # None, then it uses your system's default encoding.  Otherwise, it must be an
-# encoding string appropriate for codecs.open().
-LOG_ENCODING = 'iso-8859-1'
+# encoding name appropriate for open().  Byte strings written to a log are
+# decoded with it; what cannot be decoded or encoded is written as a
+# backslash escape, so that writing a log line never fails.
+LOG_ENCODING = 'utf-8'
 
 
 
@@ -62,11 +63,12 @@ class Logger:
                 ou = os.umask(0o07)
                 try:
                     try:
-                        f = codecs.open(
-                            self.__filename, 'a+', self.__encoding, 'replace',
-                            1)
+                        f = open(self.__filename, 'a', 1,
+                                 encoding=self.__encoding,
+                                 errors='backslashreplace')
                     except LookupError:
-                        f = open(self.__filename, 'a+', 1)
+                        f = open(self.__filename, 'a', 1, encoding='ascii',
+                                 errors='backslashreplace')
                     self.__fp = f
                 finally:
                     os.umask(ou)
@@ -83,9 +85,22 @@ class Logger:
         if hasattr(f, 'flush'):
             f.flush()
 
+    def _text(self, msg):
+        """Return msg as text, with undecodable bytes (also as surrogate
+        escapes) as backslash escapes."""
+        if isinstance(msg, bytes):
+            return msg.decode(self.__encoding, 'backslashreplace')
+        if isinstance(msg, str) and not msg.isascii():
+            try:
+                msg = msg.encode(self.__encoding, 'surrogateescape').decode(
+                    self.__encoding, 'backslashreplace')
+            except (UnicodeError, LookupError):
+                # Left to the file's error handler.
+                pass
+        return msg
+
     def write(self, msg):
-        if isinstance(msg, str):
-            msg = unicode(msg, self.__encoding, 'replace')
+        msg = self._text(msg)
         f = self.__get_f()
         try:
             f.write(msg)

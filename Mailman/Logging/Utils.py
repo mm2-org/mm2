@@ -27,18 +27,21 @@ def _logexc(logger=None, msg=''):
 def LogStdErr(category, label, manual_reprime=1, tee_to_real_stderr=1):
     """Establish a StampedLogger on sys.stderr if possible.
 
+    The logger is a StderrLogger, which gives every line of a traceback
+    its own prefix.
+
     If tee_to_real_stderr is true, then the real standard error also gets
     output, via a MultiLogger.
 
     Returns the MultiLogger if successful, None otherwise.
     """
-    from Mailman.Logging.StampedLogger import StampedLogger
+    from Mailman.Logging.StampedLogger import StderrLogger
     from Mailman.Logging.MultiLogger import MultiLogger
     try:
-        logger = StampedLogger(category,
-                               label=label,
-                               manual_reprime=manual_reprime,
-                               nofail=0)
+        logger = StderrLogger(category,
+                              label=label,
+                              manual_reprime=manual_reprime,
+                              nofail=0)
         if tee_to_real_stderr:
             if hasattr(sys, '__stderr__'):
                 stderr = sys.__stderr__

@@ -2,9 +2,10 @@
 """Mailman.Logging: Logger, StampedLogger, MultiLogger, Syslog and
 LogStdErr(), the stderr tee every script and CGI sets up.
 
-The log files are written in ISO-8859-1 with 'replace'; byte strings are
-decoded from ISO-8859-1 first, so any bytes are kept, and text is
-encoded, with '?' for what Latin-1 cannot hold.  When the log file
+The log files are written in UTF-8 with 'backslashreplace'; byte strings
+are decoded from UTF-8 first, with 'backslashreplace' too, so that a log
+line never fails and what does not decode is shown as an escape.  An
+existing log file is appended to without being read.  When the log file
 cannot be opened a logger complains on sys.__stderr__ and writes there
 instead (nofail), unless it was made with nofail=0.  The tests replace
 sys.__stderr__ with an in-memory file, and time.strftime/os.getpid are
@@ -15,7 +16,9 @@ from __future__ import print_function
 import io
 import os
 import re
+import subprocess
 import sys
+import traceback
 import unittest
 
 from mmtest import env
@@ -133,17 +136,51 @@ class LoggerTest(LoggingTestCase):
         self.assertTrue(os.path.exists(os.path.join(env.VAR, 'logs',
                                                     'eager')))
 
-    def test_bytes_and_text_in_latin_1(self):
+    def test_bytes_and_text_in_utf_8(self):
         log = self.logger('enc')
-        log.write('caf\xc3\xa9 ')          # UTF-8 bytes, read as Latin-1
-        log.write(u'caf\xe9 ')             # Latin-1 text
-        log.writelines([u'\u20ac ', 'end\n'])   # not in Latin-1: '?'
+        # UTF-8 bytes
+        log.write(b'caf\xc3\xa9 ')
+        # text
+        log.write(u'caf\xe9 ')
+        log.writelines([u'\u20ac ', 'end\n'])
         log.flush()
         log.close()
         # a second close does nothing
         log.close()
         self.assertEqual(self.read('enc'),
-                         b'caf\xc3\xa9 caf\xe9 ? end\n')
+                         b'caf\xc3\xa9 caf\xc3\xa9 \xe2\x82\xac end\n')
+
+    def test_what_does_not_decode_or_encode_is_escaped(self):
+        log = self.logger('esc')
+        # not UTF-8
+        log.write(b'caf\xe9 ')
+        # the same byte, escaped
+        log.write(u'caf\udce9 ')
+        # a lone surrogate
+        log.write(u'\ud800\n')
+        log.close()
+        self.assertEqual(self.read('esc'), b'caf\\xe9 caf\\xe9 \\ud800\n')
+
+    def test_existing_contents_are_left_alone(self):
+        path = os.path.join(env.VAR, 'logs', 'old')
+        with io.open(path, 'wb') as fp:
+            fp.write(b'Latin-1 \xe9\xff\n')
+        log = self.logger('old')
+        log.write(u'new \xe9\n')
+        log.close()
+        self.assertEqual(self.read('old'), b'Latin-1 \xe9\xff\nnew \xc3\xa9\n')
+
+    def test_new_file_is_not_world_accessible(self):
+        old = os.umask(0)
+        try:
+            log = self.logger('mode')
+            log.write('x\n')
+            log.close()
+        finally:
+            restored = os.umask(old)
+        self.assertEqual(restored, 0)
+        path = os.path.join(env.VAR, 'logs', 'mode')
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o660)
 
     def test_repr(self):
         log = self.logger('name')
@@ -191,11 +228,11 @@ class LoggerTest(LoggingTestCase):
         log = self.logger('plain')
         # Bytes are decoded with the encoding before the file is opened:
         # every byte string raises LookupError, and no file is made.
-        self.assertRaises(LookupError, log.write, 'x')
+        self.assertRaises(LookupError, log.write, b'x')
         self.assertFalse(os.path.exists(os.path.join(env.VAR, 'logs',
                                                      'plain')))
-        # Text opens the file: codecs.open() fails and a plain file is
-        # opened instead, which takes ASCII text.
+        # Text opens the file: opening it with the encoding fails and it
+        # is opened in ASCII instead.
         log.write(u'ok\n')
         log.close()
         self.assertEqual(self.read('plain'), b'ok\n')
@@ -378,6 +415,101 @@ class LogStdErrTest(LoggingTestCase):
         sys.stderr.close()
         self.assertEqual(current.text(), u'hi\n')
 
+    def test_tracebacks_and_print(self):
+        # What Python writes on sys.stderr: tracebacks, from the
+        # traceback module and from the default excepthook, and print().
+        self.log_std_err('err', 'script')
+        try:
+            raise ValueError(u'boom \xe9')
+        except ValueError:
+            traceback.print_exc()
+            sys.__excepthook__(*sys.exc_info())
+        print(u'printed', file=sys.stderr, flush=True)
+        sys.stderr.close()
+        err = self.stderr.text()
+        log = self.read('err').decode('utf-8')
+        for out in (err, log):
+            self.assertEqual(out.count(u'ValueError: boom \xe9\n'), 2, out)
+            self.assertEqual(out.count(u'Traceback (most recent call '
+                                       u'last):\n'), 2, out)
+        self.assertTrue(err.endswith(u'\nprinted\n'), err)
+        # print() writes the newline on its own, which the log takes as
+        # the end of the line written before.
+        self.assertRegex(log, u'\\): printed\n$')
+
+    def assert_stamped_lines(self, text, label):
+        """Every line has the stamp and the label, followed by one space
+        and what was written; lines written are indented by an even number
+        of spaces, so an odd number shows a stray space."""
+        self.assertTrue(text.endswith(u'\n'), text)
+        rests = []
+        for line in text.splitlines():
+            m = re.match(u'^%s%s\\(\\d+\\): (.*)$' % (STAMP, label), line)
+            self.assertTrue(m, line)
+            self.assertTrue(re.match(u'^(  )*\\S', m.group(1)), line)
+            rests.append(m.group(1))
+        return rests
+
+    def test_every_line_of_a_traceback_is_stamped(self):
+        self.log_std_err('err', 'script', manual_reprime=0,
+                         tee_to_real_stderr=0)
+        try:
+            raise ValueError(u'boom')
+        except ValueError:
+            expected = traceback.format_exc().splitlines()
+            traceback.print_exc()
+        print(u'and then', file=sys.stderr)
+        sys.stderr.close()
+        rests = self.assert_stamped_lines(
+            self.read('err').decode('utf-8'), u'script')
+        # print() writes its newline on its own, which ends the line
+        self.assertEqual(rests, expected + [u'and then'])
+
+    def test_a_line_written_in_pieces(self):
+        # Python 3.12 writes the last line of the report of an uncaught
+        # exception in pieces, and its source lines as the indent and the
+        # text; print() writes its end on its own.  The log has each line
+        # as if it had been written at once.
+        self.log_std_err('err', 'script', manual_reprime=0,
+                         tee_to_real_stderr=0)
+        for piece in (u'ValueError', u': ', u'boom \xe9', u'\n',
+                      u'    ', u'raise ValueError', u'\n',
+                      u'whole\n', u'printed', u'\n'):
+            sys.stderr.write(piece)
+        sys.stderr.close()
+        rests = self.assert_stamped_lines(
+            self.read('err').decode('utf-8'), u'script')
+        self.assertEqual(rests, [u'ValueError: boom \xe9',
+                                 u'    raise ValueError', u'whole',
+                                 u'printed'])
+
+    def test_every_line_of_an_uncaught_exception_is_stamped(self):
+        child = (u'import sys\n'
+                 u'sys.path.insert(0, sys.argv[1])\n'
+                 u'import paths\n'
+                 u'from Mailman.Logging.Utils import LogStdErr\n'
+                 u'LogStdErr("err", "child", manual_reprime=0,\n'
+                 u'          tee_to_real_stderr=0)\n'
+                 u'def f():\n'
+                 u'    raise ValueError("boom")\n'
+                 u'f()\n')
+        # Run from a file, not with -c: tracebacks of code run from a
+        # string show its source lines only since Python 3.13.
+        script = os.path.join(env.VAR, 'child.py')
+        with io.open(script, 'w', encoding='ascii') as fp:
+            fp.write(child)
+        proc = subprocess.Popen([env.PYTHON, script, env.bin_path('')],
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+        out, err = proc.communicate(timeout=60)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual((out, err), (b'', b''))
+        rests = self.assert_stamped_lines(
+            self.read('err').decode('utf-8'), u'child')
+        self.assertEqual(rests[0], u'Traceback (most recent call last):')
+        self.assertEqual(rests[-1], u'ValueError: boom')
+        self.assertIn(u'    raise ValueError("boom")', rests)
+
     def test_log_that_cannot_be_opened(self):
         self.unwritable_log_dir()
         before = sys.stderr
@@ -410,13 +542,46 @@ class SyslogTest(LoggingTestCase):
         self.syslog('k', 'x %d', 'notanumber')
         self.syslog('k', '%(missing)s', a=1)
         lines = self.text('k').splitlines()
+        # The wording of the TypeError is Python's and changes between
+        # versions; it also differs between a single argument and an
+        # argument tuple, which is what the logger formats with.
+        try:
+            'x %d' % ('notanumber',)
+        except TypeError as e:
+            error = e
         self.assertTrue(lines[0].endswith(
-            u"""Bad format "x %d": TypeError('%d format: a number is """
-            u"""required, not str',): %d format: a number is required, """
-            u"""not str"""), lines[0])
+            u'Bad format "x %%d": %r: %s' % (error, error)), lines[0])
         self.assertTrue(lines[1].endswith(
-            u'''Bad format "%(missing)s": KeyError('missing',): 'missing\''''),
+            u'''Bad format "%(missing)s": KeyError('missing'): 'missing\''''),
             lines[1])
+
+    def test_mapping_values_are_interpolated_as_text(self):
+        class Responses(object):
+            # only what the % operator needs of a mapping
+            def __getitem__(self, key):
+                return {'code': 250, 'resp': b'2.0.0 Ok'}[key]
+
+        self.syslog('k', '%(k)s', k=b'v')
+        self.syslog.write_ex('k', 'code %(code)d %(resp)s', kws=Responses())
+        lines = self.text('k').splitlines()
+        self.assertTrue(lines[0].endswith(u' v'), lines)
+        self.assertTrue(lines[1].endswith(u' code 250 2.0.0 Ok'), lines)
+
+    def test_multi_line_message_is_prefixed_once(self):
+        self.syslog('k', 'one\ntwo\n  three')
+        lines = self.text('k').splitlines()
+        self.assertEqual(len(lines), 3, lines)
+        self.assertTrue(re.match(u'^%s\\(\\d+\\) one$' % STAMP, lines[0]),
+                        lines)
+        self.assertEqual(lines[1:], [u'two', u'  three'])
+
+    def test_bytes_are_interpolated_as_text(self):
+        self.syslog('k', 'a %s %r', b'caf\xc3\xa9', b'x')
+        self.syslog('k', b'raw %s', 'y')
+        lines = self.text('k').encode('iso-8859-1').decode('utf-8')
+        lines = lines.splitlines()
+        self.assertTrue(lines[0].endswith(u" a caf\xe9 'x'"), lines)
+        self.assertTrue(lines[1].endswith(u' raw y'), lines)
 
     def test_text_that_stderr_cannot_take_is_quoted_printable(self):
         # A log file that cannot be opened falls back to sys.__stderr__;
@@ -427,10 +592,10 @@ class SyslogTest(LoggingTestCase):
         self.syslog('k', u'caf\xe9 \u20ac')
         out = self.stderr.text()
         self.assertTrue(out.endswith(u' caf=E9 ?\n'), out)
-        # bytes are decoded from Latin-1 into text first, so they take the
+        # bytes are decoded from UTF-8 into text first, so they take the
         # same way
         self.stderr.parts = []
-        self.syslog('k', 'caf\xe9')
+        self.syslog('k', b'caf\xc3\xa9')
         self.assertTrue(self.stderr.text().endswith(u' caf=E9\n'),
                         self.stderr.text())
 

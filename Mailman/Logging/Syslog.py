@@ -31,6 +31,18 @@ syslog = None
 
 
 
+class _DecodedMapping:
+    """Look keys up in a mapping and pass the values through decode()."""
+
+    def __init__(self, mapping, decode):
+        self.__mapping = mapping
+        self.__decode = decode
+
+    def __getitem__(self, key):
+        return self.__decode(self.__mapping[key])
+
+
+
 # Don't instantiate except below.
 class _Syslog:
     def __init__(self):
@@ -46,27 +58,27 @@ class _Syslog:
     # object, which is not a concrete dictionary.  This is not allowed by
     # Python's extended call syntax. :(
     def write_ex(self, kind, msg, args=None, kws=None):
-        origmsg = msg
         logf = self._logfiles.get(kind)
         if not logf:
             logf = self._logfiles[kind] = StampedLogger(kind)
+        # Interpolate byte strings as their text, not their repr.
+        origmsg = msg = logf._text(msg)
         try:
             if args:
-                msg %= args
+                msg %= tuple([logf._text(arg) for arg in args])
             if kws:
-                msg %= kws
+                msg %= _DecodedMapping(kws, logf._text)
         # It's really bad if exceptions in the syslogger cause other crashes
         except Exception as e:
             msg = 'Bad format "%s": %s: %s' % (origmsg, repr(e), e)
         try:
             logf.write(msg + '\n')
         except UnicodeError:
-            # Python 2.4 may fail to write 8bit (non-ascii) characters
-            # Also, if msg is unicode with non-ascii, quopri.encodestring()
-            # will throw UnicodeEncodeError, so avoid that.
-            if isinstance(msg, unicode):
-                msg = msg.encode('iso-8859-1', 'replace')
-            logf.write(quopri.encodestring(msg) + '\n')
+            # The log file cannot be opened and sys.__stderr__, written to
+            # instead, cannot take non-ASCII text: write the message as
+            # quoted-printable Latin-1.
+            msg = msg.encode('iso-8859-1', 'replace')
+            logf.write(quopri.encodestring(msg) + b'\n')
 
     # For the ultimate in convenience
     __call__ = write

@@ -56,6 +56,7 @@ class StampedLogger(Logger):
         self.__primed = 1
 
     def write(self, msg):
+        msg = self._text(msg)
         if not self.__bol:
             prefix = ""
         else:
@@ -70,15 +71,20 @@ class StampedLogger(Logger):
             else:
                 label = "%s(%d):" % (self.__label, os.getpid())
             prefix = stamp + label
-        Logger.write(self, "%s %s" % (prefix, msg))
+        Logger.write(self, self._join(prefix, msg))
         if msg and msg[-1] == '\n':
             self.__bol = 1
         else:
             self.__bol = 0
 
+    def _join(self, prefix, msg):
+        # prefix is "" for a write that continues a line
+        return "%s %s" % (prefix, msg)
+
     def writelines(self, lines):
         first = 1
         for l in lines:
+            l = self._text(l)
             if first:
                 self.write(l)
                 first = 0
@@ -87,3 +93,25 @@ class StampedLogger(Logger):
                     Logger.write(self, ' ' + l)
                 else:
                     Logger.write(self, l)
+
+
+
+class StderrLogger(StampedLogger):
+    """A StampedLogger to stand in for sys.stderr, or to take tracebacks.
+
+    Python 3 writes a traceback several lines per write, with empty writes
+    between, and some lines in several pieces.  This logger prefixes every
+    line once, whatever writes it came in, and adds no space between pieces.
+    """
+
+    def _join(self, prefix, msg):
+        if not prefix:
+            return msg
+        return StampedLogger._join(self, prefix, msg)
+
+    def write(self, msg):
+        lines = self._text(msg).split('\n')
+        for line in lines[:-1]:
+            StampedLogger.write(self, line + '\n')
+        if lines[-1]:
+            StampedLogger.write(self, lines[-1])
