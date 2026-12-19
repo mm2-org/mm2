@@ -152,6 +152,24 @@ class RequestTest(UtilsCase):
         self.assertEqual(self.Utils.GetRequestURI('fb<', escape=False),
                          'fb<')
 
+    def test_undecodable_bytes_in_the_request(self):
+        # They are kept as os.environ decoded them, and never raise.
+        self.setenv('REQUEST_URI', os.fsdecode(b'/mailman/admin/t\xe9st/<x>'))
+        self.assertEqual(self.Utils.GetRequestURI(),
+                         os.fsdecode(b'/mailman/admin/t\xe9st/&lt;x&gt;'))
+        self.assertEqual(self.Utils.ScriptURL('listinfo'), '../../listinfo')
+        self.setenv('HTTP_HOST', os.fsdecode(b'H\xe9.Example'))
+        self.assertEqual(self.Utils.get_domain(),
+                         os.fsdecode(b'h\xe9.example'))
+
+    def test_get_domain_lowercases_ascii_only(self):
+        # Python 2 lowercased the bytes of the host name.
+        self.setenv('HTTP_HOST', u'\u212a.Example')
+        self.assertEqual(self.Utils.get_domain(), u'\u212a.example')
+        self.setenv('HTTP_HOST', os.fsdecode(b'H\xc3\x89.Example'))
+        self.assertEqual(self.Utils.get_domain(),
+                         os.fsdecode(b'h\xc3\x89.example'))
+
     def test_request_method(self):
         self.assertIsNone(self.Utils.GetRequestMethod())
         self.setenv('REQUEST_METHOD', 'POST')
@@ -213,13 +231,24 @@ class PathPiecesTest(UtilsCase):
         self.setenv('REMOTE_ADDR', '192.0.2.1')
         for path, pieces in (('/test\r\nX: y/more', ['test']),
                              ('/test list/info', ['test']),
-                             (b'/t\xc3\xa9st/info', ['t'])):
+                             (os.fsdecode(b'/t\xc3\xa9st/info'), ['t'])):
             self.setenv('PATH_INFO', path)
             self.assertEqual(self.Utils.GetPathPieces(), pieces)
         self.assertEqual(
             self.log('error').count(
                 u'Warning: Possible malformed path attack '
                 u'domain=localhost.localdomain remote=192.0.2.1'), 3)
+
+    def test_undecodable_bytes_cut_the_path(self):
+        # os.environ holds bytes that are not UTF-8 as surrogate escapes;
+        # like any character outside printable ASCII they end the path.
+        logged = []
+        self.patch(self.Utils, 'syslog', lambda *args: logged.append(args))
+        self.setenv('PATH_INFO', os.fsdecode(b'/t\xe9st/info'))
+        self.assertEqual(self.Utils.GetPathPieces(), ['t'])
+        self.setenv('PATH_INFO', os.fsdecode(b'/test/\xe9'))
+        self.assertEqual(self.Utils.GetPathPieces(), ['test'])
+        self.assertEqual([args[0] for args in logged], ['error', 'error'])
 
     def test_remote_address_preference(self):
         self.setenv('PATH_INFO', '/a b')
@@ -568,9 +597,14 @@ class VerbosePatternTest(UtilsCase):
         self.assertEqual(self.Utils.strip_verbose_pattern('[x\r\n ]'),
                          '[x\\r\\n ]')
 
-    def test_text_is_returned_unchanged(self):
+    def test_text_is_stripped(self):
         self.assertEqual(self.Utils.strip_verbose_pattern(u' a  b # c'),
-                         u' a  b # c')
+                         u'ab')
+
+    def test_non_ascii_space_is_kept(self):
+        # re.VERBOSE ignores only ASCII white space.
+        self.assertEqual(self.Utils.strip_verbose_pattern(u'a\xa0b'),
+                         u'a\xa0b')
 
 
 
@@ -683,6 +717,12 @@ class OrgDomainTest(UtilsCase):
         # not in the list: the last two labels
         self.assertEqual(org('a.b.example.com'), 'example.com')
         self.assertEqual(org('com'), 'com')
+
+    def test_org_domain_lowercases_ascii_only(self):
+        # Python 2 lowercased the bytes: the Kelvin sign stays.
+        org = self.Utils.get_org_dom
+        self.assertEqual(org(u'a.\u212aom'), u'a.\u212aom')
+        self.assertEqual(org(u'X.A.\u212aom'), u'a.\u212aom')
 
 
 # -- a resolver for the DNS tests -----------------------------------------
