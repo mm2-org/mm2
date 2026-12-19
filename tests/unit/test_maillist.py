@@ -17,6 +17,7 @@ import os
 import pickle
 import shutil
 import socket
+import tarfile
 import unittest
 
 from mmtest import env
@@ -1063,12 +1064,302 @@ class ListAdminTest(MailListTestCase):
         return os.path.join(self.mm_cfg.DATA_DIR,
                             'heldmsg-u-%d.%s' % (id, ext))
 
+    def fixture(self, *names):
+        with open(os.path.join(env.SRC, 'tests', 'fixtures', *names),
+                  'rb') as fp:
+            return fp.read()
+
+    def snapshot_file(self, name, release='2.1.39'):
+        path = os.path.join(env.SRC, 'tests', 'fixtures', 'upgrade',
+                            release + '.tar.gz')
+        with tarfile.open(path, 'r:gz') as tar:
+            return tar.extractfile(name).read()
+
+    def install_requests(self, requests, held):
+        """Give the list u the requests database requests and put the
+        held messages {file name: data} where it looks for them."""
+        self.mlist.Save()
+        with open(self.requests_file(), 'wb') as fp:
+            fp.write(requests)
+        for name, data in held.items():
+            with open(os.path.join(self.mm_cfg.DATA_DIR, name), 'wb') as fp:
+                fp.write(data)
+        self.mlist = self.reopen_list(self.mlist)
+
+    def install_rich_requests(self, corrupt=False):
+        """The requests of the list rich of the 2.1.39 snapshot, two
+        held messages pickled by Python 2."""
+        held = {}
+        for id in (1, 2):
+            name = 'heldmsg-rich-%d.pck' % id
+            held[name] = self.snapshot_file('data/' + name)
+        if corrupt:
+            data = held['heldmsg-rich-1.pck']
+            held['heldmsg-rich-1.pck'] = data[:len(data) // 2]
+        self.install_requests(self.snapshot_file('lists/rich/request.pck'),
+                              held)
+
+    def install_python2_requests(self):
+        """tests/fixtures/py2: a post held by Mailman 2.1.39 under
+        Python 2, with raw 8-bit bytes in its subject and body."""
+        self.install_requests(
+            self.fixture('py2', 'request-held.pck'),
+            {'heldmsg-test-1.pck': self.fixture('py2', 'heldmsg-test-1.pck')})
+
+    def requests_file(self):
+        return os.path.join(self.mlist.fullpath(), 'request.pck')
+
+    def stored_requests(self):
+        with open(self.requests_file(), 'rb') as fp:
+            data = fp.read()
+        self.assertEqual(data[:2], b'\x80\x04')
+        return pickle.loads(data)
+
+    def test_held_as_a_pickle_by_default(self):
+        from Mailman import Storage
+        self.assertTrue(self.mm_cfg.HOLD_MESSAGES_AS_PICKLES)
+        msg = self.Message.message_from_bytes(
+            b'From s@example.org  Wed Nov 25 12:00:00 2026\n'
+            b'From: s@example.org\nSubject: Gr\xfc\xdfe\n'
+            b'Message-ID: <held@example.org>\n\nFrom the body\n\xe9\n')
+        id = self.mlist.HoldMessage(msg, 'reason')
+        self.assertEqual(self.mlist.GetRecord(id)[4], 'heldmsg-u-%d.pck' % id)
+        self.assertFalse(os.path.exists(self.held_file(id, 'txt')))
+        # Python 3's pickle of the message object.
+        with open(self.held_file(id), 'rb') as fp:
+            self.assertEqual(fp.read(2), b'\x80\x04')
+        with open(self.held_file(id), 'rb') as fp:
+            raw = Storage.load_pickle(fp)
+        self.assertEqual((raw.module, raw.name),
+                         ('Mailman.Message', 'Message'))
+        read = self.ListAdmin.readMessage(self.held_file(id))
+        self.assertIs(type(read), self.Message.Message)
+        self.assertEqual(read.as_stored_bytes(), msg.as_stored_bytes())
+        self.mlist.HandleRequest(id, self.mm_cfg.APPROVE)
+        (queued, data), = self.queued('INQUEUE_DIR')
+        del queued['X-Mailman-Approved-At']
+        self.assertEqual(queued.as_stored_bytes(), msg.as_stored_bytes())
+        self.assertFalse(os.path.exists(self.held_file(id)))
+
+    def test_requests_saved_and_loaded(self):
+        msg = self.Message.message_from_bytes(
+            b'From: Ivan <Ivan@Example.RU>\nSubject: \xf0\xd2\xc9\n\nBody\n')
+        self.mlist.preferred_language = 'ru'
+        self.mlist.admin_immed_notify = 0
+        hid = self.mlist.HoldMessage(msg, u'Причина',
+                                     {'rejection_notice': u'Текст',
+                                      'tolist': 1})
+        self.mlist.HoldSubscription('a@example.com', u'Сергей', 'pw', 1,
+                                    'ru')
+        self.mlist.HoldUnsubscription('b@example.com')
+        sid, = self.mlist.GetSubscriptionIds()
+        uid, = self.mlist.GetUnsubscriptionIds()
+        records = [(self.mlist.GetRecordType(i), self.mlist.GetRecord(i))
+                   for i in (hid, sid, uid)]
+        self.mlist.Save()
+        # Written as they are, by Python 3's pickle, with the version.
+        stored = self.stored_requests()
+        self.assertEqual(self.mm_cfg.REQUESTS_FILE_SCHEMA_VERSION, 2)
+        self.assertEqual(stored.pop('version'), (self.ListAdmin.IGN, 2))
+        self.assertEqual(stored, dict(zip((hid, sid, uid), records)))
+        self.mlist = self.reopen_list(self.mlist)
+        self.assertEqual([(self.mlist.GetRecordType(i),
+                           self.mlist.GetRecord(i)) for i in (hid, sid, uid)],
+                         records)
+        held = records[0][1]
+        self.assertEqual(held[1:5], ('ivan@example.ru', u'\udcf0\udcd2\udcc9',
+                                     u'Причина', 'heldmsg-u-%d.pck' % hid))
+        self.assertEqual(held[5], {'rejection_notice': u'Текст',
+                                   'tolist': 1})
+        self.assertEqual(records[1][1][1:],
+                         ('a@example.com', u'Сергей', 'pw', 1, 'ru'))
+        self.assertEqual(records[2][1], 'b@example.com')
+        self.assertEqual(self.mlist.NumRequestsPending(), 3)
+
+    def test_what_cannot_be_stored_is_not_held(self):
+        # Refused before anything is written: the requests database
+        # could not be saved with it.
+        self.assertRaises(TypeError, self.mlist.HoldMessage, self.msg,
+                          'reason', {'thing': object()})
+        self.assertEqual(self.mlist.GetHeldMessageIds(), [])
+        self.assertEqual([n for n in os.listdir(self.mm_cfg.DATA_DIR)
+                          if n.startswith('heldmsg-')], [])
+        self.assertRaises(TypeError, self.mlist.HoldMessage, self.msg,
+                          object())
+        self.assertEqual(self.mlist.GetHeldMessageIds(), [])
+        self.assertEqual([n for n in os.listdir(self.mm_cfg.DATA_DIR)
+                          if n.startswith('heldmsg-')], [])
+        id = self.mlist.HoldMessage(self.msg, 'reason')
+        self.mlist.Save()
+        self.assertEqual(sorted(self.stored_requests(), key=str),
+                         [id, 'version'])
+
+    def test_requests_that_cannot_be_stored_are_not_saved(self):
+        # Refused by Storage before the file is touched.
+        id = self.mlist.HoldMessage(self.msg, 'reason')
+        self.mlist.Save()
+        with open(self.requests_file(), 'rb') as fp:
+            before = fp.read()
+        self.mlist.admin_immed_notify = 0
+        self.mlist.HoldSubscription('a@example.com', object(), 'pw', 0, 'en')
+        self.assertRaises(TypeError, self.mlist.SaveRequestsDb)
+        with open(self.requests_file(), 'rb') as fp:
+            self.assertEqual(fp.read(), before)
+        self.assertEqual(os.listdir(self.mlist.fullpath()).count(
+            'request.pck.tmp'), 0)
+
+    def test_python2_requests_in_the_charset_of_the_list(self):
+        # A full name and a reason as Python 2 stored them on a Russian
+        # list.
+        self.mlist.preferred_language = 'ru'
+        self.install_requests(pickle.dumps({
+            1: (2, (1.5, b'a@example.com',
+                    u'Сергей'.encode('utf-8'), b'pw', 0, b'ru')),
+            2: (1, (2.5, b's@example.org', b'S',
+                    u'Причина'.encode('utf-8'), b'heldmsg-u-2.pck', {})),
+            b'version': (0, 1)}, 3), {})
+        self.assertEqual(self.mlist.preferred_language, 'ru')
+        self.assertEqual(self.mlist.GetRecord(1)[2], u'Сергей')
+        self.assertEqual(self.mlist.GetRecord(2)[3], u'Причина')
+
+    def test_held_message_of_python2_approved_with_its_bytes(self):
+        self.install_python2_requests()
+        eml = self.fixture('py2', 'heldmsg-test-1.eml')
+        self.assertEqual(self.mlist.GetHeldMessageIds(), [1])
+        record = self.mlist.GetRecord(1)
+        # The subject as the pages write it out: the bytes of the header.
+        self.assertEqual(record[1:5], (
+            'stranger@example.org', u'Gr\udcfc\udcdfe an die Moderation',
+            'Post by non-member to a members-only list',
+            'heldmsg-test-1.pck'))
+        path = os.path.join(self.mm_cfg.DATA_DIR, 'heldmsg-test-1.pck')
+        msg = self.ListAdmin.readMessage(path)
+        self.assertIs(type(msg), self.Message.Message)
+        self.assertEqual(msg.as_stored_bytes(), eml)
+        # Approved and forwarded: both get the message Python 2 held.
+        self.mlist.HandleRequest(1, self.mm_cfg.APPROVE, forward=1,
+                                 addr='f@example.com')
+        self.assertFalse(os.path.exists(path))
+        (msg, data), = self.queued('INQUEUE_DIR')
+        self.assertTrue(msg['X-Mailman-Approved-At'])
+        del msg['X-Mailman-Approved-At']
+        self.assertEqual(msg.as_stored_bytes(), eml)
+        self.assertEqual(data['listname'], 'test')
+        self.assertEqual(data['approved'], 1)
+        self.assertEqual(data['adminapproved'], 1)
+        self.assertEqual(data['pipeline'][0], 'Hold')
+        self.assertEqual(data['rejection_notice'],
+                         'Non-members are not allowed to post messages to '
+                         'this list.')
+        self.assertEqual({type(k) for k in data}, {str})
+        (fmsg, fdata), = self.queued()
+        self.assertEqual(fmsg.get_payload(0).as_stored_bytes(), eml)
+        # The database is written in the new format by the next save.
+        self.mlist.Save()
+        self.assertEqual(self.stored_requests(), {'version': (0, 2)})
+
+    def test_requests_of_python2_are_converted_by_a_save(self):
+        self.install_python2_requests()
+        record = self.mlist.GetRecord(1)
+        # Reading does not rewrite the file.
+        with open(self.requests_file(), 'rb') as fp:
+            self.assertEqual(fp.read(), self.fixture('py2',
+                                                     'request-held.pck'))
+        self.mlist.Save()
+        self.assertEqual(self.stored_requests(),
+                         {1: (1, record), 'version': (0, 2)})
+        self.mlist = self.reopen_list(self.mlist)
+        self.assertEqual(self.mlist.GetRecord(1), record)
+
+    def test_held_pickles_of_python2(self):
+        self.install_rich_requests()
+        self.assertEqual(self.mlist.GetHeldMessageIds(), [1, 2])
+        record = self.mlist.GetRecord(1)
+        self.assertEqual(record[1:5], ('stranger@example.net',
+                                       'Frage zur Liste',
+                                       'Post by non-member to a '
+                                       'members-only list',
+                                       'heldmsg-rich-1.pck'))
+        path = os.path.join(self.mm_cfg.DATA_DIR, 'heldmsg-rich-1.pck')
+        msg = self.ListAdmin.readMessage(path)
+        self.assertEqual(msg['subject'], 'Frage zur Liste')
+        # Preserved as text, as Python 2 did.
+        self.mlist.HandleRequest(1, self.mm_cfg.DISCARD, preserve=1)
+        with open(os.path.join(self.mm_cfg.SPAM_DIR, 'spam-rich-1.msg'),
+                  'rb') as fp:
+            text = fp.read()
+        self.assertEqual(text, msg.as_bytes(unixfrom=True, mangle_from_=True))
+        self.assertTrue(text.startswith(b'From '))
+        self.assertIn(b'\nSubject: Frage zur Liste\n', text)
+        self.assertFalse(os.path.exists(path))
+        self.assertEqual(self.mlist.GetHeldMessageIds(), [2])
+        self.mlist.Save()
+        self.mlist = self.reopen_list(self.mlist)
+        self.assertEqual(self.mlist.GetHeldMessageIds(), [2])
+
+    def test_unreadable_held_message_is_kept(self):
+        from Mailman import Storage
+        self.install_rich_requests(corrupt=True)
+        path = os.path.join(self.mm_cfg.DATA_DIR, 'heldmsg-rich-1.pck')
+        self.assertRaises(Storage.CorruptDataError,
+                          self.ListAdmin.readMessage, path)
+        for kw in ({'value': self.mm_cfg.APPROVE},
+                   {'value': self.mm_cfg.DISCARD, 'preserve': 1},
+                   {'value': self.mm_cfg.DISCARD, 'forward': 1,
+                    'addr': 'f@example.com'}):
+            with self.subTest(**kw):
+                self.assertRaises(Storage.CorruptDataError,
+                                  self.mlist.HandleRequest, 1, **kw)
+                self.assertEqual(self.mlist.GetHeldMessageIds(), [1, 2])
+                self.assertTrue(os.path.exists(path))
+        self.assertIn('heldmsg-rich-1.pck', self.log('error'))
+        self.assertEqual(self.queued('INQUEUE_DIR'), [])
+        self.assertFalse(os.path.isdir(self.mm_cfg.SPAM_DIR)
+                         and os.listdir(self.mm_cfg.SPAM_DIR))
+        # It can still be discarded without reading it.
+        self.mlist.HandleRequest(1, self.mm_cfg.DISCARD)
+        self.assertEqual(self.mlist.GetHeldMessageIds(), [2])
+        self.assertFalse(os.path.exists(path))
+
+    def test_corrupt_requests_database(self):
+        from Mailman import Storage
+        self.mlist.Save()
+        data = self.snapshot_file('lists/rich/request.pck')
+        with open(self.requests_file(), 'wb') as fp:
+            fp.write(data[:len(data) // 2])
+        self.mlist = self.reopen_list(self.mlist)
+        self.assertRaises(Storage.CorruptDataError,
+                          self.mlist.NumRequestsPending)
+        self.assertRaises(Storage.CorruptDataError,
+                          self.mlist.HoldMessage, self.msg, 'reason')
+        self.mlist.Save()
+        with open(self.requests_file(), 'rb') as fp:
+            self.assertEqual(fp.read(), data[:len(data) // 2])
+
     def test_held_as_text(self):
         self.patch(self.mm_cfg, 'HOLD_MESSAGES_AS_PICKLES', 0)
         id = self.mlist.HoldMessage(self.msg, 'reason')
+        self.assertEqual(self.mlist.GetRecord(id)[4], 'heldmsg-u-%d.txt' % id)
+        self.assertFalse(os.path.exists(self.held_file(id)))
         path = self.held_file(id, 'txt')
         with open(path) as fp:
             self.assertIn('Subject: held\n', fp.read())
+        msg = self.ListAdmin.readMessage(path)
+        self.assertEqual(msg['message-id'], '<held@example.org>')
+
+    def test_held_as_text_with_an_envelope_line(self):
+        # As Generator(fp).flatten(msg, 1) of Python 2 wrote it.
+        self.patch(self.mm_cfg, 'HOLD_MESSAGES_AS_PICKLES', 0)
+        text = (b'From s@example.org  Wed Nov 25 12:00:00 2026\n'
+                b'From: s@example.org\nSubject: Gr\xfc\xdfe\n'
+                b'Message-ID: <held@example.org>\n\n'
+                b'From the body\n\xe9\n')
+        id = self.mlist.HoldMessage(
+            self.Message.message_from_bytes(text), 'reason')
+        path = self.held_file(id, 'txt')
+        with open(path, 'rb') as fp:
+            self.assertEqual(fp.read(), text.replace(b'\nFrom the',
+                                                     b'\n>From the'))
         msg = self.ListAdmin.readMessage(path)
         self.assertEqual(msg['message-id'], '<held@example.org>')
         self.mlist.HandleRequest(id, self.mm_cfg.APPROVE)

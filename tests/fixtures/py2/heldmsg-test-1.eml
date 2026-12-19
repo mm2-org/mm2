@@ -1,0 +1,11 @@
+From stranger@example.org  Wed Nov 25 12:00:00 2026
+From: Stranger <stranger@example.org>
+To: test@localhost.localdomain
+Subject: Grüße an die Moderation
+Message-ID: <py2-held@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: 8bit
+
+Held by Python 2.
+From the body, 8-bit: יט

@@ -46,4 +46,4 @@ QFILE_SCHEMA_VERSION = 4
 PENDING_FILE_SCHEMA_VERSION = 3
 
 # version number for the lists/<listname>/request.db file schema
-REQUESTS_FILE_SCHEMA_VERSION = 1
+REQUESTS_FILE_SCHEMA_VERSION = 2

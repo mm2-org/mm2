@@ -91,13 +91,20 @@ def config_charset(language):
     English lists send 8-bit text in it); an unknown language or codec
     gives US-ASCII.
     """
+    charset = _language_charset(language)
+    if charset == 'us-ascii':
+        return 'iso-8859-1'
+    return charset or 'us-ascii'
+
+
+
+def _language_charset(language):
+    # None for an unknown language or codec.
     try:
         charset = mm_cfg.LC_DESCRIPTIONS[language][1]
         codecs.lookup(charset)
     except (KeyError, IndexError, TypeError, LookupError):
-        return 'us-ascii'
-    if charset == 'us-ascii':
-        return 'iso-8859-1'
+        return None
     return charset
 
 
@@ -596,14 +603,19 @@ def load_queue_entry(fp):
     """
     rawmsg = load_pickle(fp)
     data = queue_metadata_from_raw(load_pickle(fp))
-    if type(rawmsg) is str:
+    return _stored_message(rawmsg), data
+
+
+
+def _stored_message(raw):
+    if type(raw) is str:
         # Python 3's pickle of str(msg), as mailman2-python3 queues
         # text: the bytes that were not UTF-8 are surrogate escapes.
         try:
-            rawmsg = rawmsg.encode('utf-8', 'surrogateescape')
+            raw = raw.encode('utf-8', 'surrogateescape')
         except UnicodeEncodeError as e:
             raise CorruptDataError('message text: %s' % e) from e
-    return message_from_raw(rawmsg), data
+    return message_from_raw(raw)
 
 
 
@@ -627,3 +639,156 @@ def _bounce_event(raw):
             or [type(x) for x in day] != [int] * 3):
         raise CorruptDataError('bounce event day %s' % _short(day))
     return _text(listname), _text(addr), day, message_from_raw(msg)
+
+
+# =====================================================================
+# Administrative requests and held messages: request.pck, request.db
+# and heldmsg-<list>-<id>.pck
+#
+# ListAdmin keeps the requests that wait for a moderator in a dict,
+# {id: (op, info), 'version': (0, n)}, pickled (request.pck) or, before
+# 2.1.5, marshalled (request.db).  op is 1 for a held message, 2 for a
+# subscription and 3 for an unsubscription:
+#
+#   1  (time, sender, subject, reason, filename, msgdata)
+#   2  (time, address, fullname, password, digest, language)
+#   3  address
+#
+# The older layouts (held messages without msgdata, subscriptions of 4
+# and 5 items, the bare info tuples of 2.1.5 to 2.1.11) are converted
+# in the shape they have, for ListAdmin._UpdateRecords().
+#
+# Python 2 stored byte strings (the full name as unicode since 2.1.3).
+# The full name and the metadata's topic names are text in the list's
+# charset.  So are the reason and the metadata's rejection notice,
+# unless the metadata name the language the runner had set from the
+# sender ('lang'): 2.1.39 translated both into that one.  The rest is
+# ASCII, the metadata as in a queue entry.  The subject is what the message's
+# header held, often raw 8-bit bytes: it is text in the charset of the
+# list's language itself, US-ASCII for English, so that such bytes
+# become surrogate escapes, as in the subject of a message held now,
+# and the pages write them out as they came.
+
+_HELDMSG = 1
+_SUBSCRIPTION = 2
+
+# The metadata keys whose strings are text in the list's charset.
+_MSGDATA_TEXT = frozenset(['rejection_notice', 'topichits'])
+
+
+
+def _request(decoder, subjects, notices, entry):
+    # Tells the layouts apart as ListAdmin._UpdateRecords() does.
+    if type(entry) is not tuple:
+        return decoder.decode(entry, _ASCII, 1)
+    if len(entry) == 2 and type(entry[0]) is int:
+        return entry[0], _request_info(decoder, subjects, notices, *entry)
+    if len(entry) == 6:
+        # A bare info of 2.1.5 to 2.1.11; a digest flag makes it a
+        # subscription.
+        op = _SUBSCRIPTION if entry[4] in (0, 1) else _HELDMSG
+        return _request_info(decoder, subjects, notices, op, entry)
+    return decoder.decode(entry, _ASCII, 1)
+
+
+
+def _request_info(decoder, subjects, notices, op, info):
+    # notices(msgdata) gives the decoder of the reason and the rejection
+    # notice.
+    notice = decoder
+    if type(info) is tuple and op == _HELDMSG and len(info) in (5, 6):
+        rules = [_ASCII, _ASCII, _TEXT, _TEXT, _ASCII]
+    elif type(info) is tuple and op == _SUBSCRIPTION and len(info) == 6:
+        rules = [_ASCII, _ASCII, _TEXT, _ASCII, _ASCII, _ASCII]
+    else:
+        return decoder.decode(info, _ASCII, 2)
+    if op == _HELDMSG and len(info) == 6:
+        notice = notices(info[5])
+    out = []
+    for i, (x, rule) in enumerate(zip(info, rules)):
+        by = decoder
+        if op == _HELDMSG and i in (2, 3):
+            by = subjects if i == 2 else notice
+        out.append(by.decode(x, rule, 3))
+    if op == _HELDMSG and len(info) == 6:
+        out.append(_request_msgdata(decoder, notice, info[5]))
+    return tuple(out)
+
+
+
+def _request_msgdata(decoder, notice, raw):
+    if type(raw) is not dict:
+        return decoder.decode(raw, _ASCII, 3)
+    msgdata = {}
+    for k, v in raw.items():
+        key = decoder.decode(k, _ASCII, 4)
+        if key in msgdata:
+            raise CorruptDataError('%s: metadata keys that read as the '
+                                   'same text' % decoder.where)
+        rule = _TEXT if key in _MSGDATA_TEXT else _ASCII
+        by = notice if key == 'rejection_notice' else decoder
+        msgdata[key] = by.decode(v, rule, 4)
+    return msgdata
+
+
+
+def load_requests(fp, language, marshalled=False, data_version=None):
+    """Read a list's request.pck (or, with marshalled true, its
+    request.db) from the binary file fp and return its requests as a
+    dict of native values.
+
+    Byte strings are decoded by their place in the entry: as ASCII, or
+    as text in config_charset(language), the list's preferred language
+    (the subject of a held message in the charset of the language
+    itself, its reason and rejection notice in that of the language its
+    metadata name as 'lang', if Mailman knows it); or, given a
+    data_version below 108 of the list that wrote the file, in the
+    charset that Romanian and Russian text had then.
+    Bytes that do not decode become surrogate escapes.  str is
+    taken as it is, so a file written by dump() comes back unchanged.  A
+    Header in the metadata is read as in a queue entry.  Raises
+    CorruptDataError.
+    """
+    raw = load_marshal(fp) if marshalled else load_pickle(fp)
+    if type(raw) is not dict:
+        raise CorruptDataError('requests database is a %s, not a dict'
+                               % type(raw).__name__)
+    old = _old_charset(language, data_version)
+    decoder = _QueueDecoder(old or config_charset(language), ())
+    subjects = _QueueDecoder(
+        old or _language_charset(language) or 'us-ascii', ())
+    by_charset = {decoder.charset: decoder}
+
+    def notices(msgdata):
+        lang = None
+        if type(msgdata) is dict:
+            lang = _ascii_name(msgdata.get(b'lang', msgdata.get('lang')))
+        if lang is None or _language_charset(lang) is None:
+            return decoder
+        charset = _old_charset(lang, data_version) or config_charset(lang)
+        if charset not in by_charset:
+            by_charset[charset] = _QueueDecoder(charset, ())
+        by_charset[charset].where = decoder.where
+        return by_charset[charset]
+
+    db = {}
+    for key, entry in raw.items():
+        if type(key) is not int:
+            key = _ascii_name(key)
+            if key is None or not key.isascii() or key in db:
+                raise CorruptDataError('requests database with a bad or '
+                                       'repeated key')
+        decoder.where = subjects.where = 'request %s' % key
+        db[key] = _request(decoder, subjects, notices, entry)
+    return db
+
+
+
+def load_held_message(fp):
+    """Read a pickled held message (heldmsg-<list>-<id>.pck) from the
+    binary file fp and return it as a Mailman.Message.Message: the
+    message object that Python 2 pickled, flattened to the bytes Python
+    2 would have written, the one written with dump(), or the text of
+    the message.  Raises CorruptDataError.
+    """
+    return _stored_message(load_pickle(fp))

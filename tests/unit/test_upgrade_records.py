@@ -296,6 +296,22 @@ class UpdateRecordsTest(OldFormatTestCase):
             6: HELD_5_AS_NEW, 7: HELD_6})
         self.assertEqual(self.mlist.NumRequestsPending(), 5)
 
+    def test_request_db_kept_until_request_pck_is_written(self):
+        from Mailman import Storage
+        self.install('oldlist', request_db='request.db')
+
+        def dumps(value):
+            raise OSError('cannot save')
+        real, Storage.dumps = Storage.dumps, dumps
+        try:
+            self.assertRaises(OSError, self.mlist._UpdateRecords)
+        finally:
+            Storage.dumps = real
+        self.assertTrue(os.path.exists(os.path.join(self.path,
+                                                    'request.db')))
+        self.assertFalse(os.path.exists(os.path.join(self.path,
+                                                     'request.pck')))
+
     def test_request_db_default_language_is_the_lists(self):
         # A 2.0 subscription record has no language; it gets the list's.
         self.mlist.preferred_language = 'de'

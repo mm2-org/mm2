@@ -25,6 +25,7 @@ import glob
 import io
 import os
 import re
+import shutil
 import time
 import unittest
 
@@ -206,6 +207,34 @@ class PostActionsTest(AdminDBBase):
                                    '3'}, cookies)
         self.assertEqual(self.held_files(), [])
         self.assertEqual(self.sent(), [])
+
+    def test_admindb_post_held_by_python2(self):
+        # A post that Mailman 2.1.39 held under Python 2
+        # (tests/fixtures/py2: the requests database and the pickled
+        # message object) is shown after the upgrade and, approved,
+        # delivered with its 8-bit text.
+        cookies = self.make_list()
+        fixtures = os.path.join(env.SRC, 'tests', 'fixtures', 'py2')
+        shutil.copy(os.path.join(fixtures, 'request-held.pck'),
+                    os.path.join(env.VAR, 'lists', 'test', 'request.pck'))
+        shutil.copy(os.path.join(fixtures, 'heldmsg-test-1.pck'),
+                    os.path.join(env.VAR, 'data'))
+        page = self.details_page(cookies)
+        self.assertEqual(page.status, 200)
+        self.assert_text('stranger@example.org', page)
+        self.assert_text('an die Moderation', page)
+        self.assert_text('Held by Python 2.', page)
+        res = self.send_form(page, {'1': '1'}, cookies)
+        self.assertEqual(res.status, 200)
+        self.assert_text('Database Updated...', res)
+        self.assertEqual(self.held_files(), [])
+        data = self.only(self.sent(), MEMBER).data
+        self.assertIn(b'Message-ID: <py2-held@example.org>', data)
+        self.assertIn(b'X-Mailman-Approved-At: ', data)
+        self.assertIn(b'Held by Python 2.', data)
+        # As it came, or as the footer's charset conversion encodes it.
+        self.assertTrue(b'8-bit: \xe9\xe8' in data
+                        or b'8-bit: =E9=E8' in data, data)
 
     def test_admindb_preserve_and_forward(self):
         cookies = self.make_list()
