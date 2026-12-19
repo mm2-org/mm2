@@ -221,7 +221,7 @@ class SetCommands:
             return STOP
         if not mlist.Authenticate((mm_cfg.AuthUser,
                                    mm_cfg.AuthListAdmin),
-                                  password, address):
+                                  password, address, charset=res.charset):
             res.results.append(_('You did not give the correct password'))
             return STOP
         self.__authok = 1

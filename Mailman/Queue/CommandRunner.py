@@ -46,10 +46,34 @@ from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
 
 NL = '\n'
+# What Python 2 took for whitespace and line breaks in a byte string
+WHITESPACE = ' \t\n\r\x0b\x0c'
 CONTINUE = 0
 STOP = 1
 BADCMD = 2
 BADSUBJ = 3
+
+_whitespace_re = re.compile('[%s]+' % WHITESPACE)
+_linebreak_re = re.compile('\r\n|\r|\n')
+
+
+
+def _splitlines(text):
+    # Python 2's str.splitlines(): only \r, \n and \r\n end a line
+    lines = _linebreak_re.split(text)
+    if lines[-1] == '':
+        del lines[-1]
+    return lines
+
+
+
+def _text_part(text, charset):
+    # MIMEText(text, _charset=charset), with the characters charset cannot
+    # hold as '?' and raw bytes as they were (see Utils.encode_text()).
+    part = MIMEText('', _charset=charset)
+    del part['Content-Transfer-Encoding']
+    Utils.set_text_payload(part, text, charset)
+    return part
 
 
 
@@ -68,14 +92,20 @@ class Results:
         self.lineno = 0
         self.subjcmdretried = 0
         self.respond = True
-        # Extract the subject header and do RFC 2047 decoding.  Note that
-        # Python 2.1's unicode() builtin doesn't call obj.__unicode__().
+        # Commands are decoded in the charset of the list's language, with
+        # the bytes it cannot decode as surrogate escapes; typed passwords
+        # are converted from it (see Utils.stored_password()).
+        self.charset = Utils.GetCharSet(self.msgdata['lang'])
+        # Extract the subject header and do RFC 2047 decoding.
         subj = msg.get('subject', '')
         try:
-            subj = make_header(decode_header(subj)).__unicode__()
+            # Raw 8-bit bytes in the header make it unusable, as for Python
+            # 2, which decoded it as ASCII.
+            str(subj).encode('us-ascii')
+            subj = str(make_header(decode_header(subj)))
             # TK: Currently we don't allow 8bit or multibyte in mail command.
             # MAS: However, an l10n 'Re:' may contain non-ascii so ignore it.
-            subj = subj.encode('us-ascii', 'ignore')
+            subj = subj.encode('us-ascii', 'ignore').decode('us-ascii')
             # Always process the Subject: header first
             self.commands.append(subj)
         except (HeaderParseError, UnicodeError, LookupError):
@@ -94,13 +124,14 @@ class Results:
             return
         body = part.get_payload(decode=True)
         if (part.get_content_charset(None)):
-            body = unicode(body, part.get_content_charset(),
-                           errors='replace').encode(
-                           Utils.GetCharSet(self.msgdata['lang']),
-                           errors='replace')
+            # What the list's charset cannot hold becomes '?'.
+            body = str(body, part.get_content_charset(),
+                       errors='replace').encode(self.charset,
+                                                errors='replace')
         # text/plain parts better have string payloads
-        assert isinstance(body, str) or isinstance(body, unicode)
-        lines = body.splitlines()
+        assert isinstance(body, bytes)
+        body = body.decode(self.charset, 'surrogateescape')
+        lines = _splitlines(body)
         # Use no more lines than specified
         self.commands.extend(lines[:mm_cfg.DEFAULT_MAIL_COMMANDS_MAX_LINES])
         self.ignored.extend(lines[mm_cfg.DEFAULT_MAIL_COMMANDS_MAX_LINES:])
@@ -111,9 +142,9 @@ class Results:
         found = BADCMD
         ret = CONTINUE
         for line in self.commands:
-            if line and line.strip():
-                args = line.split()
-                cmd = args.pop(0).lower()
+            if line and line.strip(WHITESPACE):
+                args = _whitespace_re.split(line.strip(WHITESPACE))
+                cmd = Utils.lower_ascii(args.pop(0))
                 ret = self.do_command(cmd, args)
                 if ret == STOP or ret == CONTINUE:
                     found = ret
@@ -153,11 +184,11 @@ class Results:
             if self.subjcmdretried < 1:
                 self.subjcmdretried += 1
                 if re.search('^.*:.+', cmd):
-                    cmd = re.sub('.*:', '', cmd).lower()
+                    cmd = Utils.lower_ascii(re.sub('.*:', '', cmd))
                     return self.do_command(cmd, args)
             if self.subjcmdretried < 2 and args:
                 self.subjcmdretried += 1
-                cmd = args.pop(0).lower()
+                cmd = Utils.lower_ascii(args.pop(0))
                 return self.do_command(cmd, args)
             return BADSUBJ
         if handler.process(self, args):
@@ -181,7 +212,7 @@ Attached is your original message.
             resp.extend(indent(self.results))
         # Ignore empty lines
         unprocessed = [line for line in self.commands[self.lineno:]
-                       if line and line.strip()]
+                       if line and line.strip(WHITESPACE)]
         if unprocessed and mm_cfg.RESPONSE_INCLUDE_LEVEL >= 2:
             resp.append(_('\n- Unprocessed:'))
             resp.extend(indent(unprocessed))
@@ -195,15 +226,8 @@ To obtain instructions, send a message containing just the word "help".
             resp.append(_('\n- Ignored:'))
             resp.extend(indent(self.ignored))
         resp.append(_('\n- Done.\n\n'))
-        # Encode any unicode strings into the list charset, so we don't try to
-        # join unicode strings and invalid ASCII.
         charset = Utils.GetCharSet(self.msgdata['lang'])
-        encoded_resp = []
-        for item in resp:
-            if isinstance(item, unicode):
-                item = item.encode(charset, 'replace')
-            encoded_resp.append(item)
-        results = MIMEText(NL.join(encoded_resp), _charset=charset)
+        results = _text_part(NL.join(resp), charset)
         # Safety valve for mail loops with misconfigured email 'bots.  We
         # don't respond to commands sent with "Precedence: bulk|junk|list"
         # unless they explicitly "X-Ack: yes", but not all mail 'bots are
@@ -226,9 +250,9 @@ To obtain instructions, send a message containing just the word "help".
             self.msg.set_payload(
                 _('Message body suppressed by Mailman site configuration\n'))
         if mm_cfg.RESPONSE_INCLUDE_LEVEL == 0:
-            orig = MIMEText(_(
+            orig = _text_part(_(
                 'Original message suppressed by Mailman site configuration\n'
-                ), _charset=charset)
+                ), charset)
         else:
             orig = MIMEMessage(self.msg)
         msg.attach(orig)

@@ -531,6 +531,12 @@ class DocstringTest(I18nTestCase):
                          '\n    info\n'
                          '        Get information about this mailing list.\n')
 
+    def test_email_command_help_is_translated(self):
+        from Mailman.Commands import cmd_info
+        self.i18n.set_language('de')
+        self.assertNotIn(u'Get information', cmd_info.gethelp(None))
+        self.assertTrue(cmd_info.gethelp(None).startswith(u'\n    info\n'))
+
 
 if __name__ == '__main__':
     unittest.main()

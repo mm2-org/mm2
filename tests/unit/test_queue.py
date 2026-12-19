@@ -1395,6 +1395,11 @@ class CommandRunnerTest(QueueTestCase):
         text = ('From: %s\nTo: u-request@%s\nSubject: %s\n'
                 'Message-ID: <c1@example.com>\n\n%s'
                 % (sender, HOST, subject, body))
+        return self.run_command(text)
+
+    def run_command(self, text):
+        """Queue the message text (str or bytes), run the runner once and
+        return the messages it sent."""
         sw = self.Switchboard.Switchboard(self.mm_cfg.CMDQUEUE_DIR)
         sw.enqueue(text, listname='u', torequest=1, _plaintext=1)
         self.r._oneloop()
@@ -1416,6 +1421,81 @@ class CommandRunnerTest(QueueTestCase):
         results = self.parts(sent[0])[0].get_payload(decode=True)
         self.assertNotIn(b'Re:', results)
         self.assertIn(b'\n    help\n    Help for U mailing list:', results)
+
+    def raw_command(self, body, headers=b'', subject=b''):
+        """Run a command message whose body is the bytes body."""
+        return self.run_command(
+            b'From: a@example.com\nTo: u-request@' + HOST.encode('ascii') +
+            b'\nSubject: ' + subject + b'\nMessage-ID: <c2@example.com>\n' +
+            headers + b'\n' + body)
+
+    def results(self, sent):
+        """The text of the results of the commands, in what was sent."""
+        found = [m for m in sent if m.get_content_type() == 'multipart/mixed']
+        self.assertEqual(len(found), 1)
+        return self.parts(found[0])[0].get_payload(decode=True)
+
+    def password(self, addr=A):
+        mlist = self.MailList.MailList('u', lock=0)
+        return mlist.getMemberPassword(addr)
+
+    def test_typed_password_is_stored_as_its_bytes(self):
+        # A body without a charset: the bytes are taken as they are, in
+        # the list's charset (us-ascii here), and the password is stored
+        # as those bytes, as Python 2 stored it.
+        results = self.results(self.raw_command(b'password pw caf\xe9\n'))
+        self.assertIn(b'Password successfully changed.', results)
+        self.assertEqual(self.password(), 'caf\udce9')
+        # The same bytes authenticate.
+        results = self.results(self.raw_command(b'password caf\xe9 new\n'))
+        self.assertIn(b'Password successfully changed.', results)
+        self.assertEqual(self.password(), 'new')
+        # Other bytes do not.
+        results = self.results(self.raw_command(b'password caf\xc3\xa9 x\n'))
+        self.assertIn(b'You did not give the correct old password', results)
+        self.assertEqual(self.password(), 'new')
+
+    def test_password_the_list_charset_cannot_hold(self):
+        # A latin-1 body in an English (us-ascii) list: what us-ascii
+        # cannot hold is replaced, as Python 2 did.
+        results = self.results(self.raw_command(
+            b'password pw caf\xe9\n',
+            b'Content-Type: text/plain; charset=iso-8859-1\n'))
+        self.assertIn(b'Password successfully changed.', results)
+        self.assertEqual(self.password(), 'caf?')
+
+    def test_unsubscribe_compares_the_typed_bytes(self):
+        mlist = self.MailList.MailList('u')
+        self._lists.append(mlist)
+        mlist.setMemberPassword(A, 'caf\udce9')
+        mlist.Save()
+        mlist.Unlock()
+        results = self.results(self.raw_command(b'unsubscribe caf\xe9\n'))
+        self.assertIn(b'Unsubscription request succeeded.', results)
+        mlist = self.MailList.MailList('u', lock=0)
+        self.assertFalse(mlist.isMember(A))
+
+    def test_only_ascii_whitespace_separates_arguments(self):
+        # A no-break space (0xa0 in iso-8859-1) is part of the word, as
+        # in Python 2's byte strings.
+        mlist = self.MailList.MailList('u')
+        self._lists.append(mlist)
+        mlist.preferred_language = 'de'
+        mlist.available_languages = ['de', 'en']
+        mlist.setMemberLanguage(A, 'de')
+        mlist.Save()
+        mlist.Unlock()
+        results = self.results(self.raw_command(
+            b'echo a\xa0b  c\x85d\n',
+            b'Content-Type: text/plain; charset=iso-8859-1\n'))
+        self.assertIn(b'\n    echo a\xa0b c\x85d\n', results)
+
+    def test_subject_with_raw_bytes_is_ignored(self):
+        # Python 2 could not decode it as ASCII and ignored it.
+        results = self.results(self.raw_command(b'echo x\n',
+                                                subject=b'help \xe9'))
+        self.assertIn(b'echo x', results)
+        self.assertNotIn(b'Help for U mailing list:', results)
 
     def test_subject_in_an_unknown_charset_is_ignored(self):
         sent = self.command('=?x-unknown?q?help?=', 'help\n')

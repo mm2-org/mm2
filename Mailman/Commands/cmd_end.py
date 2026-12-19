@@ -20,12 +20,12 @@
         adds a signature file.
 """
 
-from Mailman.i18n import _
+from Mailman.i18n import _, docstring
 
 
 
 def gethelp(mlist):
-    return _(__doc__)
+    return _(docstring(__name__))
 
 
 

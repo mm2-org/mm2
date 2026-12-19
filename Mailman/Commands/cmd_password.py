@@ -29,14 +29,15 @@
 from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
-from Mailman.i18n import _
+from Mailman import Utils
+from Mailman.i18n import _, docstring
 
 STOP = 1
 
 
 
 def gethelp(mlist):
-    return _(__doc__)
+    return _(docstring(__name__))
 
 
 
@@ -78,8 +79,9 @@ def process(res, args):
         realname, address = parseaddr(res.msg['from'])
         if mlist.isMember(address):
             if mlist.Authenticate((mm_cfg.AuthUser, mm_cfg.AuthListAdmin),
-                                  oldpasswd, address):
-                mlist.setMemberPassword(address, newpasswd)
+                                  oldpasswd, address, charset=res.charset):
+                mlist.setMemberPassword(
+                    address, Utils.stored_password(newpasswd, res.charset))
                 res.results.append(_('Password successfully changed.'))
             else:
                 res.results.append(_("""\
@@ -104,8 +106,9 @@ current password, then try again."""))
         res.returnaddr = address
         if mlist.isMember(address):
             if mlist.Authenticate((mm_cfg.AuthUser, mm_cfg.AuthListAdmin),
-                                  oldpasswd, address):
-                mlist.setMemberPassword(address, newpasswd)
+                                  oldpasswd, address, charset=res.charset):
+                mlist.setMemberPassword(
+                    address, Utils.stored_password(newpasswd, res.charset))
                 res.results.append(_('Password successfully changed.'))
             else:
                 res.results.append(_("""\
