@@ -986,35 +986,18 @@ class CSRFTest(AdminBase):
         self.assertIn('Invalid options to CGI script.', res.text)
         self.assert_page_golden('admin_bad_content_type', res)
 
-    def test_csrf_empty_token_crashes_the_script(self):
-        # An empty token is not refused: marshal.loads('') raises an
-        # EOFError that csrf_check does not catch (see KNOWN-BUGS, entry
-        # 'Empty CSRF token crashes the admin CGIs').  admin.py checks the
-        # token before the authentication, so no login is needed.
-        cookies = self.make_list()
-        self.allow_errors = True
-        page = self.get('general', cookies)
-        res = self.attempt(page, cookies, '')
-        self.assertIn('Bug in Mailman version', res.text)
-        self.assertEqual(self.list_config('test')['description'], u'')
-        self.assertIn('EOFError: EOF read where object expected',
-                      self.log('error'))
-        # Not logged in the page is the same.
-        self.assertIn('Bug in Mailman version',
-                      self.post_form(page, {'csrf_token': ''}, None).text)
-        # Positive control: another bad token is refused cleanly.
-        res = self.attempt(page, cookies, 'zz')
-        self.assertEqual(self.error_texts(res), [REFUSED])
-
-    @unittest.expectedFailure
     def test_csrf_empty_token_is_refused(self):
-        # See KNOWN-BUGS, entry 'Empty CSRF token crashes the admin
-        # CGIs'.
+        # Python 2's csrf_check() did not catch the EOFError of
+        # marshal.loads('') and the script crashed, also without a login
+        # (admin.py checks the token before the authentication); an empty
+        # token is refused like any bad one.
         cookies = self.make_list()
-        self.allow_errors = True
         page = self.get('general', cookies)
         res = self.attempt(page, cookies, '')
         self.assertEqual(self.error_texts(res), [REFUSED])
+        self.assertEqual(self.list_config('test')['description'], u'')
+        self.assertNotIn('Bug in Mailman version',
+                         self.post_form(page, {'csrf_token': ''}, None).text)
 
 
 
@@ -1272,6 +1255,31 @@ class MembersTest(AdminBase):
                            params=[('findmember', '(')], cookies=cookies)
         self.assertEqual(self.error_texts(res),
                          ['Bad regular expression: ('])
+
+    def test_find_member_bad_regexp_is_escaped(self):
+        # The expression comes from the request (a GET needs no CSRF
+        # token): 2.1.39 wrote it into the page unescaped.
+        cookies = self.make_list()
+        self.subscribe('test', MEMBER)
+        res = self.request('admin', 'test/members/list',
+                           params=[('findmember', '(<b>x')], cookies=cookies)
+        self.assertNotIn('<b>x', res.text)
+        self.assertEqual(self.error_texts(res),
+                         ["u'Bad regular expression: (&lt;b&gt;x'"])
+
+    def test_find_member_non_ascii_on_an_english_list(self):
+        # A browser sends 'caf\xe9' from the English (us-ascii) page as
+        # windows-1252; Python 2 kept the undecodable expression as bytes,
+        # which matched a name stored as unicode as if they were Latin-1.
+        cookies = self.make_list()
+        self.subscribe('test', MEMBER)
+        self.change('members/sync', {
+            'memberlist': u'%s\r\nCaf&#233; Owner <cafe@example.com>'
+                          % MEMBER}, cookies)
+        res = self.request('admin', 'test/members/list',
+                           params=[('findmember', b'caf\xe9')],
+                           cookies=cookies)
+        self.assertEqual(self.listed(res), ['cafe@example.com'])
 
     def test_members_in_chunks(self):
         cookies = self.make_list(admin_member_chunksize=2)
@@ -1918,6 +1926,64 @@ class LanguageTest(AdminBase):
             self.assertEqual(fields['subject_prefix'], text + u' ')
             self.assertIn(text.encode(charset), page.body)
 
+    def test_address_pattern_is_stored_as_the_bytes_posted(self):
+        # An option of addresses holds no text: what is not ASCII in it is
+        # stored as the bytes the browser sent, as surrogate escapes.
+        cookies = self.make_list('de', language='de')
+        page = self.get('privacy/subscribing', cookies, 'de')
+        res = self.post_form(page, {'ban_list': u'^b\xf6se@x'}, cookies,
+                             charset='iso-8859-1')
+        self.assertEqual(self.error_texts(res), [])
+        self.assertEqual(self.list_config('de')['ban_list'],
+                         [u'^b\udcf6se@x'])
+
+    def test_subject_prefix_is_canonicalized_from_the_bytes_posted(self):
+        # Utils.canonstr() decodes the bytes of the prefix as 2.1.39 did:
+        # a cut UTF-8 sequence is one replacement character, not one for
+        # each of its bytes.
+        cookies = self.make_list('ru', language='ru')
+        res = self.change('general', {'subject_prefix': b'[\xe0\xa0] '},
+                          cookies, listname='ru')
+        self.assertEqual(self.error_texts(res), [])
+        self.assertEqual(self.list_config('ru')['subject_prefix'],
+                         u'[\ufffd] ')
+
+    def test_english_list_shows_subject_prefix_with_references(self):
+        # 2.1.39 held the prefix as Unicode and wrote what is not ASCII
+        # in it into the us-ascii page as character references.
+        cookies = self.make_list(subject_prefix=u'[Caf\xe9] ')
+        page = self.get('general', cookies)
+        self.assertIn(b'name="subject_prefix" type="TEXT" '
+                      b'value="[Caf&#233;] "', page.body)
+
+    def test_english_list_shows_8bit_text_as_it_was_posted(self):
+        # A browser posts 8-bit text from the English (us-ascii) pages in
+        # its own charset; the list stores the bytes, and 2.1.39 wrote
+        # them back into every page as they were, not as references.
+        raw = b'Caf\xe9 \x97'
+        cookies = self.make_list()
+        res = self.change('general', {'description': raw + b' d',
+                                      'info': raw + b' <b>i</b>'}, cookies)
+        self.assertEqual(self.error_texts(res), [])
+        page = self.get('general', cookies)
+        self.assertIn(b'name="description" type="TEXT" value="' + raw +
+                      b' d"', page.body)
+        self.assertIn(b'WRAP=soft>' + raw + b' &lt;b&gt;i&lt;/b&gt;</TEXT',
+                      page.body)
+        self.assertIn(b'<td>' + raw + b' d</td>',
+                      self.request('admin').body)
+        # In the list it is the text those bytes are in ISO-8859-1, as
+        # the text of a list of 2.1.39 is; topics likewise.
+        self.assertEqual(self.list_config('test')['description'],
+                         u'Caf\xe9 \x97 d')
+        self.change('topics', {'topic_box_01': raw, 'topic_rebox_01': raw,
+                               'topic_desc_01': raw}, cookies)
+        self.assertEqual(self.list_config('test')['topics'],
+                         [(u'Caf\xe9 \x97', u'Caf\xe9 \x97',
+                           u'Caf\xe9 \x97', False)])
+        self.assertIn(b'<INPUT name="topic_box_01" type="TEXT" value="' +
+                      raw + b'"', self.get('topics', cookies).body)
+
     def test_change_member_name_non_ascii(self):
         for language, charset, name in [
                 ('de', 'iso-8859-1', u'Jos\xe9 M\xfcller'),
@@ -2065,6 +2131,20 @@ class MassMembershipMoreTest(AdminBase):
         return self.change('members/sync',
                            {'memberlist': u'\r\n'.join(lines)}, cookies)
 
+    def test_results_show_names_as_typed(self):
+        # The page lists the names it subscribed as Python 2 formatted
+        # them (no RFC 2047 words), the bytes a browser sent from the
+        # English page (windows-1252) read as Latin-1, as references.
+        cookies = self.make_list()
+        res = self.change('members/sync', {
+            'memberlist': b'Caf\xe9 \x80 <a1@example.com>'}, cookies)
+        self.assertIn(u'Caf&#233; &#128; &lt;a1@example.com&gt;', res.text)
+        res = self.change('members/add', {
+            'subscribees': b'Caf\xe9 \x80 <a2@example.com>',
+            'send_welcome_msg_to_this_batch': '0',
+            'send_notifications_to_list_owner': '0'}, cookies)
+        self.assertIn(u'Caf&#233; &#128; &lt;a2@example.com&gt;', res.text)
+
     def test_sync_errors(self):
         cookies = self.make_list(ban_list=[u'^banned@'])
         self.subscribe('test', MEMBER)
@@ -2087,9 +2167,7 @@ class MassMembershipMoreTest(AdminBase):
         self.assertEqual(self.members('test'), [NEW])
         info = self.member_info('test', NEW)
         self.assertEqual(
-            binascii.unhexlify(info['name_hex']).decode(
-                'utf-8' if info['name_type'] == 'unicode' else 'us-ascii',
-                'replace'),
+            binascii.unhexlify(info['name_hex']).decode('utf-8'),
             u'J\xfcrgen €')
 
     def test_sync_removes_an_invalid_address_kept_from_old_data(self):

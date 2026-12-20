@@ -21,12 +21,11 @@ from __future__ import print_function
 
 import sys
 import os
-import cgi
 import errno
 import signal
 import email
 import email.errors
-import email.iterators
+import io
 import time
 from urllib.parse import parse_qs, unquote_plus
 
@@ -35,6 +34,7 @@ from Mailman import Utils
 from Mailman import MailList
 from Mailman import Errors
 from Mailman import Message
+from Mailman import Storage
 from Mailman import i18n
 from Mailman.Handlers.Moderate import ModeratedMemberPost
 from Mailman.ListAdmin import HELDMSG
@@ -43,6 +43,7 @@ from Mailman.Cgi import Auth
 from Mailman.htmlformat import *
 from Mailman.Logging.Syslog import syslog
 from Mailman.CSRFcheck import csrf_check
+from Mailman.Cgi.Form import FieldStorage
 
 EMPTYSTRING = ''
 NL = '\n'
@@ -91,6 +92,33 @@ def helds_by_skey(mlist, ssort=SSENDER):
     return byskey
 
 
+
+def py2repr(s):
+    """Return repr() of s as Python 2 wrote it for the byte string that
+    the text s (an address, with surrogate escapes for the bytes outside
+    ASCII) stands for: 'caf\\xe9' rather than 'caf\\udce9'.
+    """
+    if isinstance(s, str):
+        try:
+            return repr(s.encode('ascii', 'surrogateescape'))[1:]
+        except UnicodeEncodeError:
+            pass
+    return repr(s)
+
+
+
+def body_line_iterator(msg):
+    """Yield the lines of the decoded payloads of the parts of msg, as
+    bytes: what email.iterators.body_line_iterator(msg, decode=True) gave
+    in Python 2.
+    """
+    for part in msg.walk():
+        payload = part.get_payload(decode=True)
+        if isinstance(payload, bytes):
+            for line in io.BytesIO(payload):
+                yield line
+
+
 def hacky_radio_buttons(btnname, labels, values, defaults, spacing=3):
     # We can't use a RadioButtonArray here because horizontal placement can be
     # confusing to the user and vertical placement takes up too much
@@ -113,7 +141,7 @@ def main():
         handle_no_list()
         return
 
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     try:
         mlist = MailList.MailList(listname, lock=0)
     except Errors.MMListError as e:
@@ -129,7 +157,7 @@ def main():
     i18n.set_language(mlist.preferred_language)
 
     # Make sure the user is authorized to see this page.
-    cgidata = cgi.FieldStorage(keep_blank_values=1)
+    cgidata = FieldStorage(keep_blank_values=1)
     try:
         cgidata.getfirst('adminpw', '')
     except TypeError:
@@ -142,6 +170,8 @@ def main():
         print('Status: 400 Bad Request')
         print(doc.Format())
         return
+    # The forms are on pages in the list's language.
+    cgidata.set_charset(Utils.GetCharSet(mlist.preferred_language))
 
     # CSRF check
     safe_params = ['adminpw', 'admlogin', 'msgid', 'sender', 'details']
@@ -159,7 +189,8 @@ def main():
     if not mlist.WebAuthenticate((mm_cfg.AuthListAdmin,
                                   mm_cfg.AuthListModerator,
                                   mm_cfg.AuthSiteAdmin),
-                                 cgidata.getfirst('adminpw', '')):
+                                 cgidata.getfirst('adminpw', ''),
+                                 charset=cgidata.charset):
         if 'adminpw' in cgidata:
             # This is a re-authorization attempt
             msg = Bold(FontSize('+1', _('Authorization failed.'))).Format()
@@ -200,8 +231,10 @@ def main():
     envar = os.environ.get('QUERY_STRING')
     if envar:
         # POST methods, even if their actions have a query string, don't get
-        # put into FieldStorage's keys :-(
-        qs = parse_qs(envar, errors='surrogateescape').get('sender')
+        # put into FieldStorage's keys :-(  The sender is the bytes of the
+        # address as it is held, those outside ASCII as surrogate escapes.
+        qs = parse_qs(envar, encoding='ascii',
+                      errors='surrogateescape').get('sender')
         if qs and type(qs) == list:
             sender = qs[0]
         qs = parse_qs(envar, errors='surrogateescape').get('msgid')
@@ -413,7 +446,7 @@ def show_pending_subs(mlist, form):
                      '&nbsp;' + _('Permanently ban from this list') +
                      '</label>')
         # While the address may be a unicode, it must be ascii
-        paddr = addr.encode('us-ascii', 'replace')
+        paddr = addr.encode('us-ascii', 'replace').decode('us-ascii')
         table.AddRow(['%s<br><em>%s</em><br>%s' % (paddr,
                                                    Utils.websafe(fullname),
                                                    displaytime),
@@ -700,6 +733,16 @@ def show_post_requests(mlist, id, info, total, count, form):
         except Errors.LostHeldMessage:
             pass
         return
+    except Storage.CorruptDataError:
+        # The request is kept, and the moderator can still discard it.
+        form.AddItem(_('<em>Message with id #%(id)d is corrupted.'))
+        form.AddItem('<p>')
+        form.AddItem(hacky_radio_buttons(id,
+                     (_('Defer'), _('Discard')),
+                     (mm_cfg.DEFER, mm_cfg.DISCARD),
+                     (1, 0),
+                     spacing=5))
+        return
     except email.errors.MessageParseError:
         form.AddItem(_('<em>Message with id #%(id)d is corrupted.'))
         # BAW: Should we really delete this, or shuttle it off for site admin
@@ -716,14 +759,14 @@ def show_post_requests(mlist, id, info, total, count, form):
     chars = 0
     # A negative value means, include the entire message regardless of size
     limit = mm_cfg.ADMINDB_PAGE_TEXT_LIMIT
-    for line in email.iterators.body_line_iterator(msg, decode=True):
+    for line in body_line_iterator(msg):
         lines.append(line)
         chars += len(line)
         if chars >= limit > 0:
             break
     # We may have gone over the limit on the last line, but keep the full line
     # anyway to avoid losing part of a multibyte character.
-    body = EMPTYSTRING.join(lines)
+    body = b''.join(lines)
     # Get message charset and try encode in list charset
     # We get it from the first text part.
     # We need to replace invalid characters here or we can throw an uncaught
@@ -736,11 +779,21 @@ def show_post_requests(mlist, id, info, total, count, form):
     else:
         mcset = 'us-ascii'
     lcset = Utils.GetCharSet(mlist.preferred_language)
+    # The bytes that the list's charset does not decode are kept as
+    # surrogate escapes, which go out as those bytes again.
+    text = None
     if mcset != lcset:
         try:
-            body = unicode(body, mcset, 'replace').encode(lcset, 'replace')
+            text = body.decode(mcset, 'replace').encode(
+                lcset, 'replace').decode(lcset)
         except (LookupError, UnicodeError, ValueError):
             pass
+    if text is None:
+        try:
+            text = body.decode(lcset, 'surrogateescape')
+        except LookupError:
+            text = body.decode('us-ascii', 'surrogateescape')
+    body = text
     hdrtxt = NL.join(['%s: %s' % (k, v) for k, v in msg.items()])
     hdrtxt = Utils.websafe(hdrtxt)
     # Okay, we've reconstituted the message just fine.  Now for the fun part!
@@ -812,7 +865,8 @@ def process_form(mlist, doc, cgidata):
             if k.startswith(prefix):
                 action = k[:len(prefix)-1]
                 qsender = k[len(prefix):]
-                sender = unquote_plus(qsender, errors='surrogateescape')
+                sender = unquote_plus(qsender, encoding='ascii',
+                                      errors='surrogateescape')
                 value = cgidata.getfirst(k)
                 senderactions.setdefault(sender, {})[action] = value
                 for id in cgidata.getlist(qsender):
@@ -854,6 +908,11 @@ def process_form(mlist, doc, cgidata):
                     # That's okay, it just means someone else has already
                     # updated the database while we were staring at the page,
                     # so just ignore it
+                    continue
+                except Storage.CorruptDataError:
+                    # The request is kept; it can still be discarded.
+                    doc.addError(
+                        _('<em>Message with id #%(id)d is corrupted.'))
                     continue
         # Now see if this sender should be added to one of the nonmember
         # sender filters.
@@ -957,6 +1016,11 @@ def process_form(mlist, doc, cgidata):
             # That's okay, it just means someone else has already updated the
             # database while we were staring at the page, so just ignore it
             continue
+        except Storage.CorruptDataError:
+            # The request is kept; it can still be discarded.
+            id = request_id
+            doc.addError(_('<em>Message with id #%(id)d is corrupted.'))
+            continue
         except Errors.MMAlreadyAMember as v:
             erroraddrs.append(v)
         except Errors.MembershipIsBanned as pattern:
@@ -967,7 +1031,7 @@ def process_form(mlist, doc, cgidata):
     if erroraddrs:
         for addr in erroraddrs:
             addr = Utils.websafe(addr)
-            doc.AddItem(repr(addr) + _(' is already a member') + '<br>')
+            doc.AddItem(py2repr(addr) + _(' is already a member') + '<br>')
     if banaddrs:
         for addr, patt in banaddrs:
             addr = Utils.websafe(addr)
@@ -975,5 +1039,6 @@ def process_form(mlist, doc, cgidata):
     if badaddrs:
         for addr in badaddrs:
             addr = Utils.websafe(addr)
-            doc.AddItem(repr(addr) + ': ' + _('Bad/Invalid email address') +
+            doc.AddItem(py2repr(addr) + ': ' +
+                        _('Bad/Invalid email address') +
                         '<br>')

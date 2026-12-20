@@ -105,7 +105,7 @@ held postings.
                             <tr>
                               <td>&nbsp;</td>
                               <td><strong>Size:</strong></td>
-                              <td>385 bytes</td>
+                              <td>394 bytes</td>
                             </tr>
                             <tr>
                               <td>&nbsp;</td>

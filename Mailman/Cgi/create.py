@@ -22,7 +22,6 @@ from __future__ import print_function
 import sys
 import os
 import signal
-import cgi
 
 from Mailman import mm_cfg
 from Mailman import MailList
@@ -32,6 +31,7 @@ from Mailman import i18n
 from Mailman.htmlformat import *
 from Mailman.Logging.Syslog import syslog
 from Mailman.Utils import sha_new
+from Mailman.Cgi.Form import FieldStorage
 
 # Set up i18n
 _ = i18n._
@@ -43,7 +43,7 @@ def main():
     doc = Document()
     doc.set_language(mm_cfg.DEFAULT_SERVER_LANGUAGE)
 
-    cgidata = cgi.FieldStorage()
+    cgidata = FieldStorage()
     try:
         cgidata.getfirst('doit', '')
     except TypeError:
@@ -54,6 +54,8 @@ def main():
         print('Status: 400 Bad Request')
         print(doc.Format())
         return
+    # The form is on a page in the server's language.
+    cgidata.set_charset(Utils.GetCharSet(mm_cfg.DEFAULT_SERVER_LANGUAGE))
 
     parts = Utils.GetPathPieces()
     if parts:
@@ -86,7 +88,7 @@ def main():
 
 def process_request(doc, cgidata):
     # Lowercase the listname since this is treated as the "internal" name.
-    listname = cgidata.getfirst('listname', '').strip().lower()
+    listname = Utils.lower_ascii(cgidata.getfirst('listname', '').strip())
     owner    = cgidata.getfirst('owner', '').strip()
     try:
         autogen  = int(cgidata.getfirst('autogen', '0'))
@@ -159,6 +161,8 @@ def process_request(doc, cgidata):
     # the list creation password or the site admin password
     ok = 0
     if auth:
+        # The passwords are compared as the bytes the browser sent.
+        auth = cgidata.stored(auth)
         ok = Utils.check_global_password(auth, 0)
         if not ok:
             ok = Utils.check_global_password(auth)
@@ -199,7 +203,7 @@ def process_request(doc, cgidata):
         # Install the emergency shutdown signal handler
         signal.signal(signal.SIGTERM, sigterm_handler)
 
-        pw = sha_new(password).hexdigest()
+        pw = sha_new(cgidata.stored(password)).hexdigest()
         # Guarantee that all newly created files have the proper permission.
         # proper group ownership should be assured by the autoconf script
         # enforcing that all directories have the group sticky bit set
@@ -414,7 +418,10 @@ def request_creation(doc, cgidata=dummy, errmsg=None):
     revmap = {}
     for key, (name, charset, direction) in mm_cfg.LC_DESCRIPTIONS.items():
         revmap[_(name)] = key
-    langnames = sorted(revmap.keys())
+    # Sorted as the bytes of the message catalog, as Python 2 sorted them.
+    cset = i18n.get_translation().charset() or 'us-ascii'
+    langnames = sorted(revmap.keys(),
+                       key=lambda n: n.encode(cset, 'surrogateescape'))
     langs = []
     for name in langnames:
         langs.append(revmap[name])

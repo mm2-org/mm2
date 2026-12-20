@@ -20,7 +20,6 @@
 from __future__ import print_function
 
 import os
-import cgi
 import errno
 import re
 
@@ -33,6 +32,7 @@ from Mailman.Cgi import Auth
 from Mailman.Logging.Syslog import syslog
 from Mailman import i18n
 from Mailman.CSRFcheck import csrf_check
+from Mailman.Cgi.Form import FieldStorage
 
 _ = i18n._
 
@@ -79,7 +79,7 @@ def main():
         print(doc.Format())
         return
 
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     try:
         mlist = MailList.MailList(listname, lock=0)
     except Errors.MMListError as e:
@@ -97,7 +97,7 @@ def main():
     doc.set_language(mlist.preferred_language)
 
     # Must be authenticated to get any farther
-    cgidata = cgi.FieldStorage()
+    cgidata = FieldStorage()
     try:
         cgidata.getfirst('adminpw', '')
     except TypeError:
@@ -108,6 +108,8 @@ def main():
         print('Status: 400 Bad Request')
         print(doc.Format())
         return
+    # The login form is in the list's language.
+    cgidata.set_charset(Utils.GetCharSet(mlist.preferred_language))
 
     # CSRF check
     safe_params = ['VARHELP', 'adminpw', 'admlogin']
@@ -125,7 +127,8 @@ def main():
     # Editing the html for a list is limited to the list admin and site admin.
     if not mlist.WebAuthenticate((mm_cfg.AuthListAdmin,
                                   mm_cfg.AuthSiteAdmin),
-                                 cgidata.getfirst('adminpw', '')):
+                                 cgidata.getfirst('adminpw', ''),
+                                 charset=cgidata.charset):
         if 'admlogin' in cgidata:
             # This is a re-authorization attempt
             msg = Bold(FontSize('+1', _('Authorization failed.'))).Format()
@@ -147,6 +150,8 @@ def main():
         language = mlist.preferred_language
     i18n.set_language(language)
     doc.set_language(language)
+    # The template is edited on a page in that language.
+    cgidata.set_charset(Utils.GetCharSet(language))
 
     realname = mlist.real_name
     if len(parts) > 1:
@@ -266,9 +271,10 @@ must have shell access to your Mailman server.
             if e.errno != errno.EEXIST: raise
     finally:
         os.umask(omask)
-    fp = open(os.path.join(langdir, template_name), 'w')
+    # The template is written as the bytes the browser sent.
+    fp = open(os.path.join(langdir, template_name), 'wb')
     try:
-        fp.write(code)
+        fp.write(cgi_info.bytes_of(code))
     finally:
         fp.close()
     doc.AddItem(Header(3, _('HTML successfully updated.')))
