@@ -20,6 +20,9 @@ masked.  bin/update visits the lists in directory order, so its blocks
 per list are sorted.  Files a test puts into $prefix (outside var/) are
 removed again by a cleanup.
 
+ArchiveUpdateTest runs bin/update on a snapshot, for the archives of
+its lists.
+
 Bugs found here are in tests/KNOWN-BUGS.
 """
 from __future__ import print_function
@@ -45,7 +48,7 @@ from mmtest.compat import to_bytes, to_text
 from mmtest.golden import assert_golden
 from mmtest.mailflow import HOST
 from mmtest.normalize import normalize_message, normalize_text
-from mmtest.upgrade import hex_version
+from mmtest.upgrade import UpgradeBase, hex_version
 
 OLDFMT = os.path.join(env.SRC, 'tests', 'fixtures', 'oldfmt')
 
@@ -586,7 +589,9 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         $prefix/public_html/archives/oldlist, the mbox as the file
         var/archives/private/oldlist (where today's html archive is),
         and a directory of no list in public_html/archives.  Everything
-        is private to the owner (modes 0700/0600) before bin/update."""
+        is private to the owner (modes 0700/0600) before bin/update.
+        The file in database/ is not an index, so the archive has no
+        volume to convert."""
         top = self.prefix('public_html')
         self.assertFalse(os.path.exists(top))
         self.remove_later(top)
@@ -595,7 +600,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 u'From: alice@example.com\nSubject: Archived by 1.0b5\n\n'
                 u'An archived post.\n\n')
         for path in ('oldlist/index.html', 'oldlist/2002-January/000001.html',
-                     'oldlist/database/2002-January-date',
+                     'oldlist/database/old',
                      'stale/index.html'):
             self.write(os.path.join(arch, path), u'old\n', 0o600)
         for root, dirs, files in os.walk(arch):
@@ -1469,3 +1474,82 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertEqual(res.rc, 0, text)
         self.assertNotIn(u'NOTE NOTE NOTE', text)
         self.assertIn(u'Upgrading from version 0x0 to ', text)
+
+
+
+class ArchiveUpdateTest(UpgradeBase):
+    """bin/update converts the archive databases of every list, so that
+    no archive waits for its list's next post."""
+
+    SNAPSHOT = '2.1.39'
+
+    def archives(self):
+        """Every file under var/archives/private: path -> bytes."""
+        top = os.path.join(env.VAR, 'archives', 'private')
+        found = {}
+        for root, dirs, files in os.walk(top):
+            for name in files:
+                path = os.path.join(root, name)
+                with open(path, 'rb') as f:
+                    found[os.path.relpath(path, top)] = f.read()
+        return found
+
+    def is_database(self, path):
+        return (os.path.basename(path) == 'pipermail.pck'
+                or os.path.basename(os.path.dirname(path)) == 'database')
+
+    def assert_converted(self, before, after, lists):
+        """The database files of the lists are protocol 4 pickles with
+        version 1, the articles too; nothing else of ``before`` changed
+        and no file was added."""
+        self.assertEqual(sorted(after), sorted(before))
+        converted = set()
+        for path, data in sorted(after.items()):
+            listname = path.split(os.sep)[0]
+            if listname not in lists or not self.is_database(path):
+                self.assertEqual(data, before[path], path)
+                continue
+            self.assertEqual(data[:2], b'\x80\x04', path)
+            value = pickle.loads(data)
+            self.assertEqual(value['version'], 1, path)
+            if path.endswith('-article'):
+                self.assertTrue(value['data'], path)
+                for article in value['data'].values():
+                    self.assertEqual(article[:2], b'\x80\x04', path)
+            converted.add(listname)
+        self.assertEqual(sorted(converted), sorted(lists))
+
+    def test_archives_are_converted_once(self):
+        lists = self.archived_lists()
+        self.assertGreaterEqual(len(lists), 3)
+        before = self.archives()
+        self.assert_ok(self.run_update('-f'))
+        after = self.archives()
+        self.assert_converted(before, after, lists)
+        # Lists without an archive get none.
+        for listname in self.lists():
+            if listname not in lists:
+                self.assertFalse([p for p in after if self.is_database(p)
+                                  and p.split(os.sep)[0] == listname])
+        self.assert_ok(self.run_update('-f'))
+        self.assertEqual(self.archives(), after)
+
+    def test_archive_that_cannot_be_converted_is_a_warning(self):
+        lists = self.archived_lists()
+        bad = lists[0]
+        path = os.path.join(env.VAR, 'archives', 'private', bad,
+                            'pipermail.pck')
+        with open(path, 'wb') as f:
+            f.write(b'garbage\n')
+        before = self.archives()
+        res = self.run_update('-f')
+        self.assert_ok(res)
+        self.assertIn(u'Warning!  The archive of list %s was not converted: '
+                      u'archive state %s cannot be read' % (bad, path),
+                      res.out)
+        self.assert_converted(before, self.archives(), lists[1:])
+
+
+
+class ArchiveUpdate213Test(ArchiveUpdateTest):
+    SNAPSHOT = '2.1.3'

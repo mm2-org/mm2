@@ -90,6 +90,25 @@ if sys.platform == 'darwin':
 
 
 
+# Surrogate escapes: the bytes of a string that do not decode in the
+# charset of the list.
+_escapes = re.compile('[\udc80-\udcff]')
+
+
+
+def uncanonstr(s, lang=None):
+    """Return s as Python 2 gave a byte string that did not decode in the
+    charset of lang: with a character reference for each 8-bit byte.
+    """
+    if s and _escapes.search(s):
+        charset = Utils.GetCharSet(lang) if lang else 'us-ascii'
+        try:
+            return Utils.uquote(s.encode(charset, 'surrogateescape'))
+        except (UnicodeError, LookupError):
+            pass
+    return Utils.uncanonstr(s, lang)
+
+
 def html_quote(s, lang=None):
     repls = ( ('&', '&amp;'),
               ("<", '&lt;'),
@@ -97,11 +116,17 @@ def html_quote(s, lang=None):
               ('"', '&quot;'))
     for thing, repl in repls:
         s = s.replace(thing, repl)
-    return Utils.uncanonstr(s, lang)
+    return uncanonstr(s, lang)
 
 
-def url_quote(s):
-    return Utils.quote(s, errors='surrogateescape')
+def url_quote(s, charset=None):
+    # Text is quoted as the bytes Python 2 quoted: in the charset of the
+    # page (UTF-8 without one), surrogate escapes as their bytes.
+    if isinstance(s, bytes):
+        return Utils.quote(s)
+    if charset is None:
+        return Utils.quote(s, errors='surrogateescape')
+    return Utils.quote(Utils.encode_text(s, charset))
 
 
 def null_to_space(s):
@@ -135,20 +160,17 @@ html_charset = '<META http-equiv="Content-Type" ' \
                'content="text/html; charset=%s">'
 
 def CGIescape(arg, lang=None):
-    if isinstance(arg, unicode):
-        s = Utils.websafe(arg)
-    else:
-        s = Utils.websafe(str(arg))
-    return Utils.uncanonstr(s.replace('"', '&quot;'), lang)
+    s = Utils.websafe(str(arg))
+    return uncanonstr(s.replace('"', '&quot;'), lang)
 
 # Parenthesized human name
 paren_name_pat = re.compile(r'([(].*[)])')
 
 # Subject lines preceded with 'Re:'
-REpat = re.compile( r"\s*RE\s*(\[\d+\]\s*)?:\s*", re.IGNORECASE)
+REpat = re.compile( r"\s*RE\s*(\[\d+\]\s*)?:\s*", re.IGNORECASE | re.ASCII)
 
 # E-mail addresses and URLs in text
-emailpat = re.compile(r'([-+,.\w]+@[-+.\w]+)')
+emailpat = re.compile(r'([-+,.\w]+@[-+.\w]+)', re.ASCII)
 
 #  Argh!  This pattern is buggy, and will choke on URLs with GET parameters.
 # MAS: Given that people are not constrained in how they write URIs in plain
@@ -156,17 +178,31 @@ emailpat = re.compile(r'([-+,.\w]+@[-+.\w]+)')
 # The regexp below is intended to match straightforward cases.  Even humans
 # can't reliably tell whether various punctuation at the end of a URI is part
 # of the URI or not.
-urlpat = re.compile(r'([a-z]+://.*?)(?:_\s|_$|$|[]})>\'"\s])', re.IGNORECASE)
+urlpat = re.compile(r'([a-z]+://.*?)(?:_\s|_$|$|[]})>\'"\s])',
+                    re.IGNORECASE | re.ASCII)
 
 # Blank lines
-blankpat = re.compile(r'^\s*$')
+blankpat = re.compile(r'^\s*$', re.ASCII)
 
 # Starting <html> directive
-htmlpat = re.compile(r'^\s*<HTML>\s*$', re.IGNORECASE)
+htmlpat = re.compile(r'^\s*<HTML>\s*$', re.IGNORECASE | re.ASCII)
 # Ending </html> directive
-nohtmlpat = re.compile(r'^\s*</HTML>\s*$', re.IGNORECASE)
+nohtmlpat = re.compile(r'^\s*</HTML>\s*$', re.IGNORECASE | re.ASCII)
 # Match quoted text
 quotedpat = re.compile(r'^([>|:]|&gt;)+')
+
+
+
+def _recode(s, charset):
+    # Raw 8-bit bytes (surrogate escapes from the parser) as text in the
+    # list's charset, where Python 2 kept them as bytes.
+    if not s or s.isascii():
+        return s
+    try:
+        raw = s.encode('ascii', 'surrogateescape')
+    except UnicodeEncodeError:
+        return s
+    return raw.decode(charset, 'surrogateescape')
 
 
 
@@ -213,20 +249,13 @@ def quick_maketext(templatefile, dict=None, lang=None, mlist=None):
     if dict is not None:
         try:
             sdict = SafeDict(dict)
-            try:
-                text = sdict.interpolate(template)
-            except UnicodeError:
-                # Try again after coercing the template to unicode
-                utemplate = unicode(template,
-                                    Utils.GetCharSet(lang),
-                                    'replace')
-                text = sdict.interpolate(utemplate)
+            text = sdict.interpolate(template)
         except (TypeError, ValueError) as e:
             # The template is really screwed up
             syslog('error', 'broken template: %s\n%s', filepath, e)
     # Make sure the text is in the given character set, or html-ify any bogus
     # characters.
-    return Utils.uncanonstr(text, lang)
+    return uncanonstr(text, lang)
 
 
 
@@ -259,6 +288,19 @@ class Article(pipermail.Article):
         self.__super_init(message, sequence, keepHeaders)
         self.prev = None
         self.next = None
+        # The raw headers and the body as text in the list's charset.
+        cset = Utils.GetCharSet(mlist.preferred_language)
+        for attr in ('subject', 'author', 'email', 'msgid', 'in_reply_to',
+                     '_in_reply_to', '_references', '_message_id',
+                     'datestr'):
+            value = getattr(self, attr)
+            if isinstance(value, str):
+                setattr(self, attr, _recode(value, cset))
+        self.references = [_recode(r, cset) for r in self.references]
+        for name, value in self.headers.items():
+            if isinstance(value, str):
+                self.headers[name] = _recode(value, cset)
+        self.body = [_recode(line, cset) for line in self.body]
         # Trim Re: from the subject line
         i = 0
         while i != -1:
@@ -294,14 +336,10 @@ class Article(pipermail.Article):
         # case insensitive.
         ctype = message.get('Content-Type', 'text/plain')
         cenc = message.get('Content-Transfer-Encoding', '')
-        self.ctype = ctype.lower()
-        self.cenc = cenc.lower()
+        self.ctype = _recode(Utils.lower_ascii(ctype), cset)
+        self.cenc = _recode(Utils.lower_ascii(cenc), cset)
         self.decoded = {}
-        cset = Utils.GetCharSet(mlist.preferred_language)
         cset_out = Charset(cset).output_charset or cset
-        if isinstance(cset_out, unicode):
-            # email 3.0.1 (python 2.4) doesn't like unicode
-            cset_out = cset_out.encode('us-ascii')
         charset = message.get_content_charset(cset_out)
         if charset:
             charset = charset.lower().strip()
@@ -316,11 +354,16 @@ class Article(pipermail.Article):
             if body and charset != Utils.GetCharSet(self._lang):
                 # decode body
                 try:
-                    body = unicode(body, charset)
+                    body = body.decode(charset)
                 except (UnicodeError, LookupError):
                     body = None
-            if body:
-                self.body = [l + "\n" for l in body.splitlines()]
+                if body:
+                    self.body = [l + "\n" for l in body.splitlines()]
+            elif body:
+                # In the list's charset: the lines of the bytes (only
+                # \r and \n end them) as text in it.
+                self.body = [l.decode(cset, 'surrogateescape') + "\n"
+                             for l in body.splitlines()]
 
         self.decode_headers()
 
@@ -391,6 +434,14 @@ class Article(pipermail.Article):
         if getattr(self, '_mlist', None) is None:
             self._mlist = mlist
 
+    def _charset(self):
+        # The charset in which the strings that Python 2 kept as bytes
+        # are text: the list's (see HyperDatabase).
+        mlist = getattr(self, '_mlist', None)
+        if mlist is not None:
+            return Utils.GetCharSet(mlist.preferred_language)
+        return Utils.GetCharSet(self._lang)
+
     def quote(self, buf):
         return html_quote(buf, self._lang)
 
@@ -417,9 +468,10 @@ class Article(pipermail.Article):
                 otrans = i18n.get_translation()
                 try:
                     i18n.set_language(self._lang)
-                    atmark = unicode(_(' at '), Utils.GetCharSet(self._lang))
+                    atmark = _(' at ')
                     subject = re.sub(r'([-+,.\w]+)@([-+.\w]+)',
-                              r'\g<1>' + atmark + r'\g<2>', subject)
+                              r'\g<1>' + atmark + r'\g<2>', subject,
+                              flags=re.ASCII)
                 finally:
                     i18n.set_translation(otrans)
             self.decoded['subject'] = subject
@@ -432,28 +484,41 @@ class Article(pipermail.Article):
         if prefix:
             prefix_pat = re.escape(prefix)
             prefix_pat = '%'.join(prefix_pat.split(r'\%'))
-            prefix_pat = re.sub(r'%\d*d', r'\s*\d+\s*', prefix_pat)
-            subject = re.sub(prefix_pat, '', subject)
+            # (A function, as Python 2 kept the unknown escapes of a
+            # replacement string, which Python 3 refuses.)
+            prefix_pat = re.sub(r'%\d*d', lambda mo: r'\s*\d+\s*',
+                                prefix_pat, flags=re.ASCII)
+            subject = re.sub(prefix_pat, '', subject, flags=re.ASCII)
         subject = subject.lstrip()
         # MAS Should we strip FW and FWD too?
-        strip_pat = re.compile(r'^((RE|AW|SV|VS)(\[\d+\])?:\s*)+', re.I)
+        strip_pat = re.compile(r'^((RE|AW|SV|VS)(\[\d+\])?:\s*)+',
+                               re.I | re.ASCII)
         stripped = strip_pat.sub('', subject)
         # Also remove whitespace to avoid folding/unfolding differences
-        stripped = re.sub(r'\s', '', stripped)
+        stripped = re.sub(r'\s', '', stripped, flags=re.ASCII)
         return stripped
 
     def decode_charset(self, field):
         # TK: This function was rewritten for unifying to Unicode.
         # Convert 'field' into Unicode one line string.
+        cset = Utils.GetCharSet(self._mlist.preferred_language)
+        # The bytes that Python 2 had.
+        raw = Utils.encode_text(field, cset)
         try:
+            if not raw.isascii():
+                # Raw 8-bit bytes, which the us-ascii chunks of Python 2's
+                # header did not take.
+                raise UnicodeError
             pairs = decode_header(field)
-            ustr = make_header(pairs).__unicode__()
+            ustr = str(make_header(pairs))
+            if Utils._surrogate_escapes.search(ustr):
+                # The unknown-8bit charset, which Python 2 did not know.
+                raise LookupError
         except (LookupError, UnicodeError, ValueError, HeaderParseError):
             # assume list's language
-            cset = Utils.GetCharSet(self._mlist.preferred_language)
             if cset == 'us-ascii':
                 cset = 'iso-8859-1' # assume this for English list
-            ustr = unicode(field, cset, 'replace')
+            ustr = raw.decode(cset, 'replace')
         return u''.join(ustr.splitlines())
 
     def as_html(self):
@@ -471,8 +536,9 @@ class Article(pipermail.Article):
             d["message_id"] = self.quote(self._message_id)
             # TK: These two _url variables are used to compose a response
             # from the archive web page.  So, ...
-            d["subject_url"] = url_quote('Re: ' + self.subject)
-            d["in_reply_to_url"] = url_quote(self._message_id)
+            cset = self._charset()
+            d["subject_url"] = url_quote('Re: ' + self.subject, cset)
+            d["in_reply_to_url"] = url_quote(self._message_id, cset)
             if mm_cfg.ARCHIVER_OBSCURES_EMAILADDRS:
                 # Point the mailto url back to the list
                 author = re.sub('@', _(' at '), self.author)
@@ -481,7 +547,7 @@ class Article(pipermail.Article):
                 author = self.author
                 emailurl = self.email
             d["author_html"] = self.quote(author)
-            d["email_url"] = url_quote(emailurl)
+            d["email_url"] = url_quote(emailurl, cset)
             d["datestr_html"] = self.quote(i18n.ctime(int(self.date)))
             d["body"] = self._get_body()
             d['listurl'] = self._mlist.GetScriptURL('listinfo', absolute=1)
@@ -578,19 +644,20 @@ class Article(pipermail.Article):
         body = EMPTYSTRING.join(self.body)
         cset = Utils.GetCharSet(self._lang)
         # Coerce the body to Unicode and replace any invalid characters.
-        if not isinstance(body, unicode):
-            body = unicode(body, cset, 'replace')
+        body = Utils._replace_undecodable(body)
         if mm_cfg.ARCHIVER_OBSCURES_EMAILADDRS:
             otrans = i18n.get_translation()
             try:
                 i18n.set_language(self._lang)
-                atmark = unicode(_(' at '), cset)
+                atmark = _(' at ')
                 body = re.sub(r'([-+,.\w]+)@([-+.\w]+)',
-                              r'\g<1>' + atmark + r'\g<2>', body)
+                              r'\g<1>' + atmark + r'\g<2>', body,
+                              flags=re.ASCII)
             finally:
                 i18n.set_translation(otrans)
-        # Return body to character set of article.
-        body = body.encode(cset, 'replace')
+        # Return body to character set of article: the characters it lacks
+        # become '?'.
+        body = body.encode(cset, 'replace').decode(cset)
         return NL.join(headers) % d + '\n\n' + body + '\n'
 
     def _set_date(self, message):
@@ -598,12 +665,15 @@ class Article(pipermail.Article):
         self.fromdate = time.ctime(int(self.date))
 
     def loadbody_fromHTML(self,fileobj):
+        # fileobj is the article's page, opened in binary mode.
+        cset = Utils.GetCharSet(self._lang)
         self.body = []
         begin = 0
         while 1:
             line = fileobj.readline()
             if not line:
                 break
+            line = line.decode(cset, 'surrogateescape')
             if not begin:
                 if line.strip() == '<!--beginarticle-->':
                     begin = 1
@@ -873,19 +943,19 @@ class HyperArchive(pipermail.T):
         #if the working file is still here, the archiver may have
         # crashed during archiving. Save it, log an error, and move on.
         try:
-            wf = open(wname)
+            wf = open(wname, 'rb')
             syslog('error',
                    'Archive working file %s present.  '
                    'Check %s for possibly unarchived msgs',
                    wname, ename)
             omask = os.umask(0o07)
             try:
-                ef = open(ename, 'a+')
+                ef = open(ename, 'a+b')
             finally:
                 os.umask(omask)
             ef.seek(1,2)
-            if ef.read(1) != '\n':
-                ef.write('\n')
+            if ef.read(1) != b'\n':
+                ef.write(b'\n')
             ef.write(wf.read())
             ef.close()
             wf.close()
@@ -893,7 +963,7 @@ class HyperArchive(pipermail.T):
         except IOError:
             pass
         os.rename(name,wname)
-        archfile = open(wname)
+        archfile = open(wname, 'rb')
         self.processUnixMailbox(archfile)
         archfile.close()
         os.unlink(wname)
@@ -1057,11 +1127,13 @@ class HyperArchive(pipermail.T):
         subject = self.get_header("subject", article)
         author = self.get_header("author", article)
         if mm_cfg.ARCHIVER_OBSCURES_EMAILADDRS:
-            try:
-                author = re.sub('@', _(' at '), author)
-            except UnicodeError:
+            atmark = _(' at ')
+            if '@' in author and 'author' in article.decoded and \
+                    not atmark.isascii():
                 # Non-ASCII author contains '@' ... no valid email anyway
                 pass
+            else:
+                author = re.sub('@', atmark, author)
         subject = CGIescape(subject, self.lang)
         author = CGIescape(author, self.lang)
 
@@ -1103,30 +1175,33 @@ class HyperArchive(pipermail.T):
         self.sortarchives()
         omask = os.umask(0o02)
         try:
-            toc = open(os.path.join(self.basedir, 'index.html'), 'w')
+            toc = open(os.path.join(self.basedir, 'index.html'), 'wb')
         finally:
             os.umask(omask)
-        toc.write(self.html_TOC())
+        toc.write(Utils.encode_text(
+            self.html_TOC(),
+            Utils.GetCharSet(self.maillist.preferred_language), html=True))
         toc.close()
 
     def write_article(self, index, article, path):
         # called by add_article
+        cset = Utils.GetCharSet(article._lang)
         omask = os.umask(0o02)
         try:
-            f = open(path, 'w')
+            f = open(path, 'wb')
         finally:
             os.umask(omask)
-        f.write(article.as_html())
+        f.write(Utils.encode_text(article.as_html(), cset, html=True))
         f.close()
 
         # Write the text article to the text archive.
         path = os.path.join(self.basedir, "%s.txt" % index)
         omask = os.umask(0o02)
         try:
-            f = open(path, 'a+')
+            f = open(path, 'ab')
         finally:
             os.umask(omask)
-        f.write(article.as_text())
+        f.write(Utils.encode_text(article.as_text(), cset))
         f.close()
 
     def update_archive(self, archive):
@@ -1142,7 +1217,7 @@ class HyperArchive(pipermail.T):
             oldgzip = os.path.join(self.basedir, '%s.old.txt.gz' % archive)
             try:
                 # open the plain text file
-                archt = open(txtfile)
+                archt = open(txtfile, 'rb')
             except IOError:
                 return
             try:
@@ -1152,7 +1227,7 @@ class HyperArchive(pipermail.T):
                 pass
             try:
                 ou = os.umask(0o02)
-                newz = gzip.open(gzipfile, 'w')
+                newz = gzip.open(gzipfile, 'wb')
             finally:
                 # XXX why is this a finally?
                 os.umask(ou)
@@ -1188,12 +1263,10 @@ class HyperArchive(pipermail.T):
         # 3. make it faster
         # TK: Prepare for unicode obscure.
         atmark = _(' at ')
-        if lines and isinstance(lines[0], unicode):
-            atmark = unicode(atmark, Utils.GetCharSet(self.lang), 'replace')
         source = lines[:]
         dest = lines
         last_line_was_quoted = 0
-        for i in xrange(0, len(source)):
+        for i in range(0, len(source)):
             Lorig = L = source[i]
             prefix = suffix = ""
             if L is None:
@@ -1312,7 +1385,7 @@ class HyperArchive(pipermail.T):
         filename = os.path.join(arcdir, article.filename)
         self.message(C_('Updating HTML for article %(seq)s'))
         try:
-            f = open(filename)
+            f = open(filename, 'rb')
             article.loadbody_fromHTML(f)
             f.close()
         except IOError as e:
@@ -1322,8 +1395,9 @@ class HyperArchive(pipermail.T):
         article.next = next
         omask = os.umask(0o02)
         try:
-            f = open(filename, 'w')
+            f = open(filename, 'wb')
         finally:
             os.umask(omask)
-        f.write(article.as_html())
+        f.write(Utils.encode_text(article.as_html(),
+                                  Utils.GetCharSet(article._lang), html=True))
         f.close()

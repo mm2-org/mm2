@@ -14,6 +14,7 @@ from __future__ import print_function
 
 import os
 import re
+import time
 import unittest
 
 from mmtest.compat import text_type
@@ -28,6 +29,8 @@ GRUESSE_Q = b'=?iso-8859-1?q?Gr=FC=DFe?='
 KONN_JIS_WORD = b'=?iso-2022-jp?b?GyRCJDMkcxsoQg==?='
 ENTRY = re.compile(r'<LI><A HREF="([^"]*)">(.*?)\n</A><A NAME="\d+">&nbsp;'
                    r'</A>\n<I>(.*?)\n</I>', re.S)
+# The same for the bytes of a page.
+ENTRY_BYTES = re.compile(ENTRY.pattern.encode('ascii'), re.S)
 
 
 
@@ -59,6 +62,9 @@ class ArchiveTestCase(MessageTestCase):
         from Mailman.Archiver import HyperArch, pipermail
         self.HyperArch = HyperArch
         self.pipermail = pipermail
+        # Unpickled articles open their list through a cache of the lists
+        # still in use; one an earlier test left would be out of date.
+        HyperArch.Article._listcache.clear()
         # A loaded instance, so that the archive finds its list's files.
         self.mlist = self.reopen_list(self.make_list())
 
@@ -79,6 +85,8 @@ class ArchiveTestCase(MessageTestCase):
 
     def entries(self, page):
         """The (file, subject, author) of every index entry of a page."""
+        if isinstance(page, bytes):
+            return ENTRY_BYTES.findall(page)
         return ENTRY.findall(page)
 
     def article(self, raw, lang='en', **attrs):
@@ -88,6 +96,33 @@ class ArchiveTestCase(MessageTestCase):
             setattr(self.mlist, name, value)
         return self.HyperArch.Article(self.parse(raw), 3, lang=lang,
                                       mlist=self.mlist)
+
+
+
+class ArticleDateTest(ArchiveTestCase):
+    def date_of(self, date, extra=b''):
+        raw = b'From: a@example.com\nSubject: s\n%s%s\nbody\n' % (
+            b'Date: %s\n' % date if date else b'', extra)
+        return self.article(raw)._last_article_time
+
+    def test_a_date_without_a_zone_is_local_time(self):
+        # As Python 2 read it: time.mktime(), a float, which the article
+        # pickle keeps as _last_article_time.
+        local = time.mktime((2023, 1, 15, 10, 0, 0, 0, 1, -1))
+        for date in (b'Sun, 15 Jan 2023 10:00:00',
+                     b'Sun, 15 Jan 2023 10:00:00 XYZ'):
+            when = self.date_of(date)
+            self.assertIs(type(when), float, date)
+            self.assertEqual(when, local)
+
+    def test_a_date_with_a_zone_is_an_int(self):
+        for date in (b'Sun, 15 Jan 2023 10:00:00 +0000',
+                     b'Sun, 15 Jan 2023 10:00:00 -0000',
+                     b'Sun, 15 Jan 2023 11:00:00 +0100',
+                     b'Sun, 15 Jan 2023 10:00:00 GMT'):
+            when = self.date_of(date)
+            self.assertIs(type(when), int, date)
+            self.assertEqual(when, 1673776800)
 
 
 
@@ -114,8 +149,10 @@ class HelpersTest(ArchiveTestCase):
 
     def test_fix_author_with_non_ascii_names(self):
         fix = self.pipermail.fixAuthor
-        self.assertEqual(fix(JOERG_UTF8 + b' M\xc3\xbcller'),
-                         b'M\xc3\xbcller, ' + JOERG_UTF8)
+        # A name of raw bytes, as surrogate escapes.
+        raw = JOERG_UTF8.decode('ascii', 'surrogateescape')
+        self.assertEqual(fix(raw + u' M\udcc3\udcbcller'),
+                         u'M\udcc3\udcbcller, ' + raw)
         self.assertEqual(fix(JOERG_TEXT + u' M\xfcller'),
                          u'M\xfcller, ' + JOERG_TEXT)
         self.assertEqual(fix(KONN_TEXT + u' ' + KONN_TEXT),
@@ -187,8 +224,8 @@ class PipermailArticleTest(ArchiveTestCase):
             b'From: author@example.com',
             b'From: ' + JOERG_MUELLER_B64 + b' <author@example.com>')
         art = self.make(raw)
-        self.assertEqual(art.subject, GRUESSE_Q)
-        self.assertEqual(art.author, JOERG_MUELLER_B64)
+        self.assertEqual(art.subject, GRUESSE_Q.decode('ascii'))
+        self.assertEqual(art.author, JOERG_MUELLER_B64.decode('ascii'))
 
     def test_date_comes_from_the_first_usable_source(self):
         base = b'Subject: s\nMessage-ID: <d@x>\n'
@@ -230,7 +267,7 @@ class HyperArticleTest(ArchiveTestCase):
         self.assertEqual(art.decoded['subject'], u'Gr\xfc\xdfe')
         self.assertIsInstance(art.decoded['subject'], text_type)
         # The raw values stay as they are.
-        self.assertEqual(art.author, JOERG_MUELLER_B64)
+        self.assertEqual(art.author, JOERG_MUELLER_B64.decode('ascii'))
 
     def test_iso8859_1_and_japanese_header_words(self):
         art = self.article(self.raw(
@@ -278,7 +315,8 @@ class HyperArticleTest(ArchiveTestCase):
         art = self.article(self.raw(b'a@example.com'), lang='de')
         self.assertEqual(art.author, 'a at example.com')
         art = self.article(self.raw(b'a@example.com'), lang='ja')
-        self.assertEqual(art.author, 'a \xa1\xf7 example.com')
+        self.assertEqual(art.author,
+                         b'a \xa1\xf7 example.com'.decode('euc-jp'))
 
     def test_addresses_are_kept_when_obscuring_is_off(self):
         self.patch(self.mm_cfg, 'ARCHIVER_OBSCURES_EMAILADDRS', 0)
@@ -287,11 +325,12 @@ class HyperArticleTest(ArchiveTestCase):
         self.assertEqual(art.email, 'a@example.com')
 
     def test_body_in_the_list_charset_stays_bytes(self):
+        # The bytes, as text in the list's charset.
         art = self.article(self.raw(
             body=JOERG_LATIN1 + b'\n', ctype=b'text/plain; '
             b'charset=iso-8859-1', cte=b'8bit'), lang='de')
-        self.assertEqual(art.body, [JOERG_LATIN1 + b'\n'])
-        self.assertIsInstance(art.body[0], bytes)
+        self.assertEqual(art.body, [JOERG_LATIN1.decode('iso-8859-1') +
+                                    u'\n'])
 
     def test_body_in_another_charset_becomes_text(self):
         art = self.article(self.raw(
@@ -317,13 +356,13 @@ class HyperArticleTest(ArchiveTestCase):
         art = self.article(self.raw(
             body=b'bad \xff\n', ctype=b'text/plain; charset=utf-8',
             cte=b'8bit'))
-        self.assertEqual(art.body, [b'bad \xff\n'])
+        self.assertEqual(art.body, [u'bad \udcff\n'])
 
     def test_unknown_body_charset_is_left_as_it_is(self):
         art = self.article(self.raw(
             body=b'raw \xe9\n', ctype=b'text/plain; charset=no-such',
             cte=b'8bit'))
-        self.assertEqual(art.body, [b'raw \xe9\n'])
+        self.assertEqual(art.body, [u'raw \udce9\n'])
 
     def test_html_of_an_article_quotes_the_text(self):
         art = self.article(self.raw(
@@ -356,7 +395,7 @@ class HyperArticleTest(ArchiveTestCase):
             b'Joe <author@example.com>', b'hi',
             body=JOERG_UTF8 + b' at b@example.com\n',
             ctype=b'text/plain; charset=utf-8', cte=b'8bit'), lang='de')
-        self.assertTrue(art.as_text().endswith(
+        self.assertTrue(art.as_text().encode('iso-8859-1').endswith(
             JOERG_LATIN1 + b' at b at example.com\n\n'))
 
 
@@ -425,8 +464,8 @@ class IndexTest(ArchiveTestCase):
             post(b'd@example.com', b'other', msgid=b'<4@x>',
                  date=day(15, 12))])
         page = self.read('2023-January', 'thread.html')
-        depths = re.findall(r'<!--(\d+) [\d.]+-', page)
-        self.assertEqual(depths, ['0', '1', '2', '0'])
+        depths = re.findall(br'<!--(\d+) [\d.]+-', page)
+        self.assertEqual(depths, [b'0', b'1', b'2', b'0'])
         self.assertEqual(page.count(b'<UL>'), 2)
         self.assertEqual(page.count(b'</UL>'), 2)
 
@@ -436,7 +475,8 @@ class IndexTest(ArchiveTestCase):
             post(b'b@example.com', b'Re: topic', msgid=b'<2@x>',
                  date=day(15, 10))])
         page = self.read('2023-January', 'thread.html')
-        self.assertEqual(re.findall(r'<!--(\d+) [\d.]+-', page), ['0', '1'])
+        self.assertEqual(re.findall(br'<!--(\d+) [\d.]+-', page),
+                         [b'0', b'1'])
 
     def test_subject_prefix_does_not_hide_the_thread(self):
         self.mlist.subject_prefix = '[U] '
@@ -446,7 +486,8 @@ class IndexTest(ArchiveTestCase):
             post(b'b@example.com', b'Re: [U] topic', msgid=b'<2@x>',
                  date=day(15, 10))])
         page = self.read('2023-January', 'thread.html')
-        self.assertEqual(re.findall(r'<!--(\d+) [\d.]+-', page), ['0', '1'])
+        self.assertEqual(re.findall(br'<!--(\d+) [\d.]+-', page),
+                         [b'0', b'1'])
 
     def test_subjects_and_authors_are_html_escaped(self):
         self.archive([post(b'"Tom & <Jerry>" <a@example.com>',
@@ -627,6 +668,19 @@ class ArticlePageTest(ArchiveTestCase):
         self.assertNotIn(b'Previous message', first)
         self.assertIn(b'HREF="000001.html">Gr&#252;&#223;e\n</A>', first)
 
+    def test_line_with_bytes_that_do_not_decode(self):
+        # As Python 2's uncanonstr() quoted a byte string that does not
+        # decode in the page's charset: a reference for each 8-bit byte,
+        # those of the valid characters too.
+        self.archive([post(
+            b'a@example.com', b'hi', body=b'\xd0\x94\xd0\xb0 \xff\xfe\n'
+            b'\xd0\x94\xd0\xb0 ok\n', ctype=b'text/plain', cte=b'8bit',
+            msgid=b'<1@x>', date=day(15))], lang='ru')
+        page = self.page()
+        self.assertIn(b'charset=utf-8', page)
+        self.assertIn(b'<PRE>&#208;&#148;&#208;&#176; &#255;&#254;\n'
+                      b'\xd0\x94\xd0\xb0 ok\n', page)
+
     def test_html_in_the_body_is_escaped(self):
         self.archive([post(b'a@example.com', b'hi',
                            body=b'<script>alert(1)</script>\n',
@@ -675,6 +729,11 @@ class ArticlePageTest(ArchiveTestCase):
                        b'Date: ' + day(15) + b'\n\nbody\n\n')])
         entries = self.entries(self.read('2023-January', 'date.html'))
         self.assertEqual(entries, [(b'000000.html', b'No subject', b'')])
+        from Mailman import Storage
+        with open(os.path.join(self.mlist.archive_dir(), 'database',
+                               '2023-January-author'), 'rb') as fp:
+            index = Storage.load_archive_index(fp, 'us-ascii', 'author')
+        self.assertEqual([k[0] for k in index], [', '])
 
 
 if __name__ == '__main__':

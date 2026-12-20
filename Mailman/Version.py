@@ -47,3 +47,6 @@ PENDING_FILE_SCHEMA_VERSION = 3
 
 # version number for the lists/<listname>/request.db file schema
 REQUESTS_FILE_SCHEMA_VERSION = 2
+
+# version number for the archive databases (pipermail.pck and database/*)
+ARCHIVE_DB_SCHEMA_VERSION = 1
