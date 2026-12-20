@@ -558,8 +558,8 @@ class DecorationTest(TransformBase):
         got = self.copy('de', raw)
         self.assertEqual(self.parts(got), [(u'text/plain; charset="utf-8"',
                                             u'base64')])
-        self.assertIn(u'Preis: 5 €\n-- \nFu\xdfzeile \xfcber De',
-                      self.norm(got).replace(u'--\nFu', u'-- \nFu'))
+        self.assertIn(u'Preis: 5 €\n--\\x20\nFu\xdfzeile \xfcber De',
+                      self.norm(got))
         self.assert_delivered_golden('transform_decorate_utf8_euro', got)
 
         # 7bit ASCII body: the footer's ISO-8859-1 charset is adopted
@@ -601,9 +601,9 @@ class DecorationTest(TransformBase):
         got = self.copy('ja', raw)
         self.assertEqual(self.parts(got), [
             (u'text/plain; charset="iso-2022-jp"', u'7bit')])
-        self.assertIn(u'こんにちは\n-- \n'
+        self.assertIn(u'こんにちは\n--\\x20\n'
                       u'フッター Ja',
-                      self.norm(got).replace(u'--\nフ', u'-- \nフ'))
+                      self.norm(got))
         self.assert_delivered_golden('transform_decorate_japanese', got)
 
 

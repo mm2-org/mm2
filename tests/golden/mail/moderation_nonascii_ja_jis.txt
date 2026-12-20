@@ -22,7 +22,7 @@ x-mailman-version: <VOLATILE>
 --- part 1 text/plain iso-2022-jp
 こんにちは、世界。
 テストです。
---
+--\\x20
 Ja mailing list
 Ja@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/ja

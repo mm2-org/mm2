@@ -11,7 +11,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "Test" <test-bounces@localhost.localdomain>
 subject: Your message to Test awaits moderator approval
-to:
+to:\\x20
 x-beenthere: test@localhost.localdomain
 x-list-administrivia: yes
 x-mailman-version: <VOLATILE>

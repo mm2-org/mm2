@@ -23,7 +23,7 @@ original message.
       1. List name:   Mailman
          Description: n/a
          Requests to: mailman-request@localhost.localdomain
-
+\\x20\\x20\\x20\\x20
       2. List name:   Test
          Description: n/a
          Requests to: test-request@localhost.localdomain
@@ -38,7 +38,7 @@ original message.
 date: <VOLATILE>
 from: new@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 lists

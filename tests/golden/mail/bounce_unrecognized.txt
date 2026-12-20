@@ -97,12 +97,12 @@ Bob Alexander <bobalex@home.com> wrote:
 >P.S. Merry Christmas!
 
 Bah, humbug.
---
+--\\x20
                       --- Aahz (Copyright 2000 by aahz@pobox.com)
 
 Androgynous poly kinky vanilla queer het    <*>     http://www.rahul.net/aahz/
 Hugs and backrubs -- I break Rule 6
 
 '"Crisp" is a good quality for crackers; less so for pot roast.'  --pnh
---
+--\\x20
 http://www.python.org/mailman/listinfo/python-list

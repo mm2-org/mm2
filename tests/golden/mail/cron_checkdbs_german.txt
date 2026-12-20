@@ -30,4 +30,4 @@ Diese Benachrichtigung wird bei Bedarf täglich verschickt.
 Offene Eingänge:
 Von: stranger@example.org am <DATE>
 Betreff: Grüße aus München
-Grund: Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber nur für Mitglieder erlaubt!
+Grund: Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber nur für Mitglieder erlaubt!\\x20

@@ -22,5 +22,5 @@ x-mailman-version: <VOLATILE>
 Grüße
 
 --- part 2 text/plain iso-8859-1
---
+--\\x20
 Fußzeile über De

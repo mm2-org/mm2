@@ -27,5 +27,5 @@ Body
 --- part 3 application/octet-stream -
 <binary 5 bytes sha1=ff32d931dd852143621a2965d64e5bde2ddf454e>
 --- part 4 text/plain us-ascii
---
+--\\x20
 Footer of Test (test)

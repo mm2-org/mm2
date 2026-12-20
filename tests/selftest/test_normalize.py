@@ -47,6 +47,20 @@ class NormalizeTest(unittest.TestCase):
         raw = b'Subject: =?utf-8?q?Gr=C3=BC=C3=9Fe?=\n\nx\n'
         self.assertIn(u'subject: Gr\xfc\xdfe', normalize_message(raw))
 
+    def test_trailing_white_space_of_a_message_is_kept(self):
+        # As \x20 and \x09 (git refuses trailing white space in a
+        # golden), so a signature separator "-- " that lost its space,
+        # or format=flowed text, is a difference.
+        out = normalize_message(b'Subject: x\n\na \n-- \nsig\t\n')
+        self.assertIn(u'a\\x20\n--\\x20\nsig\\x09\n', out + u'\n')
+        self.assertNotEqual(out, normalize_message(
+            b'Subject: x\n\na \n--\nsig\t\n'))
+        # A literal \x20 at the end of a line stays apart.
+        self.assertNotEqual(out, normalize_message(
+            b'Subject: x\n\na\\x20\n-- \nsig\t\n'))
+        # Other text still loses it.
+        self.assertEqual(normalize_text(u'a \nb\t\n'), u'a\nb\n')
+
     def test_rfc2047_variants(self):
         self.assertEqual(
             decode_rfc2047(u'=?iso-8859-1?q?a?= =?utf-8?b?w7w=?= x'),

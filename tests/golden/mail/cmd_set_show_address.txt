@@ -35,7 +35,7 @@ original message.
 date: <VOLATILE>
 from: elsewhere@example.org
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 set show address=member@example.com

@@ -22,7 +22,7 @@ x-beenthere: munge@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Body
---
+--\\x20
 Munge mailing list
 Munge@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/munge

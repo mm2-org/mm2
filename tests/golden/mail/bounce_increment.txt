@@ -21,7 +21,7 @@ This is a Mailman mailing list bounce action notice:
     Member:     member@example.com
     Action:     Subscription bounce score incremented.
     Reason:     Excessive or fatal bounces.
-
+\\x20\\x20\\x20\\x20
 
 
 The triggering bounce notice is attached below.

@@ -29,7 +29,7 @@ to: test@localhost.localdomain
 Body
 
 --- part 2 text/plain us-ascii
---
+--\\x20
 Test mailing list
 Test@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/test

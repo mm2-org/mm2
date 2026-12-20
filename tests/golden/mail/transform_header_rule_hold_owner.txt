@@ -26,7 +26,7 @@ following mailing list posting:
 At your convenience, visit:
 
     http://localhost.localdomain/mailman/admindb/test
-
+\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20
 to approve or deny the request.
 
 --- embedded message

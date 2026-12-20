@@ -29,7 +29,7 @@ ursprüngliche Nachricht.
 date: <VOLATILE>
 from: new@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: de-request@localhost.localdomain
 --- part 2 text/plain -
 who

@@ -22,7 +22,7 @@ The Test@localhost.localdomain mailing list has 1 request(s) waiting
 for your consideration at:
 
 	http://localhost.localdomain/mailman/admindb/test
-
+\\x09
 Please attend to this at your earliest convenience.  This notice of
 pending requests, if any, will be sent out daily.
 

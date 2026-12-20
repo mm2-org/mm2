@@ -21,7 +21,7 @@ eine Freigabe durch Sie als Listenmoderator:
     Liste:   De@localhost.localdomain
     Von:     stranger@example.org
     Betreff: Grüße von außen
-    Grund:   Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber nur für Mitglieder erlaubt!
+    Grund:   Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber nur für Mitglieder erlaubt!\\x20
 
 Bitte besuchen Sie bei Gelegenheit
 

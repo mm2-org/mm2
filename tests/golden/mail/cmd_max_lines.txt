@@ -36,7 +36,7 @@ message containing just the word "help".
 date: <VOLATILE>
 from: member@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 set authenticate memberpw

@@ -28,7 +28,7 @@ original message.
 date: <VOLATILE>
 from: new@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 subscribe pw nodigest

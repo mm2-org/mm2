@@ -111,7 +111,7 @@ x-beenthere: oldlist@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 A post that Mailman 2.1.4 queued for delivery.
---
+--\\x20
 Oldlist mailing list
 Oldlist@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/oldlist

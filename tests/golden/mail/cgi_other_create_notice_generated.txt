@@ -31,7 +31,7 @@ You can configure your mailing list at the following web page:
 
     http://localhost.localdomain/mailman/admin/newlist
 
-The web page for users of your mailing list is:
+The web page for users of your mailing list is:\\x20
 
     http://localhost.localdomain/mailman/listinfo/newlist
 

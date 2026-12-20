@@ -46,7 +46,7 @@ x-mailman-version: <VOLATILE>
 
 以下のコマンドを利用することができます:
 
-
+\\x20\\x20\\x20\\x20
     confirm <確認文字列>
         処理を確認します。確認文字列は必須で、確認要求のメールに
         書かれているものでなければなりません。
@@ -98,7 +98,7 @@ x-mailman-version: <VOLATILE>
         登録されたパスワードに一致しないといけません。パスワード
         が省略された場合は、退会するアドレス宛に確認のメールを送
         ります。退会するアドレス以外のアドレスを使って申請メール
-        を送るときは、`address=<アドレス>' を指定してください。
+        を送るときは、`address=<アドレス>' を指定してください。\\x20
         (この場合のメールアドレスには <> や " を付けないでください!)
 
     who パスワード [address=<アドレス>]
@@ -125,7 +125,7 @@ x-mailman-version: <VOLATILE>
 date: <VOLATILE>
 from: new@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: ja-request@localhost.localdomain
 --- part 2 text/plain -
 help

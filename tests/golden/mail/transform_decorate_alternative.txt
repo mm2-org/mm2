@@ -28,5 +28,5 @@ Plain
 <p>Html</p>
 
 --- part 4 text/plain us-ascii
---
+--\\x20
 Footer of Test (test)

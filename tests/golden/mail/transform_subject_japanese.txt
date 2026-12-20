@@ -21,7 +21,7 @@ x-beenthere: ja@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain iso-2022-jp
 こんにちは
---
+--\\x20
 Ja mailing list
 Ja@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/ja

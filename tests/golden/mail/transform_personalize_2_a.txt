@@ -22,6 +22,6 @@ x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Body
---
+--\\x20
 Sent to a@example.com (Anna Alpha)
 Options: http://localhost.localdomain/mailman/options/test/a%40example.com

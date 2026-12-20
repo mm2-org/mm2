@@ -39,7 +39,7 @@ mailman-owner@localhost.localdomain.  Thanks!
 Passwords for solo@example.com:
 
 List                                     Password // URL
-----                                     --------
+----                                     --------\\x20\\x20
 a-list-with-a-very-long-name@localhost.localdomain
            a-list-with-a-very-long-name-solo
 http://localhost.localdomain/mailman/options/a-list-with-a-very-long-name/solo%40example.com

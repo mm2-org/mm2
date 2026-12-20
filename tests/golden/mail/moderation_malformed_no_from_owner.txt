@@ -19,14 +19,14 @@ As list administrator, your authorization is requested for the
 following mailing list posting:
 
     List:    Test@localhost.localdomain
-    From:
+    From:\\x20\\x20\\x20\\x20
     Subject: Hi
     Reason:  Post by non-member to a members-only list
 
 At your convenience, visit:
 
     http://localhost.localdomain/mailman/admindb/test
-
+\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20
 to approve or deny the request.
 
 --- embedded message

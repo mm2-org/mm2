@@ -20,7 +20,7 @@ original message.
 
 - Results:
     Usage:
-
+\\x20\\x20\\x20\\x20
     confirm <confirmation-string>
         Confirm an action.  The confirmation-string is required and should be
         supplied by a mailback confirmation notice.
@@ -33,7 +33,7 @@ original message.
 date: <VOLATILE>
 from: new@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 confirm

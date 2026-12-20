@@ -25,7 +25,7 @@ wird zurückgehalten, bis der Listenmoderator Ihre E-Mail genehmigt.
 Der Grund, weshalb eine Genehmigung erforderlich ist:
 
     Absender ist nicht Mitglied der Liste -- E-Mails an die Liste aber
-nur für Mitglieder erlaubt!
+nur für Mitglieder erlaubt!\\x20
 
 Entweder wird Ihre E-Mail in Kürze freigegeben und über die Liste
 verteilt, oder Sie erhalten eine Mitteilung über eine Ablehnung durch

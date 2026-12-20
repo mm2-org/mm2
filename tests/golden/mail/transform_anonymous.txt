@@ -22,7 +22,7 @@ x-beenthere: anon@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Body
---
+--\\x20
 Anon mailing list
 Anon@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/anon

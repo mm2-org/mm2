@@ -29,7 +29,7 @@ to: wrap@localhost.localdomain
 Body
 
 --- part 2 text/plain us-ascii
---
+--\\x20
 Wrap mailing list
 Wrap@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/wrap

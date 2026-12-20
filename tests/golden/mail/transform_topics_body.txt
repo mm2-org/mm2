@@ -25,7 +25,7 @@ Keywords: defect
 Subject: more
 
 rest
---
+--\\x20
 Test mailing list
 Test@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/test

@@ -19,7 +19,7 @@ The results of your email command are provided below. Attached is your
 original message.
 
 - Results:
-
+\\x20\\x20\\x20\\x20
     set help
         Show this detailed help.
 
@@ -87,7 +87,7 @@ original message.
 date: <VOLATILE>
 from: member@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 set help

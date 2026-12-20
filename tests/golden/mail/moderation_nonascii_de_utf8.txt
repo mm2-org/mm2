@@ -21,7 +21,7 @@ x-beenthere: de@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain utf-8
 Größe ☃
---
+--\\x20
 De mailing list
 De@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/de

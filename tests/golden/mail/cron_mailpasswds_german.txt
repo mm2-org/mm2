@@ -39,6 +39,6 @@ mailman-owner@localhost.localdomain. Danke.
 Hier sind Passwörter und Mailinglisten für solo@example.com:
 
 Liste                                    Passwort // URL
-----                                     --------
-de@localhost.localdomain                 de-solo
+----                                     --------\\x20\\x20
+de@localhost.localdomain                 de-solo\\x20\\x20\\x20
 http://localhost.localdomain/mailman/options/de/solo%40example.com

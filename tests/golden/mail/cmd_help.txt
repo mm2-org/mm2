@@ -46,7 +46,7 @@ words in "[]" denote OPTIONAL items.  Do not include the "<>"s or
 
 The following commands are valid:
 
-
+\\x20\\x20\\x20\\x20
     confirm <confirmation-string>
         Confirm an action.  The confirmation-string is required and should be
         supplied by a mailback confirmation notice.
@@ -126,7 +126,7 @@ Questions and concerns for the attention of a person should be sent to
 date: <VOLATILE>
 from: new@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 help

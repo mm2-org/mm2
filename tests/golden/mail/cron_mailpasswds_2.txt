@@ -39,6 +39,6 @@ mailman-owner@localhost.localdomain.  Thanks!
 Passwords for solo@example.com:
 
 List                                     Password // URL
-----                                     --------
-one@localhost.localdomain                one-solo
+----                                     --------\\x20\\x20
+one@localhost.localdomain                one-solo\\x20\\x20
 http://localhost.localdomain/mailman/options/one/solo%40example.com

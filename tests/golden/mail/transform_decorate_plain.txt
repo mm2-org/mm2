@@ -22,5 +22,5 @@ x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Header of Test
 Body
---
+--\\x20
 Footer of Test (test)

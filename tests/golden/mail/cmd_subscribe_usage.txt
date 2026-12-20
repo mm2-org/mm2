@@ -20,7 +20,7 @@ original message.
 
 - Results:
     Usage:
-
+\\x20\\x20\\x20\\x20
     subscribe [password] [digest|nodigest] [address=<address>]
         Subscribe to this mailing list.  Your password must be given to
         unsubscribe or change your options, but if you omit the password, one
@@ -40,7 +40,7 @@ original message.
 date: <VOLATILE>
 from: x@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 subscribe pw digest extra

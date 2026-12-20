@@ -22,7 +22,7 @@ x-mailman-approved-at: <DATE>
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Approve me please
---
+--\\x20
 Test mailing list
 Test@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/test

@@ -20,7 +20,7 @@ x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 
---
+--\\x20
 Test mailing list
 Test@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/test

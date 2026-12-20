@@ -13,7 +13,8 @@ never match otherwise; only the remaining 40-hex strings become <HEX40>):
     asctime and ISO dates -> <DATE>      Mailman VERSION      -> <VERSION>
     cookies in confirm URLs/subjects/addresses -> <CONFIRM>
     other 40-hex strings -> <HEX40>      <local@host> message ids -> <MSGID>
-    trailing whitespace stripped, line endings are \\n
+    trailing whitespace stripped (not by normalize_message: see below),
+    line endings are \\n
 
 In text only Mailman's own <mailman.N.TS.RAND.list@host> Message-ID form
 becomes <MSGID>, so real addresses such as <user100@example.com> survive.
@@ -63,6 +64,11 @@ writes a tag's attributes from a dict, so their order is that of the dict
 (see the header order above).
 A tag whose attributes are not all of the forms name, name=value,
 name="value" and name='value' is left alone.
+
+normalize_message keeps trailing spaces and tabs, as \\x20 and \\x09
+(git's whitespace check rejects them in a golden), so that a signature
+separator "-- " that lost its space, or format=flowed text, is a
+difference.
 
 Every normalised text (normalize_text, hence also normalize_message) has C0
 control characters other than newline and tab, and DEL, written as \\xNN
@@ -131,7 +137,7 @@ def _version(prefix):
 
 
 
-def normalize_text(s):
+def normalize_text(s, strip=True):
     s = _text(s).replace('\r\n', '\n').replace('\r', '\n')
     prefix = _prefix()
     if prefix:
@@ -147,8 +153,13 @@ def normalize_text(s):
     s = _CONFIRM.sub(lambda m: m.group(1) + '<CONFIRM>', s)
     s = _HEX40.sub('<HEX40>', s)
     s = _MSGID.sub('<MSGID>', s)
-    s = _TRAILING.sub('', s)
+    if strip:
+        s = _TRAILING.sub('', s)
     s = s.replace(u'\\', u'\\\\')
+    if not strip:
+        s = _TRAILING.sub(lambda m: u''.join(
+            u'\\x%02x' % ord(c) if c in u' \t' else c
+            for c in m.group(0)), s)
     return _CONTROL.sub(lambda m: u'\\x%02x' % ord(m.group(0)), s)
 
 
@@ -332,4 +343,4 @@ def normalize_message(raw):
             data = part.get_payload(decode=True) or b''
             lines.append(u'<binary %d bytes sha1=%s>' % (
                 len(data), hashlib.sha1(data).hexdigest()))
-    return normalize_text(u'\n'.join(lines))
+    return normalize_text(u'\n'.join(lines), strip=False)

@@ -25,5 +25,5 @@ approval:
 At your convenience, visit:
 
     http://localhost.localdomain/mailman/admindb/moderated
-
+\\x09
 to process the request.

@@ -19,7 +19,7 @@ The results of your email command are provided below. Attached is your
 original message.
 
 - Results:
-
+\\x20\\x20\\x20\\x20
     info
         Get information about this mailing list.
 
@@ -31,7 +31,7 @@ original message.
 date: <VOLATILE>
 from: new@example.com
 message-id: <VOLATILE>
-subject:
+subject:\\x20
 to: test-request@localhost.localdomain
 --- part 2 text/plain -
 info now

@@ -39,6 +39,6 @@ mailman-owner@lists.example.net.  Thanks!
 Passwords for shared@example.com:
 
 List                                     Password // URL
-----                                     --------
+----                                     --------\\x20\\x20
 one@lists.example.net                    one-shared
 http://localhost.localdomain/mailman/options/one/shared%40example.com

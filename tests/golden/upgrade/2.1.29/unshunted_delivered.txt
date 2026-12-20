@@ -21,7 +21,7 @@ x-beenthere: plain@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 This message stopped a runner.
---
+--\\x20
 Plain mailing list
 Plain@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/plain

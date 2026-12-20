@@ -21,7 +21,7 @@ x-beenthere: numbered@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain us-ascii
 Body
---
+--\\x20
 Numbered mailing list
 Numbered@localhost.localdomain
 http://localhost.localdomain/mailman/listinfo/numbered
