@@ -205,10 +205,13 @@ class MailFlowMixin(object):
                                      mask=None):
         """A golden for every message in ``msgs`` (``name``, or
         ``name_<n>`` when there are several), after putting them in a
-        stable order.  ``expect`` is the number of messages required."""
+        stable order.  ``expect`` is the number of messages required;
+        without it there must be at least one."""
         if expect is not None:
             self.assertEqual(len(msgs), expect, 'envelopes: %r' %
                              [m.rcpttos for m in msgs])
+        elif not msgs:
+            self.fail('no mail was sent for golden %s' % name)
         msgs = sorted(msgs, key=lambda m: (
             sorted(m.rcpttos), normalize_message(m.data)))
         for n, m in enumerate(msgs, 1):

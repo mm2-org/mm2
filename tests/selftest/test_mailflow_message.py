@@ -44,5 +44,19 @@ class MakeMessageTest(unittest.TestCase):
                              raw, charset)
 
 
+
+
+class EachDeliveredGoldenTest(MailFlowMixin, unittest.TestCase):
+    def test_no_mail_fails_without_a_count(self):
+        # With no count given, at least one message must have been sent:
+        # a golden per message compares nothing when there is none.
+        with self.assertRaises(AssertionError) as cm:
+            self.assert_each_delivered_golden('_selftest/none', [])
+        self.assertIn('no mail', cm.exception.args[0])
+
+    def test_no_mail_passes_when_none_is_expected(self):
+        self.assert_each_delivered_golden('_selftest/none', [], expect=0)
+
+
 if __name__ == '__main__':
     unittest.main()
