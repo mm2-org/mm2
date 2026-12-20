@@ -1,0 +1,83 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    name: Python ${{ matrix.python }}${{ matrix.hashseed && format(' (PYTHONHASHSEED={0})', matrix.hashseed) || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+        include:
+          # Nothing a test compares may depend on the order of a dict or
+          # a set: run once more with fixed string hash seeds.
+          - python: '3.14'
+            hashseed: '1'
+          - python: '3.14'
+            hashseed: '2'
+    env:
+      PYTHONHASHSEED: ${{ matrix.hashseed }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - name: Install build tools and dnspython
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf make \
+              gettext
+          python -m pip install 'dnspython>=2'
+      - name: Run the test suites
+        run: >-
+          python tests/run.py --python "$(command -v python)"
+          --build-dir "$RUNNER_TEMP/mailman-tests" --jobs auto
+      - name: Keep the build and test logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: logs-python-${{ matrix.python }}${{ matrix.hashseed && format('-seed{0}', matrix.hashseed) || '' }}
+          path: ${{ runner.temp }}/mailman-tests/logs
+          if-no-files-found: ignore
+
+  python2:
+    # Two groups of tests run /usr/bin/python2 and are skipped without
+    # it: Python 2.7 pickles and marshals the data that Mailman.Storage
+    # must read (tests/unit/test_storage.py), and shares a lock
+    # directory with this version (tests/unit/test_lockfile.py).
+    name: Python 3.14 with Python 2.7 for the tests that run python2
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Install build tools, Python 2.7 and dnspython
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf make \
+              gettext python2
+          python -m pip install 'dnspython>=2'
+          /usr/bin/python2 -c 'import email, marshal, pickle'
+      - name: Run the test suites
+        run: >-
+          python tests/run.py --python "$(command -v python)"
+          --build-dir "$RUNNER_TEMP/mailman-tests" --jobs auto
+      - name: Keep the build and test logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: logs-python2
+          path: ${{ runner.temp }}/mailman-tests/logs
+          if-no-files-found: ignore
