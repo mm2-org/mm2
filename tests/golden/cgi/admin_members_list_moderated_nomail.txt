@@ -121,7 +121,11 @@ dir="ltr">
       <td><center><INPUT CHECKED name="member%40example.com_nodupes" type="CHECKBOX" value="on" ><div class="hidden">nodupes</div></center></td>
       <td><center><INPUT name="member%40example.com_digest" type="CHECKBOX" value="off" ><div class="hidden">digest</div></center></td>
       <td><center><INPUT CHECKED name="member%40example.com_plain" type="CHECKBOX" value="on" ><div class="hidden">plain</div></center></td>
-      <td>u'<center>\\\\n<Select name="member%40example.com_language">\\\\n <option Selected value="en"> English (USA) </option>\\\\n <option value="de"> German </option>\\\\n</Select></center>'</td>
+      <td><center>
+<Select name="member%40example.com_language">
+ <option Selected value="en"> English (USA) </option>
+ <option value="de"> German </option>
+</Select></center></td>
     </tr>
     <tr>
       <td><center><INPUT name="other%40example.com_unsub" type="CHECKBOX" value="off" ><div class="hidden">unsub</div></center></td>
@@ -134,7 +138,11 @@ dir="ltr">
       <td><center><INPUT CHECKED name="other%40example.com_nodupes" type="CHECKBOX" value="on" ><div class="hidden">nodupes</div></center></td>
       <td><center><INPUT name="other%40example.com_digest" type="CHECKBOX" value="off" ><div class="hidden">digest</div></center></td>
       <td><center><INPUT CHECKED name="other%40example.com_plain" type="CHECKBOX" value="on" ><div class="hidden">plain</div></center></td>
-      <td>u'<center>\\\\n<Select name="other%40example.com_language">\\\\n <option Selected value="en"> English (USA) </option>\\\\n <option value="de"> German </option>\\\\n</Select></center>'</td>
+      <td><center>
+<Select name="other%40example.com_language">
+ <option Selected value="en"> English (USA) </option>
+ <option value="de"> German </option>
+</Select></center></td>
     </tr>
     <tr>
       <td><center><INPUT name="third%40example.com_unsub" type="CHECKBOX" value="off" ><div class="hidden">unsub</div></center></td>
@@ -147,7 +155,11 @@ dir="ltr">
       <td><center><INPUT CHECKED name="third%40example.com_nodupes" type="CHECKBOX" value="on" ><div class="hidden">nodupes</div></center></td>
       <td><center><INPUT name="third%40example.com_digest" type="CHECKBOX" value="off" ><div class="hidden">digest</div></center></td>
       <td><center><INPUT CHECKED name="third%40example.com_plain" type="CHECKBOX" value="on" ><div class="hidden">plain</div></center></td>
-      <td>u'<center>\\\\n<Select name="third%40example.com_language">\\\\n <option Selected value="en"> English (USA) </option>\\\\n <option value="de"> German </option>\\\\n</Select></center>'</td>
+      <td><center>
+<Select name="third%40example.com_language">
+ <option Selected value="en"> English (USA) </option>
+ <option value="de"> German </option>
+</Select></center></td>
     </tr>
   </table>
 </center><center>
