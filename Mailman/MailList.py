@@ -270,12 +270,15 @@ class MailList(HTMLFormatter, Deliverer, ListAdmin,
                 ccset = i18n.get_translation().charset() or 'us-ascii'
         else:
             ccset = cset
-        if isinstance(self.description, unicode):
-            return self.description.encode(ccset, errors)
-        if mcset == ccset:
-            return self.description
-        return Utils.xml_to_unicode(self.description, mcset).encode(ccset,
-                                                                    errors)
+        # The result is text that ccset can hold: other characters become
+        # character references (or '?' unless errors is
+        # 'xmlcharrefreplace'); surrogate escapes stay as they are.
+        text = Utils.page_text(self.description, self.preferred_language)
+        if mcset != ccset:
+            text = Utils.xml_to_unicode(text, mcset)
+        return Utils.encode_text(
+            text, ccset, html=(errors == 'xmlcharrefreplace')).decode(
+                ccset, 'surrogateescape')
 
 
 

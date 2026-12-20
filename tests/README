@@ -139,7 +139,8 @@ Layout
     run.py          the runner
     mmtest/         the helpers of the tests (importable as mmtest)
     mmtest/cfg/     the mm_cfg.py installed over the generated one
-    mmtest/site/    sitecustomize.py: DNS stub and coverage recorder
+    mmtest/site/    sitecustomize.py: DNS stub, coverage and peak memory
+                    recorders
     selftest/       tests of mmtest itself
     e2e/            end-to-end tests: Mailman is used only through its
                     commands, scripts, CGIs and the files it writes

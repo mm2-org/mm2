@@ -491,8 +491,9 @@ class CryptTest(UnitTestCase):
 
 class TypedPasswordTest(SecurityTestCase):
     """Authenticate() compares a typed password over the bytes Python 2
-    had: those of the page, the UTF-8 bytes first and those of the
-    charset of the page next."""
+    had: those in the charset of the page it was typed on; without a
+    charset, the UTF-8 bytes first and those of the charset of the
+    list's language next."""
 
     def setUp(self):
         SecurityTestCase.setUp(self)
@@ -557,12 +558,19 @@ class TypedPasswordTest(SecurityTestCase):
         self.mlist.password = self.sha('caf\xe9'.encode('utf-8'))
         self.mlist.setMemberPassword('ann@example.com',
                                      'caf\udcc3\udca9')
-        for charset in (None, 'iso-8859-1', 'utf-8'):
+        for charset in (None, 'utf-8'):
             self.assertEqual(self.auth([self.admin], 'caf\xe9',
                                        charset=charset), self.admin)
             self.assertEqual(self.auth([self.member], 'caf\xe9',
                                        'ann@example.com', charset=charset),
                              self.member)
+        # Typed on a Latin-1 page, the same text was other bytes, which
+        # Python 2 refused.
+        self.assertEqual(self.auth([self.admin], 'caf\xe9',
+                                   charset='iso-8859-1'), self.no)
+        self.assertEqual(self.auth([self.member], 'caf\xe9',
+                                   'ann@example.com', charset='iso-8859-1'),
+                         self.no)
 
     def test_existing_8bit_member_password(self):
         # A KOI8-R password stored by Python 2 is read back as surrogate

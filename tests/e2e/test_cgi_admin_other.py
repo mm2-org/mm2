@@ -22,10 +22,12 @@ of them is recorded as it is.  The identifiers of requests are counted from
 from __future__ import print_function
 
 import glob
+import hashlib
 import io
 import os
 import re
 import shutil
+import tempfile
 import time
 import unittest
 
@@ -2013,6 +2015,37 @@ class PrivateTest(CreateBase):
         self.assert_no_text('Archived text', res)
         self.assertEqual(self.error_lines(),
                          ['private: No such list "test.mbox": '])
+
+    def test_private_mbox_is_copied_not_held_in_memory(self):
+        # A big mbox goes out as the bytes it holds, 8-bit ones too,
+        # without the CGI holding it in memory (Python 2 held it once,
+        # which the peak here would show as well).
+        self.create_list('longerlistname', password=ADMIN_PW)
+        cookies = self.login().cookies
+        path = os.path.join(env.VAR, 'archives', 'private', 'test.mbox',
+                            'test.mbox')
+        line = b'Gr\xfc\xdfe \xe2\x82\xac ' + b'x' * 50 + b'\n'
+        with open(path, 'ab') as fp:
+            for _ in range(64 * 1024 * 1024 // len(line)):
+                fp.write(line)
+        # Not read into this process: ru_maxrss counts the peak of the
+        # process forked from it, before its exec, as well.
+        expected = hashlib.sha256()
+        with open(path, 'rb') as fp:
+            for chunk in iter(lambda: fp.read(65536), b''):
+                expected.update(chunk)
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        maxrss = os.path.join(tmp, 'maxrss')
+        self.env['MMTEST_MAXRSS_FILE'] = maxrss
+        mbox = self.mbox_request(cookies)
+        self.assertEqual(mbox.status, 200)
+        self.assertEqual(mbox.header('Content-type'), 'text/plain')
+        self.assertEqual(hashlib.sha256(mbox.body).hexdigest(),
+                         expected.hexdigest(), 'the mbox was changed')
+        with open(maxrss) as fp:
+            peak = int(fp.read()) * 1024
+        self.assertLess(peak, 64 * 1024 * 1024)
 
     def test_private_mbox_of_the_longest_list_name_is_not_found(self):
         # GetPathPieces cuts the first part of the path to the length of

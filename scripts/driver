@@ -77,12 +77,12 @@ def run_main():
             STEALTH_MODE = 1
             raise
         # Map stderr to a logger, if possible.
-        from Mailman.Logging.StampedLogger import StampedLogger
-        logger = StampedLogger('error',
-                               label='admin',
-                               manual_reprime=1,
-                               nofail=0,
-                               immediate=1)
+        from Mailman.Logging.StampedLogger import StderrLogger
+        logger = StderrLogger('error',
+                              label='admin',
+                              manual_reprime=1,
+                              nofail=0,
+                              immediate=1)
         # Collect stdout in a StringIO so that if /any/ errors occur during
         # printing it won't mess up our diagnostics page.
         from io import StringIO
@@ -115,20 +115,45 @@ def run_main():
                     print('%s method is not allowed' % request_method)
                 else:
                     main()
-                sys.__stdout__.write(tempstdout.getvalue())
+                write_output(tempstdout.getvalue())
             finally:
                 sys.stderr = sys.__stderr__
                 sys.stdout = sys.__stdout__
         except SystemExit:
             # This is a valid way for the function to exit.  Be sure any text
             # produced is still written out to the browser.
-            sys.stdout.write(tempstdout.getvalue())
+            write_output(tempstdout.getvalue())
     except:
         print_traceback(logger)
         print_environment(logger)
 
 
 
+def write_output(text):
+    # The body goes out in the charset its Content-Type names (us-ascii by
+    # default), by the rules of Utils.encode_text().
+    import re
+    from Mailman.Utils import encode_text
+    head, sep, body = text.partition('\n\n')
+    charset = 'us-ascii'
+    html = True
+    mo = re.search(r'^content-type:(.*)$', head, re.IGNORECASE | re.MULTILINE)
+    if mo:
+        ctype = mo.group(1)
+        html = 'html' in ctype.lower()
+        mo = re.search(r'charset=["\']?([^\s;"\']+)', ctype, re.IGNORECASE)
+        if mo:
+            charset = mo.group(1)
+    try:
+        body = encode_text(body, charset, html)
+    except LookupError:
+        body = encode_text(body, 'us-ascii', html)
+    out = sys.__stdout__.buffer
+    out.write(encode_text(head + sep, 'us-ascii') + body)
+    out.flush()
+
+
+
 # We are printing error reporting to two places.  One will always be stdout
 # and the other will always be the log file.  It is assumed that stdout is an
 # HTML sink and the log file is a plain text sink.

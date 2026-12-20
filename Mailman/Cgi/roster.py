@@ -27,7 +27,6 @@ from __future__ import print_function
 
 import sys
 import os
-import cgi
 import urllib
 
 from Mailman import mm_cfg
@@ -36,6 +35,7 @@ from Mailman import MailList
 from Mailman import Errors
 from Mailman import i18n
 from Mailman.htmlformat import *
+from Mailman.Cgi.Form import FieldStorage
 from Mailman.Logging.Syslog import syslog
 
 # Set up i18n
@@ -50,7 +50,7 @@ def main():
         error_page(_('Invalid options to CGI script'))
         return
 
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     try:
         mlist = MailList.MailList(listname, lock=0)
     except Errors.MMListError as e:
@@ -62,7 +62,7 @@ def main():
         syslog('error', 'roster: No such list "%s": %s', listname, e)
         return
 
-    cgidata = cgi.FieldStorage()
+    cgidata = FieldStorage()
 
     # messages in form should go in selected language (if any...)
     try:
@@ -81,6 +81,9 @@ def main():
     if not Utils.IsLanguage(lang):
         lang = mlist.preferred_language
     i18n.set_language(lang)
+    # The form is on the listinfo or roster page, in that language.
+    cgidata.set_charset(Utils.GetCharSet(lang))
+    charset = cgidata.charset
 
     # Perform authentication for protected rosters.  If the roster isn't
     # protected, then anybody can see the pages.  If members-only or
@@ -88,13 +91,14 @@ def main():
     # that, we check roster-email and roster-pw fields for a valid password.
     # (also allowed: the list moderator, the list admin, and the site admin).
     password = cgidata.getfirst('roster-pw', '').strip()
-    addr = cgidata.getfirst('roster-email', '').strip()
+    # The address as the bytes the browser sent, as addresses are stored.
+    addr = cgidata.stored(cgidata.getfirst('roster-email', '').strip())
     list_hidden = (not mlist.WebAuthenticate((mm_cfg.AuthUser,),
-                                             password, addr)
+                                             password, addr, charset)
                    and mlist.WebAuthenticate((mm_cfg.AuthListModerator,
                                               mm_cfg.AuthListAdmin,
                                               mm_cfg.AuthSiteAdmin),
-                                             password))
+                                             password, charset=charset))
     if mlist.private_roster == 0:
         # No privacy
         ok = 1
@@ -104,13 +108,13 @@ def main():
                                     mm_cfg.AuthListModerator,
                                     mm_cfg.AuthListAdmin,
                                     mm_cfg.AuthSiteAdmin),
-                                   password, addr)
+                                   password, addr, charset)
     else:
         # Admin only, so we can ignore the address field
         ok = mlist.WebAuthenticate((mm_cfg.AuthListModerator,
                                     mm_cfg.AuthListAdmin,
                                     mm_cfg.AuthSiteAdmin),
-                                   password)
+                                   password, charset=charset)
     if not ok:
         realname = mlist.real_name
         doc = Document()

@@ -219,14 +219,13 @@ class SecurityManager:
         return key, secret
 
     def _typed_forms(self, response, charset):
-        # The forms of a typed password to compare, as text with
-        # surrogate escapes for the bytes Python 2 had: its UTF-8 bytes,
-        # then (if they differ) its bytes in the charset of the page, by
-        # default the charset of the list's language.
-        if charset is None:
-            charset = Utils.GetCharSet(self.preferred_language)
+        # The stored forms (see Utils.stored_password()) to compare: in
+        # charset, or else in UTF-8 and then in the list's charset.
+        if charset is not None:
+            return [Utils.stored_password(response, charset)]
         forms = [Utils.stored_password(response, 'utf-8')]
-        form = Utils.stored_password(response, charset)
+        form = Utils.stored_password(response,
+                                     Utils.GetCharSet(self.preferred_language))
         if form != forms[0]:
             forms.append(form)
         return forms
@@ -237,12 +236,8 @@ class SecurityManager:
         # sequence, and if it contains the context AuthUser, then the user
         # argument must not be None.
         #
-        # Passwords are stored (and list passwords hashed) as the bytes
-        # Python 2 got from the page they were typed on.  The response is
-        # compared as UTF-8 first and then, if that fails, as its bytes in
-        # charset, the charset of the page it was typed on (for the
-        # command-line tools, the encoding of the locale), by default the
-        # charset of the list's preferred language.
+        # charset is that of the page the response was typed on (for the
+        # command-line tools, the locale's encoding); see _typed_forms().
         #
         # Return the authcontext from the argument sequence that matches the
         # response, or UnAuthorized.

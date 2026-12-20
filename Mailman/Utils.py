@@ -1258,6 +1258,37 @@ def encode_text(text, charset, html=False):
     return text.encode(charset, 'mailman-text')
 
 
+_latin1_escapes = dict([(c, 0xdc00 + c) for c in range(0x80, 0x100)])
+
+
+
+def page_text(value, lang):
+    """Return value, text of a list in the language lang (or lists and
+    tuples of such text), as a page of the list carries it.
+
+    The pages of a US-ASCII language carry the 8-bit characters of the
+    list's text as their ISO-8859-1 bytes, which is what a browser posted
+    from such a page and what 2.1.39 wrote back into it: they become
+    surrogate escapes, which encode_text() writes as those bytes and not
+    as character references.  Other text is returned as it is.
+    """
+    try:
+        if mm_cfg.LC_DESCRIPTIONS[lang][1] != 'us-ascii':
+            return value
+    except (KeyError, IndexError, TypeError):
+        return value
+    return _escape_latin1(value)
+
+
+
+def _escape_latin1(value):
+    if isinstance(value, str):
+        return value.translate(_latin1_escapes)
+    if isinstance(value, (list, tuple)):
+        return type(value)([_escape_latin1(v) for v in value])
+    return value
+
+
 
 def _charset_bytes(text, charset):
     # text encoded in the output charset of an email.charset.Charset.  Where

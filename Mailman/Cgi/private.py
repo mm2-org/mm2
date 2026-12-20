@@ -20,8 +20,8 @@
 from __future__ import print_function
 
 import os
+import shutil
 import sys
-import cgi
 import mimetypes
 
 from Mailman import mm_cfg
@@ -30,6 +30,7 @@ from Mailman import MailList
 from Mailman import Errors
 from Mailman import i18n
 from Mailman.htmlformat import *
+from Mailman.Cgi.Form import FieldStorage
 from Mailman.Logging.Syslog import syslog
 
 # Set up i18n.  Until we know which list is being requested, we use the
@@ -81,7 +82,7 @@ def main():
     true_filename = os.path.join(
         mm_cfg.PRIVATE_ARCHIVE_FILE_DIR, tpath)
 
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     mboxfile = ''
     if len(parts) > 1:
         mboxfile = parts[1]
@@ -119,7 +120,7 @@ def main():
     i18n.set_language(mlist.preferred_language)
     doc.set_language(mlist.preferred_language)
 
-    cgidata = cgi.FieldStorage()
+    cgidata = FieldStorage()
     try:
         username = cgidata.getfirst('username', '').strip()
     except TypeError:
@@ -130,6 +131,10 @@ def main():
         print('Status: 400 Bad Request')
         print(doc.Format())
         return
+    # The login form is in the list's language.
+    cgidata.set_charset(Utils.GetCharSet(mlist.preferred_language))
+    # The address as the bytes the browser sent, as addresses are stored.
+    username = cgidata.stored(username)
     password = cgidata.getfirst('password', '')
 
     is_auth = 0
@@ -140,7 +145,7 @@ def main():
                                   mm_cfg.AuthListModerator,
                                   mm_cfg.AuthListAdmin,
                                   mm_cfg.AuthSiteAdmin),
-                                 password, username):
+                                 password, username, cgidata.charset):
         if 'submit' in cgidata:
             # This is a re-authorization attempt
             message = Bold(FontSize('+1', _('Authorization failed.'))).Format()
@@ -209,13 +214,13 @@ def main():
             ctype = 'text/html'
         if mboxfile:
             f = open(os.path.join(mlist.archive_dir() + '.mbox',
-                                  mlist.internal_name() + '.mbox'))
+                                  mlist.internal_name() + '.mbox'), 'rb')
             ctype = 'text/plain'
         elif true_filename.endswith('.gz'):
             import gzip
-            f = gzip.open(true_filename, 'r')
+            f = gzip.open(true_filename, 'rb')
         else:
-            f = open(true_filename, 'r')
+            f = open(true_filename, 'rb')
     except IOError:
         msg = _('Private archive file not found')
         doc.SetTitle(msg)
@@ -225,5 +230,13 @@ def main():
         syslog('error', 'Private archive file not found: %s', true_filename)
     else:
         print('Content-type: %s\n' % ctype)
-        sys.stdout.write(f.read())
+        # The headers the driver holds so far go out first, then the file
+        # as the bytes it holds, copied: read into memory as text, it took
+        # several times its size.
+        out = sys.__stdout__.buffer
+        out.write(Utils.encode_text(sys.stdout.getvalue(), 'us-ascii'))
+        sys.stdout.seek(0)
+        sys.stdout.truncate()
+        shutil.copyfileobj(f, out)
+        out.flush()
         f.close()

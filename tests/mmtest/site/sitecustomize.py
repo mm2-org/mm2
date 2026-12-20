@@ -185,3 +185,22 @@ def _install_coverage():
 
 if os.environ.get('MMTEST_PREFIX') and os.environ.get('MMTEST_COVERAGE_DIR'):
     _install_coverage()
+
+
+
+def _record_maxrss(path):
+    """At exit, write the peak resident size of the process in KiB (as
+    Linux gives ru_maxrss) to ``path``."""
+    import atexit
+    import resource
+
+    def write():
+        with open(path, 'w') as fp:
+            fp.write('%d\n' % resource.getrusage(
+                resource.RUSAGE_SELF).ru_maxrss)
+
+    atexit.register(write)
+
+
+if os.environ.get('MMTEST_MAXRSS_FILE'):
+    _record_maxrss(os.environ['MMTEST_MAXRSS_FILE'])

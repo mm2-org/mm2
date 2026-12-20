@@ -23,7 +23,6 @@ from __future__ import print_function
 # No lock needed in this script, because we don't change data.
 
 import os
-import cgi
 import time
 
 from Mailman import mm_cfg
@@ -32,6 +31,7 @@ from Mailman import MailList
 from Mailman import Errors
 from Mailman import i18n
 from Mailman.htmlformat import *
+from Mailman.Cgi.Form import FieldStorage
 from Mailman.Logging.Syslog import syslog
 
 # Set up i18n
@@ -46,7 +46,7 @@ def main():
         listinfo_overview()
         return
 
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     try:
         mlist = MailList.MailList(listname, lock=0)
     except Errors.MMListError as e:
@@ -59,7 +59,7 @@ def main():
         return
 
     # See if the user want to see this page in other language
-    cgidata = cgi.FieldStorage()
+    cgidata = FieldStorage()
     try:
         language = cgidata.getfirst('language')
     except TypeError:
