@@ -4232,3 +4232,319 @@ class ObjectsLoadTest(StorageTestCase):
             with self.subTest(data=data):
                 self.assertRaises(Storage.CorruptDataError, self.load, data,
                                   marshalled)
+
+
+# Archive databases: pipermail.pck, the indexes and the articles
+
+# The charset of the language of each list of the snapshots that has one
+# other than English (Russian was KOI8-R before 2.1.19: its bytes read
+# as surrogate escapes then, which is just as lossless).
+ARCHIVE_CHARSETS = {'rich': 'iso-8859-1', 'russian': 'utf-8'}
+
+
+
+def archive_fixtures():
+    """[(label, kind, charset, index, data)] for every pipermail.pck
+    (kind 'state', index None) and archive index (kind 'index') of the
+    snapshots."""
+    out = []
+    for label, kind, data in fixture_files():
+        parts = label.split('/')
+        if 'archives' not in parts:
+            continue
+        if parts[-1] == 'pipermail.pck':
+            out.append((label, 'state', 'us-ascii', None, data))
+        elif 'database' in parts:
+            listname = parts[parts.index('database') - 1]
+            out.append((label, 'index',
+                        ARCHIVE_CHARSETS.get(listname, 'us-ascii'),
+                        parts[-1].rsplit('-', 1)[1], data))
+    return out
+
+
+
+def archive_file(value, version=1):
+    """An archive database file as the archiver writes it."""
+    return Storage.dumps({'version': version, 'data': value})
+
+
+
+def legacy_index(raw):
+    """An index as Python 2 marshalled it: bytes for str."""
+    return marshal.dumps(raw, 2)
+
+
+
+def load_state(data):
+    return Storage.load_pipermail_state(io.BytesIO(data))
+
+
+
+def load_index(data, charset='us-ascii', index=None):
+    return Storage.load_archive_index(io.BytesIO(data), charset, index)
+
+
+
+def article_instance(**state):
+    return Storage.Instance('Mailman.Archiver.HyperArch', 'Article', state)
+
+
+
+def article_state(**changes):
+    """The state of an article as HyperArch.Article.__getstate__() gives
+    it, for a message of a German list."""
+    state = {
+        '__listname': 'u', '_lang': 'de', 'sequence': 0,
+        'subject': 'Gr\xfc\xdfe', 'author': '=?utf-8?q?J=C3=B6rg?=',
+        'email': 'j at example.com', 'msgid': '1@x',
+        '_message_id': '<1@x>', '_in_reply_to': None, '_references': None,
+        'in_reply_to': '', 'references': [], 'parentID': None,
+        'threadKey': '01673776800.0-', 'date': '01673776800',
+        'datestr': 'Sun, 15 Jan 2023 10:00:00 +0000',
+        'fromdate': 'Sun Jan 15 10:00:00 2023', 'filename': '000000.html',
+        '_last_article_time': 1673776800, 'headers': {}, 'body': [],
+        'ctype': 'text/plain; charset=iso-8859-1', 'cenc': '8bit',
+        'decoded': {'author': 'J\xf6rg', 'email': 'j at example.com',
+                    'subject': 'Gr\xfc\xdfe', 'stripped': 'gr\xfc\xdfe'},
+    }
+    state.update(changes)
+    return state
+
+
+# What 2.1.39 stored for article_state(): the byte strings in ISO-8859-1.
+ARTICLE_RAW = {
+    '__listname': b'u', '_lang': b'de', 'sequence': 0,
+    'subject': b'Gr\xfc\xdfe', 'author': b'=?utf-8?q?J=C3=B6rg?=',
+    'email': b'j at example.com', 'msgid': b'1@x',
+    '_message_id': b'<1@x>', '_in_reply_to': None, '_references': None,
+    'in_reply_to': b'', 'references': [], 'parentID': None,
+    'threadKey': b'01673776800.0-', 'date': b'01673776800',
+    'datestr': b'Sun, 15 Jan 2023 10:00:00 +0000',
+    'fromdate': b'Sun Jan 15 10:00:00 2023', 'filename': b'000000.html',
+    '_last_article_time': 1673776800, 'headers': {}, 'body': [],
+    'ctype': b'text/plain; charset=iso-8859-1', 'cenc': b'8bit',
+    'decoded': {b'author': 'J\xf6rg', b'email': 'j at example.com',
+                b'subject': 'Gr\xfc\xdfe', b'stripped': 'gr\xfc\xdfe'},
+}
+
+
+
+class ArchiveLoadTest(StorageTestCase):
+    def test_every_fixture(self):
+        # Three lists with two volumes each in eight snapshots; each
+        # legacy file kind (pickled state, marshalled index, pickled
+        # article) loads as native values, and what dump() writes of
+        # them loads as the same values whatever the charset.
+        counts = {'state': 0, 'index': 0, 'article': 0}
+        for label, kind, charset, index, data in archive_fixtures():
+            with self.subTest(label):
+                counts[kind] += 1
+                self.assertEqual(Storage.archive_version(io.BytesIO(data)),
+                                 0)
+                if kind == 'state':
+                    state = load_state(data)
+                    self.assertIsInstance(state['sequence'], int)
+                    self.assertIsInstance(state['archives'], list)
+                    self.assertEqual(list(bytes_in(state)), [])
+                    new = archive_file(state)
+                    self.assertTypedEqual(load_state(new), state)
+                    continue
+                db = load_index(data, charset, index)
+                new = archive_file(db)
+                self.assertEqual(new[:2], b'\x80\x04')
+                self.assertEqual(Storage.archive_version(io.BytesIO(new)), 1)
+                self.assertTypedEqual(load_index(new, 'euc-jp', index), db)
+                if index != 'article':
+                    self.assertEqual(list(bytes_in(db)), [])
+                    for key, value in db.items():
+                        self.assertEqual(key[-1], value)
+                    continue
+                for msgid, pickled in db.items():
+                    counts['article'] += 1
+                    self.assertIs(type(msgid), str)
+                    state = Storage.loads_article(pickled, charset)
+                    self.assertEqual(list(bytes_in(state)), [])
+                    self.assertEqual(state['msgid'], msgid)
+                    self.assertEqual(state['body'], [])
+                    self.assertIs(type(state['author']), str)
+                    self.assertIs(type(state['subject']), str)
+        self.assertEqual(counts, {'state': 24, 'index': 240, 'article': 96})
+
+    def test_authors_and_subjects_of_the_snapshots(self):
+        # The keys of an author index and the decoded headers of its
+        # articles, of the Latin-1 and the Russian list.
+        for name, key, subject in (
+                ('rich', 'Gro\xdf, J\xf6rg', 'Gr\xfc\xdfe aus K\xf6ln'),
+                ('russian', 'Иванов, Иван', 'Привет всем')):
+            base = '2.1.39/archives/private/%s/database/2004-March-' % name
+            found = {label: load_index(data, charset, index)
+                     for label, kind, charset, index, data
+                     in archive_fixtures() if label.startswith(base)}
+            authors = found[base + 'author']
+            self.assertIn(key, [k[0] for k in authors])
+            msgid = [v for k, v in authors.items() if k[0] == key][0]
+            state = Storage.loads_article(found[base + 'article'][msgid],
+                                          ARCHIVE_CHARSETS[name])
+            self.assertIn(subject, state['decoded']['subject'])
+            self.assertIs(type(state['author']), str)
+
+    def test_byte_strings_are_text_in_the_list_charset(self):
+        data = legacy_index({('gr\xfc\xdfe', b'01', b'm\xe9@x'): b'm\xe9@x'})
+        self.assertEqual(
+            load_index(data, 'iso-8859-1', 'subject'),
+            {('gr\xfc\xdfe', '01', 'm\xe9@x'): 'm\xe9@x'})
+        self.assertEqual(
+            load_index(data, 'us-ascii', 'subject'),
+            {('gr\xfc\xdfe', '01', 'm\udce9@x'): 'm\udce9@x'})
+        # Never UTF-8 first.
+        data = legacy_index({('a', b'01', b'm\xc3\xa9@x'): b'm\xc3\xa9@x'})
+        self.assertEqual(
+            load_index(data, 'iso-8859-1', 'subject'),
+            {('a', '01', 'm\xc3\xa9@x'): 'm\xc3\xa9@x'})
+        # A charset that Python does not know reads as US-ASCII.
+        self.assertEqual(
+            load_index(data, 'no-such', 'subject'),
+            {('a', '01', 'm\udcc3\udca9@x'): 'm\udcc3\udca9@x'})
+        pickled = dumps_raw(article_instance(**ARTICLE_RAW))
+        self.assertTypedEqual(Storage.loads_article(pickled, 'iso-8859-1'),
+                              article_state())
+        # The pickled articles of the article index stay bytes.
+        self.assertTypedEqual(
+            load_index(legacy_index({b'1@x': pickled}), 'iso-8859-1',
+                       'article'),
+            {'1@x': pickled})
+
+    def test_native_values_are_taken_as_they_are(self):
+        db = {('gr\xfc\xdfe €', '01', 'm\udce9@x'): 'm\udce9@x'}
+        self.assertTypedEqual(load_index(archive_file(db), 'us-ascii',
+                                         'subject'), db)
+        state = article_state(subject='€ \udcfc')
+        pickled = dumps_raw(article_instance(**state))
+        self.assertTypedEqual(Storage.loads_article(pickled, 'us-ascii'),
+                              state)
+        state = {'archives': ['2023-January'], 'version': '0.09',
+                 'basedir': '/var/\udce9'}
+        self.assertTypedEqual(load_state(archive_file(state)), state)
+
+    def test_pipermail_state(self):
+        raw = {b'archives': [b'2023-January'], b'sequence': 3,
+               b'_volre': {b'month': b'^(?P<year>[0-9]{4,4})$'},
+               b'version': b'0.09 (Mailman edition)',
+               b'basedir': b'/var/\xe9'}
+        data = dumps_raw(raw)
+        self.assertEqual(Storage.archive_version(io.BytesIO(data)), 0)
+        self.assertTypedEqual(load_state(data), {
+            'archives': ['2023-January'], 'sequence': 3,
+            '_volre': {'month': '^(?P<year>[0-9]{4,4})$'},
+            'version': '0.09 (Mailman edition)',
+            'basedir': '/var/\udce9'})
+
+    def test_version(self):
+        for data, version in ((archive_file({}), 1), (archive_file({}, 7), 7),
+                              (legacy_index({}), 0), (b'', 0),
+                              (dumps_raw({b'version': b'0.09'}), 0),
+                              # A state of that shape without 'data'.
+                              (Storage.dumps({'version': 1}), 0)):
+            with self.subTest(data=data):
+                self.assertEqual(Storage.archive_version(io.BytesIO(data)),
+                                 version)
+
+    def test_empty_file_is_empty(self):
+        self.assertEqual(load_state(b''), {})
+        self.assertEqual(load_index(b'', 'us-ascii', 'date'), {})
+
+    def test_two_spellings_of_a_key_are_one_entry(self):
+        data = legacy_index({('\xe9', b'1', b'a'): b'a',
+                             (b'\xe9', b'1', b'a'): b'a'})
+        self.assertEqual(load_index(data, 'iso-8859-1', 'author'),
+                         {('\xe9', '1', 'a'): 'a'})
+
+
+
+class SharedValuesTest(StorageTestCase):
+    """A string or container that a file refers to many times (a pickle
+    writes it once and refers to it again) is converted once and stays
+    shared, so that reading the file takes memory in proportion to it.
+    (A value 40 levels deep in pairs of itself would otherwise take 2**40
+    times the memory; 16 levels keep a failure quick.)"""
+
+    def dag(self, depth=16):
+        x = (b'A' * 1000,)
+        for i in range(depth):
+            x = (x, x)
+        return x
+
+    def assertShared(self, value, depth=16):
+        for i in range(depth):
+            # (assertIs would print 2**16 copies)
+            self.assertTrue(value[0] is value[1], 'not shared at level %d'
+                            % i)
+            value = value[0]
+        self.assertEqual(value, ('A' * 1000,))
+
+    def test_archive_state(self):
+        data = dumps_raw({b'archives': self.dag()})
+        state = load_state(data)
+        self.assertShared(state['archives'])
+        self.assertLess(len(archive_file(state)), 2 * len(data))
+
+    def test_article(self):
+        data = dumps_raw(article_instance(references=self.dag()))
+        state = Storage.loads_article(data, 'us-ascii')
+        self.assertShared(state['references'])
+
+    def test_index(self):
+        data = dumps_raw({b'a': self.dag()})
+        self.assertShared(load_index(data)['a'])
+
+
+
+class ArchiveCorruptTest(StorageTestCase):
+    def assertCorrupt(self, load, *args):
+        with self.assertRaises(Storage.CorruptDataError):
+            load(*args)
+
+    def test_indexes_mailman_never_stored(self):
+        for index, raw in (
+                ('date', [b'x']),
+                ('date', {b'x': b'y'}),
+                ('date', {(b'a', b'b', b'c'): b'c'}),
+                ('author', {(b'a', 1, b'c'): b'c'}),
+                ('thread', {(b'a', b'b'): 1}),
+                ('article', {(b'a',): b'pickle'}),
+                ('article', {b'a': 'pickle'}),
+                (None, {b'a': [b'x', 1.5, {b'k': (None, True)}],
+                        b'b': Storage.Instance('Mailman.UserDesc',
+                                               'UserDesc', {})})):
+            for dumps in (legacy_index, dumps_raw, archive_file):
+                with self.subTest(index=index, raw=raw, dumps=dumps):
+                    try:
+                        data = dumps(raw)
+                    except (TypeError, ValueError):
+                        # marshal and dump() do not write instances.
+                        continue
+                    self.assertCorrupt(load_index, data, 'iso-8859-1', index)
+        self.assertCorrupt(load_index, b'{', 'us-ascii')
+        self.assertCorrupt(load_index, b'x', 'us-ascii')
+
+    def test_articles_mailman_never_stored(self):
+        for raw in ({b'msgid': b'x'},
+                    Storage.Instance('Mailman.UserDesc', 'UserDesc', {}),
+                    article_instance(msgid=Storage.Instance(
+                        'Mailman.UserDesc', 'UserDesc', {}))):
+            with self.subTest(raw=raw):
+                self.assertCorrupt(Storage.loads_article, dumps_raw(raw),
+                                   'us-ascii')
+        # An article whose state is not a dict.
+        self.assertCorrupt(Storage.loads_article,
+                           b'(iMailman.Archiver.HyperArch\nArticle\np0\n'
+                           b'(lp1\nI1\nab.', 'us-ascii')
+        self.assertCorrupt(Storage.loads_article,
+                           b'cMailman.MailList\nMailList\n.', 'us-ascii')
+        self.assertCorrupt(Storage.loads_article, b'', 'us-ascii')
+
+    def test_states_mailman_never_stored(self):
+        for raw in ([b'x'], {1: b'x'}, {b'a': article_instance()}):
+            with self.subTest(raw=raw):
+                self.assertCorrupt(load_state, dumps_raw(raw))
+        self.assertCorrupt(load_state, b'x')
