@@ -27,7 +27,7 @@ import email
 import errno
 import pickle
 import unittest
-from email.generator import Generator
+from email.generator import BytesGenerator, Generator
 try:
     from Mailman import __init__
 except ImportError:
@@ -2003,7 +2003,7 @@ Here is message %(i)d
         TestBase.setUp(self)
         self._path = os.path.join(self._mlist.fullpath(), 'digest.mbox')
         fp = io.open(self._path, 'wb')
-        g = Generator(fp)
+        g = BytesGenerator(fp)
         for i in range(5):
             g.flatten(self._makemsg(i), unixfrom=1)
         fp.close()
