@@ -8,6 +8,7 @@ from: a@example.com
 list-archive: <http://localhost.localdomain/pipermail/de/>
 list-help: <mailto:de-request@localhost.localdomain?subject=help>
 list-id: Käse-Liste <de.localhost.localdomain>
+list-id (raw): =?iso-8859-1?q?K=E4se-Liste?= <de.localhost.localdomain>
 list-post: <mailto:de@localhost.localdomain>
 list-subscribe: <http://localhost.localdomain/mailman/listinfo/de>, <mailto:de-request@localhost.localdomain?subject=subscribe>
 list-unsubscribe: <http://localhost.localdomain/mailman/options/de>, <mailto:de-request@localhost.localdomain?subject=unsubscribe>
@@ -16,6 +17,7 @@ mime-version: 1.0
 precedence: list
 sender: "De" <de-bounces@localhost.localdomain>
 subject: [Käse] Hello
+subject (raw): =?utf-8?b?W0vDpHNlXSA=?= Hello
 to: de@localhost.localdomain
 x-beenthere: de@localhost.localdomain
 x-mailman-version: <VOLATILE>

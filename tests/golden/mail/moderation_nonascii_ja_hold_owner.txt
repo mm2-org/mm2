@@ -10,6 +10,7 @@ mime-version: 1.0
 precedence: list
 sender: "Ja" <ja-bounces@localhost.localdomain>
 subject: Ja への stranger@example.org の投稿は承認が必要です
+subject (raw): =?iso-2022-jp?b?SmEgGyRCJFgkThsoQiBzdHJhbmdlckBleGFtcGxlLm9yZyA=?= =?iso-2022-jp?b?GyRCJE5FajlGJE8+NUcnJCxJLE1XJEckORsoQg==?=
 to: ja-owner@localhost.localdomain
 x-beenthere: ja@localhost.localdomain
 x-list-administrivia: yes
@@ -34,6 +35,7 @@ from: stranger@example.org
 message-id: <VOLATILE>
 mime-version: 1.0
 subject: 日本語の件名
+subject (raw): =?iso-2022-jp?b?GyRCRnxLXDhsJE43b0w+GyhC?=
 to: ja@localhost.localdomain
 --- part 2 text/plain iso-2022-jp
 保留してください。

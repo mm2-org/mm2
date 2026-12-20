@@ -5,9 +5,11 @@ content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: russian-bounces@localhost.localdomain
 from: Чужой <chuzhoi@example.net>
+from (raw): =?koi8-r?b?/tXWz8o=?= <chuzhoi@example.net>
 list-archive: <http://localhost.localdomain/pipermail/russian/>
 list-help: <mailto:russian-request@localhost.localdomain?subject=help>
 list-id: Русский список рассылки <russian.localhost.localdomain>
+list-id (raw): =?utf-8?b?0KDRg9GB0YHQutC40Lkg0YHQv9C40YHQvtC6INGA0LDRgdGB0YvQu9C60Lg=?= <russian.localhost.localdomain>
 list-post: <mailto:russian@localhost.localdomain>
 list-subscribe: <http://localhost.localdomain/mailman/listinfo/russian>, <mailto:russian-request@localhost.localdomain?subject=subscribe>
 list-unsubscribe: <http://localhost.localdomain/mailman/options/russian>, <mailto:russian-request@localhost.localdomain?subject=unsubscribe>
@@ -16,6 +18,7 @@ mime-version: 1.0
 precedence: list
 sender: "Russian" <russian-bounces@localhost.localdomain>
 subject: [russian] Можно вопрос?
+subject (raw): [russian] =?koi8-r?b?7c/Wzs8g18/Q0s/TPw==?=
 to: russian@localhost.localdomain
 x-beenthere: russian@localhost.localdomain
 x-mailman-approved-at: <DATE>

@@ -11,6 +11,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "De" <de-bounces@localhost.localdomain>
 subject: Willkommen bei der "De" Mailingliste
+subject (raw): =?iso-8859-1?q?Willkommen_bei_der_=22De=22_Mailingliste__?=
 to: zoe+tag@example.com
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes

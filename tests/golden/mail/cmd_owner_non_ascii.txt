@@ -5,6 +5,7 @@ content-type: text/plain; charset=utf-8
 date: <VOLATILE>
 errors-to: mailman-bounces@localhost.localdomain
 from: Zoë <z@example.com>
+from (raw): =?utf-8?q?Zo=C3=AB?= <z@example.com>
 message-id: <VOLATILE>
 sender: "Test" <mailman-bounces@localhost.localdomain>
 subject: Frage

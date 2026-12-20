@@ -5,9 +5,11 @@ content-type: text/plain; charset="utf-8"
 date: <VOLATILE>
 errors-to: russian-bounces@localhost.localdomain
 from: Иван Иванов <ivanov@example.ru>
+from (raw): =?koi8-r?b?6dfBziDp18HOz9c=?= <ivanov@example.ru>
 list-archive: <http://localhost.localdomain/pipermail/russian/>
 list-help: <mailto:russian-request@localhost.localdomain?subject=help>
 list-id: Русский список рассылки <russian.localhost.localdomain>
+list-id (raw): =?utf-8?b?0KDRg9GB0YHQutC40Lkg0YHQv9C40YHQvtC6INGA0LDRgdGB0YvQu9C60Lg=?= <russian.localhost.localdomain>
 list-post: <mailto:russian@localhost.localdomain>
 list-subscribe: <http://localhost.localdomain/mailman/listinfo/russian>, <mailto:russian-request@localhost.localdomain?subject=subscribe>
 list-unsubscribe: <http://localhost.localdomain/mailman/options/russian>, <mailto:russian-request@localhost.localdomain?subject=unsubscribe>
@@ -16,6 +18,7 @@ mime-version: 1.0
 precedence: list
 sender: "Russian" <russian-bounces@localhost.localdomain>
 subject: [russian] Письмо в очереди
+subject (raw): [russian] =?koi8-r?b?8MnT2M3PINcgz97F0sXEyQ==?=
 to: russian@localhost.localdomain
 x-beenthere: russian@localhost.localdomain
 x-mailman-version: <VOLATILE>

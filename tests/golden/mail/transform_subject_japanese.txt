@@ -16,6 +16,7 @@ mime-version: 1.0
 precedence: list
 sender: "Ja" <ja-bounces@localhost.localdomain>
 subject: [テスト] こんにちは
+subject (raw): =?utf-8?b?W+ODhuOCueODiF0g?= =?iso-2022-jp?b?GyRCJDMkcyRLJEEbKEI=?= =?iso-2022-jp?b?GyRCJE8bKEI=?=
 to: ja@localhost.localdomain
 x-beenthere: ja@localhost.localdomain
 x-mailman-version: <VOLATILE>

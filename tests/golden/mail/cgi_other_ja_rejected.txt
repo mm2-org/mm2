@@ -11,6 +11,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "Ja" <ja-bounces@localhost.localdomain>
 subject: Ja メーリングリストへの申請は却下されました
+subject (raw): =?iso-2022-jp?b?SmEgGyRCJWEhPCVqJXMlMCVqJTklSCRYJE4/PUBBJE8bKEI=?= =?iso-2022-jp?b?GyRCNVEyPCQ1JGwkXiQ3JD8bKEI=?=
 to: stranger@example.org
 x-beenthere: ja@localhost.localdomain
 x-list-administrivia: yes

@@ -10,6 +10,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "Ja" <ja-bounces@localhost.localdomain>
 subject: メールコマンドの結果
+subject (raw): =?iso-2022-jp?b?GyRCJWEhPCVrJTMlXiVzJUkkTjdrMkwbKEI=?=
 to: new@example.com
 x-beenthere: ja@localhost.localdomain
 x-list-administrivia: yes

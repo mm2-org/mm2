@@ -5,11 +5,13 @@ date: <VOLATILE>
 errors-to: de-bounces@localhost.localdomain
 from: de-owner@localhost.localdomain
 list-id: Grüße <de.localhost.localdomain>
+list-id (raw): =?iso-8859-1?q?Gr=FC=DFe?= <de.localhost.localdomain>
 message-id: <VOLATILE>
 mime-version: 1.0
 precedence: bulk
 sender: "De" <de-bounces@localhost.localdomain>
 subject: Das Ergebnis Ihres E-Mail-Kommandos
+subject (raw): =?iso-8859-1?q?Das_Ergebnis_Ihres_E-Mail-Kommandos?=
 to: new@example.com
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes

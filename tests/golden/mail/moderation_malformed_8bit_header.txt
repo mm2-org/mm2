@@ -15,6 +15,7 @@ mime-version: 1.0
 precedence: list
 sender: "Test" <test-bounces@localhost.localdomain>
 subject: H�llo w�rld
+subject (raw): H\\xe4llo w\\xf6rld
 to: test@localhost.localdomain
 x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>

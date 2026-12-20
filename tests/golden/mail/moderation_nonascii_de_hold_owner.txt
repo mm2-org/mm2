@@ -10,6 +10,7 @@ mime-version: 1.0
 precedence: list
 sender: "De" <de-bounces@localhost.localdomain>
 subject: De Veröffentlichung von stranger@example.org erfordert Bestätigung
+subject (raw): =?iso-8859-1?q?De_Ver=F6ffentlichung_von_stranger=40example=2Eor?= =?iso-8859-1?q?g_erfordert_Best=E4tigung?=
 to: de-owner@localhost.localdomain
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes
@@ -37,6 +38,7 @@ from: stranger@example.org
 message-id: <VOLATILE>
 mime-version: 1.0
 subject: Grüße von außen
+subject (raw): =?iso-8859-1?q?Gr=FC=DFe_von_au=DFen?=
 to: de@localhost.localdomain
 --- part 2 text/plain iso-8859-1
 Bitte freischalten: äöü

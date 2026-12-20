@@ -31,6 +31,11 @@ headers are replaced by <VOLATILE>:
     received date resent-date message-id x-message-id-hash
     x-mailman-version x-mailman-copy
 
+A header whose value, as it was sent, holds RFC 2047 words or 8-bit bytes
+is followed by the line "name (raw): value" with that value, unfolded and
+with the boundary masked, so that a header sent unencoded or in another
+charset is a difference; a byte outside ASCII there is written \\xNN.
+
 The header lines are sorted by name; headers of the same name keep their
 order.  Mailman adds several headers (the List-* ones, and From:,
 Reply-To: and others when it rewrites them) by walking a dict, so on
@@ -110,6 +115,8 @@ _MSGID = re.compile(r'<mailman\.\d+\.\d+\.[^<>\s@]*@[^<>\s]+>')
 _ANY_ID = re.compile(r'<[^<>\s]+>')
 _TRAILING = re.compile(r'[ \t\f\v]+$', re.M)
 _CONTROL = re.compile(u'[\x00-\x08\x0b-\x1f\x7f]')
+# A byte outside ASCII kept as a surrogate escape (raw header values).
+_RAW_BYTE = re.compile(u'[\udc80-\udcff]')
 
 
 
@@ -160,6 +167,7 @@ def normalize_text(s, strip=True):
         s = _TRAILING.sub(lambda m: u''.join(
             u'\\x%02x' % ord(c) if c in u' \t' else c
             for c in m.group(0)), s)
+    s = _RAW_BYTE.sub(lambda m: u'\\x%02x' % (ord(m.group(0)) - 0xdc00), s)
     return _CONTROL.sub(lambda m: u'\\x%02x' % ord(m.group(0)), s)
 
 
@@ -296,24 +304,47 @@ def _part_text(part):
 
 
 
+def _raw_header(value):
+    # The value as the bytes it was sent as, those outside ASCII as
+    # surrogate escapes (written \xNN by normalize_text).
+    if not isinstance(value, (bytes, text_type)):
+        value = str(value)
+    if isinstance(value, text_type):
+        value = value.encode('utf-8', 'surrogateescape')
+    return value.decode('ascii', 'surrogateescape')
+
+
+
+def _header_value(name, value, decode):
+    value = value.replace('\r', '\n')
+    value = re.sub(r'(?i)(boundary\s*=\s*)("[^"]*"|[^\s;]+)',
+                   r'\1<BOUNDARY>', value)
+    if name == 'x-topics':
+        value = u'\n'.join(sorted(t.strip() for t in value.split('\n')))
+    if decode:
+        value = decode_rfc2047(value)
+    value = ' '.join(value.split())
+    if name in ('in-reply-to', 'references'):
+        value = _ANY_ID.sub('<MSGID>', value)
+    return value
+
+
+
 def _header_lines(msg):
     lines = []
     # raw_items (py3) keeps 8-bit header bytes as surrogate escapes.
     for name, value in getattr(msg, 'raw_items', msg.items)():
         name = name.lower()
         if name in VOLATILE_HEADERS:
-            value = '<VOLATILE>'
-        else:
-            value = _header_text(value).replace('\r', '\n')
-            value = re.sub(r'(?i)(boundary\s*=\s*)("[^"]*"|[^\s;]+)',
-                           r'\1<BOUNDARY>', value)
-            if name == 'x-topics':
-                value = u'\n'.join(sorted(
-                    t.strip() for t in value.split('\n')))
-            value = ' '.join(decode_rfc2047(value).split())
-            if name in ('in-reply-to', 'references'):
-                value = _ANY_ID.sub('<MSGID>', value)
-        lines.append((name, u'%s: %s' % (name, value)))
+            lines.append((name, u'%s: <VOLATILE>' % name))
+            continue
+        lines.append((name, u'%s: %s' % (
+            name, _header_value(name, _header_text(value), True))))
+        if PY2:
+            continue
+        raw = _header_value(name, _raw_header(value), False)
+        if _ECRE.search(raw) or _RAW_BYTE.search(raw):
+            lines.append((name, u'%s (raw): %s' % (name, raw)))
     # sorted() is stable: headers of the same name keep their order.
     return [line for name, line in sorted(lines, key=lambda nl: nl[0])]
 

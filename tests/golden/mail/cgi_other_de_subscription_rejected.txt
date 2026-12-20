@@ -11,6 +11,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "De" <de-bounces@localhost.localdomain>
 subject: Die Aufforderung an die Mailingliste De wurde zurückgewiesen
+subject (raw): =?iso-8859-1?q?Die_Aufforderung_an_die_Mailingliste_De_wurde_zur?= =?iso-8859-1?q?=FCckgewiesen?=
 to: newbie@example.com
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes

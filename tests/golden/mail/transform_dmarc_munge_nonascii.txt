@@ -5,6 +5,7 @@ content-type: text/plain; charset="iso-8859-1"
 date: <VOLATILE>
 errors-to: test-bounces@localhost.localdomain
 from: Jörg Müller via Test <test@localhost.localdomain>
+from (raw): =?iso-8859-1?q?J=F6rg_M=FCller_via_Test?= <test@localhost.localdomain>
 list-archive: <http://localhost.localdomain/pipermail/test/>
 list-help: <mailto:test-request@localhost.localdomain?subject=help>
 list-id: <test.localhost.localdomain>
@@ -15,6 +16,7 @@ message-id: <VOLATILE>
 mime-version: 1.0
 precedence: list
 reply-to: Jörg Müller <a@example.com>
+reply-to (raw): =?utf-8?q?J=C3=B6rg_M=C3=BCller?= <a@example.com>
 sender: "Test" <test-bounces@localhost.localdomain>
 subject: [Test] Hello
 to: test@localhost.localdomain

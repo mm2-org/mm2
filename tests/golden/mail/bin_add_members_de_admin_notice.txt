@@ -11,6 +11,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "De" <de-bounces@localhost.localdomain>
 subject: De Abonnierungsbenachrichtigung
+subject (raw): =?iso-8859-1?q?De_Abonnierungsbenachrichtigung?=
 to: owner@example.com
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes

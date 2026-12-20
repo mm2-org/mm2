@@ -15,6 +15,7 @@ mime-version: 1.0
 precedence: list
 sender: "Test" <test-bounces@localhost.localdomain>
 subject: [Test] bad=ZZx
+subject (raw): [Test] =?utf-8?q?bad=ZZ?= =?nosuch?q?x?= =?utf-8?b?!!!?=
 to: test@localhost.localdomain
 x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>

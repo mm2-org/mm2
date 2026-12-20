@@ -47,6 +47,39 @@ class NormalizeTest(unittest.TestCase):
         raw = b'Subject: =?utf-8?q?Gr=C3=BC=C3=9Fe?=\n\nx\n'
         self.assertIn(u'subject: Gr\xfc\xdfe', normalize_message(raw))
 
+    def test_encoded_and_8bit_headers_differ(self):
+        # The decoded value is shown, and next to it the value as it was
+        # sent when that holds encoded words or 8-bit bytes (written as
+        # \xNN), so a header Mailman sends unencoded, or in another
+        # charset, is a difference.
+        heads = [b'Subject: =?iso-8859-1?q?Gr=FC=DFe?=',
+                 b'Subject: =?utf-8?q?Gr=C3=BC=C3=9Fe?=',
+                 b'Subject: Gr\xc3\xbc\xc3\x9fe',
+                 b'Subject: Gr\xfc\xdfe']
+        outs = [normalize_message(h + b'\n\nx\n') for h in heads]
+        self.assertEqual(len(set(outs)), len(outs), outs)
+        self.assertIn(u'subject: Gr\xfc\xdfe\n'
+                      u'subject (raw): =?iso-8859-1?q?Gr=FC=DFe?=\n',
+                      outs[0])
+        self.assertIn(u'subject: Gr\xfc\xdfe\n'
+                      u'subject (raw): Gr\\xc3\\xbc\\xc3\\x9fe\n',
+                      outs[2])
+        self.assertIn(u'subject (raw): Gr\\xfc\\xdfe\n', outs[3])
+        # A plain ASCII value has no raw line.
+        self.assertNotIn(u'(raw)', normalize_message(MSG_A))
+
+    def test_raw_header_line_is_unfolded_and_masked(self):
+        raw = (b'Subject: =?utf-8?q?a?=\n =?utf-8?q?b?=\n'
+               b'Content-Type: multipart/mixed;\n'
+               b' boundary="=?x?q?y?="\n\n--=?x?q?y?=--\n')
+        out = normalize_message(raw)
+        self.assertIn(u'subject: ab\n'
+                      u'subject (raw): =?utf-8?q?a?= =?utf-8?q?b?=\n', out)
+        # The boundary is masked before the raw value is looked at.
+        self.assertIn(u'content-type: multipart/mixed; boundary=<BOUNDARY>\n',
+                      out)
+        self.assertNotIn(u'content-type (raw)', out)
+
     def test_trailing_white_space_of_a_message_is_kept(self):
         # As \x20 and \x09 (git refuses trailing white space in a
         # golden), so a signature separator "-- " that lost its space,

@@ -83,6 +83,7 @@ message: 3
 message-id: <VOLATILE>
 precedence: list
 subject: Grüße
+subject (raw): Gr\\xc3\\xbc\\xc3\\x9fe
 to: test@localhost.localdomain
 --- part 7 text/plain utf-8
 Grüße aus München €

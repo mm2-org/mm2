@@ -11,6 +11,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "De" <de-bounces@localhost.localdomain>
 subject: Ihre Nachricht an De wartet auf Bestätigung des Moderators
+subject (raw): =?iso-8859-1?q?Ihre_Nachricht_an_De_wartet_auf_Best=E4tigung_des?= =?iso-8859-1?q?_Moderators?=
 to: stranger@example.org
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes

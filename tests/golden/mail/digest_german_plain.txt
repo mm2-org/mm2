@@ -17,6 +17,7 @@ precedence: list
 reply-to: test@localhost.localdomain
 sender: "Test" <test-bounces@localhost.localdomain>
 subject: Test Nachrichtensammlung, Band 1, Eintrag 1
+subject (raw): =?iso-8859-1?q?Test_Nachrichtensammlung=2C_Band_1=2C_Eintrag_1?=
 to: test@localhost.localdomain
 x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>

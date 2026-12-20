@@ -10,6 +10,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "Test" <test-bounces@localhost.localdomain>
 subject: Ich mag Käse
+subject (raw): =?iso-8859-1?q?Ich_mag_K=E4se?=
 to: a@example.com
 x-beenthere: test@localhost.localdomain
 x-list-administrivia: yes
@@ -23,6 +24,7 @@ date: <VOLATILE>
 from: a@example.com
 message-id: <VOLATILE>
 subject: Ich mag Käse
+subject (raw): =?utf-8?b?SWNoIG1hZyBLw6RzZQ==?=
 to: test@localhost.localdomain
 --- part 2 text/plain -
 Body

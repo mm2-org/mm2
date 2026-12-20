@@ -16,6 +16,7 @@ mime-version: 1.0
 precedence: list
 sender: "De" <de-bounces@localhost.localdomain>
 subject: [De] Größe ☃
+subject (raw): [De] =?utf-8?b?R3LDtsOfZSDimIM=?=
 to: de@localhost.localdomain
 x-beenthere: de@localhost.localdomain
 x-mailman-version: <VOLATILE>

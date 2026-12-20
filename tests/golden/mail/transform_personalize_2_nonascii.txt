@@ -18,6 +18,7 @@ precedence: list
 sender: "De" <de-bounces@localhost.localdomain>
 subject: [De] Hello
 to: Jörg Müller <c@example.com>
+to (raw): =?iso-8859-1?q?J=F6rg_M=FCller?= <c@example.com>
 x-beenthere: de@localhost.localdomain
 x-mailman-version: <VOLATILE>
 --- part 1 text/plain iso-8859-1

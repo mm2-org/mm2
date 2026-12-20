@@ -11,6 +11,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "De" <de-bounces@localhost.localdomain>
 subject: Ihr neues Passwort für die Mailingliste de
+subject (raw): =?iso-8859-1?q?Ihr_neues_Passwort_f=FCr_die_Mailingliste_de?=
 to: owner@example.com
 x-beenthere: de@localhost.localdomain
 x-list-administrivia: yes

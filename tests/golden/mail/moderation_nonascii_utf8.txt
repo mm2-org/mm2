@@ -16,6 +16,7 @@ mime-version: 1.0
 precedence: list
 sender: "Test" <test-bounces@localhost.localdomain>
 subject: [Test] Grüße aus Köln ☃
+subject (raw): [Test] =?utf-8?b?R3LDvMOfZSBhdXMgS8O2bG4g4piD?=
 to: test@localhost.localdomain
 x-beenthere: test@localhost.localdomain
 x-mailman-version: <VOLATILE>

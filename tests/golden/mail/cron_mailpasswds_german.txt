@@ -12,6 +12,7 @@ mime-version: 1.0
 precedence: bulk
 sender: "Mailman" <mailman-bounces@localhost.localdomain>
 subject: localhost.localdomain Mitgliedschafts-Erinnerung
+subject (raw): =?iso-8859-1?q?localhost=2Elocaldomain_Mitgliedschafts-Erinnerun?= =?iso-8859-1?q?g?=
 to: solo@example.com
 x-beenthere: mailman@localhost.localdomain
 x-list-administrivia: yes
