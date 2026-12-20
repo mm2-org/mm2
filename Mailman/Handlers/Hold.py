@@ -30,7 +30,6 @@ message handling should stop.
 
 import email
 import email.iterators
-from email.mime.text import MIMEText
 from email.mime.message import MIMEMessage
 import email.utils
 
@@ -269,24 +268,24 @@ def hold_for_approval(mlist, msg, msgdata, exc):
             nmsg = Message.UserNotification(owneraddr, owneraddr, subject,
                                             lang=lang)
             nmsg.set_type('multipart/mixed')
-            text = MIMEText(
+            text = Message.text_part(
                 Utils.maketext('postauth.txt', d, raw=1, mlist=mlist),
-                _charset=charset)
-            dmsg = MIMEText(Utils.wrap(_("""\
+                charset)
+            dmsg = Message.text_part(Utils.wrap(_("""\
 If you reply to this message, keeping the Subject: header intact, Mailman will
 discard the held message.  Do this if the message is spam.  If you reply to
 this message and include an Approved: header with the list password in it, the
 message will be approved for posting to the list.  The Approved: header can
 also appear in the first line of the body of the reply.""")),
-                            _charset=Utils.GetCharSet(lang))
+                                     Utils.GetCharSet(lang))
             dmsg['Subject'] = 'confirm ' + cookie
             dmsg['Sender'] = requestaddr
             dmsg['From'] = requestaddr
             dmsg['Date'] = email.utils.formatdate(localtime=True)
             dmsg['Message-ID'] = Utils.unique_message_id(mlist)
             nmsg.attach(text)
-            nmsg.attach(MIMEMessage(msg))
-            nmsg.attach(MIMEMessage(dmsg))
+            nmsg.attach(MIMEMessage(msg, policy=Message.mailman_policy))
+            nmsg.attach(MIMEMessage(dmsg, policy=Message.mailman_policy))
             nmsg.send(mlist, **{'tomoderators': 1})
         finally:
             i18n.set_translation(otranslation)

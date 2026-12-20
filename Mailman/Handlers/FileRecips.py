@@ -29,7 +29,8 @@ def process(mlist, msg, msgdata):
         return
     filename = os.path.join(mlist.fullpath(), 'members.txt')
     try:
-        fp = open(filename)
+        # The addresses are read as their bytes.
+        fp = open(filename, encoding='ascii', errors='surrogateescape')
     except IOError as e:
         if e.errno != errno.ENOENT:
             raise

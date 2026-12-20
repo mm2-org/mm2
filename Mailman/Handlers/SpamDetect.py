@@ -26,10 +26,10 @@ TBD: This needs to be made more configurable and robust.
 """
 
 import re
+import binascii
 
 from unicodedata import normalize
 from email.errors import HeaderParseError
-from email.header import decode_header
 from Mailman.Utils import parseaddr
 
 from Mailman import mm_cfg
@@ -61,6 +61,79 @@ class HeaderMatchHold(Errors.HoldMessage):
 # And reset the translator
 _ = i18n._
 
+# Raw 8-bit bytes in a header value, as surrogate escapes.
+_rawbytes = re.compile('[\udc80-\udcff]+')
+
+# Python 2.7's email.header.decode_header(), which the header filter rules
+# have always been matched against.  Python 3's keeps the whitespace around
+# encoded words and joins the plain parts differently: 'Buy
+# =?utf-8?q?V=C3=AFagra?= now' gave 'Buy', 'V\xc3\xafagra' and 'now',
+# which are matched joined as 'BuyV\xefagranow'.  The value is text in
+# which each character stands for a byte (Latin-1); so are the fragments.
+_ecre = re.compile(r'''
+  =\?                   # literal =?
+  (?P<charset>[^?]*?)   # non-greedy up to the next ? is the charset
+  \?                    # literal ?
+  (?P<encoding>[qb])    # either a "q" or a "b", case insensitive
+  \?                    # literal ?
+  (?P<encoded>.*?)      # non-greedy up to the next ?= is the encoded string
+  \?=                   # literal ?=
+  (?=[ \t]|$)           # whitespace or the end of the string
+  ''', re.VERBOSE | re.IGNORECASE | re.MULTILINE | re.ASCII)
+# What Python 2 took for whitespace and line breaks in a byte string.
+_WHITESPACE = ' \t\n\r\x0b\x0c'
+_linebreak = re.compile('\r\n|\r|\n')
+
+
+
+def _decode_header(header):
+    if not _ecre.search(header):
+        return [(header, None)]
+    decoded = []
+    lines = _linebreak.split(header)
+    if lines[-1] == '':
+        del lines[-1]
+    for line in lines:
+        if not _ecre.search(line):
+            decoded.append((line, None))
+            continue
+        parts = _ecre.split(line)
+        while parts:
+            unenc = parts.pop(0).strip(_WHITESPACE)
+            if unenc:
+                # Should we continue a long line?
+                if decoded and decoded[-1][1] is None:
+                    decoded[-1] = (decoded[-1][0] + ' ' + unenc, None)
+                else:
+                    decoded.append((unenc, None))
+            if parts:
+                charset, encoding = [Utils.lower_ascii(s)
+                                     for s in parts[0:2]]
+                encoded = parts[2]
+                if encoding == 'q':
+                    dec = re.sub('=[a-fA-F0-9]{2}',
+                                 lambda mo: chr(int(mo.group()[1:], 16)),
+                                 encoded.replace('_', ' '))
+                else:
+                    # Postel's law: add missing padding
+                    paderr = len(encoded) % 4
+                    if paderr:
+                        encoded += '==='[:4 - paderr]
+                    try:
+                        dec = binascii.a2b_base64(
+                            encoded.encode('latin-1')).decode('latin-1')
+                    except binascii.Error:
+                        # Turn this into a higher level exception.  BAW: Right
+                        # now we throw the lower level exception away but
+                        # when/if we get exception chaining, we'll preserve it.
+                        raise HeaderParseError
+                if decoded and decoded[-1][1] == charset:
+                    decoded[-1] = (decoded[-1][0] + dec, decoded[-1][1])
+                else:
+                    decoded.append((dec, charset))
+            del parts[0:3]
+    return decoded
+
 
 
 def getDecodedHeaders(msg, cset='utf-8'):
@@ -71,23 +144,34 @@ def getDecodedHeaders(msg, cset='utf-8'):
     headers = u''
     for h, v in msg.items():
         uvalue = u''
+        # Raw 8-bit bytes in the value are surrogate escapes; as Latin-1
+        # characters _decode_header() gives them back as the bytes.
+        v = _rawbytes.sub(
+            lambda mo: ''.join([chr(ord(c) - 0xdc00) for c in mo.group()]),
+            v)
         try:
-            v = decode_header(re.sub('\n\\s', ' ', v))
+            v = _decode_header(re.sub('\n\\s', ' ', v))
         except HeaderParseError:
             v = [(v, 'us-ascii')]
         for frag, cs in v:
+            # The bytes of the fragment; text that Mailman put there itself
+            # is taken as it is.
+            try:
+                frag = frag.encode('latin-1')
+            except UnicodeEncodeError:
+                uvalue += frag
+                continue
             if not cs:
                 cs = 'us-ascii'
             try:
-                uvalue += unicode(frag, cs, 'replace')
+                uvalue += str(frag, cs, 'replace')
             except LookupError:
                 # The encoding charset is unknown.  At this point, frag
                 # has been QP or base64 decoded into a byte string whose
                 # charset we don't know how to handle.  We will try to
                 # unicode it as iso-8859-1 which may result in a garbled
                 # mess, but we have to do something.
-                uvalue += unicode(frag, 'iso-8859-1', 'replace')
-        uhdr = h.decode('us-ascii', 'replace')
+                uvalue += str(frag, 'iso-8859-1', 'replace')
         headers += u'%s: %s\n' % (h, normalize(mm_cfg.NORMALIZE_FORM, uvalue))
     return headers
 
