@@ -80,10 +80,16 @@ def usage(code, msg=''):
 
 
 
+def ljust(s, width, charset):
+    # s padded to width as Python 2 padded the bytes of s in charset.
+    return s + ' ' * (width - len(Utils.encode_text(s, charset)))
+
+
+
 def tounicode(s, enc):
-    if isinstance(s, unicode):
-        return s
-    return unicode(s, enc, 'replace')
+    # Bytes (surrogate escapes in the text) that are not valid in enc
+    # become a replacement character, which is sent as a question mark.
+    return Utils.encode_text(s, enc).decode(enc, 'replace')
 
 
 
@@ -170,7 +176,8 @@ def main():
             # If the person is on more than one list, it is possible that they
             # have different preferred languages, and there's no good way to
             # know which one they want their password reminder in.  Pick the
-            # most popular, and break the tie randomly.
+            # most popular, and break a tie with the server's default
+            # language, else the first in sorted order.
             #
             # Also, we need an example -request address for cronpass.txt and
             # again, there's no clear winner.  Just take the first one in this
@@ -181,18 +188,16 @@ def main():
                 langs[lang] = langs.get(lang, 0) + 1
                 # If the list address is really long, break it across two
                 # lines.
+                enc = Utils.GetCharSet(lang)
                 if len(listaddr) > 39:
-                    fmt = '%s\n           %-10s\n%s\n'
+                    fmt = '%s\n           %s\n%s\n'
                 else:
-                    fmt = '%-40s %-10s\n%s\n'
-                table.append(fmt % (listaddr, password, optionsurl))
+                    fmt = '%-40s %s\n%s\n'
+                table.append(fmt % (listaddr, ljust(password, 10, enc),
+                                    optionsurl))
             # Figure out which language to use
-            langcnt = 0
-            poplang = None
-            for lang, cnt in langs.items():
-                if cnt > langcnt:
-                    poplang = lang
-                    langcnt = cnt
+            poplang = min(langs, key=lambda lang: (
+                -langs[lang], lang != mm_cfg.DEFAULT_SERVER_LANGUAGE, lang))
             enc = Utils.GetCharSet(poplang)
             # Now we're finally ready to send the email!
             siteowner = Utils.get_site_email(host, 'owner')
@@ -213,17 +218,18 @@ def main():
             try:
                 i18n.set_language(poplang)
                 # Craft table header after language was set
-                header = '%-40s %-10s\n%-40s %-10s' % (
-                         _('List'), _('Password // URL'), '----', '--------')
+                charset = i18n.get_translation().charset() or enc
+                header = '%s %s\n%-40s %-10s' % (
+                         ljust(_('List'), 40, charset),
+                         ljust(_('Password // URL'), 10, charset),
+                         '----', '--------')
                 header = tounicode(header, enc)
                 # Add the table to the end so it doesn't get wrapped/filled
                 text += (header + '\n' + NL.join(table))
                 msg = Message.UserNotification(
                     addr, siteowner,
                     _('%(host)s mailing list memberships reminder'),
-                    text.encode(enc, 'replace'), poplang)
-                # Note that text must be encoded into 'enc' because unicode
-                # cause error within email module in some language (Japanese).
+                    text, poplang)
             finally:
                 i18n.set_translation(otrans)
             msg['X-No-Archive'] = 'yes'

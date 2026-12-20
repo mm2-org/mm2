@@ -35,9 +35,6 @@ import getopt
 
 import paths
 
-# Import this after paths so we get Mailman's copy of the email package
-from email.charset import Charset
-
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import MailList
@@ -136,7 +133,6 @@ def main():
 
 
 def pending_requests(mlist):
-    # Must return a byte string
     lcset = Utils.GetCharSet(mlist.preferred_language)
     pending = []
     first = 1
@@ -146,8 +142,6 @@ def pending_requests(mlist):
             first = 0
         when, addr, fullname, passwd, digest, lang = mlist.GetRecord(id)
         if fullname:
-            if isinstance(fullname, unicode):
-                fullname = fullname.encode(lcset, 'replace')
             fullname = ' (%s)' % fullname
         pending.append('    %s%s %s' % (addr, fullname, time.ctime(when)))
     first = 1
@@ -172,27 +166,14 @@ From: %(sender)s on %(date)s
 Subject: %(subject)s
 Cause: %(reason)s"""))
         pending.append('')
-    # Coerce all items in pending to a Unicode so we can join them
-    upending = []
-    charset = Utils.GetCharSet(mlist.preferred_language)
-    for s in pending:
-        if isinstance(s, unicode):
-            upending.append(s)
-        else:
-            upending.append(unicode(s, charset, 'replace'))
-    # Make sure that the text we return from here can be encoded to a byte
-    # string in the charset of the list's language.  This could fail if for
-    # example, the request was pended while the list's language was French,
-    # but then it was changed to English before checkdbs ran.
-    text = u'\n'.join(upending)
-    charset = Charset(Utils.GetCharSet(mlist.preferred_language))
-    incodec = charset.input_codec or 'ascii'
-    outcodec = charset.output_codec or 'ascii'
-    if isinstance(text, unicode):
-        return text.encode(outcodec, 'replace')
-    # Be sure this is a byte string encodeable in the list's charset
-    utext = unicode(text, incodec, 'replace')
-    return utext.encode(outcodec, 'replace')
+    # Bytes (surrogate escapes in the text) that are not valid in the
+    # charset of the list's language become a replacement character, which
+    # is sent as a question mark, as are the characters that charset does
+    # not have.  This could happen if for example, the request was pended
+    # while the list's language was French, but then it was changed to
+    # English before checkdbs ran.
+    return '\n'.join(Utils.encode_text(s, lcset).decode(lcset, 'replace')
+                     for s in pending)
 
 def auto_discard(mlist):
     # Discard old held messages

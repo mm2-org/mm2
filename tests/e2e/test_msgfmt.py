@@ -16,6 +16,7 @@ hand-made catalogs pin msgfmt.py's own behaviour: its options, its error
 paths and the byte layout of its output."""
 from __future__ import print_function
 
+import codecs
 import gettext
 import io
 import os
@@ -239,7 +240,16 @@ class CatalogsTest(MsgfmtBase):
             self.assertEqual(read_mo(mo), expected, lang)
             # Python reads it, in the charset the header names.
             with open(installed(lang, 'mailman.mo'), 'rb') as f:
-                t = gettext.GNUTranslations(f)
+                try:
+                    t = gettext.GNUTranslations(f)
+                except UnicodeDecodeError:
+                    # Python 3's reader takes the header to be UTF-8, which
+                    # some of ours are not (Mailman.i18n reads them in their
+                    # own charset): the charset must be one Python knows.
+                    if sys.version_info[0] == 2:
+                        raise
+                    codecs.lookup(header_charset(expected))
+                    continue
             self.assertEqual(t.charset(), header_charset(expected), lang)
 
     def test_msgfmt_compiles_every_catalog(self):
