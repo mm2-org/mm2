@@ -86,12 +86,15 @@ def usage(code, msg=''):
 def ReadFile(filename):
     lines = []
     if filename == "-":
-        fp = sys.stdin
+        fp = sys.stdin.buffer
         closep = False
     else:
-        fp = open(filename)
+        fp = open(filename, 'rb')
         closep = True
-    lines = list(filter(None, [line.strip() for line in fp.readlines()]))
+    # The addresses as the bytes read, those outside ASCII as surrogate
+    # escapes.
+    lines = list(filter(None, [line.strip().decode('ascii', 'surrogateescape')
+                               for line in fp.readlines()]))
     if closep:
         fp.close()
     return lines

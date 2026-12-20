@@ -78,15 +78,15 @@ Where `options' are:
 
 from __future__ import print_function
 
+import re
 import sys
 
 import paths
 # Import this /after/ paths so that the sys.path is properly hacked
-import email.utils
-
 from Mailman import MailList
 from Mailman import Errors
 from Mailman import Utils
+from Mailman import Storage
 from Mailman.UserDesc import UserDesc
 from Mailman.i18n import C_
 
@@ -106,6 +106,11 @@ def usage(code, msg=''):
 
 
 
+def asciiname(name):
+    # A name is printed in ASCII, as 2.1.39 does.
+    return re.sub(r'[^\0-\177]', '?', name or '')
+
+
 def yesno(opt):
     i = opt.find('=')
     yesno = opt[i+1:].lower()
@@ -184,11 +189,14 @@ def main():
         usage(1, C_('Must have a listname and a filename'))
 
     # read the list of addresses to sync to from the file
+    # The lines are kept as the bytes read, those outside ASCII as
+    # surrogate escapes: an address is bytes, and a name is text in the
+    # charset of the list, which is not open yet.
     if filename == '-':
-        filemembers = sys.stdin.readlines()
+        filemembers = sys.stdin.buffer.readlines()
     else:
         try:
-            fp = open(filename)
+            fp = open(filename, 'rb')
         except IOError as e:
             code, msg = e.args
             usage(1, C_('Cannot read address file: %(filename)s: %(msg)s'))
@@ -196,6 +204,8 @@ def main():
             filemembers = fp.readlines()
         finally:
             fp.close()
+    filemembers = [line.decode('ascii', 'surrogateescape')
+                   for line in filemembers]
 
     # strip out lines we don't care about, they are comments (# in first
     # non-whitespace) or are blank
@@ -231,12 +241,12 @@ def main():
         needsadding = {}
         matches = {}
         for addr in mlist.getMemberCPAddresses(mlist.getMembers()):
-            addrs[addr.lower()] = addr
+            addrs[Utils.lower_ascii(addr)] = addr
 
         for name, addr in filemembers:
             # Any address found in the file that is also in the list can be
             # ignored.  If not found in the list, it must be added later.
-            laddr = addr.lower()
+            laddr = Utils.lower_ascii(addr)
             if laddr in addrs:
                 del addrs[laddr]
                 matches[laddr] = 1
@@ -247,7 +257,6 @@ def main():
             print(C_('Nothing to do.'))
             sys.exit(0)
 
-        enc = sys.getdefaultencoding()
         # addrs contains now all the addresses that need removing
         for laddr, (name, addr) in needsadding.items():
             pw = Utils.MakeRandomPassword()
@@ -255,15 +264,14 @@ def main():
             # broken.  Bogosity is if the address is listed in the file more
             # than once.  Second and subsequent ones trigger an
             # MMAlreadyAMember error.  Just catch it and go on.
+            name = name.encode('ascii', 'surrogateescape').decode(
+                Storage.config_charset(mlist.preferred_language),
+                'surrogateescape')
             userdesc = UserDesc(addr, name, pw, digest)
             try:
                 if not dryrun:
                     mlist.ApprovedAddMember(userdesc, welcome, notifyadmin)
-                # Avoid UnicodeError if name can't be decoded
-                if isinstance(name, str):
-                    name = unicode(name, errors='replace')
-                name = name.encode(enc, 'replace')
-                s = email.utils.formataddr((name, addr)).encode(enc, 'replace')
+                s = Utils.formataddr((asciiname(name), addr))
                 print(C_('Added  : %(s)s'))
             except Errors.MMAlreadyAMember:
                 pass
@@ -284,11 +292,7 @@ def main():
                     # reasons is in the database.  Use a lower level remove to
                     # get rid of this member's entry
                     mlist.removeMember(addr)
-            # Avoid UnicodeError if name can't be decoded
-            if isinstance(name, str):
-                name = unicode(name, errors='replace')
-            name = name.encode(enc, 'replace')
-            s = email.utils.formataddr((name, addr)).encode(enc, 'replace')
+            s = Utils.formataddr((asciiname(name), addr))
             print(C_('Removed: %(s)s'))
 
         mlist.Save()

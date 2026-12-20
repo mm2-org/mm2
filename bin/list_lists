@@ -70,6 +70,7 @@ def usage(code, msg=''):
 
 
 def main():
+    Utils.reconfigure_terminal()
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'apbV:h',
                                    ['advertised', 'public-archive', 'bare',

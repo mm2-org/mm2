@@ -31,8 +31,10 @@ with non-ASCII bytes this raises `UnicodeDecodeError`, which the
 surrounding `except (AttributeError, UnicodeError)` swallows, and the
 footer shows the member's address instead of the name (the `To:` header,
 built in `SMTPDirect`, does show the name).  Expected: the name, as it is
-in the `To:` header.  Asserted by the `expectedFailure` test
-`PersonalizedDeliveryTest.test_user_name_nonascii_in_footer`.
+in the `To:` header.  The port does not have this bug: the name is
+text, which encodes in the charset, and the test
+`PersonalizedDeliveryTest.test_user_name_nonascii_in_footer` asserts the
+name in the footer.
 
 ## SpamDetect crashes on an invalid first header_filter_rules pattern
 
@@ -507,25 +509,6 @@ new member's case-preserved address as `Clone+x@Example.COM`, so
 the same way in every case (the key is the lower-case address), so this is
 cosmetic.  Pinned in `test_address_case_handling`; asserted by the
 `expectedFailure` test `CloneDomainCaseTest.test_clone_member_domain_case_is_folded`.
-
-## list_lists crashes on a description that the locale cannot hold
-
-Found by: `tests/e2e/test_bin_members.py`
-`OwnersAdminsListsTest.test_list_lists_description_outside_the_locale_crashes`.
-
-`bin/list_lists` prints each list's description as text to standard
-output, which Python encodes in the charset of the locale.  A
-description with characters that charset does not have (a Russian list
-under an ISO-8859-1 locale such as `de_DE`), or with surrogate escapes
-for bytes that did not decode in the list's charset (a Russian list
-whose description is still KOI8-R bytes, under a UTF-8 locale), ends the
-listing in a `UnicodeEncodeError` traceback with exit code 1, after the
-lists before it.  2.1.39 printed the stored bytes as they were.  `-b`
-is not affected.  Expected: the listing is printed.  Asserted by the
-`expectedFailure` test
-`OwnersAdminsListsTest.test_list_lists_description_outside_the_locale_is_listed`.
-The tests set the output charset to ISO-8859-1 with `PYTHONIOENCODING`,
-so that they do not depend on the locales installed.
 
 ## transcheck crashes on an unknown language
 

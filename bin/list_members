@@ -74,6 +74,7 @@ followed by digest members, but no indication is given as to address status.
 
 from __future__ import print_function
 
+import re
 import sys
 
 import paths
@@ -84,10 +85,7 @@ from Mailman import Errors
 from Mailman import MemberAdaptor
 from Mailman.i18n import C_
 
-from email.utils import formataddr
-
 PROGRAM = sys.argv[0]
-ENC = sys.getdefaultencoding()
 COMMASPACE = ', '
 
 
@@ -111,12 +109,16 @@ def usage(code, msg=''):
 
 
 
-def safe(s):
-    if not s:
-        return ''
-    if isinstance(s, unicode):
-        return s.encode(ENC, 'replace')
-    return unicode(s, ENC, 'replace').encode(ENC, 'replace')
+def asciiname(name):
+    # A name is printed in ASCII, as 2.1.39 does.
+    return re.sub(r'[^\0-\177]', '?', name or '')
+
+
+def printaddr(fp, line):
+    # The bytes of an address outside ASCII (surrogate escapes) are
+    # written as they are; an address with characters outside ASCII
+    # cannot be written (see -u).
+    fp.write(line.encode('ascii', 'surrogateescape') + b'\n')
 
 
 def isinvalid(addr):
@@ -127,7 +129,10 @@ def isinvalid(addr):
         return True
 
 def isunicode(addr):
-    return isinstance(addr, unicode)
+    # What -u can still find of the addresses that Mailman 2.1 stored
+    # as Unicode objects: those with a character outside ASCII (a byte
+    # outside ASCII of a string object is a surrogate escape).
+    return re.search('[^\0-\177\udc80-\udcff]', addr) is not None
 
 
 
@@ -233,14 +238,14 @@ def main():
 
     if outfile:
         try:
-            fp = open(outfile, 'w')
+            fp = open(outfile, 'wb')
         except IOError:
             print(C_(
                   'Could not open file for writing:'), outfile,
                   file=sys.stderr)
             sys.exit(1)
     else:
-        fp = sys.stdout
+        fp = sys.stdout.buffer
 
     try:
         mlist = MailList.MailList(listname, lock=False)
@@ -273,7 +278,7 @@ def main():
                                                              mm_cfg.Moderate):
                 showit = True
             if showit:
-                print(formataddr((safe(name), addr)), file=fp)
+                printaddr(fp, Utils.formataddr((asciiname(name), addr)))
         return
     if regular:
         rmembers.sort()
@@ -282,7 +287,7 @@ def main():
             # Filter out nomails
             if nomail and not whymatches(mlist, addr, why):
                 continue
-            print(formataddr((safe(name), addr)), file=fp)
+            printaddr(fp, Utils.formataddr((asciiname(name), addr)))
     if digest:
         dmembers.sort()
         for addr in dmembers:
@@ -299,7 +304,7 @@ def main():
                 # They're getting MIME digests
                 if kind == 'plain':
                     continue
-            print(formataddr((safe(name), addr)), file=fp)
+            printaddr(fp, Utils.formataddr((asciiname(name), addr)))
 
 
 

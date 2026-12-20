@@ -104,7 +104,7 @@ def dolist(mlist, options):
         newowners = {}
         foundp = 0
         for owner in mlist.owner:
-            if options.lfromaddr == owner.lower():
+            if options.lfromaddr == Utils.lower_ascii(owner):
                 foundp = 1
                 if options.remove:
                     continue
@@ -201,7 +201,7 @@ def main():
         Utils.ValidateEmail(toaddr)
     except Errors.EmailAddressError:
         usage(1, C_('Not a valid email address: %(toaddr)s'))
-    lfromaddr = fromaddr.lower()
+    lfromaddr = Utils.lower_ascii(fromaddr)
     options.toaddr = toaddr
     options.fromaddr = fromaddr
     options.lfromaddr = lfromaddr

@@ -693,8 +693,7 @@ class PersonalizedDeliveryTest(TransformBase):
         self.assertIn(u'Sent to c@example.com (c@example.com)', self.norm(c))
         self.assert_delivered_golden('transform_personalize_2_nonascii', c)
 
-    # Bug: tests/KNOWN-BUGS, "Decorate loses a non-ASCII member name".
-    @unittest.expectedFailure
+    # tests/KNOWN-BUGS, "Decorate loses a non-ASCII member name".
     def test_user_name_nonascii_in_footer(self):
         self.setup_list('de', 1, language='de')
         self.subscribe('de', 'c@example.com',

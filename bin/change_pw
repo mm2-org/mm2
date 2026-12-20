@@ -138,7 +138,10 @@ def main():
         elif opt in ('-l', '--listname'):
             listnames[arg.lower()] = 1
         elif opt in ('-p', '--password'):
-            password = arg
+            # The password is the bytes typed, whatever the locale makes
+            # of them.
+            password = Utils.stored_password(arg,
+                                             sys.getfilesystemencoding())
         elif opt in ('-q', '--quiet'):
             quiet = 1
 
@@ -180,7 +183,15 @@ def main():
             mlist.Unlock()
 
         # Notification
-        print(C_('New %(listname)s password: %(notifypassword)s'))
+        # The password is shown as the bytes typed (surrogate escapes in
+        # the text), which C_() would make '?': they are converted for the
+        # locale by tolocale() with the rest of the line.
+        line = _('New %(listname)s password: %(notifypassword)s') + '\n'
+        charset = i18n.get_translation().charset() or 'us-ascii'
+        sys.stdout.flush()
+        sys.stdout.buffer.write(
+            i18n.tolocale(Utils.encode_text(line, charset)))
+        sys.stdout.buffer.flush()
         if not quiet:
             otrans = i18n.get_translation()
             i18n.set_language(mlist.preferred_language)
