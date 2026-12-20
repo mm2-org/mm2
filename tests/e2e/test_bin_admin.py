@@ -1708,15 +1708,16 @@ class QueueToolsTest(AdminBase):
         res = self.run_bin('inject', '-l', 'test',
                            os.path.join(self.tmpdir, 'missing'))
         self.assertNotEqual(res.rc, 0)
-        self.assertIn(u'IOError: [Errno 2] No such file or directory',
-                      res.err)
+        # (Python 3 names the subclass of IOError)
+        self.assertIn(u'FileNotFoundError: [Errno 2] No such file or '
+                      u'directory', res.err)
         res = self.run_bin('inject', '-h')
         self.assert_usage(res, 'inject', rc=0, stream='out')
         self.assert_usage(self.run_bin('show_qfiles'), 'show_qfiles',
                           u'Not enough arguments')
         res = self.run_bin('show_qfiles', os.path.join(self.tmpdir, 'no'))
         self.assertNotEqual(res.rc, 0)
-        self.assertIn(u'IOError', res.err)
+        self.assertIn(u'FileNotFoundError', res.err)
         self.assertEqual(self.run_bin('show_qfiles', '-h').rc, 0)
         self.assertEqual(self.run_bin('show_qfiles', '-h').out[:20],
                          USAGE_FIRST['show_qfiles'][:20])
@@ -1794,7 +1795,7 @@ class QueueToolsTest(AdminBase):
         res = self.run_bin('qrunner', '-r', 'Bogus', '-o')
         self.assertEqual(res.rc, 1)
         self.assertTrue(res.err.rstrip().endswith(
-            u'No module named BogusRunner'))
+            u"No module named 'Mailman.Queue.BogusRunner'"))
         res = self.run_bin('qrunner', '-o')
         self.assert_usage(res, 'qrunner', u'No runner name given.')
         # (a slice beyond the range is not checked; it just runs)
