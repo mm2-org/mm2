@@ -1272,9 +1272,12 @@ class DMARCTest(UtilsTestCase):
         self.assertIs(self.prohibited('A@REJECT.Example'), True)
 
     def test_non_ascii_local_part(self):
+        # Bytes reach Mailman as the text they decode to, with surrogate
+        # escapes for those that are not UTF-8.
         self.assertIs(self.prohibited(u'\xf6@reject.example'), True)
-        self.assertIs(self.prohibited(b'\xc3\xb6@reject.example'), True)
-        self.assertIs(self.prohibited(b'\xf6@reject.example'), True)
+        for addr in (b'\xc3\xb6@reject.example', b'\xf6@reject.example'):
+            addr = addr.decode('utf-8', 'surrogateescape')
+            self.assertIs(self.prohibited(addr), True)
         self.assertIs(self.prohibited(u'\xf6@none.example'), False)
 
     def test_no_record_or_no_domain(self):

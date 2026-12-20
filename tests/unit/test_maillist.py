@@ -1083,7 +1083,7 @@ class DelivererTest(MailListTestCase):
         # say "No reason given", says "(no subject)".
         self.assertEqual(str(msg['subject']), '(no subject)')
         text, attached = msg.get_payload()
-        self.assertEqual(text.get_payload(decode=True), '(no subject)')
+        self.assertEqual(text.get_payload(decode=True), b'(no subject)')
         self.assertEqual(attached.get_payload(0)['subject'], 'orig')
 
     @unittest.expectedFailure
@@ -1094,7 +1094,7 @@ class DelivererTest(MailListTestCase):
         self.mlist.ForwardMessage(orig, text='Why it was forwarded')
         (msg, data), = self.queued()
         self.assertEqual(msg.get_payload(0).get_payload(decode=True),
-                         'Why it was forwarded')
+                         b'Why it was forwarded')
 
     def test_forward_message_with_subject_and_without_text(self):
         orig = self.message('From: a@example.com\nSubject: orig\n\nBody\n')
@@ -1102,7 +1102,7 @@ class DelivererTest(MailListTestCase):
         (msg, data), = self.queued()
         self.assertEqual(msg['subject'], 'Forwarded')
         self.assertEqual(msg.get_payload(0).get_payload(decode=True),
-                         'No reason given')
+                         b'No reason given')
 
 
 # -- Bouncer -----------------------------------------------------------------

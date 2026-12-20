@@ -279,12 +279,12 @@ class AddMemberPolicyTest(MembershipTestCase):
         self.mlist.admin_notify_mchanges = 0
 
     def test_open_policy_subscribes_at_once(self):
-        ud = self.userdesc('Abc@Example.com', fullname=JOERG_UTF8)
+        ud = self.userdesc('Abc@Example.com', fullname=JOERG_TEXT)
         self.mlist.AddMember(ud)
         self.assertEqual(self.mlist.getMemberCPAddress('abc@example.com'),
                          'Abc@example.com')
         self.assertEqual(self.mlist.getMemberName('abc@example.com'),
-                         JOERG_UTF8)
+                         JOERG_TEXT)
 
     def test_description_is_completed_with_defaults(self):
         ud = self.userdesc('a@example.com')
@@ -359,7 +359,7 @@ class DeleteMemberTest(MembershipTestCase):
 
     def test_approved_delete_accepts_an_address_with_a_non_ascii_name(self):
         self.mlist.addNewMember('abc@example.com')
-        self.mlist.ApprovedDeleteMember(JOERG_UTF8 + b' <abc@example.com>',
+        self.mlist.ApprovedDeleteMember(JOERG_TEXT + ' <abc@example.com>',
                                         userack=False, admin_notif=False)
         self.assertFalse(self.mlist.isMember('abc@example.com'))
 

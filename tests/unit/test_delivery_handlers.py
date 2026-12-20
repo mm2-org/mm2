@@ -395,8 +395,7 @@ class TaggerBodyTest(MessageTestCase):
         self.Tagger = Tagger
         self.mlist = self.make_list()
         self.mlist.topics_enabled = 1
-        self.mlist.topics = [('joerg', u'J\xf6rg'.encode('utf-8'),
-                              'desc', False),
+        self.mlist.topics = [('joerg', u'J\xf6rg', 'desc', False),
                              ('fruit', 'apple', 'desc', False)]
         self.mlist.topics_bodylines_limit = 5
         self.speak('de')

@@ -1,10 +1,2 @@
 # Tests that are expected to fail; see "Failing list" in
 # tests/README.  Written by run.py --update-failing; do not edit by hand.
-unit.test_delivery_handlers.TaggerBodyTest.test_encoded_keywords_match_in_the_header_not_in_the_body
-unit.test_delivery_handlers.TaggerBodyTest.test_forgiving_parser_override_is_not_used
-unit.test_maillist.DelivererTest.test_forward_message_with_subject_and_without_text
-unit.test_maillist.DelivererTest.test_forward_message_without_text_and_subject
-unit.test_memberships.AddMemberPolicyTest.test_open_policy_subscribes_at_once
-unit.test_memberships.DeleteMemberTest.test_approved_delete_accepts_an_address_with_a_non_ascii_name
-unit.test_safedict_message.OwnerNotificationTest.test_the_list_language_decides_the_charset
-unit.test_utils.DMARCTest.test_non_ascii_local_part
