@@ -971,6 +971,27 @@ class SendTest(MessageTestCase):
 
 
 
+class TextPartTest(MessageTestCase):
+    def test_parts_are_those_of_mimetext(self):
+        # What Python 2's MIMEText(text, _charset=charset) gave for the
+        # text in charset.  For euc-jp the part is relabelled iso-2022-jp
+        # when its payload is set, which moves Content-Type after
+        # MIME-Version.
+        part = self.Message.text_part(u'\u3053', 'euc-jp')
+        self.assertEqual(part.items(), [
+            ('MIME-Version', '1.0'),
+            ('Content-Type', 'text/plain; charset="iso-2022-jp"'),
+            ('Content-Transfer-Encoding', '7bit')])
+        self.assertEqual(part.get_payload(), '\x1b$B$3\x1b(B')
+        part = self.Message.text_part(JOERG_TEXT, 'iso-8859-1')
+        self.assertEqual(part.items(), [
+            ('Content-Type', 'text/plain; charset="iso-8859-1"'),
+            ('MIME-Version', '1.0'),
+            ('Content-Transfer-Encoding', 'quoted-printable')])
+        self.assertEqual(part.get_payload(), 'J=F6rg')
+
+
+
 class OwnerNotificationTest(SendTest):
     def test_goes_to_owners_and_moderators(self):
         konn = KONN_EUCJP.decode('euc-jp')
