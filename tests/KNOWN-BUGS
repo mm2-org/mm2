@@ -221,23 +221,6 @@ that the non-member answers (a non-member of this list that is a member of
 another list, and an unknown address) are equal to each other and send no
 mail.
 
-## Non-ASCII member name is always "changed" by the options form
-
-Found by: `tests/e2e/test_cgi_options.py`
-`AddressFormTest.test_nonascii_realname`.
-
-`options.py` compares the submitted name (text, from `Utils.canonstr`) with
-`mlist.getMemberName()` with `<>`.  For a member whose name was stored as a
-byte string in the list's charset (e.g. by `bin/add_members`; the subscribe
-CGI and the admin mass subscription store text) and is non-ASCII, Python 2
-cannot compare them, writes a `UnicodeWarning` to
-`var/logs/error` and treats them as different, so submitting the options
-form of a member with a non-ASCII name unchanged reports "Member name
-successfully changed." and stores the name again as a text (`unicode`)
-object instead of bytes.  Expected: an unchanged name is not changed, and
-nothing is logged.  Asserted by the `expectedFailure` test
-`AddressFormTest.test_nonascii_realname_unchanged_form_changes_nothing`.
-
 ## Refused digest change promises one more digest
 
 Found by: `tests/e2e/test_cgi_options.py`
