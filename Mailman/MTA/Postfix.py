@@ -43,6 +43,13 @@ targetmode = S_IFREG | S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH
 
 
 
+def _open(filename, mode='r'):
+    # The text files are read and written as their bytes: names that are
+    # not UTF-8 are kept as surrogate escapes.
+    return open(filename, mode, encoding='utf-8', errors='surrogateescape')
+
+
+
 def _update_maps():
     # Helper function to fix owner and mode.
     def fixom(file):
@@ -94,7 +101,7 @@ def _zapfile(filename):
     # Truncate the file w/o messing with the file permissions, but only if it
     # already exists.
     if os.path.exists(filename):
-        fp = open(filename, 'w')
+        fp = _open(filename, 'w')
         fp.close()
 
 
@@ -142,8 +149,9 @@ def _addlist(mlist, fp):
 
 
 def _isvirtual(mlist):
-    return (mlist and mlist.host_name.lower() in
-            [d.lower() for d in mm_cfg.POSTFIX_STYLE_VIRTUAL_DOMAINS])
+    return (mlist and Utils.lower_ascii(mlist.host_name) in
+            [Utils.lower_ascii(d)
+             for d in mm_cfg.POSTFIX_STYLE_VIRTUAL_DOMAINS])
 
 def _addvirtual(mlist, fp):
     listname = mlist.internal_name()
@@ -172,8 +180,9 @@ def _addvirtual(mlist, fp):
     # owner addresses to the SITE ADDRESSES will duplicate the entries in the
     # stanza for the list.  Postfix doesn't like dups so we try to comment them
     # here, but only for the actual site list domain.
-    if (MailList(mm_cfg.MAILMAN_SITE_LIST, lock=False).host_name.lower() ==
-            hostname.lower()):
+    if (Utils.lower_ascii(
+            MailList(mm_cfg.MAILMAN_SITE_LIST, lock=False).host_name) ==
+            Utils.lower_ascii(hostname)):
         siteaddr = '#' + siteaddr
         siteowneraddr = '#' + siteowneraddr
         sitebouncesaddr = '#' + sitebouncesaddr
@@ -249,16 +258,17 @@ def _check_for_virtual_loopaddr(mlist, filename):
     # owner addresses to the SITE ADDRESSES will duplicate the entries in the
     # stanza for the list.  Postfix doesn't like dups so we try to comment them
     # here, but only for the actual site list domain.
-    if (MailList(mm_cfg.MAILMAN_SITE_LIST, lock=False).host_name.lower() ==
-            mlist.host_name.lower()):
+    if (Utils.lower_ascii(
+            MailList(mm_cfg.MAILMAN_SITE_LIST, lock=False).host_name) ==
+            Utils.lower_ascii(mlist.host_name)):
         siteaddr = '#' + siteaddr
         siteowneraddr = '#' + siteowneraddr
         sitebouncesaddr = '#' + sitebouncesaddr
         siterequestaddr = '#' + siterequestaddr
-    infp = open(filename)
+    infp = _open(filename)
     omask = os.umask(0o07)
     try:
-        outfp = open(filename + '.tmp', 'w')
+        outfp = _open(filename + '.tmp', 'w')
     finally:
         os.umask(omask)
     try:
@@ -329,12 +339,12 @@ def _check_for_virtual_loopaddr(mlist, filename):
 def _do_create(mlist, textfile, func):
     # Crack open the plain text file
     try:
-        fp = open(textfile, 'r+')
+        fp = _open(textfile, 'r+')
     except IOError as e:
         if e.errno != errno.ENOENT: raise
         omask = os.umask(0o07)
         try:
-            fp = open(textfile, 'w+')
+            fp = _open(textfile, 'w+')
         finally:
             os.umask(omask)
     try:
@@ -373,7 +383,7 @@ def _do_remove(mlist, textfile, virtualp):
     # The text file better exist!
     outfp = None
     try:
-        infp = open(textfile)
+        infp = _open(textfile)
     except IOError as e:
         if e.errno != errno.ENOENT: raise
         # Otherwise, there's no text file to filter so we're done.
@@ -381,7 +391,7 @@ def _do_remove(mlist, textfile, virtualp):
     try:
         omask = os.umask(0o07)
         try:
-            outfp = open(textfile + '.tmp', 'w')
+            outfp = _open(textfile + '.tmp', 'w')
         finally:
             os.umask(omask)
         filteroutp = False
@@ -447,7 +457,7 @@ def checkperms(state):
                 raise
         if stat and (stat[ST_MODE] & targetmode) != targetmode:
             state.ERRORS += 1
-            octmode = oct(stat[ST_MODE])
+            octmode = '0%o' % stat[ST_MODE]
             print(C_('%(file)s permissions must be 0664 (got %(octmode)s)'),
                   end='')
             if state.FIX:
@@ -488,7 +498,7 @@ def checkperms(state):
                 print()
         if stat and (stat[ST_MODE] & targetmode) != targetmode:
             state.ERRORS += 1
-            octmode = oct(stat[ST_MODE])
+            octmode = '0%o' % stat[ST_MODE]
             print(C_('%(dbfile)s permissions must be 0664 (got %(octmode)s)'),
                   end='')
             if state.FIX:
