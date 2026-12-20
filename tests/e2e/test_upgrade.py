@@ -730,34 +730,31 @@ class Utf8RussianTests(object):
 
 class QueueUpdateTests(object):
     """For a snapshot of a release from 2.1.5 on, older than the one under
-    test: bin/update rewrites its .pck queue files (see KNOWN-BUGS,
-    "bin/update breaks queued plain text messages")."""
+    test: bin/update rewrites its .pck queue files, and the messages in
+    them are still processed afterwards."""
 
     def test_queued_messages(self):
-        # See KNOWN-BUGS, "bin/update breaks queued plain text messages":
-        # the message the snapshot left in qfiles/in stops the incoming
-        # runner and is shunted; the snapshot's shunted message is
-        # delivered when it is unshunted.
-        self.allow_errors = True
+        # The message the snapshot left in qfiles/in is delivered after
+        # bin/update; the snapshot's shunted message is delivered when it
+        # is unshunted.
         self.upgrade()
         before = self.queue_listing()
         self.drain()
         after = self.queue_listing()
-        self.assertEqual(self.smtp.messages, [])
+        queued = list(self.smtp.messages)
+        self.smtp.clear()
+        self.assertTrue(self.with_subject(queued,
+                                          SC.RUSSIAN['subject_queued']))
         self.golden('queues', u'before:\n%s\nafter:\n%s' % (before, after))
-        self.assertIn(u"AttributeError: 'str' object has no attribute "
-                      u"'get_sender'", self.log('error'))
+        self.assertEqual(self.log('error'), u'')
         self.assertEqual(len(self.queue_all('shunt')),
-                         self.snapshot_shunted() + self.snapshot_queued())
+                         self.snapshot_shunted())
         res = self.run_bin('unshunt')
         self.assert_ok(res)
         self.check_unshunted()
-        # The queued messages are shunted again.
-        self.assertEqual(len(self.queue_all('shunt')),
-                         self.snapshot_queued())
+        self.assertEqual(self.queue_all('shunt'), [])
 
     def test_queued_message_is_delivered(self):
-        # See KNOWN-BUGS, "bin/update breaks queued plain text messages".
         self.check_shunt = False
         self.upgrade()
         msgs = self.sent()

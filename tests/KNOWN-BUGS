@@ -18,24 +18,6 @@ A real MTA would reject that recipient.  Expected: no notice to the
 sender when there is no sender address.  The correct behaviour is asserted by the
 `expectedFailure` test `MalformedTest.test_no_from_no_notice_to_empty_recipient`.
 
-## Decorate loses a non-ASCII member name
-
-Found by: `tests/e2e/test_post_transform.py`
-`PersonalizedDeliveryTest.test_personalize_2_nonascii_name`
-(golden `transform_personalize_2_nonascii`).
-
-With `personalize` on, `Handlers/Decorate.py` fills `%(user_name)s` from
-`mlist.getMemberName()`, which returns a byte string in the list's charset.
-It then calls `username.encode(charset)` on that byte string; for a name
-with non-ASCII bytes this raises `UnicodeDecodeError`, which the
-surrounding `except (AttributeError, UnicodeError)` swallows, and the
-footer shows the member's address instead of the name (the `To:` header,
-built in `SMTPDirect`, does show the name).  Expected: the name, as it is
-in the `To:` header.  The port does not have this bug: the name is
-text, which encodes in the charset, and the test
-`PersonalizedDeliveryTest.test_user_name_nonascii_in_footer` asserts the
-name in the footer.
-
 ## SpamDetect crashes on an invalid first header_filter_rules pattern
 
 Found by: `tests/e2e/test_post_transform.py`
@@ -469,39 +451,6 @@ conflicting records are ignored and the message is not treated as prohibited.
 Asserted by the `expectedFailure` test
 `DMARCTest.test_two_dmarc_records_are_ignored`.  (The DNS stub of the tests
 answers with one RRset holding the records, as a resolver does.)
-
-## bin/update breaks queued plain text messages
-
-Found by: `tests/e2e/test_upgrade.py` `QueueUpdateTests.test_queued_messages`
-in `Upgrade215Test`, `Upgrade219Test`, `Upgrade2114Test`, `Upgrade2120Test`,
-`Upgrade2129Test` and `Upgrade2133Test` (goldens `upgrade/<release>/queues`,
-`upgrade/<release>/unshunted_delivered`).
-
-`bin/inject` (and `scripts/post` and the other mail scripts) queue a
-message as its text: the `.pck` file holds the string and metadata with
-`_parsemsg: True`, which tells `Switchboard.dequeue()` to parse it.  The
-snapshots of 2.1.5 to 2.1.33 have such a message in `qfiles/in`; today's
-runner would read it as it is (the 2.1.39 snapshot's message, which
-`bin/update` leaves alone, is delivered).  But `update_qfiles()` in
-`bin/update` dequeues every `.pck` file of every queue with its own code
-and re-enqueues it with `Switchboard.enqueue(msg, data)`, which drops all
-metadata keys starting with `_` (and so `_parsemsg`); without `_plaintext`
-it pickles the string, still a plain `str`, with protocol 1 and writes
-`_parsemsg: False`, so the next `dequeue()` returns the `str` unparsed.
-The incoming runner then gets a `str`, logs "Uncaught runner exception:
-'str' object has no attribute 'get_sender'" and shunts it; `bin/unshunt`
-only shunts it again.  The queue file before and after `bin/update`
-(message type, `_parsemsg`): `str True` and `str False`, in each of these
-six snapshots.  The 2.1.3 snapshot is not affected: its message is a
-`.db`/`.msg` pair, which the code for the old queue format parses into a
-`Message` before re-enqueueing it.  It happens whenever `bin/update` does
-its work (an upgrade, or `--force`), also to a file that today's Mailman
-wrote (`bin/inject`, then `bin/update --force`, gives the same).  Expected:
-a queued message is processed after the upgrade as before it.  The port
-does not have this bug: its `Switchboard.enqueue()` stores every message
-as its text with `_parsemsg: True`, and the test
-`QueueUpdateTests.test_queued_message_is_delivered` (in the same six
-classes) asserts the delivery.
 
 ## versions.py fails on old lists that have posters
 
