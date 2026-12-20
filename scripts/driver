@@ -67,6 +67,7 @@ def run_main():
     # *something* meaningful.
     logger = None
     try:
+        ascii_environ()
         import paths
         # When running in non-stealth mode, we need to escape entities,
         # otherwise we're vulnerable to cross-site scripting attacks.
@@ -126,6 +127,18 @@ def run_main():
     except:
         print_traceback(logger)
         print_environment(logger)
+
+
+
+def ascii_environ():
+    # Decode the CGI environment as ASCII with surrogate escapes, so that
+    # write_output() gives back its non-ASCII bytes unchanged, as Python 2
+    # did, whatever the charset of the page.
+    env = os.environ
+    def decode(value):
+        return value.decode('ascii', 'surrogateescape')
+    os.environ = os._Environ(env._data, env.encodekey, decode,
+                             env.encodevalue, decode)
 
 
 
