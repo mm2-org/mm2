@@ -2200,6 +2200,9 @@ class MailmanctlTest(AdminBase):
 
     @unittest.skipIf(os.geteuid() == 0, 'root passes the user check')
     def test_mailmanctl_user_check(self):
+        # A start that succeeds after all (with the check broken) must
+        # not leave its master to the tests after this one.
+        self.addCleanup(self.cleanup_daemons)
         self.allow_errors = True
         self.env['MMTEST_MAILMAN_USER'] = 'root'
         res = self.run_bin('mailmanctl', 'start')
