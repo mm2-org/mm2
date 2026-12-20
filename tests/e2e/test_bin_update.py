@@ -765,6 +765,42 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         future = time.time() + 86400
         os.utime(lock, (future, future))
 
+    def hold_master_lock(self, pid):
+        """Make the master qrunner lock look held by process ``pid`` of
+        this host, as mailmanctl leaves it: transferred to the master,
+        the claim file named without a counter."""
+        lock = self.var('locks', 'master-qrunner')
+        claim = '%s.%s.%d' % (lock, socket.gethostname(), pid)
+        self.write(claim, claim)
+        os.link(claim, lock)
+        future = time.time() + 86400
+        os.utime(lock, (future, future))
+        return lock, claim
+
+    def test_running_qrunners_stop_the_update(self):
+        # An old master qrunner left running would move the queue files
+        # the update converts to qfiles/bad, and save a list it loaded
+        # before over the converted one: bin/update refuses to run, and
+        # changes nothing.
+        self.make_oldlist()
+        lock, claim = self.hold_master_lock(os.getpid())
+        self.allow_errors = True    # bin/update's stderr is logged
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 1, text)
+        self.assertIn(u'The master qrunner is running', text)
+        self.assertIn(u'bin/mailmanctl stop', text)
+        self.assertNotIn(u'getting rid of old source files', text)
+        self.assertNotIn(u'Updating mailing list', text)
+        # The lock of a master that is gone does not stop it.
+        os.remove(lock)
+        os.remove(claim)
+        dead = subprocess.Popen(['true'])
+        dead.wait()
+        self.hold_master_lock(dead.pid)
+        res, text = self.update('-f')
+        self.assertEqual(res.rc, 0, text)
+        self.assertIn(u'Updating mailing list: oldlist', text)
+
     def write_marshal(self, path, value):
         """Write ``value`` (a repr) in the format of Python 2's marshal
         (version 2, Python 2.7's default)."""

@@ -43,6 +43,7 @@ import errno
 import getopt
 import io
 import shutil
+import socket
 
 import paths
 import email.errors
@@ -79,6 +80,31 @@ MailList.MailList.use_last_config = False
 
 
 
+def running_master():
+    # The pid of the master qrunner that holds its lock, when that process
+    # is alive on this host.  mailmanctl names the claim file the lock
+    # holds <lockfile>.<host>.<pid>; a lock of another host cannot be
+    # checked, as mailmanctl says too.
+    lockfile = os.path.join(mm_cfg.LOCK_DIR, mm_cfg.MASTER_LOCK_FILE)
+    try:
+        with open(lockfile, encoding='ascii', errors='replace') as fp:
+            claim = os.path.basename(fp.read().strip())
+    except FileNotFoundError:
+        return None
+    hostname, dot, pid = claim[len(mm_cfg.MASTER_LOCK_FILE) + 1:] \
+        .rpartition('.')
+    if hostname != socket.gethostname() or not pid.isdigit():
+        return None
+    try:
+        os.kill(int(pid), 0)
+    except ProcessLookupError:
+        return None
+    except PermissionError:
+        pass
+    return int(pid)
+
+
+
 def calcversions():
     # Returns a tuple of (lastversion, thisversion).  If the last version
     # could not be determined, lastversion will be FRESH or NOTFRESH,
@@ -976,6 +1002,16 @@ if __name__ == '__main__':
 Downgrade detected, from version %(hexlversion)s to version %(hextversion)s
 This is probably not safe.
 Exiting."""))
+        sys.exit(1)
+    pid = running_master()
+    if pid is not None:
+        print(C_('''\
+The master qrunner is running (process %(pid)s).  Stop it with
+"bin/mailmanctl stop" and disable Mailman's crontab before you upgrade: a
+qrunner of the old version would move the queue files it cannot read to
+qfiles/bad and could save a list over its updated one.  Then re-run
+"make update" manually.
+Exiting.'''))
         sys.exit(1)
     print(C_('Upgrading from version %(hexlversion)s to %(hextversion)s'))
     errors = main() or 0

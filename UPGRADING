@@ -28,6 +28,13 @@ UPGRADING FROM PREVIOUS VERSIONS
       redirect to a "service unavailable" page for the Mailman URLs.  Refer to
       your web server documentation for details.
 
+    - Stop the qrunners with "bin/mailmanctl stop" and disable Mailman's
+      crontab until the upgrade is done.  A qrunner of the old version
+      left running moves the queue files it cannot read to qfiles/bad,
+      where the mail is never delivered, and can save a list over its
+      updated one.  bin/update refuses to run while the master qrunner
+      is running.
+
 
 UPGRADING PYTHON
 
