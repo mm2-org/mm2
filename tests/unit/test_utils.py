@@ -805,6 +805,21 @@ class OutgoingTextTest(UtilsTestCase):
         self.assertEqual(msg.get_payload(decode=True),
                          b'Zo\xeb ?ukasz\nBevestig uw abonnement ?J\xf6rg')
 
+    def test_quoted_printable_as_python_2_wrote_it(self):
+        # The values are Python 2.7's email.quoprimime.body_encode():
+        # whitespace at the end of a line is followed by a soft line
+        # break, and quoted only at the end of the body.
+        for text, encoded in (
+                (u'-- \nfoot\t\nend ', '-- =\n\nfoot\t=\n\nend=20'),
+                (u'x' * 80 + u'\n', 'x' * 75 + '=\nxxxxx\n'),
+                (u'a=b \xe4\n', 'a=3Db =E4\n')):
+            msg = self.body(text, 'iso-8859-1')
+            self.assertEqual(msg['content-transfer-encoding'],
+                             'quoted-printable')
+            self.assertEqual(msg.get_payload(), encoded)
+            self.assertEqual(msg.get_payload(decode=True),
+                             text.encode('iso-8859-1'))
+
     def test_body_of_a_utf8_list(self):
         msg = self.body(self.NAME + self.CATALOG + self.RAW, 'utf-8')
         self.assertEqual(msg.get_content_charset(), 'utf-8')

@@ -357,9 +357,8 @@ class BinUpdateTest(CGIBase):
     def test_queue_entries_are_kept_until_queued_again(self):
         # bin/update fails where it queues an entry again (a full
         # disk).  The files of the entry are still there, and the next
-        # run converts them.
+        # run converts them: the messages are delivered.
         self.install_old_entries()
-        self.allow_shunt = True
         def entries():
             # (Not the .bak file that a bug of 2.1.9 left, which
             # bin/update removes.)
@@ -385,6 +384,13 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         res, text = self.update('-f')
         self.assertEqual((res.rc, res.err), (0, u''), text)
         self.assertEqual(len(self.queue_contents()), 3)
+        os.remove(self.var('qfiles', 'shunt',
+                           self.queue_files()['shunt'][0]))
+        msgs = self.sent()
+        self.assertEqual(sorted(sorted(m.rcpttos) for m in msgs),
+                         [['alice@example.com', 'bob@example.com'],
+                          ['bob@example.com']])
+        self.assertEqual(self.queue_files(), {})
 
     # -- pending databases -------------------------------------------------
 

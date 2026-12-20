@@ -1272,6 +1272,75 @@ def _charset_bytes(text, charset):
     return encode_text(text, outcodec)
 
 
+# Python 2.7's email.quoprimime.body_encode(): what must be quoted, and how
+# a line is wrapped.  Python 3's encoder differs: it quotes whitespace at
+# the end of a line (=20) where Python 2 wrote it followed by a soft line
+# break, and wraps long lines at other places.
+_qp_quoted = re.compile('[^ !-<>-~\t]')
+_qp_eols = re.compile('\r\n|\r|\n')
+
+
+
+def _qp_body_encode(data, maxlinelen=76, eol='\n'):
+    # data is bytes; the result is ASCII text.  Line ends of any kind
+    # become eol (Python 2 first made them CRLF with fix_eols()).
+    if not data:
+        return ''
+    body = _qp_eols.sub('\r\n', data.decode('latin-1'))
+    encoded_body = []
+    # str.splitlines() would also break at other characters.
+    parts = body.split('\r\n')
+    lines = [part + '\r\n' for part in parts[:-1]]
+    if parts[-1]:
+        lines.append(parts[-1])
+    for lineno, rawline in enumerate(lines):
+        line = rawline[:-2] if rawline.endswith('\r\n') else rawline
+        encoded_line = ''
+        prev = None
+        linelen = len(line)
+        for j, c in enumerate(line):
+            prev = c
+            if _qp_quoted.match(c):
+                c = '=%02X' % ord(c)
+            elif j + 1 == linelen:
+                # Whitespace at the end of the line is written below.
+                if c not in ' \t':
+                    encoded_line += c
+                continue
+            if len(encoded_line) + len(c) >= maxlinelen:
+                encoded_body.append(encoded_line + '=' + eol)
+                encoded_line = ''
+            encoded_line += c
+        if prev and prev in ' \t':
+            if lineno + 1 == len(lines):
+                # Whitespace at the end of the body is quoted.
+                prev = '=%02X' % ord(prev)
+                if len(encoded_line) + len(prev) > maxlinelen:
+                    encoded_body.append(encoded_line + '=' + eol + prev)
+                else:
+                    encoded_body.append(encoded_line + prev)
+            else:
+                encoded_body.append(encoded_line + prev + '=' + eol)
+            encoded_line = ''
+        if rawline.endswith('\r\n'):
+            encoded_body.append(encoded_line + eol)
+        else:
+            encoded_body.append(encoded_line)
+    return ''.join(encoded_body)
+
+
+
+def set_bytes_payload(msg, data, charset):
+    """msg.set_payload(data, charset) as Python 2 did it for bytes data,
+    already in the output charset of charset.
+    """
+    if not isinstance(charset, email.charset.Charset):
+        charset = email.charset.Charset(charset)
+    msg.set_payload(data, charset)
+    if charset.body_encoding == email.charset.QP and data:
+        msg.set_payload(_qp_body_encode(data))
+
+
 
 def set_text_payload(msg, text, charset):
     """msg.set_payload(text, charset), encoding by encode_text()'s rule
@@ -1279,7 +1348,7 @@ def set_text_payload(msg, text, charset):
     """
     if not isinstance(charset, email.charset.Charset):
         charset = email.charset.Charset(charset)
-    msg.set_payload(_charset_bytes(text, charset), charset)
+    set_bytes_payload(msg, _charset_bytes(text, charset), charset)
 
 
 

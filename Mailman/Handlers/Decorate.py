@@ -19,18 +19,36 @@
 
 import re
 
-from email.mime.text import MIMEText
+from email.charset import Charset
 
 from Mailman import mm_cfg
 from Mailman import Utils
 from Mailman import Errors
-from Mailman.Message import Message
+from Mailman.Message import Message, text_part
 from Mailman.i18n import _
 from Mailman.SafeDict import SafeDict
 from Mailman.Logging.Syslog import syslog
 
 
 
+# Bytes that did not decode, kept in text as surrogate escapes.
+_escapes = re.compile('[\udc80-\udcff]')
+
+
+
+def _holds(text, charset):
+    # Both codecs: Python 2 checked only the input one, so euc-jp text that
+    # iso-2022-jp cannot hold (JIS X 0212) went out broken.
+    charset = Charset(charset)
+    for codec in (charset.input_codec, charset.output_codec):
+        try:
+            text.encode(codec or 'us-ascii')
+        except UnicodeError:
+            return False
+    return True
+
+
+
 def process(mlist, msg, msgdata):
     # Digests and Mailman-craft messages should not get additional headers
     if msgdata.get('isdigest') or msgdata.get('nodecorate'):
@@ -41,7 +59,7 @@ def process(mlist, msg, msgdata):
         # length of the recips list better be exactly 1.
         recips = msgdata.get('recips')
         assert type(recips) == list and len(recips) == 1
-        member = recips[0].lower()
+        member = Utils.lower_ascii(recips[0])
         d['user_address'] = member
         try:
             d['user_delivered_to'] = mlist.getMemberCPAddress(member)
@@ -49,8 +67,14 @@ def process(mlist, msg, msgdata):
             d['user_password'] = mlist.getMemberPassword(member)
             d['user_language'] = mlist.getMemberLanguage(member)
             username = mlist.getMemberName(member) or None
+            # The name goes into the template as Python 2 put it there: as
+            # bytes in the charset of the member's language, which the list
+            # takes to be in its own charset.
             try:
-                username = username.encode(Utils.GetCharSet(d['user_language']))
+                username = username.encode(
+                    Utils.GetCharSet(d['user_language'])).decode(
+                    Utils.GetCharSet(mlist.preferred_language),
+                    'surrogateescape')
             except (AttributeError, UnicodeError):
                 username = member
             d['user_name'] = username
@@ -91,39 +115,32 @@ def process(mlist, msg, msgdata):
         # TK: Try to keep the message plain by converting the header/
         # footer/oldpayload into unicode and encode with mcset/lcset.
         # Try to decode qp/base64 also.
-        # It is possible header/footer is already unicode if it was
-        # interpolated with a unicode.
-        if isinstance(header, unicode):
-            uheader = header
-        else:
-            uheader = unicode(header, lcset, 'ignore')
-        if isinstance(footer, unicode):
-            ufooter = footer
-        else:
-            ufooter = unicode(footer, lcset, 'ignore')
+        # The bytes of the header and footer that do not decode in the
+        # list's charset (surrogate escapes) are dropped.
+        uheader = _escapes.sub('', header)
+        ufooter = _escapes.sub('', footer)
         try:
-            oldpayload = unicode(msg.get_payload(decode=True), mcset)
-            frontsep = endsep = u''
+            oldpayload = msg.get_payload(decode=True).decode(mcset)
+            frontsep = endsep = ''
             if header and not header.endswith('\n'):
-                frontsep = u'\n'
+                frontsep = '\n'
             if footer and not oldpayload.endswith('\n'):
-                endsep = u'\n'
+                endsep = '\n'
             payload = uheader + frontsep + oldpayload + endsep + ufooter
-            try:
-                # first, try encode with list charset
-                payload = payload.encode(lcset)
+            # first, try encode with list charset
+            if _holds(payload, lcset):
                 newcset = lcset
-            except UnicodeError:
-                if lcset != mcset:
-                    # if fail, encode with message charset (if different)
-                    payload = payload.encode(mcset)
-                    newcset = mcset
-                    # if this fails, fallback to outer try and wrap=true
+            elif lcset != mcset and _holds(payload, mcset):
+                # if fail, encode with message charset (if different)
+                newcset = mcset
+            else:
+                # if this fails, fallback to outer try and wrap=true
+                raise UnicodeError('no charset holds the decorated text')
             format = msg.get_param('format')
             delsp = msg.get_param('delsp')
             del msg['content-transfer-encoding']
             del msg['content-type']
-            msg.set_payload(payload, newcset)
+            Utils.set_text_payload(msg, payload, newcset)
             if format:
                 msg.set_param('Format', format)
             if delsp:
@@ -138,11 +155,11 @@ def process(mlist, msg, msgdata):
         if not isinstance(payload, list):
             payload = [payload]
         if footer:
-            mimeftr = MIMEText(footer, 'plain', lcset)
+            mimeftr = text_part(footer, lcset)
             mimeftr['Content-Disposition'] = 'inline'
             payload.append(mimeftr)
         if header:
-            mimehdr = MIMEText(header, 'plain', lcset)
+            mimehdr = text_part(header, lcset)
             mimehdr['Content-Disposition'] = 'inline'
             payload.insert(0, mimehdr)
         msg.set_payload(payload)
@@ -186,11 +203,11 @@ def process(mlist, msg, msgdata):
     # any).
     payload = [inner]
     if header:
-        mimehdr = MIMEText(header, 'plain', lcset)
+        mimehdr = text_part(header, lcset)
         mimehdr['Content-Disposition'] = 'inline'
         payload.insert(0, mimehdr)
     if footer:
-        mimeftr = MIMEText(footer, 'plain', lcset)
+        mimeftr = text_part(footer, lcset)
         mimeftr['Content-Disposition'] = 'inline'
         payload.append(mimeftr)
     msg.set_payload(payload)
@@ -205,7 +222,7 @@ def decorate(mlist, template, what, extradict=None):
     # `what' is just a descriptive phrase used in the log message
     
     # If template is only whitespace, ignore it.
-    if len(re.sub(r'\s', '', template)) == 0:
+    if len(re.sub(r'\s', '', template, flags=re.ASCII)) == 0:
         return ''
 
     # BAW: We've found too many situations where Python can be fooled into
