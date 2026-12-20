@@ -70,13 +70,10 @@ class ScrubberTestCase(MessageTestCase):
 
     def first_guess(self, name, ctype):
         """name with its extension replaced by the one Scrubber picks for
-        ctype when the part has no file name: the first that mimetypes
-        knows for the type.  Which one that is depends on mimetypes'
-        tables (.htm or .html, .eml or .nws, ...), so the tests compare
-        with the rule instead of a fixed extension."""
-        import mimetypes
-        return os.path.splitext(name)[0] + mimetypes.guess_all_extensions(
-            ctype, strict=False)[0]
+        ctype when the part has no file name: the first that Python 2.7's
+        mimetypes knew for the type."""
+        return os.path.splitext(name)[0] + {'text/html': '.htm',
+                                            'message/rfc822': '.eml'}[ctype]
 
     def body(self, msg):
         """The decoded payload of the (single part) message."""
@@ -308,6 +305,17 @@ class ScrubberAttachmentTest(ScrubberTestCase):
                                 for n, c in self.stored()),
                          ['Jrg.png', 'Jrg2.png'])
         self.assertIn(b'Name: J?rg.png\n', self.body(msg))
+
+    def test_extension_without_a_file_name_is_python_2s_first(self):
+        for ctype, ext in (('text/html', '.htm'), ('image/jpeg', '.jpe'),
+                           ('application/msword', '.dot'),
+                           ('image/tiff', '.tif'),
+                           ('application/vnd.ms-excel', '.xlb'),
+                           ('image/png', '.png')):
+            self.assertEqual(self.Scrubber.guess_extension(ctype, ''), ext)
+        # An extension of the type is still trusted.
+        self.assertEqual(self.Scrubber.guess_extension('text/html', '.html'),
+                         '.html')
 
     def test_filename_extension_is_kept_when_configured(self):
         self.patch(self.mm_cfg, 'SCRUBBER_USE_ATTACHMENT_FILENAME_EXTENSION',

@@ -57,10 +57,11 @@ class ScrubberHelpersTest(ScrubberTestCase):
     def test_guess_extension_takes_the_first_guess(self):
         # The special cases for application/octet-stream and text/plain
         # compare the method ctype.lower with a string and never apply:
-        # the first of mimetypes' guesses is used.  See KNOWN-BUGS:
-        # "Scrubber never prefers .bin and .txt".
-        for ctype in ('application/octet-stream', 'text/plain'):
-            first = mimetypes.guess_all_extensions(ctype, strict=False)[0]
+        # the first of mimetypes' guesses is used, as Python 2.7's
+        # mimetypes ordered them.  See KNOWN-BUGS: "Scrubber never prefers
+        # .bin and .txt".
+        for ctype, first in (('application/octet-stream', '.obj'),
+                             ('text/plain', '.ksh')):
             self.assertEqual(first,
                              self.Scrubber.guess_extension(ctype, ''))
 
@@ -99,9 +100,8 @@ class ScrubberHelpersTest(ScrubberTestCase):
               b'Content-Disposition: attachment; filename="data"'],
              b'data\n')])
         self.scrub(raw)
-        first = mimetypes.guess_all_extensions('application/octet-stream',
-                                               strict=False)[0]
-        self.assertEqual(['attachment' + first],
+        # Python 2.7's first guess.
+        self.assertEqual(['attachment.obj'],
                          [os.path.basename(n) for n, c in self.stored()])
 
     def test_safe_strftime(self):
