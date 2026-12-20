@@ -555,6 +555,7 @@ bin/check_perms \
 bin/cleanarch \
 bin/clone_member \
 bin/config_list \
+bin/convert_py2_config_template \
 bin/convert.py \
 bin/discard \
 bin/dumpdb \

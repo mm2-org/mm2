@@ -2418,6 +2418,28 @@ class ConfigSchemaTest(ConfigTestCase):
         self.assertEqual(config['preferred_language'], 'x\udce9')
         self.assertEqual(escaped, ['preferred_language'])
 
+    def test_config_value_follows_the_rule_of_the_attribute(self):
+        # One value outside a file, as bin/convert_py2_config_template
+        # gets it from a file written for Mailman 2.1: bytes where
+        # Python 2 had a str.
+        value = Storage.config_value
+        latin1 = 'iso-8859-1'
+        self.assertTypedEqual(value('description', b'gr\xfc\xdf', latin1),
+                              'gr\xfc\xdf')
+        self.assertTypedEqual(
+            value('description', b'\xa4\xa2\xff', 'euc-jp'),
+            '\u3042\udcff')
+        self.assertTypedEqual(value('owner', [b'b\xe4r@example.com'], latin1),
+                              ['b\udce4r@example.com'])
+        self.assertTypedEqual(
+            value('usernames', {b'\xe9@example.com': b'\xe9'}, latin1),
+            {'\udce9@example.com': '\xe9'})
+        # Text is taken as it is.
+        nested = {'k\xe9': ['\udce9', ('\u3042', 1, None, 1.5, True)]}
+        self.assertTypedEqual(value('topics', nested, 'euc-jp'), nested)
+        self.assertTypedEqual(value('no_such_attribute', (b'\xe9',), latin1),
+                              ('\xe9',))
+
 
 
 class ConfigRecodeTest(ConfigTestCase):

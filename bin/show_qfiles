@@ -36,9 +36,9 @@ from __future__ import print_function
 
 import sys
 import getopt
-from pickle import load
 
 import paths
+from Mailman import Storage
 from Mailman.i18n import C_
 
 
@@ -74,16 +74,23 @@ def main():
     for filename in args:
         if not quiet:
             print('====================>', filename)
-        fp = open(filename)
+        sys.stdout.flush()
+        fp = open(filename, 'rb')
         if filename.endswith(".pck"):
-            msg = load(fp)
-            data = load(fp)
-            if data.get('_parsemsg'):
-                sys.stdout.write(msg)
+            raw = Storage.load_pickle(fp)
+            fp.seek(0)
+            msg, data = Storage.load_queue_entry(fp)
+            if data.get('_parsemsg') and isinstance(raw, (bytes, str)):
+                # The text of the message, as it was queued.
+                if isinstance(raw, str):
+                    raw = raw.encode('utf-8', 'surrogateescape')
+                sys.stdout.buffer.write(raw)
             else:
-                sys.stdout.write(msg.as_string())
+                sys.stdout.buffer.write(msg.as_bytes(mangle_from_=True))
         else:
-            sys.stdout.write(fp.read())
+            sys.stdout.buffer.write(fp.read())
+        sys.stdout.buffer.flush()
+        fp.close()
 
 
 

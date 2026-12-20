@@ -26,12 +26,25 @@ Options:
     -i filename
         Configure the list by assigning each module-global variable in the
         file to an attribute on the list object, then saving the list.  The
-        named file is loaded with execfile() and must be legal Python code.
+        named file is run with exec() and must be legal Python code.
         Any variable that isn't already an attribute of the list object is
         ignored (a warning message is printed).  See also the -c option.
 
-        A special variable named `mlist' is put into the globals during the
-        execfile, which is bound to the actual MailList object.  This lets you
+        The file must have the comment line
+
+            # config_list format: 2.3
+
+        among the comment and blank lines it begins with, as the files that
+        -o writes have.  (2.3 is the version that brought this format, not
+        the one that wrote the file.)  A file without it is refused and the
+        list is left as it was: it appears to be in the format of Mailman
+        2.1 (Python 2), whose string literals were bytes in the charset of
+        the list.  So is a file whose line names another format.
+        bin/convert_py2_config_template converts such a file.  A file
+        written by hand for Python 3 only needs the line added.
+
+        A special variable named `mlist' is put into the globals while the
+        file runs, which is bound to the actual MailList object.  This lets you
         do all manner of bizarre thing to the list object, but BEWARE!  Using
         this can severely (and possibly irreparably) damage your mailing list!
 
@@ -42,7 +55,8 @@ Options:
         way, you can easily capture the configuration settings for a
         particular list and imprint those settings on another list.  filename
         is the file to output the settings to.  If filename is `-', standard
-        out is used.
+        out is used.  The file is written in UTF-8, with the format marker
+        that -i asks for.
 
     --checkonly
     -c
@@ -78,7 +92,11 @@ _ = i18n._
 C_ = i18n.C_
 
 NL = '\n'
-nonasciipat = re.compile(r'[\x80-\xff]')
+COMMASPACE = ', '
+
+# The line that tells a file of this format from one of Mailman 2.1.
+FORMAT = '2.3'
+MARKER = '# config_list format: ' + FORMAT
 
 
 
@@ -97,10 +115,15 @@ def usage(code, msg=''):
 def do_output(listname, outfile):
     closep = 0
     try:
+        # The file is UTF-8, as its coding line says, whatever the locale.
+        # Values that UTF-8 cannot hold are written as escapes; this is
+        # for the comments.
         if outfile == '-':
             outfp = sys.stdout
+            outfp.reconfigure(encoding='utf-8', errors='backslashreplace')
         else:
-            outfp = open(outfile, 'w')
+            outfp = open(outfile, 'w', encoding='utf-8',
+                         errors='backslashreplace')
             closep = 1
         # Open the specified list unlocked, since we're only reading it.
         try:
@@ -109,17 +132,16 @@ def do_output(listname, outfile):
             usage(1, C_('No such list: %(listname)s'))
         # Preamble for the config info. PEP263 charset and capture time.
         language = mlist.preferred_language
-        charset = Utils.GetCharSet(language)
+        charset = 'utf-8'
         i18n.set_language(language)
-        if not charset:
-            charset = 'us-ascii'
         when = time.ctime(time.time())
         print(C_('''\
 # -*- python -*-
 # -*- coding: %(charset)s -*-
 ## "%(listname)s" mailing list configuration settings
 ## captured on %(when)s
-'''), file=outfp)
+'''), end='', file=outfp)
+        print(MARKER + '\n', file=outfp)
         # get all the list config info.  all this stuff is accessible via the
         # web interface
         for k in mm_cfg.ADMIN_CATEGORIES:
@@ -139,7 +161,6 @@ def do_list_categories(mlist, k, subcat, outfp):
     label, gui = mlist.GetConfigCategories()[k]
     if info is None:
         return
-    charset = Utils.GetCharSet(mlist.preferred_language)
     print('##', k.capitalize(), C_('options'), file=outfp)
     print('#', file=outfp)
     # First, massage the descripton text, which could have obnoxious
@@ -178,26 +199,22 @@ def do_list_categories(mlist, k, subcat, outfp):
             value = gui.getValue(mlist, vtype, varname, data[2])
         if value is None and not varname.startswith('_'):
             value = getattr(mlist, varname)
-        if vtype in (mm_cfg.String, mm_cfg.Text, mm_cfg.FileUpload):
-            print(varname, '=', end='', file=outfp)
-            lines = value.splitlines()
-            if not lines:
-                print('', "''", file=outfp)
-            elif len(lines) == 1:
-                if charset != 'us-ascii' and nonasciipat.search(lines[0]):
-                    # This is more readable for non-english list.
-                    print('', '"' + lines[0].replace('"', '\\"') + '"',
-                          file=outfp)
-                else:
-                    print('', repr(lines[0]), file=outfp)
+        if (vtype in (mm_cfg.String, mm_cfg.Text, mm_cfg.FileUpload)
+                and isinstance(value, str)):
+            # The lines of the text as 2.1.39 took them: ended by CR, LF
+            # or CRLF only (str.splitlines() knows more line ends), and
+            # joined with LF.
+            lines = re.split(r'\r\n|\r|\n', value)
+            if not lines[-1]:
+                del lines[-1]
+            text = NL.join(lines)
+            if len(lines) > 1 and all([c.isprintable() or c in '\n\t'
+                                       for c in text]):
+                # Readable as it is.
+                text = text.replace('\\', '\\\\').replace('"', '\\"')
+                print('%s = """%s"""' % (varname, text), file=outfp)
             else:
-                if charset == 'us-ascii' and nonasciipat.search(value):
-                    # Normally, an english list should not have non-ascii char.
-                    print('', repr(NL.join(lines)), file=outfp)
-                else:
-                    outfp.write(' """')
-                    outfp.write(NL.join(lines).replace('"', '\\"'))
-                    outfp.write('"""\n')
+                print(varname, '=', repr(text), file=outfp)
         elif vtype in (mm_cfg.Radio, mm_cfg.Toggle):
             print('#', file=outfp)
             print('#', C_('legal values are:'), file=outfp)
@@ -248,8 +265,47 @@ class FakeDoc:
         pass
 
 
+def file_format(source):
+    # The X of a line "# config_list format: X" among the comment and
+    # blank lines that the file begins with, or None.
+    for line in source.splitlines():
+        line = line.strip()
+        if line[:1] not in (b'', b'#'):
+            break
+        mo = re.match(rb'# config_list format: (\S+)$', line)
+        if mo:
+            return mo.group(1).decode('ascii', 'replace')
+    return None
+
+
+def holds_bytes(v):
+    if isinstance(v, (bytes, bytearray)):
+        return True
+    if isinstance(v, (list, tuple, set, frozenset)):
+        return any(holds_bytes(x) for x in v)
+    if isinstance(v, dict):
+        return any(holds_bytes(k) or holds_bytes(x) for k, x in v.items())
+    return False
+
+
 def do_input(listname, infile, checkonly, verbose):
     fakedoc = FakeDoc()
+    with open(infile, 'rb') as fp:
+        source = fp.read()
+    found = file_format(source)
+    if found not in (None, FORMAT):
+        print(C_('''\
+%(infile)s is in the config_list format %(found)s, which this version
+does not read.  The list was not changed.'''), file=sys.stderr)
+        sys.exit(1)
+    if found is None:
+        print(C_('''\
+%(infile)s lacks the line "%(MARKER)s" among the comments at its
+top, so it appears to be in the format of Mailman 2.1 (Python 2).  Convert
+it with bin/convert_py2_config_template.  A file written by hand for
+Python 3 only needs that line added.  The list was not changed.'''),
+              file=sys.stderr)
+        sys.exit(1)
     # open the specified list locked, unless checkonly is set
     try:
         mlist = MailList.MailList(listname, lock=not checkonly)
@@ -262,9 +318,19 @@ def do_input(listname, infile, checkonly, verbose):
         # Any exception that occurs in reading or running the file will
         # cause the list to not be saved, but any other problems are not
         # save-fatal.
-        with open(infile, 'rb') as fp:
-            code = compile(fp.read(), infile, 'exec')
+        code = compile(source, infile, 'exec')
         exec(code, globals)
+        # Text in this format is str: a byte string is in no known
+        # charset, and the list would keep it as bytes.
+        holding = [k for k, v in sorted(globals.items())
+                   if k != 'mlist' and hasattr(mlist, k) and holds_bytes(v)]
+        if holding:
+            names = COMMASPACE.join(holding)
+            print(C_('''\
+%(infile)s sets %(names)s to byte strings (b'...'), which this format does
+not take: write them as text.  The list was not changed.'''),
+                  file=sys.stderr)
+            sys.exit(1)
         savelist = 1
         for k, v in globals.items():
             if k in ('mlist', '__builtins__'):
@@ -315,9 +381,11 @@ def do_input(listname, infile, checkonly, verbose):
                     gui._setValue(mlist, k, validval, fakedoc)
             # BAW: when to do gui._postValidate()???
     finally:
-        if savelist and not checkonly:
-            mlist.Save()
-        mlist.Unlock()
+        try:
+            if savelist and not checkonly:
+                mlist.Save()
+        finally:
+            mlist.Unlock()
 
 
 

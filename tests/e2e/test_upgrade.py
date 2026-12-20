@@ -313,10 +313,10 @@ class UpgradeTests(object):
             text = self.config_text(listname)
             self.golden('config_' + listname, text)
         # The text in the old charsets reads as it was written.
-        russian = self.config_text('russian')
+        russian = self.list_config('russian')
         for key in ('description', 'welcome_msg', 'digest_footer',
                     'autoresponse_postings_text'):
-            self.assertIn(SC.RUSSIAN[key].replace(u'"', u'\\"'), russian)
+            self.assertEqual(russian[key], SC.RUSSIAN[key], key)
         rich = self.config_text('rich')
         self.assertIn(SC.GERMAN['description'], rich)
         self.assertIn(SC.JAPANESE_NCR, rich)
@@ -645,10 +645,9 @@ class UpgradeTests(object):
             self.assertNotIn(SC.RUSSIAN['description'].encode('utf-8'),
                              stored)
         self.upgrade()
-        config = self.config_text('russian')
+        config = self.list_config('russian')
         for key in RUSSIAN_SETTINGS:
-            self.assertIn(SC.RUSSIAN[key].replace(u'"', u'\\"'), config,
-                          key)
+            self.assertEqual(config[key], SC.RUSSIAN[key], key)
         self.assert_ok(self.run_bin('arch', '--wipe', 'russian'))
         pages = self.archive_texts('russian')
         for key in ('subject_hello', 'subject_question'):

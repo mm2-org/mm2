@@ -1,2 +1,2 @@
-    <PREFIX>/var/lists/two/config.pck.last: arbage
-    <PREFIX>/var/lists/two/config.db: bad marshal data (unknown type code)
+    <PREFIX>/var/lists/two/config.pck.last: cannot read the pickle: ValueError: invalid literal for int() with base 10: b'arbage'
+    <PREFIX>/var/lists/two/config.db: unknown or unsupported marshal type b'\\\\x00' at 0

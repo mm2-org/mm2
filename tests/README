@@ -205,6 +205,18 @@ writes them:
 
     python2 tests/tools/mkoldfmt.py tests/fixtures/oldfmt
 
+tests/fixtures/config_list/2.1.39-LANGUAGE.cfg is the output of
+bin/config_list -o of Mailman 2.1.39 on Python 2.7 for a list in that
+language with non-ASCII settings (the Japanese one written in the
+ja_JP.eucJP locale, in which that release can read its own output
+back): a file of the format that bin/config_list -i no longer reads.
+tests/e2e/test_bin_admin.py checks that it is refused, converts each
+with bin/convert_py2_config_template and configures a list from the
+result.  To write one again, build the release with mkoldinst.py
+--keep, create the list with its bin/newlist -l LANGUAGE, set the
+values that the test expects with its bin/config_list -i and run its
+bin/config_list -o.
+
 tests/fixtures/py2msg/ holds, for every message pickled in the
 fixtures above and for messages built with 2.1.39's code that they
 lack (pickled there too), the text that 2.1.39 on Python 2.7 wrote for

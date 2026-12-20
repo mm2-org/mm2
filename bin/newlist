@@ -103,6 +103,7 @@ from __future__ import print_function
 import sys
 import os
 import getpass
+import locale
 import getopt
 
 import paths
@@ -189,10 +190,14 @@ def main():
         owner_mail = input(
             C_('Enter the email of the person running the list: '))
 
+    # The password is the bytes typed, whatever the locale makes of them.
     if len(args) > 2:
-        listpasswd = args[2]
+        listpasswd = Utils.stored_password(args[2],
+                                           sys.getfilesystemencoding())
     else:
-        listpasswd = getpass.getpass(C_('Initial %(listname)s password: '))
+        listpasswd = Utils.stored_password(
+            getpass.getpass(C_('Initial %(listname)s password: ')),
+            locale.getpreferredencoding(False))
     # List passwords cannot be empty
     listpasswd = listpasswd.strip()
     if not listpasswd:

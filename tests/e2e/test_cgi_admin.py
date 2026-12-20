@@ -1970,31 +1970,18 @@ class LanguageTest(AdminBase):
         self.assertIn('iso-8859-1', res.header('Content-Type').lower())
         self.assert_page_golden('admin_login_wrong_password_de', res)
 
-    def config_header(self, listname):
-        res = self.run_bin('config_list', '-o', '-', listname)
-        self.assert_ok(res)
-        lines = res.out_bytes.splitlines()
-        self.assertEqual(lines[1], b'# -*- coding: euc-jp -*-')
-        self.assertTrue(lines[2].startswith(b'## "ja" '))
-        return lines[2]
-
-    def test_config_list_header_of_a_japanese_list_is_utf8(self):
-        # The header comment is in UTF-8 although the file says euc-jp (see
-        # KNOWN-BUGS, entry 'config_list -o writes a header in another
-        # charset than it declares'); mmtest's list_config reads around it.
+    def test_config_list_of_a_japanese_list_is_utf8(self):
+        # The whole file is in the charset it declares, whatever the
+        # charset of the list's language.
         self.make_list('ja', language='ja')
-        header = self.config_header('ja')
-        self.assertEqual(header.decode('utf-8'),
+        res = self.run_bin('config_list', '-o', '-', 'ja')
+        self.assert_ok(res)
+        lines = res.out_bytes.decode('utf-8').splitlines()
+        self.assertEqual(lines[1], u'# -*- coding: utf-8 -*-')
+        self.assertEqual(lines[2],
                          u'## "ja" \u30e1\u30fc\u30ea\u30f3\u30b0\u30ea'
                          u'\u30b9\u30c8\u8a2d\u5b9a')
         self.assertEqual(self.list_config('ja')['preferred_language'], 'ja')
-
-    @unittest.expectedFailure
-    def test_config_list_header_is_in_the_declared_charset(self):
-        # See KNOWN-BUGS, entry 'config_list -o writes a header in
-        # another charset than it declares'.
-        self.make_list('ja', language='ja')
-        self.config_header('ja').decode('euc-jp')
 
 
 

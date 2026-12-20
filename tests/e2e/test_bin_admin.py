@@ -58,6 +58,8 @@ USAGE_FIRST = {
     'rmlist': 'Remove the components of a mailing list with impunity - '
               'beware!',
     'config_list': 'Configure a list from a text file description.',
+    'convert_py2_config_template': 'Convert a config_list file of Mailman '
+                                   '2.1 to the format of this version.',
     'withlist': 'General framework for interacting with a mailing list '
                 'object.',
     'dumpdb': "Dump the contents of any Mailman `database' file.",
@@ -97,13 +99,6 @@ class AdminBase(CLIBase):
 
     def lines(self, res):
         return res.out.splitlines()
-
-    def py2(self, code):
-        """Run Python ``code`` with the interpreter of the install (to
-        write marshal and pickle files); the output is returned."""
-        res = self.run_cmd(['-c', code])
-        self.assert_ok(res)
-        return res.out
 
     def list_attr(self, listname, key):
         """A simple attribute of a list that config_list does not export
@@ -329,6 +324,31 @@ class RmlistTest(AdminBase):
         self.assert_usage(res, 'rmlist', rc=0, stream='out')
 
 
+# Prints the dict of the attributes argv[3:] of the list argv[2] of the
+# install argv[1].
+LIST_VALUES = u'''\
+import sys
+sys.path.insert(0, sys.argv[1] + '/bin')
+import paths
+from Mailman import MailList
+mlist = MailList.MailList(sys.argv[2], lock=0)
+print(ascii(dict([(k, getattr(mlist, k)) for k in sys.argv[3:]])))
+'''
+
+
+# Prints the message of the SyntaxError that compiling the file argv[1]
+# gives, as bin/config_list -i compiles its input.
+COMPILE_ERROR = u'''\
+import sys
+with open(sys.argv[1], 'rb') as fp:
+    source = fp.read()
+try:
+    compile(source, sys.argv[1], 'exec')
+except SyntaxError as e:
+    print(e.msg)
+'''
+
+
 
 class ConfigListTest(AdminBase):
     def output(self, listname):
@@ -339,6 +359,413 @@ class ConfigListTest(AdminBase):
     def mask_capture_time(text):
         # "## captured on <date>": the time of the export.
         return re.sub(r'(?m)^(## captured on ).*$', r'\1<DATE>', text)
+
+    def values(self, listname, *keys):
+        """The values of list attributes as the list holds them (not as
+        config_list -o shows them)."""
+        res = self.run_cmd(['-c', LIST_VALUES, env.PREFIX, listname] +
+                           list(keys))
+        self.assert_ok(res)
+        return ast.literal_eval(res.out)
+
+    FORMAT = u'# config_list format: 2.3\n'
+
+    def convert(self, *args):
+        return self.run_bin('convert_py2_config_template', *args)
+
+    def test_config_list_input_is_python_3(self):
+        # -i runs a file that has the format line among the comments at
+        # its top as Python 3 code: a plain literal is text.
+        self.create_list('ru', owner=OWNER, language='ru')
+        res = self.run_bin('config_list', '-i', self.write('ru.cfg', (
+            u'# -*- coding: utf-8 -*-\n'
+            u'## \u041f\u0440\u0438\u0432\u0435\u0442\n'
+            u'\n'
+            u'  # config_list format: 2.3  \n'
+            u'description = "\u041f\u0440\u0438\u0432\u0435\u0442"\n'
+            u"info = u'Text \u0442\\xe9\\udcff'\n"
+            u"msg_footer = '\\xd1\\x82\\u0442\\n' r'\\d+'\n"
+            u"topics = [('\u0442', '\\u0442', '\\x82', 1)]\n")), 'ru')
+        self.assertEqual((res.rc, res.err), (0, u''))
+        expected = {
+            'description': u'\u041f\u0440\u0438\u0432\u0435\u0442',
+            'info': u'Text \u0442\xe9\udcff',
+            'msg_footer': u'\xd1\x82\u0442\n\\d+',
+            'topics': [(u'\u0442', u'\u0442', u'\x82', 1)],
+        }
+        self.assertEqual(self.values('ru', *expected), expected)
+        # A file without the line is refused before it is run, and the
+        # list is left as it was: so is one of Mailman 2.1, where a plain
+        # literal was bytes.  The line counts above the first statement
+        # only.
+        for name, text in [
+                ('none.cfg', u"raise SystemExit(7)\ndescription = 'no'\n"),
+                ('late.cfg', u"description = 'no'\n" + self.FORMAT),
+                ('doc.cfg', u'"""\n%s"""\ndescription = \'no\'\n'
+                            % self.FORMAT)]:
+            path = self.write(name, text)
+            for args in [('-i', path), ('-c', '-i', path)]:
+                res = self.run_bin('config_list', *(args + ('ru',)))
+                self.assertEqual(res.rc, 1, name)
+                self.assertEqual(res.out, u'')
+                self.assertEqual(
+                    res.err,
+                    u'%s lacks the line "# config_list format: 2.3" among '
+                    u'the comments at its\ntop, so it appears to be in the '
+                    u'format of Mailman 2.1 (Python 2).  Convert\nit with '
+                    u'bin/convert_py2_config_template.  A file written by '
+                    u'hand for\nPython 3 only needs that line added.  The '
+                    u'list was not changed.\n' % path)
+        # A file whose line names another format is refused as well, and
+        # not said to be one of Mailman 2.1: the script refuses it too.
+        path = self.write('other.cfg', u"#  config_list format: 2\n"
+                          u"# config_list format: 3.0\n" + self.FORMAT +
+                          u"description = 'no'\n")
+        res = self.run_bin('config_list', '-i', path, 'ru')
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertEqual(res.err, u'%s is in the config_list format 3.0, '
+                         u'which this version\ndoes not read.  The list was '
+                         u'not changed.\n' % path)
+        res = self.convert(path)
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertEqual(res.err, u'%s is in the config_list format 3.0, '
+                         u'which this version does not read\n' % path)
+        # A byte string in what the file sets is refused: it is in no
+        # known charset, and the list would keep it as bytes.  Names that
+        # are not attributes of the list are ignored, as always.
+        path = self.write('bytes.cfg', self.FORMAT + (
+            u"description = 'no'\n"
+            u"info = b'K\\xe4se'\n"
+            u"header_filter_rules = [(b'^subject: x', 3, False)]\n"
+            u"other = b'x'\n"))
+        for args in [('-i', path), ('-c', '-i', path)]:
+            res = self.run_bin('config_list', *(args + ('ru',)))
+            self.assertEqual((res.rc, res.out), (1, u''))
+            self.assertEqual(
+                res.err,
+                u"%s sets header_filter_rules, info to byte strings "
+                u"(b'...'), which this format does\nnot take: write them as "
+                u"text.  The list was not changed.\n" % path)
+        self.assertEqual(self.values('ru', *expected), expected)
+        self.assertEqual(os.listdir(os.path.join(env.VAR, 'locks')), [])
+
+    def test_convert_py2_config_template(self):
+        # A file written for Mailman 2.1 on Python 2: a plain literal is
+        # the bytes it has in the file, its escapes decoded, and those
+        # are text in the charset of the coding line; a u'' literal is
+        # text as it is.  What Python 3 reads the same is not touched.
+        self.create_list('ru', owner=OWNER, language='ru')
+        old = self.write('ru.cfg', (
+            u'# -*- coding: utf-8 -*-\n'
+            u'## \u041f\u0440\u0438\u0432\u0435\u0442\n'
+            u'\n'
+            u'description = "\u041f\u0440\u0438\u0432\u0435\u0442"\n'
+            u"info = u'Text \u0442\\xe9\\udcff'\n"
+            u"msg_footer = '\\xd1\\x82\\xd0\\xb5\\n' r'\\d+'\n"
+            u"welcome_msg = 'not \\xff UTF-8'\n"
+            u"goodbye_msg = '\\101\\\\ \\q\\t\\'\\\n\\0end'\n"
+            u"topics = [('\\xd1\\x82', u'\u0442', '\u0442\\u0442', 1)]\n"
+            u'digest_header = """\u0442 "eins" \\d\n'
+            u'zwei\\\\"""\n'
+            u'max_message_size = 40  # "kB"\n'
+            u"host_name = \"lists.example.com\"\n"
+            u"umbrella_member_suffix = u'-owner' r'\\d'\n"))
+        new = os.path.join(self.tmpdir, 'ru3.cfg')
+        # A byte that is not text in the charset stops the conversion...
+        res = self.convert(old, new)
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertEqual(
+            res.err,
+            u'%s:7: welcome_msg has bytes that are not text in utf-8, or '
+            u'not ASCII in an address\n%s: not converted\n' % (old, old))
+        self.assertFalse(os.path.exists(new))
+        # ...unless it is to be the surrogate escape that it is in a list
+        # of Mailman 2.1.
+        res = self.convert('--escape', old, new)
+        self.assertEqual((res.rc, res.out, res.err), (0, u'', u''))
+        with open(new, 'rb') as fp:
+            text = fp.read().decode('utf-8')
+        self.assertEqual(text, (
+            u'# -*- coding: utf-8 -*-\n'
+            u'# config_list format: 2.3\n'
+            u'## \u041f\u0440\u0438\u0432\u0435\u0442\n'
+            u'\n'
+            u"description = '\u041f\u0440\u0438\u0432\u0435\u0442'\n"
+            u"info = 'Text \u0442\xe9\\udcff'\n"
+            u"msg_footer = '\u0442\u0435\\n\\\\d+'\n"
+            u"welcome_msg = 'not \\udcff UTF-8'\n"
+            u"goodbye_msg = \"A\\\\ \\\\q\\t'\\x00end\"\n"
+            u"topics = [('\u0442', '\u0442', '\u0442\\\\u0442', 1)]\n"
+            u'digest_header = """\u0442 \\"eins\\" \\\\d\n'
+            u'zwei\\\\"""\n'
+            u'max_message_size = 40  # "kB"\n'
+            u"host_name = \"lists.example.com\"\n"
+            u"umbrella_member_suffix = u'-owner' r'\\d'\n"))
+        res = self.run_bin('config_list', '-i', new, 'ru')
+        self.assertEqual((res.rc, res.err), (0, u''))
+        expected = {
+            'description': u'\u041f\u0440\u0438\u0432\u0435\u0442',
+            'info': u'Text \u0442\xe9\udcff',
+            'msg_footer': u'\u0442\u0435\n\\d+',
+            'welcome_msg': u'not \udcff UTF-8',
+            'goodbye_msg': u'A\\ \\q\t\'\0end',
+            # (Python 2 knows \u only in a u'' literal)
+            'topics': [(u'\u0442', u'\u0442', u'\u0442\\u0442', 1)],
+            'digest_header': u'\u0442 "eins" \\d\nzwei\\',
+            'umbrella_member_suffix': u'-owner\\d',
+        }
+        self.assertEqual(self.values('ru', *expected), expected)
+        # A file that has the format line is written as it is.
+        res = self.convert(new)
+        self.assertEqual(res.rc, 0)
+        self.assertEqual(res.out, text)
+        self.assertEqual(res.err, u'%s has the line "# config_list format: '
+                         u'2.3" already: written as it is\n' % new)
+
+        # Python 2 took a file that declares UTF-8 as the bytes it holds,
+        # and 2.1.39 wrote into one the bytes of a list that were not
+        # UTF-8: in a plain literal they are bytes as the others.
+        stray = self.write('stray.cfg', (
+            b'#! /usr/bin/python\n'
+            b'# -*- coding: utf-8 -*-\n'
+            b'description = "caf\xe9 \xd1\x82"  # \xe9\n'
+            b"info = u'\xd1\x82'\n"))
+        res = self.convert(stray)
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertIn(u'%s:3: description has bytes that are not text in '
+                      u'utf-8' % stray, res.err)
+        res = self.convert('-e', stray, '-')
+        self.assertEqual(res.rc, 0)
+        self.assertEqual(res.err, u'%s: comments that are not in utf-8, '
+                         u'written with \\xNN, on lines 3\n' % stray)
+        self.assertEqual(res.out, (
+            u'#! /usr/bin/python\n'
+            u'# -*- coding: utf-8 -*-\n'
+            u'# config_list format: 2.3\n'
+            u"description = 'caf\\udce9 \u0442'  # \\xe9\n"
+            u"info = '\u0442'\n"))
+        self.assert_ok(self.run_bin('config_list', '-i', self.write(
+            'stray3.cfg', res.out), 'ru'))
+        self.assertEqual(self.values('ru', 'description', 'info'),
+                         {'description': u'caf\udce9 \u0442',
+                          'info': u'\u0442'})
+        # --charset names the charset of the bytes; the u'' literals stay
+        # in the coding of the file.
+        res = self.convert('--charset=koi8-r', stray)
+        self.assertEqual((res.rc, res.err), (0, u''))
+        self.assertEqual(res.out.splitlines()[3:], [
+            u"description = 'caf\u0418 \u044f\u250c'  # \u0418",
+            u"info = '\u0442'"])
+        # By default it is the coding of the file, which becomes UTF-8.
+        res = self.convert(self.write('de.cfg', (
+            b'# -*- coding: iso-8859-1 -*-\n'
+            b'# Gr\xfc\xdfe\n'
+            b'description = "Gr\xfc\xdfe"\n'
+            b"info = u'Gr\xfc\xdfe'\n")))
+        self.assertEqual((res.rc, res.err), (0, u''))
+        self.assertEqual(res.out, (
+            u'# -*- coding: utf-8 -*-\n'
+            u'# config_list format: 2.3\n'
+            u'# Gr\xfc\xdfe\n'
+            u"description = 'Gr\xfc\xdfe'\n"
+            u"info = 'Gr\xfc\xdfe'\n"))
+        # US-ASCII stands for ISO-8859-1, as for the lists.
+        res = self.convert(self.write('en.cfg', (
+            b'# coding: us-ascii\n'
+            b"description = 'caf\\xe9'\n")))
+        self.assertEqual((res.rc, res.err), (0, u''))
+        self.assertEqual(res.out, u"# coding: utf-8\n" + self.FORMAT +
+                         u"description = 'caf\xe9'\n")
+        # Without a coding line the charset must be given.
+        bare = self.write('bare.cfg', (
+            b"description = '\\xa4\\xa2'\n"
+            b'acceptable_aliases = """b\\xe4r@example.com"""\n'))
+        res = self.convert(bare)
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertEqual(res.err, u'%s: no coding line: give --charset or '
+                         u'--language\n' % bare)
+        # An attribute of addresses holds no text: its bytes are ASCII.
+        res = self.convert('--language=ja', bare)
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertEqual(
+            res.err,
+            u'%s:2: acceptable_aliases has bytes that are not text in '
+            u'euc-jp, or not ASCII in an address\n%s: not converted\n'
+            % (bare, bare))
+        res = self.convert('-l', 'ja', '-e', bare)
+        self.assertEqual((res.rc, res.err), (0, u''))
+        self.assertEqual(res.out, self.FORMAT +
+                         u"description = '\u3042'\n"
+                         u"acceptable_aliases = 'b\\udce4r@example.com'\n")
+
+    def test_convert_py2_config_template_errors(self):
+        # A string literal that Python 3 reads differently, where the
+        # script converts none.
+        path = self.write('expr.cfg', (
+            u'# coding: utf-8\n'
+            u"mlist.info = 'Gr\xfc\xdfe'\n"
+            u"subject_prefix = '[x] ' + 'y'\n"
+            u"description = 'a' + '\\x41'\n"
+            u"info = 'Gr\xfc\xdfe'\n"))
+        res = self.convert(path)
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertEqual(
+            res.err,
+            u'%s:2: a string literal that this script does not convert\n'
+            u'%s:4: a string literal that this script does not convert\n'
+            u'%s: not converted\n' % (path, path, path))
+        # What is not Python 3.
+        path = self.write('print.cfg', u'# coding: utf-8\nprint "x"\n')
+        res = self.convert(path)
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertTrue(res.err.startswith(u'%s:2: ' % path), res.err)
+        self.assertNotIn(u'Traceback', res.err)
+        # Charsets and languages that are not known.
+        res = self.convert('--charset=nosuch', path)
+        self.assertEqual((res.rc, res.out), (1, u''))
+        self.assertEqual(res.err, u'%s: unknown encoding: nosuch\n' % path)
+        self.assert_usage(self.convert('-l', 'xx', path),
+                          'convert_py2_config_template',
+                          u'No such language: xx')
+        self.assert_usage(self.convert(), 'convert_py2_config_template',
+                          u'One or two file names are required')
+
+    def test_config_list_file_of_2_1_39(self):
+        # tests/fixtures/config_list/2.1.39-<language>.cfg is the output
+        # of config_list -o of Mailman 2.1.39 on Python 2 for a list in
+        # that language (see tests/README): -i refuses it, and takes
+        # what bin/convert_py2_config_template makes of it.
+        text = {
+            'de': {
+                'description': u'Gr\xfc\xdfe aus M\xfcnchen',
+                'info': u'Stra\xdfenbahn "Linie 8"\nf\xe4hrt \xfcber '
+                        u'K\xf6ln',
+                'subject_prefix': u'[\xc4rger] ',
+                'welcome_msg': u'Willkommen, lieber Leser!\nViel Spa\xdf.',
+                'goodbye_msg': u'Tsch\xfc\xdf',
+                'msg_footer': u'-- \n%(real_name)s: Gr\xfc\xdfe',
+                'topics': [(u'K\xe4se', u'k\xe4se|quark',
+                            u'Alles \xfcber K\xe4se', 1)],
+                'header_filter_rules': [(u'^X-Sp\xe4m: yes', 3, False)],
+                # (addresses and patterns for them are ASCII)
+                'ban_list': [u'^b\udcf6se@example\\.com$'],
+                'bounce_score_threshold': 5.0,
+                'available_languages': ['de', 'en'],
+            },
+            'ja': {
+                'description': u'\u65e5\u672c\u8a9e\u306e\u30ea\u30b9'
+                               u'\u30c8',
+                'info': u'\u3053\u3093\u306b\u3061\u306f\n\u4e16\u754c',
+                'subject_prefix': u'[\u30c6\u30b9\u30c8] ',
+                'welcome_msg': u'\u3088\u3046\u3053\u305d',
+                'goodbye_msg': u'\u3055\u3088\u3046\u306a\u3089',
+                'msg_footer': u'-- \n%(real_name)s \u30e1\u30fc\u30ea'
+                              u'\u30f3\u30b0\u30ea\u30b9\u30c8',
+                'topics': [(u'\u8a71\u984c', u'\u8a71\u984c',
+                            u'\u8aac\u660e', 1)],
+                'bounce_score_threshold': 5.0,
+                'available_languages': ['ja', 'en'],
+            },
+        }
+        for language, expected in sorted(text.items()):
+            self.create_list(language, owner='other@example.com',
+                             language=language)
+            old = os.path.join(env.SRC, 'tests', 'fixtures', 'config_list',
+                               '2.1.39-%s.cfg' % language)
+            res = self.run_bin('config_list', '-i', old, language)
+            self.assertEqual(res.rc, 1)
+            self.assertIn(u'bin/convert_py2_config_template', res.err)
+            self.assertEqual(self.values(language, 'owner', 'description'),
+                             {'owner': ['other@example.com'],
+                              'description': u''})
+            new = os.path.join(self.tmpdir, language + '.cfg')
+            res = self.convert(old, new)
+            if language == 'de':
+                # (the ban_list has a byte that is not ASCII)
+                self.assertEqual(res.rc, 1)
+                self.assertRegex(res.err, r'^\S+:\d+: ban_list has bytes '
+                                 r'that are not text in iso-8859-1, or not '
+                                 r'ASCII in an address\n\S+: not converted\n$')
+                res = self.convert('--escape', old, new)
+            self.assertEqual((res.rc, res.out, res.err), (0, u'', u''))
+            res = self.run_bin('config_list', '-i', new, language)
+            # (it says that the site does not allow personalize)
+            self.assertEqual(res.rc, 0, res.err)
+            self.assertNotIn(u'Traceback', res.err)
+            expected['owner'] = [OWNER]
+            self.assertEqual(self.values(language, *expected), expected)
+
+    def test_config_list_output_reads_back_the_same(self):
+        self.create_list('xone', owner=OWNER, language='de')
+        values = {
+            # One line: both quotes, a backslash, a byte that was not
+            # text, characters outside the charset of the list and one
+            # that str.splitlines() takes for a line end.
+            'description': u'Gr\xfc\xdfe \udcff "q" \'s\' \\d \u20ac '
+                           u'\u65e5\u672c \x85',
+            # Several lines, readable as they are.
+            'info': u'Zeile "eins" \\n kein Umbruch\nzweite \\ Zeile\t'
+                    u'Tab\n\xc4\xd6 \u65e5\u672c \'\'\' """',
+            'msg_footer': u'-- \n%(real_name)s Gr\xfc\xdfe"',
+            # Several lines with what a file cannot show.
+            'welcome_msg': u'mit \udce9 Escape\nund \x85 NEL\x0c',
+            'subject_prefix': u'[\x85 \xc4rger] ',
+            'goodbye_msg': u'',
+            'topics': [(u'K\xe4se', u'k\udce4se|quark',
+                        u'Alles \xfcber\nK\xe4se', 1)],
+            'header_filter_rules': [(u'^X-Sp\udce4m: yes\n^X-\xd6: \\d+',
+                                     3, False)],
+            'ban_list': [u'^b\udcf6se@example\\.com$'],
+            'acceptable_aliases': u'b\udce4r@example.com\n'
+                                  u'^x.*@example\\.org$',
+            'bounce_score_threshold': 2.5,
+            'max_message_size': 7,
+        }
+        self.configure('xone', **values)
+        self.assertEqual(self.values('xone', *values), values)
+        out = self.run_ok('config_list', '-o', '-', 'xone').out_bytes
+        text = out.decode('utf-8')
+        self.assertEqual(text.splitlines()[1], u'# -*- coding: utf-8 -*-')
+        self.assertEqual(text.splitlines()[4:6],
+                         [u'# config_list format: 2.3', u''])
+        # Text is written with the repr() of Python 3, and text of
+        # several lines between triple quotes.
+        self.assertIn(u'\ndescription = \'Gr\xfc\xdfe \\udcff "q" '
+                      u'\\\'s\\\' \\\\d \u20ac \u65e5\u672c \\x85\'\n', text)
+        self.assertIn(u'\ninfo = """Zeile \\"eins\\" \\\\n kein Umbruch\n'
+                      u'zweite \\\\ Zeile\tTab\n\xc4\xd6 \u65e5\u672c '
+                      u'\'\'\' \\"\\"\\""""\n', text)
+        self.assertIn(u"\nwelcome_msg = 'mit \\udce9 Escape\\nund \\x85 "
+                      u"NEL\\x0c'\n", text)
+        self.assertIn(u"\ngoodbye_msg = ''\n", text)
+        self.assertIn(u"\ntopics = [('K\xe4se', 'k\\udce4se|quark', "
+                      u"'Alles \xfcber\\nK\xe4se', 1)]\n", text)
+        self.assertIn(u"\nowner = ['owner@example.com']\n", text)
+        self.assertIn(u'\nbounce_score_threshold = 2.5\n', text)
+        self.assertIn(u'\nsend_reminders = True\n', text)
+        # Another list configured from it has the same values.
+        self.create_list('xtwo', owner='other@example.com', language='de')
+        res = self.run_bin('config_list', '-i', self.write('out.cfg', out),
+                           'xtwo')
+        self.assertEqual(res.rc, 0, res.err)
+        self.assertEqual(self.values('xtwo', *values), values)
+        every = [line.split(u' = ')[0] for line in text.splitlines()
+                 if re.match(r'\w+ = ', line)]
+        self.assertGreater(len(every), 100)
+        every.remove('real_name')
+        # (but for the line end at the end of a text, see below)
+        self.assertEqual(
+            self.values('xtwo', *every),
+            dict([(k, v[:-1] if isinstance(v, str) and v.endswith(u'\n')
+                   else v) for k, v in self.values('xone', *every).items()]))
+        # A text that ends with a line end is written without it, as
+        # 2.1.39 does.
+        self.configure('xone', info=u'eins\r\nzwei\n', description=u'eins\n')
+        self.run_ok('config_list', '-o', self.write('out2.cfg', b''), 'xone')
+        self.assert_ok(self.run_bin('config_list', '-i', os.path.join(
+            self.tmpdir, 'out2.cfg'), 'xtwo'))
+        self.assertEqual(self.values('xtwo', 'info', 'description'),
+                         {'info': u'eins\nzwei', 'description': u'eins'})
 
     def test_config_list_roundtrip(self):
         self.create_list('rone', owner=OWNER)
@@ -401,7 +828,8 @@ class ConfigListTest(AdminBase):
     def test_config_list_checked_mode_and_errors(self):
         self.create_list('one', owner=OWNER)
         before = self.output('one')
-        cfg = self.write('c.cfg', u"description = 'changed'\nbogus = 1\n"
+        cfg = self.write('c.cfg', self.FORMAT +
+                         u"description = 'changed'\nbogus = 1\n"
                          u"max_message_size = 5\n")
         # -c checks only: nothing is changed, unknown attributes reported.
         res = self.run_bin('config_list', '-c', '-i', cfg, 'one')
@@ -429,14 +857,16 @@ class ConfigListTest(AdminBase):
         # Errors.
         self.allow_errors = True
         res = self.run_bin('config_list', '-i', self.write(
-            'syntax.cfg', u'x = (\n'), 'one')
+            'syntax.cfg', self.FORMAT + u'x = (\n'), 'one')
         self.assertNotEqual(res.rc, 0)
-        self.assertIn(u'SyntaxError: invalid syntax', res.err)
+        # (Python 3 words the error differently)
+        self.assertIn(u"SyntaxError: '(' was never closed", res.err)
         res = self.run_bin('config_list', '-i',
                            os.path.join(self.tmpdir, 'missing'), 'one')
         self.assertNotEqual(res.rc, 0)
-        self.assertIn(u'IOError: [Errno 2] No such file or directory',
-                      res.err)
+        # (Python 3 names the subclass of IOError)
+        self.assertIn(u'FileNotFoundError: [Errno 2] No such file or '
+                      u'directory', res.err)
         res = self.run_bin('config_list', '-i', cfg, 'nosuch')
         self.assert_usage(res, 'config_list', u'No such list "nosuch"')
         self.assert_usage(self.run_bin('config_list', 'one'),
@@ -447,23 +877,33 @@ class ConfigListTest(AdminBase):
         # A value of the wrong type is a traceback and leaves the list as
         # it was.
         res = self.run_bin('config_list', '-i', self.write(
-            'type.cfg', u'real_name = 1\n'), 'one')
+            'type.cfg', self.FORMAT + u'real_name = 1\n'), 'one')
         self.assertNotEqual(res.rc, 0)
         self.assertIn(u"AttributeError: 'int' object has no attribute "
                       u"'lower'", res.err)
         self.assertEqual(self.list_config('one')['real_name'], 'One')
         # A file with a non-ASCII byte and no coding line.
-        res = self.run_bin('config_list', '-i', self.write(
-            'latin.cfg', b"description = 'caf\xe9'\n"), 'one')
+        latin = self.write('latin.cfg', b"# config_list format: 2.3\n"
+                           b"description = 'caf\xe9'\n")
+        res = self.run_bin('config_list', '-i', latin, 'one')
         self.assertNotEqual(res.rc, 0)
-        self.assertIn(u"SyntaxError: Non-ASCII character '\\xe9'", res.err)
+        # (Python 3 reads a file without a coding line as UTF-8, and each
+        # version words the error its own way: the expected message is the
+        # one compiling the file with the same Python gives.)
+        compiled = self.run_cmd(['-c', COMPILE_ERROR, latin])
+        self.assertEqual(compiled.rc, 0, compiled.err)
+        self.assertTrue(compiled.out.strip(), compiled.err)
+        self.assertIn(u'\nSyntaxError: ' + compiled.out.strip(), res.err)
         # ...and with the coding line it works.
         res = self.run_bin('config_list', '-i', self.write(
             'latin2.cfg', b"# -*- coding: latin-1 -*-\n"
+            b"# config_list format: 2.3\n"
             b"description = 'caf\xe9'\n"), 'one')
         self.assertEqual(res.rc, 0, res.err)
-        self.assertEqual(self.list_config('one')['description'],
-                         b'caf\xe9')
+        self.assertEqual(self.values('one', 'description'),
+                         {'description': u'caf\xe9'})
+        self.assertIn(u"\ndescription = 'caf\xe9'\n".encode('utf-8'),
+                      self.run_ok('config_list', '-o', '-', 'one').out_bytes)
 
 
 
@@ -577,11 +1017,13 @@ def forget(mlist):
                           u'--all requires --run')
         res = self.withlist('-q', '-r', 'mmhelper.nosuch', 'test')
         self.assertEqual(res.rc, 1)
-        self.assertIn(u"AttributeError: 'module' object has no attribute "
+        # (the messages of Python 3)
+        self.assertIn(u"AttributeError: module 'mmhelper' has no attribute "
                       u"'nosuch'", res.err)
         res = self.withlist('-q', '-r', 'nosuchmodule.f', 'test')
         self.assertEqual(res.rc, 1)
-        self.assertIn(u'ImportError: No module named nosuchmodule', res.err)
+        self.assertIn(u"ModuleNotFoundError: No module named 'nosuchmodule'",
+                      res.err)
         self.assert_usage(self.withlist('-h'), 'withlist', rc=0,
                           stream='out')
 
@@ -640,17 +1082,25 @@ def forget(mlist):
         self.golden('convert_help', res.out)
 
 
+PY2_PICKLE = b"(dp1\nS'a'\n(lp2\nI1\naI2\nasS'c'\n(I3\ntp3\nsS'b'\nVx\ns."
+PY2_MARSHAL = (b'{t\x01\x00\x00\x00a[\x02\x00\x00\x00i\x01\x00\x00\x00'
+               b'i\x02\x00\x00\x00t\x01\x00\x00\x00c(\x01\x00\x00\x00'
+               b'i\x03\x00\x00\x00t\x01\x00\x00\x00bu\x01\x00\x00\x00x0')
+
+
 
 class DbToolsTest(AdminBase):
     def test_dumpdb_pickle_and_marshal(self):
         pck = os.path.join(self.tmpdir, 'data.pck')
         db = os.path.join(self.tmpdir, 'data.db')
         other = os.path.join(self.tmpdir, 'data.dat')
-        self.py2('import cPickle, marshal\n'
-                 'obj = {"a": [1, 2], "b": u"x", "c": (3,)}\n'
-                 'cPickle.dump(obj, open(%r, "wb"))\n'
-                 'marshal.dump(obj, open(%r, "wb"))\n'
-                 'marshal.dump(obj, open(%r, "wb"))\n' % (pck, db, other))
+        # {"a": [1, 2], "b": u"x", "c": (3,)} as cPickle.dump() and
+        # marshal.dump() of Python 2.7 write it.
+        with open(pck, 'wb') as f:
+            f.write(PY2_PICKLE)
+        for path in (db, other):
+            with open(path, 'wb') as f:
+                f.write(PY2_MARSHAL)
         res = self.run_ok('dumpdb', pck)
         self.golden('dumpdb_pickle', res.out)
         res = self.run_ok('dumpdb', db)
@@ -663,10 +1113,10 @@ class DbToolsTest(AdminBase):
         res = self.run_ok('dumpdb', '-m', other)
         self.assertIn(u'[----- start marshal file -----]', res.out)
         self.assertIn(u"'a': [1, 2]", res.out)
-        # -p on a marshal file is an error from the unpickler.
+        # -p on a marshal file is an error from the reader of pickles.
         res = self.run_bin('dumpdb', '-p', db)
         self.assertNotEqual(res.rc, 0)
-        self.assertIn(u'UnpicklingError', res.err)
+        self.assertIn(u'CorruptDataError: cannot read the pickle', res.err)
         # -n: no pretty printing.
         res = self.run_ok('dumpdb', '-n', pck)
         self.assertEqual(res.out, u'')
@@ -693,8 +1143,9 @@ class DbToolsTest(AdminBase):
         self.assertTrue(res.err.rstrip().endswith(u'No filename given.'))
         res = self.run_bin('dumpdb', os.path.join(self.tmpdir, 'no.pck'))
         self.assertNotEqual(res.rc, 0)
-        self.assertIn(u'IOError: [Errno 2] No such file or directory',
-                      res.err)
+        # (Python 3 names the subclass of IOError)
+        self.assertIn(u'FileNotFoundError: [Errno 2] No such file or '
+                      u'directory', res.err)
         res = self.run_bin('dumpdb', '-h')
         self.assert_usage(res, 'dumpdb', rc=0, stream='out')
 
@@ -720,6 +1171,23 @@ class DbToolsTest(AdminBase):
         self.assertEqual(res.rc, 0)
         self.golden('check_db_corrupt', res.out)
         self.assertEqual(self.run_ok('check_db', 'one').out, u'')
+        # A list with no file that can be read (here: an instance of a
+        # class that Mailman does not store) is reported like any
+        # other, and the lists after it are checked.
+        import collections
+        import pickle
+        for name in ('config.pck', 'config.pck.last'):
+            with open(os.path.join(lists, name), 'wb') as f:
+                pickle.dump({'extended': collections.OrderedDict()}, f, 2)
+        os.remove(os.path.join(lists, 'config.db'))
+        res = self.run_ok('check_db', 'two', 'one')
+        self.assertEqual(len(self.lines(res)), 2, res.out)
+        for name, line in zip(('config.pck', 'config.pck.last'),
+                              self.lines(res)):
+            self.assertTrue(line.startswith(
+                u'    %s: ' % os.path.join(lists, name)), line)
+            self.assertIn(u'OrderedDict', line)
+        self.assertIn(u'List: one', self.run_ok('check_db', '-a', '-v').out)
         # No lists: nothing to do; an unknown list is named.
         self.assertEqual(self.run_ok('check_db').out, u'Nothing to do.\n')
         self.assertEqual(self.run_ok('check_db', 'nosuch').out,
@@ -823,38 +1291,24 @@ class DbToolsTest(AdminBase):
         self.assertTrue(data.startswith(b'<?xml version="1.0" '
                                         b'encoding="UTF-8"?>\n'))
 
-    def test_export_xml_charset_mismatches(self):
-        # Today export.py cannot write non-ASCII text values to stdout
-        # (the pipe has no encoding), and fails on non-ASCII byte strings
-        # (such as the real names add_members stores) in both modes: see
-        # KNOWN-BUGS, entry 'export.py fails on non-ASCII values'.
-        self.export_list(u'R\xe9sum\xe9')
-        self.allow_errors = True
-        res = self.run_bin('export.py', '-l', 'test')
-        self.assertEqual(res.rc, 1)
-        self.assertIn(u'UnicodeEncodeError', res.err)
-        self.create_list('bytes', owner=OWNER)
-        self.configure('bytes', description=to_bytes(u'R\xe9sum\xe9'))
-        out = os.path.join(self.tmpdir, 'bytes.xml')
-        for args in (['-o', out], []):
-            res = self.run_bin('export.py', '-l', 'bytes', *args)
-            self.assertEqual(res.rc, 1)
-            self.assertIn(u'UnicodeDecodeError', res.err)
-
-    @unittest.expectedFailure
-    def test_export_xml_writes_text_to_stdout(self):
-        # See KNOWN-BUGS: export.py fails on non-ASCII values.
-        self.export_list(u'R\xe9sum\xe9')
-        res = self.run_bin('export.py', '-l', 'test')
-        self.assertEqual(res.rc, 0, res.err)
-
-    @unittest.expectedFailure
-    def test_export_xml_writes_bytes(self):
-        # See KNOWN-BUGS: export.py fails on non-ASCII values.
-        self.create_list('bytes', owner=OWNER)
-        self.configure('bytes', description=to_bytes(u'R\xe9sum\xe9'))
-        res = self.run_bin('export.py', '-l', 'bytes')
-        self.assertEqual(res.rc, 0, res.err)
+    def test_export_xml_non_ascii(self):
+        # The XML is UTF-8, to stdout and to a file.
+        self.export_list(u'R\xe9sum\xe9 \u65e5\u672c')
+        # A byte that the list could not decode.
+        self.configure('test', info=u'caf\udce9')
+        out = os.path.join(self.tmpdir, 'out.xml')
+        self.run_ok('export.py', '-l', 'test', '-o', out)
+        with open(out, 'rb') as f:
+            data = f.read()
+        text = data.decode('utf-8')
+        self.assertIn(u'<option name="description" type="string">'
+                      u'R\xe9sum\xe9 \u65e5\u672c</option>', text)
+        self.assertIn(u'<option name="info" type="text">caf\\udce9</option>',
+                      text)
+        res = self.run_ok('export.py', '-l', 'test')
+        self.assertEqual(
+            re.sub(br' changed="[^"]*"', b'', res.out_bytes),
+            re.sub(br' changed="[^"]*"', b'', data))
 
 
 
