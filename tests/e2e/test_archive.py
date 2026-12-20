@@ -24,6 +24,7 @@ import gzip
 import io
 import os
 import re
+import tarfile
 import time
 import unittest
 
@@ -674,6 +675,54 @@ class TestCleanarch(MailmanTestCase):
         res = self.run_bin('cleanarch', '-q', stdin=self.EXPECTED)
         self.assert_ok(res)
         self.assertEqual(res.out_bytes, self.EXPECTED)
+
+
+
+class TestArchfix(MailmanTestCase):
+    """bin/rb-archfix and bin/b4b5-archfix rewrite article databases (here
+    one that Mailman 2.1.3 wrote, whose articles carry html_body), keeping
+    the original as .bak."""
+
+    def database(self):
+        path = os.path.join(env.SRC, 'tests', 'fixtures', 'upgrade',
+                            '2.1.3.tar.gz')
+        with tarfile.open(path, 'r:gz') as tar:
+            data = tar.extractfile(
+                'archives/private/priv/database/2004-March-article').read()
+        dbdir = os.path.join(env.VAR, 'archives', 'private', 'priv',
+                             'database')
+        if not os.path.isdir(dbdir):
+            os.makedirs(dbdir)
+        db = os.path.join(dbdir, '2004-March-article')
+        with io.open(db, 'wb') as f:
+            f.write(data)
+        return db, data
+
+    def check(self, tool, html_body):
+        # The articles name their list, which the tools open.
+        self.create_list('priv')
+        db, data = self.database()
+        res = self.run_bin(tool, db)
+        self.assert_ok(res)
+        self.assertIn(u'processing: %s' % db, res.out)
+        with io.open(db + '.bak', 'rb') as f:
+            self.assertEqual(f.read(), data)
+        with io.open(db, 'rb') as f:
+            new = f.read()
+        # Two articles, pickled again as Articles, each in a pickle of
+        # its own, in the file the archiver writes.
+        self.assertEqual(new[:2], b'\x80\x04')
+        self.assertEqual(new.count(b'Mailman.Archiver.HyperArch'), 2)
+        self.assertEqual(sorted(os.listdir(os.path.dirname(db))),
+                         ['2004-March-article', '2004-March-article.bak'])
+        self.assertEqual(data.count(b'html_body'), 2)
+        self.assertEqual(new.count(b'html_body'), html_body)
+
+    def test_rb_archfix_drops_html_body(self):
+        self.check('rb-archfix', 0)
+
+    def test_b4b5_archfix_keeps_the_articles(self):
+        self.check('b4b5-archfix', 2)
 
 
 

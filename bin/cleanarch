@@ -52,17 +52,22 @@ from __future__ import print_function
 import re
 import sys
 import getopt
-import mailbox
 
 import paths
 from Mailman.i18n import C_
 
-cre = re.compile(mailbox.UnixMailbox._fromlinepattern)
+# The mbox is read and written as bytes.  This is the _fromlinepattern of
+# the UnixMailbox class of Python 2's mailbox module, which Python 3's no
+# longer has.
+cre = re.compile(br'From \s*[^\s]+\s+\w\w\w\s+\w\w\w\s+\d?\d\s+'
+                 br'\d?\d:\d\d(:\d\d)?(\s+[^\s]+)?\s+\d\d\d\d\s*'
+                 br'[^\s]*\s*'
+                 br'$')
 
 # From RFC 2822, a header field name must contain only characters from 33-126
 # inclusive, excluding colon.  I.e. from oct 41 to oct 176 less oct 072.  Must
 # use re.match() so that it's anchored at the beginning of the line.
-fre = re.compile(r'[\041-\071\073-\176]+:')
+fre = re.compile(br'[\041-\071\073-\176]+:')
 
 
 
@@ -80,10 +85,12 @@ def usage(code, msg=''):
 
 def escape_line(line, lineno, quiet, output):
     if output:
-        sys.stdout.write('>' + line)
+        sys.stdout.buffer.write(b'>' + line)
     if not quiet:
         print(C_('Unix-From line changed: %(lineno)d'), file=sys.stderr)
-        print(line[:-1], file=sys.stderr)
+        sys.stderr.flush()
+        sys.stderr.buffer.write(line[:-1] + b'\n')
+        sys.stderr.buffer.flush()
 
 
 
@@ -115,50 +122,52 @@ def main():
     if args:
         usage(1)
 
+    stdin = sys.stdin.buffer
+    stdout = sys.stdout.buffer
     lineno = 0
     statuscnt = 0
     messages = 0
     prevline = None
     while True:
         lineno += 1
-        line = sys.stdin.readline()
+        line = stdin.readline()
         if not line:
             break
-        if line.startswith('From '):
+        if line.startswith(b'From '):
             if cre.match(line):
                 # This is a real Unix-From line.  But it could be a message
                 # /about/ Unix-From lines, so as a second order test, make
                 # sure there's at least one RFC 2822 header following
-                nextline = sys.stdin.readline()
+                nextline = stdin.readline()
                 lineno += 1
                 if not nextline:
                     # It was the last line of the mbox, so it couldn't have
                     # been a Unix-From
                     escape_line(line, lineno, quiet, output)
                     break
-                fieldname = nextline.split(':', 1)
+                fieldname = nextline.split(b':', 1)
                 if len(fieldname) < 2 or not fre.match(nextline):
                     # The following line was not a header, so this wasn't a
                     # valid Unix-From
                     escape_line(line, lineno, quiet, output)
                     if output:
-                        sys.stdout.write(nextline)
+                        stdout.write(nextline)
                 else:
                     # It's a valid Unix-From line
                     messages += 1
                     if output:
                         # Before we spit out the From_ line, make sure the
                         # previous line was blank.
-                        if prevline is not None and prevline != '\n':
-                            sys.stdout.write('\n')
-                        sys.stdout.write(line)
-                        sys.stdout.write(nextline)
+                        if prevline is not None and prevline != b'\n':
+                            stdout.write(b'\n')
+                        stdout.write(line)
+                        stdout.write(nextline)
             else:
                 # This is a bogus Unix-From line
                 escape_line(line, lineno, quiet, output)
         elif output:
             # Any old line
-            sys.stdout.write(line)
+            stdout.write(line)
         if status > 0 and (lineno % status) == 0:
             sys.stderr.write('#')
             statuscnt += 1

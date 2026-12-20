@@ -1,18 +1,5 @@
 # Tests that are expected to fail; see "Failing list" in
 # tests/README.  Written by run.py --update-failing; do not edit by hand.
-e2e.test_archive.TestCleanarch.test_clean_mbox_is_unchanged
-e2e.test_archive.TestCleanarch.test_cleanarch
-e2e.test_archive.TestCleanarch.test_cleanarch_dry_run_prints_nothing
-e2e.test_archive.TestCleanarch.test_cleanarch_reports_changed_lines
-e2e.test_archive.TestNightlyGzip.test_listnames_limit_the_work
-e2e.test_archive.TestNightlyGzip.test_nightly_gzip
-e2e.test_archive.TestNightlyGzip.test_only_newer_txt_files_are_compressed
-e2e.test_archive.TestRebuild.test_bin_arch_rebuild
-e2e.test_archive.TestRebuild.test_bin_arch_start_and_end_of_a_given_mbox
-e2e.test_archive.TestRebuild.test_bin_arch_usage
-e2e.test_archive.TestRebuild.test_bin_arch_wipe_of_a_scrubbing_list_without_attachments
-e2e.test_archive.TestRebuild.test_bin_arch_wipe_with_scrubbed_attachments_in_list
-e2e.test_archive.TestRebuild.test_bin_arch_without_wipe_numbers_the_messages_again
 e2e.test_bin_admin.ConfigListTest.test_config_list_checked_mode_and_errors
 e2e.test_bin_admin.ConfigListTest.test_config_list_roundtrip
 e2e.test_bin_admin.DbToolsTest.test_check_db
@@ -397,7 +384,6 @@ e2e.test_post_transform.ContentFilterTest.test_collapse_alternatives
 e2e.test_post_transform.HeaderFilterTest.test_invalid_first_pattern_shunts_message
 e2e.test_post_transform.PersonalizedDeliveryTest.test_personalize_2_nonascii_name
 e2e.test_post_transform.PersonalizedDeliveryTest.test_personalize_off
-e2e.test_upgrade.Upgrade2114Test.test_archives_rebuilt
 e2e.test_upgrade.Upgrade2114Test.test_config_of_each_list
 e2e.test_upgrade.Upgrade2114Test.test_held_requests_page
 e2e.test_upgrade.Upgrade2114Test.test_listinfo_pages
@@ -407,7 +393,6 @@ e2e.test_upgrade.Upgrade2114Test.test_pending_confirmation
 e2e.test_upgrade.Upgrade2114Test.test_queued_messages
 e2e.test_upgrade.Upgrade2114Test.test_russian_listinfo_template_is_recoded
 e2e.test_upgrade.Upgrade2114Test.test_russian_text_recoded
-e2e.test_upgrade.Upgrade2120Test.test_archives_rebuilt
 e2e.test_upgrade.Upgrade2120Test.test_config_of_each_list
 e2e.test_upgrade.Upgrade2120Test.test_held_requests_page
 e2e.test_upgrade.Upgrade2120Test.test_listinfo_pages
@@ -417,7 +402,6 @@ e2e.test_upgrade.Upgrade2120Test.test_pending_confirmation
 e2e.test_upgrade.Upgrade2120Test.test_queued_messages
 e2e.test_upgrade.Upgrade2120Test.test_russian_listinfo_template
 e2e.test_upgrade.Upgrade2120Test.test_russian_text_recoded
-e2e.test_upgrade.Upgrade2129Test.test_archives_rebuilt
 e2e.test_upgrade.Upgrade2129Test.test_config_of_each_list
 e2e.test_upgrade.Upgrade2129Test.test_held_requests_page
 e2e.test_upgrade.Upgrade2129Test.test_listinfo_pages
@@ -427,7 +411,6 @@ e2e.test_upgrade.Upgrade2129Test.test_pending_confirmation
 e2e.test_upgrade.Upgrade2129Test.test_queued_messages
 e2e.test_upgrade.Upgrade2129Test.test_russian_listinfo_template
 e2e.test_upgrade.Upgrade2129Test.test_russian_text_recoded
-e2e.test_upgrade.Upgrade2133Test.test_archives_rebuilt
 e2e.test_upgrade.Upgrade2133Test.test_config_of_each_list
 e2e.test_upgrade.Upgrade2133Test.test_held_requests_page
 e2e.test_upgrade.Upgrade2133Test.test_listinfo_pages
@@ -437,7 +420,6 @@ e2e.test_upgrade.Upgrade2133Test.test_pending_confirmation
 e2e.test_upgrade.Upgrade2133Test.test_queued_messages
 e2e.test_upgrade.Upgrade2133Test.test_russian_listinfo_template
 e2e.test_upgrade.Upgrade2133Test.test_russian_text_recoded
-e2e.test_upgrade.Upgrade2139Test.test_archives_rebuilt
 e2e.test_upgrade.Upgrade2139Test.test_config_of_each_list
 e2e.test_upgrade.Upgrade2139Test.test_held_requests_page
 e2e.test_upgrade.Upgrade2139Test.test_listinfo_pages
@@ -446,7 +428,6 @@ e2e.test_upgrade.Upgrade2139Test.test_mixed_case_member
 e2e.test_upgrade.Upgrade2139Test.test_pending_confirmation
 e2e.test_upgrade.Upgrade2139Test.test_russian_listinfo_template
 e2e.test_upgrade.Upgrade2139Test.test_russian_text_recoded
-e2e.test_upgrade.Upgrade213Test.test_archives_rebuilt
 e2e.test_upgrade.Upgrade213Test.test_config_of_each_list
 e2e.test_upgrade.Upgrade213Test.test_held_requests_page
 e2e.test_upgrade.Upgrade213Test.test_listinfo_pages
@@ -455,7 +436,6 @@ e2e.test_upgrade.Upgrade213Test.test_mixed_case_member
 e2e.test_upgrade.Upgrade213Test.test_pending_confirmation
 e2e.test_upgrade.Upgrade213Test.test_russian_listinfo_template_is_recoded
 e2e.test_upgrade.Upgrade213Test.test_russian_text_recoded
-e2e.test_upgrade.Upgrade215Test.test_archives_rebuilt
 e2e.test_upgrade.Upgrade215Test.test_config_of_each_list
 e2e.test_upgrade.Upgrade215Test.test_held_requests_page
 e2e.test_upgrade.Upgrade215Test.test_listinfo_pages
@@ -465,7 +445,6 @@ e2e.test_upgrade.Upgrade215Test.test_pending_confirmation
 e2e.test_upgrade.Upgrade215Test.test_queued_messages
 e2e.test_upgrade.Upgrade215Test.test_russian_listinfo_template_is_recoded
 e2e.test_upgrade.Upgrade215Test.test_russian_text_recoded
-e2e.test_upgrade.Upgrade219Test.test_archives_rebuilt
 e2e.test_upgrade.Upgrade219Test.test_config_of_each_list
 e2e.test_upgrade.Upgrade219Test.test_held_requests_page
 e2e.test_upgrade.Upgrade219Test.test_listinfo_pages
