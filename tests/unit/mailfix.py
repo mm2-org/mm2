@@ -76,7 +76,9 @@ class MessageTestCase(UnitTestCase):
         self.mm_cfg = mm_cfg
 
     def parse(self, raw):
-        return self.email.message_from_string(raw, self.Message.Message)
+        if isinstance(raw, bytes):
+            return self.Message.message_from_bytes(raw)
+        return self.Message.message_from_string(raw)
 
     def speak(self, lang):
         """Make the list speak lang, as a queue runner does for it."""

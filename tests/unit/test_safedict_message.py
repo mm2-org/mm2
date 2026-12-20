@@ -883,6 +883,18 @@ class UserNotificationTest(MessageTestCase):
         msg = self.notify('x', text, 'ja')
         self.assertEqual(msg.get_payload(), u'J\x1b$BC6\x1b(Brg')
 
+    def test_long_japanese_subject_is_folded_as_before(self):
+        # Python 2 split a chunk in euc-jp after decoding it as EUC-JP;
+        # each encoded word ends in ASCII mode.
+        msg = self.notify(u'日本語メーリングリスト まとめ読み, 12 巻, 345 号',
+                          'x', 'ja')
+        self.assertIn(
+            b'Subject: =?iso-2022-jp?b?'
+            b'GyRCRnxLXDhsJWEhPCVqJXMlMCVqJTklSBsoQiA=?=\n'
+            b' =?iso-2022-jp?b?'
+            b'GyRCJF4kSCRhRkkkXxsoQiwgMTIgGyRCNCwbKEIsIDM0NSA=?=\n'
+            b' =?iso-2022-jp?b?GyRCOWYbKEI=?=\n', msg.as_bytes())
+
     def test_text_subject_is_encoded_in_the_language_charset(self):
         msg = self.notify(JOERG_TEXT, 'x', 'de')
         self.assertEqual(self.subject(msg), '=?iso-8859-1?q?J=F6rg?=')
