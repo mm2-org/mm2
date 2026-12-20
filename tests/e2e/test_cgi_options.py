@@ -397,6 +397,32 @@ class ChangeOptionsTest(OptionsBase):
                            params=[('VARHELP', 'Nothing')])
         self.assertIn('Requested topic is not valid: Nothing', res.text)
 
+    def test_topics_with_8bit_names_on_an_english_list(self):
+        # An English list stores the 8-bit bytes of a topic as the browser
+        # sent them; 2.1.39 showed them, quoted them in the links and
+        # matched the quoted name of the form with them as bytes.
+        self.make_list(topics_enabled=1,
+                       topics=[(u'Caf\xe9', u'caf\xe9', u'D\xe9sc', 0)])
+        cookies, page = self.login()
+        self.assertEqual(page.status, 200)
+        self.assertIn(b'<td>Caf\xe9<a href="../../options/test/'
+                      b'member@example.com/?VARHELP=Caf%E9"> (Details)</a>',
+                      page.body)
+        res = self.submit(page, 'options-submit', {'usertopic': 'Caf%E9'},
+                          cookies=cookies)
+        self.assertEqual([v for k, v in self.main_form(res)['pairs']
+                          if k == 'usertopic'], ['Caf%E9'])
+        # Stored as the name of the topic is, and found again when the
+        # list is loaded.
+        self.assertEqual(self.info()['topics'], u'Caf\xe9')
+        res = self.request('options', self.path(), cookies=cookies)
+        self.assertEqual([v for k, v in self.main_form(res)['pairs']
+                          if k == 'usertopic'], ['Caf%E9'])
+        res = self.request('options', self.path(), cookies=cookies,
+                           params=[('VARHELP', 'Caf%E9')])
+        self.assertIn(b'<td>Caf\xe9</td>', res.body)
+        self.assertIn(b'<td>D\xe9sc</td>', res.body)
+
     def test_change_options_globally(self):
         self.make_list()
         self.make_list('second')
@@ -592,32 +618,17 @@ class CSRFTest(OptionsBase):
         self.assertIn('The form lifetime has expired', res.text)
         self.assertIn('AcknowledgePosts', self.info()['options'])
 
-    def test_csrf_empty_token_crashes_the_script(self):
-        # An empty token is not refused: marshal.loads('') raises an
-        # EOFError that csrf_check does not catch (see KNOWN-BUGS, entry
-        # 'Empty CSRF token crashes the options CGI').
-        self.make_list()
-        self.allow_errors = True
-        cookies, page = self.login()
-        res = self.submit(page, 'options-submit',
-                          {'ackposts': '1', 'csrf_token': ''},
-                          cookies=cookies)
-        self.assertIn('Bug in Mailman version', res.text)
-        self.assertIn('EOFError: EOF read where object expected',
-                      self.log('error'))
-        self.assertNotIn('AcknowledgePosts', self.info()['options'])
-
-    @unittest.expectedFailure
     def test_csrf_empty_token_is_refused(self):
-        # See KNOWN-BUGS, entry 'Empty CSRF token crashes the options
-        # CGI'.
+        # Python 2's csrf_check() did not catch the EOFError of
+        # marshal.loads('') and the script crashed; an empty token is
+        # refused like any bad one.
         self.make_list()
-        self.allow_errors = True
         cookies, page = self.login()
         res = self.submit(page, 'options-submit',
                           {'ackposts': '1', 'csrf_token': ''},
                           cookies=cookies)
         self.assertIn('The form lifetime has expired', res.text)
+        self.assertNotIn('AcknowledgePosts', self.info()['options'])
 
 
 
@@ -1151,29 +1162,12 @@ class MembershipLeakTest(OptionsBase):
         self.german_member()
         self.same_page([('password', 'wrong'), ('login', 'Log in')])
 
-    def test_csrf_check_before_login_tells_members_apart(self):
-        # csrf_check runs before the authentication, so an empty token
-        # crashes the script for a member but not for a non-member (bugs
-        # file, entry 'Empty CSRF token crashes the options CGI').
-        self.allow_errors = True
-        params = [('csrf_token', ''), ('options-submit', 'x')]
-        res = self.request('options', self.path(MEMBER), method='POST',
-                           params=params)
-        self.assertIn('Bug in Mailman version', res.text)
-        for other in (OTHER, STRANGER):
-            res = self.request('options', self.path(other), method='POST',
-                               params=params)
-            self.assertNotIn('Bug in Mailman', res.text)
-            self.assertIn('member options for user', res.text)
-        self.assertEqual(len([l for l in self.error_lines()
-                              if 'EOFError' in l]), 1)
-
     def test_csrf_empty_token_does_not_tell_members_apart(self):
-        # See KNOWN-BUGS, entry 'Empty CSRF token crashes the options
-        # CGI'.
-        self.allow_errors = True
-        params = [('csrf_token', ''), ('options-submit', 'x')]
-        self.same(params)
+        # csrf_check runs before the authentication; with Python 2 an
+        # empty token crashed the script for a member but not for a
+        # non-member.  Now each of them gets the login page.
+        res = self.same([('csrf_token', ''), ('options-submit', 'x')])
+        self.assertIn('member options for user', res.text)
 
     def test_change_requests_do_not_tell(self):
         """Forms that change something (address, options, password, name,
@@ -1343,7 +1337,6 @@ class AddressFormTest(OptionsBase):
                          binascii.hexlify(name.encode(encoding)).decode(
                              'ascii'))
 
-    @unittest.expectedFailure
     def test_nonascii_realname_unchanged_form_changes_nothing(self):
         # See KNOWN-BUGS, entry 'Non-ASCII member name is always
         # "changed" by the options form'.

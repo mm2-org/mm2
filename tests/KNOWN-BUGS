@@ -198,52 +198,32 @@ have already been unsubscribed from this mailing list") shows the intended
 behaviour.  Expected: that message.  Asserted by the `expectedFailure` test
 `ConfirmOtherRequestsTest.test_reenable_prompt_after_member_was_removed_says_so`.
 
-## Empty CSRF token crashes the options CGI
+## Empty CSRF token crashes the admin CGIs
 
-Found by: `tests/e2e/test_cgi_options.py`
-`CSRFTest.test_csrf_empty_token_crashes_the_script` and
-`MembershipLeakTest.test_csrf_check_before_login_tells_members_apart`.
+Found by: `tests/e2e/test_cgi_admin.py` and
+`tests/e2e/test_cgi_admin_other.py`
+`CSRFTest.test_csrf_empty_token_crashes_the_script`.
 
 `csrf_check()` in `Mailman/CSRFcheck.py` catches `AssertionError`,
 `ValueError` and `TypeError`, but `marshal.loads(binascii.unhexlify(''))`
-raises `EOFError`.  In `options.py` the check runs after the non-member
-early return but before authentication and before the password override,
-so any POST for a member that carries `csrf_token=` (empty), whatever
-password or cookie comes with it, ends in the "Bug in Mailman" page and a
-traceback in `var/logs/error`, instead of the "The form lifetime has
-expired" page every other bad token gets (missing, garbage, damaged,
-foreign or expired tokens are refused cleanly).  Expected: the same
-refusal page as for any bad token.
-
-It is also a membership oracle on private-roster lists: an unauthenticated
-POST `[('csrf_token', ''), ('options-submit', 'x')]` to
-`options/test/<address>` gives the "Bug in Mailman" page for a member and
-the login page for a non-member or unknown address.  Asserted by the
-`expectedFailure` tests `CSRFTest.test_csrf_empty_token_is_refused` and
-`MembershipLeakTest.test_csrf_empty_token_does_not_tell_members_apart`.
-(`admin.py` line 110, `admindb.py` and `edithtml.py` call the same function;
-see below for which of them can be reached with an empty token.)
-
-The admin CGI crashes the same way, and earlier than the options CGI: the
-check at `admin.py` line 110 runs before the authentication, so any POST to
-`admin/<list>[/<category>]` with a field outside the few that need no token
-(`adminpw`, `findmember`, `letter`, `chunk`, `legend`, `VARHELP`,
-`admlogin`) and with `csrf_token=` empty ends in the "Bug in Mailman" page
-and a traceback in `var/logs/error`, with or without a login cookie.
-Found by `tests/e2e/test_cgi_admin.py`
-`CSRFTest.test_csrf_empty_token_crashes_the_script`; the correct behaviour
-is asserted by the `expectedFailure` test
-`CSRFTest.test_csrf_empty_token_is_refused`.
+raises `EOFError`.  The admin CGI checks the token at `admin.py` line 110,
+before the authentication, so any POST to `admin/<list>[/<category>]` with
+a field outside the few that need no token (`adminpw`, `findmember`,
+`letter`, `chunk`, `legend`, `VARHELP`, `admlogin`) and with `csrf_token=`
+empty ends in the "Bug in Mailman" page and a traceback in
+`var/logs/error`, with or without a login cookie, instead of the "The form
+lifetime has expired" refusal every other bad token gets.  Expected: the
+same refusal page as for any bad token.  Asserted by the `expectedFailure`
+test `CSRFTest.test_csrf_empty_token_is_refused`.
 
 The admindb CGI crashes in the same way: it reads its form with
 `keep_blank_values=1` and calls `csrf_check` (`admindb.py` line 147) before
 the authentication, so a POST to `admindb/<list>` with `csrf_token=` empty
 and any field outside `adminpw`, `admlogin`, `msgid`, `sender` and `details`
 ends in the "Bug in Mailman" page and an `EOFError` traceback in
-`var/logs/error`, with or without a login cookie.  Found by
-`tests/e2e/test_cgi_admin_other.py`
-`CSRFTest.test_csrf_empty_token_crashes_the_script`; the correct behaviour is
-asserted by the `expectedFailure` test `CSRFTest.test_csrf_empty_token_is_refused`.
+`var/logs/error`, with or without a login cookie.  The correct behaviour is
+asserted by the `expectedFailure` test
+`CSRFTest.test_csrf_empty_token_is_refused` of `test_cgi_admin_other.py`.
 The edithtml CGI is not affected: it reads its form without
 `keep_blank_values`, so an empty `csrf_token` is dropped and counts as a
 missing token, which is refused cleanly

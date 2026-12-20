@@ -22,7 +22,6 @@ from __future__ import print_function
 import re
 import sys
 import os
-import cgi
 import signal
 import urllib.parse
 
@@ -31,10 +30,12 @@ from Mailman import Utils
 from Mailman import MailList
 from Mailman import Errors
 from Mailman import MemberAdaptor
+from Mailman import Storage
 from Mailman import i18n
 from Mailman.htmlformat import *
 from Mailman.Logging.Syslog import syslog
 from Mailman.CSRFcheck import csrf_check
+from Mailman.Cgi.Form import FieldStorage
 
 OR = '|'
 SLASH = '/'
@@ -80,7 +81,7 @@ def main():
         return
 
     # get the list and user's name
-    listname = parts[0].lower()
+    listname = Utils.lower_ascii(parts[0])
     # open list
     try:
         mlist = MailList.MailList(listname, lock=0)
@@ -100,7 +101,7 @@ def main():
         return
 
     # The total contents of the user's response
-    cgidata = cgi.FieldStorage(keep_blank_values=1)
+    cgidata = FieldStorage(keep_blank_values=1)
 
     # CSRF check
     safe_params = ['displang-button', 'language', 'email', 'password', 'login',
@@ -125,9 +126,13 @@ def main():
         language = mlist.preferred_language
     i18n.set_language(language)
     doc.set_language(language)
+    # The forms are on pages in that language.
+    cgidata.set_charset(Utils.GetCharSet(language))
 
     if lenparts < 2:
-        user = cgidata.getfirst('email', '').strip()
+        # The address as the bytes the browser sent, as addresses are
+        # stored.
+        user = cgidata.stored(cgidata.getfirst('email', '').strip())
         if not user:
             # If we're coming from the listinfo page and we left the email
             # address field blank, it's not an error.  Likewise if we're
@@ -283,12 +288,12 @@ def main():
         # site admin test. :-(
         user_or_siteadmin_context = (mm_cfg.AuthUser,)
     is_user_or_siteadmin = mlist.WebAuthenticate(
-        user_or_siteadmin_context, password, user)
+        user_or_siteadmin_context, password, user, cgidata.charset)
     # Authenticate, possibly using the password supplied in the login page
     if not is_user_or_siteadmin and \
        not mlist.WebAuthenticate((mm_cfg.AuthListAdmin,
                                   mm_cfg.AuthSiteAdmin),
-                                 password, user):
+                                 password, user, cgidata.charset):
         # Not authenticated, so throw up the login page again.  If they tried
         # to authenticate via cgi (instead of cookie), then print an error
         # message.
@@ -416,9 +421,14 @@ def main():
         # Watch out for non-ASCII characters in the member's name.
         membername = cgidata.getfirst('fullname')
         # Canonicalize the member's name
-        membername = Utils.canonstr(membername, language)
+        membername = cgidata.canonstr(membername, language)
         newaddr = cgidata.getfirst('new-address')
         confirmaddr = cgidata.getfirst('confirm-address')
+        # The addresses as the bytes the browser sent, as they are stored.
+        if newaddr is not None:
+            newaddr = cgidata.stored(newaddr)
+        if confirmaddr is not None:
+            confirmaddr = cgidata.stored(confirmaddr)
 
         oldname = mlist.getMemberName(user)
         set_address = set_membername = 0
@@ -566,6 +576,8 @@ address.  Upon confirmation, any other mailing list containing the address
         if pw_globally:
             mlists.extend(lists_of_member(mlist, user))
 
+        # The password is stored as the bytes the browser sent.
+        newpw = confirmpw = cgidata.stored(newpw)
         for gmlist in mlists:
             change_password(gmlist, user, newpw, confirmpw)
 
@@ -704,8 +716,8 @@ address.  Upon confirmation, any other mailing list containing the address
             if not isinstance(topicnames, list):
                 # Assume it was a bare string, so listify it
                 topicnames = [topicnames]
-            # unquote the topic names
-            charset = Utils.GetCharSet(mlist.preferred_language)
+            # unquote the topic names: the bytes are text of the list
+            charset = Storage.config_charset(mlist.preferred_language)
             topicnames = [urllib.parse.unquote_plus(
                               n, encoding=charset,
                               errors='surrogateescape')
@@ -928,10 +940,13 @@ def options_page(mlist, doc, user, cpuser, userlang, message=''):
 
     # Create the topics radios.  BAW: what if the list admin deletes a topic,
     # but the user still wants to get that topic message?
-    usertopics = mlist.getMemberTopics(user)
+    # Topic names as the page carries them (see Utils.page_text()).
+    usertopics = Utils.page_text(mlist.getMemberTopics(user),
+                                 mlist.preferred_language)
     if mlist.topics:
         table = Table(border="0")
-        for name, pattern, description, emptyflag in mlist.topics:
+        for name, pattern, description, emptyflag in Utils.page_text(
+                mlist.topics, mlist.preferred_language):
             if emptyflag:
                 continue
             quotedname = Utils.quote_plus(
@@ -1151,7 +1166,8 @@ def topic_details(mlist, doc, user, cpuser, userlang, varhelp):
             reflist[0],
             encoding=Utils.GetCharSet(mlist.preferred_language),
             errors='surrogateescape')
-        for name, pattern, description, emptyflag in mlist.topics:
+        for name, pattern, description, emptyflag in Utils.page_text(
+                mlist.topics, mlist.preferred_language):
             if name == topicname:
                 break
         else:
