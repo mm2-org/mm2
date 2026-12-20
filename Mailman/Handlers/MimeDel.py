@@ -232,13 +232,14 @@ def to_plaintext(msg):
     changedp = 0
     for subpart in typed_subpart_iterator(msg, 'text', 'html'):
         filename = tempfile.mktemp('.html')
-        fp = open(filename, 'w')
+        fp = open(filename, 'wb')
         try:
             fp.write(subpart.get_payload(decode=1))
             fp.close()
             cmd = os.popen(mm_cfg.HTML_TO_PLAIN_TEXT_COMMAND %
                            {'filename': filename})
-            plaintext = cmd.read()
+            # The output is bytes, whatever its charset.
+            plaintext = cmd.buffer.read()
             rtn = cmd.close()
             if rtn:
                 syslog('error', 'HTML->text/plain error: %s', rtn)
