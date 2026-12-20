@@ -1341,6 +1341,33 @@ class ArchiveDatabaseTest(ArchiveTestCase):
         self.assertIn(pck, str(cm.exception))
         self.assertEqual(self.tree(), before)
 
+    def test_message_for_an_archive_with_unreadable_state_is_shunted(self):
+        from Mailman import mm_cfg
+        from Mailman.Queue.ArchRunner import ArchRunner
+        from Mailman.Queue.Switchboard import Switchboard
+        self.archive([post(b'a@example.com', b'one', msgid=b'<1@x>',
+                           date=day(15))])
+        with open(os.path.join(self.mlist.archive_dir(), 'pipermail.pck'),
+                  'wb') as fp:
+            fp.write(b'garbage\n')
+        before = self.tree()
+        self.mlist.Unlock()
+        msg = self.parse(b'From: b@example.com\nSubject: two\n'
+                         b'Message-ID: <2@x>\n\nbody\n')
+        Switchboard(mm_cfg.ARCHQUEUE_DIR).enqueue(
+            msg, listname='u', received_time=time.time())
+        ArchRunner()._oneloop()
+        self.assertEqual(Switchboard(mm_cfg.ARCHQUEUE_DIR).files(), [])
+        shunt = Switchboard(mm_cfg.SHUNTQUEUE_DIR)
+        files = shunt.files()
+        self.assertEqual(len(files), 1)
+        shunted, data = shunt.dequeue(files[0])
+        self.assertEqual((shunted['message-id'], data['whichq']),
+                         ('<2@x>', mm_cfg.ARCHQUEUE_DIR))
+        self.assertEqual(self.tree(), before)
+        self.assertFalse(self.mlist.Locked())
+        self.assertIn('pipermail.pck cannot be read', self.error_log())
+
     def test_save_syncs_the_file_before_it_takes_its_name(self):
         path = os.path.join(env.VAR, 'saved')
         calls = []

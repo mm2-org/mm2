@@ -1150,11 +1150,11 @@ class HeaderFilterTest(TransformBase):
         # control: no match
         self.copy('test', self.raw(u'Body\n', to=to,
                                    subject=u'=?iso-8859-1?q?Ich_mag_Kuchen?='))
-        # A pattern stored as a byte string (as the web form stores it) may
-        # contain XML character references and \\u escapes; matching is
-        # case-insensitive.
-        for pattern in (b'^subject:.*K&#228;SE', b'^subject:.*k\\u00c4se',
-                        b'^subject:.*K\xe4se'):
+        # A pattern may contain XML character references (as the web form
+        # stores characters the page's charset lacks) and \\u escapes;
+        # matching is case-insensitive.
+        for pattern in (u'^subject:.*K&#228;SE', u'^subject:.*k\\u00c4se',
+                        u'^subject:.*K\xe4se'):
             self.configure('test', header_filter_rules=[
                 (pattern, REJECT, False)])
             msgs = self.flow('test', self.raw(
