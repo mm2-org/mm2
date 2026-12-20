@@ -26,6 +26,7 @@ Note: This file only handles single threaded delivery.  See SMTPThreaded.py
 for a threaded implementation.
 """
 
+import re
 import copy
 import time
 import socket
@@ -40,50 +41,97 @@ from Mailman.Logging.Syslog import syslog
 from Mailman.SafeDict import MsgSafeDict
 
 import email
-from email.utils import formataddr
 from email.header import Header
 from email.charset import Charset
 
 DOT = '.'
+CRLF = b'\r\n'
+
+# Every line end, which SMTP wants as CRLF.  Python 2's smtplib converted
+# them in the message text; Python 3's leaves bytes as they are.
+_lineend_re = re.compile(br'\r\n|\n|\r')
+# A raw 8-bit byte in text, as a surrogate escape.
+_rawbyte_re = re.compile('[\udc80-\udcff]')
 
 
 
+def _text(response):
+    # smtplib gives the server's responses as bytes.
+    if isinstance(response, bytes):
+        return response.decode('ascii', 'surrogateescape')
+    return response
+
+
+
+def _error_text(e):
+    # An smtplib error as Python 2 printed it: the reply of the server in
+    # it is text there.
+    if isinstance(e, smtplib.SMTPResponseException):
+        return str((e.smtp_code, _text(e.smtp_error)))
+    return e
+
+
+
+def _refused_text(refused):
+    # The recipients refused by smtplib, with the responses as text.
+    return {recip: (code, _text(resp))
+            for recip, (code, resp) in refused.items()}
+
+
+
+class _SMTP(smtplib.SMTP):
+    # Python 2's smtplib sent an address as the bytes it was; one read
+    # from 8-bit mail holds those bytes as surrogate escapes here.
+    def send(self, s):
+        if isinstance(s, str):
+            s = s.encode(self.command_encoding, 'surrogateescape')
+        super().send(s)
+
+
+
 # Manage a connection to the SMTP server
 class Connection:
     def __init__(self):
         self.__conn = None
 
     def __connect(self):
-        self.__conn = smtplib.SMTP()
+        self.__conn = _SMTP()
         self.__conn.set_debuglevel(mm_cfg.SMTPLIB_DEBUG_LEVEL)
+        # starttls() gives the host that SMTP() was created with to the TLS
+        # handshake, which refuses an empty one; connect() records it too
+        # only from Python 3.13 on.
+        self.__conn._host = mm_cfg.SMTPHOST
         self.__conn.connect(mm_cfg.SMTPHOST, mm_cfg.SMTPPORT)
         if mm_cfg.SMTP_AUTH:
             if mm_cfg.SMTP_USE_TLS:
                 try:
                     self.__conn.starttls()
-                except SMTPException as e:
-                    syslog('smtp-failure', 'SMTP TLS error: %s', e)
+                except smtplib.SMTPException as e:
+                    syslog('smtp-failure', 'SMTP TLS error: %s',
+                           _error_text(e))
                     self.quit()
                     raise
                 try:
                     self.__conn.ehlo(mm_cfg.SMTP_HELO_HOST)
-                except SMTPException as e:
-                    syslog('smtp-failure', 'SMTP EHLO error: %s', e)
+                except smtplib.SMTPException as e:
+                    syslog('smtp-failure', 'SMTP EHLO error: %s',
+                           _error_text(e))
                     self.quit()
                     raise
             try:
                 self.__conn.login(mm_cfg.SMTP_USER, mm_cfg.SMTP_PASSWD)
             except smtplib.SMTPHeloError as e:
-                syslog('smtp-failure', 'SMTP HELO error: %s', e)
+                syslog('smtp-failure', 'SMTP HELO error: %s', _error_text(e))
                 self.quit()
                 raise
             except smtplib.SMTPAuthenticationError as e:
-                syslog('smtp-failure', 'SMTP AUTH error: %s', e)
+                syslog('smtp-failure', 'SMTP AUTH error: %s', _error_text(e))
                 self.quit()
                 raise
             except smtplib.SMTPException as e:
                 syslog('smtp-failure',
-                       'SMTP - no suitable authentication method found: %s', e)
+                       'SMTP - no suitable authentication method found: %s',
+                       _error_text(e))
                 self.quit()
                 raise
 
@@ -285,7 +333,10 @@ def chunkify(recips, chunksize):
     chunks = []
     currentchunk = []
     chunklen = 0
-    for bin in buckets.values():
+    # In the order of the bucket numbers, which is the order in which
+    # Python 2 gave the values of this dict.
+    for key in sorted(buckets):
+        bin = buckets[key]
         for r in bin:
             currentchunk.append(r)
             chunklen = chunklen + 1
@@ -351,12 +402,18 @@ def verpdeliver(mlist, msg, msgdata, envsender, failures, conn):
                     # Since Header already tries both us-ascii and utf-8,
                     # let's add something a bit more useful.
                     charset = 'iso-8859-1'
-                charset = Charset(charset)
-                codec = charset.input_codec or 'ascii'
-                if not isinstance(name, unicode):
-                    name = unicode(name, codec, 'replace')
+                # As Python 2's Header: US-ASCII if it can, else the
+                # charset, else UTF-8.
+                name = _rawbyte_re.sub('\ufffd', name)
+                for charset in ('us-ascii', charset, 'utf-8'):
+                    charset = Charset(charset)
+                    try:
+                        name.encode(charset.output_codec or 'us-ascii')
+                        break
+                    except UnicodeError:
+                        pass
                 name = Header(name, charset).encode()
-                msgcopy['To'] = formataddr((name, recip))
+                msgcopy['To'] = Utils.formataddr((name, recip))
             else:
                 msgcopy['To'] = recip
         # We can flag the mail as a duplicate for each member, if they've
@@ -368,7 +425,8 @@ def verpdeliver(mlist, msg, msgdata, envsender, failures, conn):
         # If desired, add the RCPT_BASE64_HEADER_NAME header
         if len(mm_cfg.RCPT_BASE64_HEADER_NAME) > 0:
             del msgcopy[mm_cfg.RCPT_BASE64_HEADER_NAME]
-            msgcopy[mm_cfg.RCPT_BASE64_HEADER_NAME] = b64encode(recip)
+            msgcopy[mm_cfg.RCPT_BASE64_HEADER_NAME] = b64encode(
+                recip.encode('utf-8', 'surrogateescape')).decode('ascii')
         # For the final delivery stage, we can just bulk deliver to a party of
         # one. ;)
         bulkdeliver(mlist, msgcopy, msgdata, envsender, failures, conn)
@@ -406,22 +464,23 @@ def bulkdeliver(mlist, msg, msgdata, envsender, failures, conn):
         del msg['sender']
         msg['Sender'] = '"%s" <%s>' % (mlist.real_name, envsender)
     # Get the plain, flattened text of the message, sans unixfrom
-    # using our as_string() method to not mangle From_ and not fold
-    # sub-part headers possibly breaking signatures.
-    msgtext = msg.as_string(mangle_from_=False)
+    # using our as_bytes() method to not mangle From_ and not fold
+    # sub-part headers possibly breaking signatures, with CRLF line ends.
+    msgtext = _lineend_re.sub(CRLF, msg.as_bytes(mangle_from_=False))
     refused = {}
     recips = msgdata['recips']
     msgid = msg['message-id']
     try:
         # Send the message
-        refused = conn.sendmail(envsender, recips, msgtext)
+        refused = _refused_text(conn.sendmail(envsender, recips, msgtext))
     except smtplib.SMTPRecipientsRefused as e:
+        refused = _refused_text(e.recipients)
         syslog('smtp-failure', 'All recipients refused: %s, msgid: %s',
-               e, msgid)
-        refused = e.recipients
+               refused, msgid)
     except smtplib.SMTPResponseException as e:
+        smtp_error = _text(e.smtp_error)
         syslog('smtp-failure', 'SMTP session failure: %s, %s, msgid: %s',
-               e.smtp_code, e.smtp_error, msgid)
+               e.smtp_code, smtp_error, msgid)
         # If this was a permanent failure, don't add the recipients to the
         # refused, because we don't want them to be added to failures.
         # Otherwise, if the MTA rejects the message because of the message
@@ -431,7 +490,7 @@ def bulkdeliver(mlist, msg, msgdata, envsender, failures, conn):
         if e.smtp_code < 500 or e.smtp_code == 552:
             # It's a temporary failure
             for r in recips:
-                refused[r] = (e.smtp_code, e.smtp_error)
+                refused[r] = (e.smtp_code, smtp_error)
     except (socket.error, IOError, smtplib.SMTPException) as e:
         # MTA not responding, or other socket problems, or any other kind of
         # SMTPException.  In that case, nothing got delivered, so treat this

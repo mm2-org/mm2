@@ -967,6 +967,26 @@ class AddressParsingTest(UtilsTestCase):
                 (u'', (u'', u''))):
             self.assertEqual(self.Utils.parseaddr(value), expected, value)
 
+    def test_formataddr_as_python_2(self):
+        # Python 2.7's email.utils.formataddr(): brackets, parentheses,
+        # quotes and backslashes escaped, a name outside ASCII (here a
+        # byte kept as a surrogate escape) written as it is.
+        for pair, expected in (
+                ((u'Doe (work) [x]', u'j@example.com'),
+                 u'"Doe \\(work\\) \\[x\\]" <j@example.com>'),
+                ((u'Doe, John', u'j@example.com'),
+                 u'"Doe, John" <j@example.com>'),
+                ((u'a "q" b\\c', u'j@example.com'),
+                 u'"a \\"q\\" b\\\\c" <j@example.com>'),
+                ((u'Plain Name', u'j@example.com'),
+                 u'Plain Name <j@example.com>'),
+                ((u'J\udcf6rg', u'j@example.com'),
+                 u'J\udcf6rg <j@example.com>'),
+                ((u'=?iso-8859-1?q?J=F6rg?=', u'j@example.com'),
+                 u'=?iso-8859-1?q?J=F6rg?= <j@example.com>'),
+                ((u'', u'j@example.com'), u'j@example.com')):
+            self.assertEqual(self.Utils.formataddr(pair), expected, pair)
+
 
 
 class DollarPercentTest(UtilsTestCase):

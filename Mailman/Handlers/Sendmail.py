@@ -39,7 +39,7 @@ the sendmail MTA, and if a message contains a single dot on a line by itself,
 your list members will receive many duplicates.
 """
 
-import os
+import subprocess
 
 from Mailman import mm_cfg
 from Mailman import Errors
@@ -90,15 +90,29 @@ def process(mlist, msg, msgdata):
         recipchunks.append(' '.join(currentchunk))
     # get all the lines of the message, since we're going to do this over and
     # over again
-    msgtext = str(msg)
+    msgtext = bytes(msg)
     msglen = len(msgtext)
     # cycle through all chunks
     failedrecips = []
     for chunk in recipchunks:
         # TBD: SECURITY ALERT.  This invokes the shell!
-        fp = os.popen(cmd + chunk, 'w')
-        fp.write(msgtext)
-        status = fp.close()
+        # (os.popen() of Python 3 writes text only.)
+        proc = subprocess.Popen(cmd + chunk, shell=True,
+                                stdin=subprocess.PIPE)
+        try:
+            proc.stdin.write(msgtext)
+            proc.stdin.close()
+        except BrokenPipeError:
+            # The command ended without reading all of the message (the
+            # shell refusing the command line, for instance): its exit
+            # status says what happened.
+            pass
+        status = proc.wait()
+        if status < 0:
+            # Killed by a signal: the wait status is the signal number.
+            status = -status
+        else:
+            status = status << 8
         if status:
             errcode = (status & 0xff00) >> 8
             syslog('post', 'post to %s from %s, size=%d, failure=%d',

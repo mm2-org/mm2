@@ -35,6 +35,19 @@ class NonMemberTest(ModerationBase):
                                      owner_notice)
         self.assertIn(u'held, message-id=', self.log('vette'))
 
+    def test_nonmember_hold_notice_to_an_8bit_address(self):
+        # A raw UTF-8 address in From: (common in spam) goes to the MTA
+        # as the bytes it came in, as Python 2's smtplib sent it, rather
+        # than the notice being shunted.
+        sender = u'b\xe9@example.org'
+        raw = self.raw(u'Body\n', sender=sender, subject=u'Let me in')
+        msgs = self.flow('test', raw)
+        self.assertEqual(len(self.held('test')), 1)
+        self.assertEqual(self.queue_all('shunt'), [])
+        notice = self.only(msgs, sender.encode('utf-8').decode('latin-1'))
+        self.assertIn(u'awaits moderator approval', self.subject_of(notice))
+        self.only(msgs, self.owner())
+
     def test_nonmember_hold_without_notices(self):
         # respond_to_post_requests and admin_immed_notify switched off:
         # held silently.

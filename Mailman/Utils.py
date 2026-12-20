@@ -336,6 +336,27 @@ def parseaddr(addr):
     return email.utils.parseaddr(addr, **_parseaddr_lenient)
 
 
+_specialsre = re.compile(r'[][\\()<>@,:;".]')
+_escapesre = re.compile(r'[][\\()"]')
+
+
+
+def formataddr(pair):
+    """email.utils.formataddr() as Python 2 had it, for text Mailman shows.
+
+    Python 3's encodes a non-ASCII name as an RFC 2047 word (or raises
+    for surrogate escapes); this leaves it as it is.
+    """
+    name, address = pair
+    if name:
+        quotes = ''
+        if _specialsre.search(name):
+            quotes = '"'
+        name = _escapesre.sub(r'\\\g<0>', name)
+        return '%s%s%s <%s>' % (quotes, name, quotes, address)
+    return address
+
+
 # TBD: what other characters should be disallowed?  (Every non-ASCII one is,
 # as each of its bytes was in \177-\377 when addresses were bytes.)
 _badchars = re.compile(r'[][()<>|:;^,\\"\000-\037\177-\U0010ffff]')
